@@ -745,7 +745,7 @@ class DesignGate(Repo):
         for line in ('Design: designs/home.html', 'Design: .playbook/designs/../x.json', 'Design: https://example.invalid/x', 'Design: later'):
             with self.subTest(line):
                 self.plan(line + '\n')
-                self.refused('neither "none, REASON" nor a path')
+                self.refused('is not "none, REASON", not "mock-up, WHAT" and not a path')
 
     def test_an_uncommitted_record_is_refused(self):
         self.record('fresh')
@@ -897,6 +897,39 @@ class DesignGate(Repo):
         r = subprocess.run([sys.executable, '-I', str(Path(rg.__file__)), 'builder', '--root', str(self.root), '--plan', str(self.root / 'plan.md'),
                             '--settings', str(self.root / 'nope.json')], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2); self.assertIn('cannot be read', r.stderr)
+
+    def test_a_builder_may_make_the_first_mock_ups_and_nothing_of_them_is_merged(self):
+        for tier in ('T2', 'T3'):
+            self.plan(f'Tier: {tier}\nDesign: mock-up, three versions of the home screen for the owner\n')
+            self.assertIn('mock-up', self.hook())                                            # the builder can prepare the choices
+        self.plan('Tier: T2\nDesign: mock-up\n'); self.refused('"Design: mock-up" needs')       # what it shows has to be said
+        self.plan('Tier: T2\nDesign: mock-up, x\n'); self.refused('"Design: mock-up" needs')
+        self.plan('Tier: T2\n'); self.refused('0 "Design:" lines')                             # production work still waits
+        self.plan('Tier: T2\nDesign: mock-up, three versions of the home screen\n'); self.snap()
+        for tier in (1, 2, 3):
+            with self.assertRaisesRegex(rg.Refused, 'a mock-up is never merged'):
+                rg.merge_gate(self.root, 'HEAD', tier, 'plan.md')
+
+    def test_a_t1_mock_up_still_needs_its_go(self):
+        self.plan('Tier: T1\nDesign: mock-up, three versions of the payment screen\n')
+        with self.assertRaisesRegex(rg.Refused, 'no GO record'):
+            self.hook()
+
+    def test_a_link_is_named_as_a_link_for_the_design_and_for_the_record(self):
+        (self.root / 'designs' / 'link.html').symlink_to('home.html')
+        self.record(design='designs/link.html')
+        self.refused('designs/link.html is a link, not a regular file; name the file it points at')
+        self.record()
+        (self.root / '.playbook' / 'designs' / 'alias.json').symlink_to('home.json')
+        self.plan('Tier: T2\nDesign: .playbook/designs/alias.json\n')
+        self.refused('.playbook/designs/alias.json is a link, not a regular file; name the file it points at')
+        self.plan('Tier: T2\nDesign: .playbook/designs/home.json\n')
+        self.assertIn('agreed by', self.check())                                             # the file itself passes
+
+    def test_a_folder_or_an_unplain_path_is_no_design(self):
+        self.record(design='designs'); self.refused('designs is a folder, not a regular file')
+        for path in ('./designs/home.html', 'designs//home.html', 'designs/../designs/home.html'):
+            self.record(design=path); self.refused('must be a plain path inside the repository')
 
     def test_an_owner_who_drew_the_design_can_agree_it(self):
         self.record(agreed_by='owner-1', recorded_by='agent-1', drawn_by='owner-1')

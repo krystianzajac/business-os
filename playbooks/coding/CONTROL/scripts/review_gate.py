@@ -8,8 +8,10 @@
                                 never exempts. An agent on neither list is refused (a visible warning on stderr when no --settings file is given).
   builder --plan FILE           the same check from the command line (add --settings FILE to apply the design check).
   Design check (only when the settings file says "design_gate": true; a missing key changes nothing, a value that is not true
-                or false, or a file that cannot be read, is refused): the plan must hold exactly ONE line, either 'Design: none, REASON' (nothing a person will
-                see, or an agreed design used unchanged; REASON at least 8 characters) or 'Design: .playbook/designs/NAME.json',
+                or false, or a file that cannot be read, is refused): the plan must hold exactly ONE line, 'Design: none, REASON' (nothing a person will see, or an
+                agreed design used unchanged), 'Design: mock-up, WHAT' (versions with invented data for the owner to choose from, in
+                their own branch; merge with --plan refuses such a plan), both with at least 8 characters of text, or
+                'Design: .playbook/designs/NAME.json',
                 a committed record with design (repository path or https link), version, design_sha256 (for a repository path:
                 the sha256 of the exact committed bytes), agreed_by, agreed_at (ISO date), where, recorded_by (who wrote this record, not who
                 drew the design). agreed_by must differ from recorded_by, and the design file must still match its hash. It runs for T1, T2 and T3 plans alike, before the tier
@@ -56,6 +58,10 @@ VERDICTS = {'plan': ('GO', 'NO_GO'), 'commit': ('PASS', 'FAIL'), 'patrol': ('PAS
 
 class Refused(Exception):
     pass
+
+
+class NotAFile(Refused):
+    """The path is committed, but as a link, a folder or a submodule."""
 
 
 def git(root, *args, raw=False):
@@ -174,11 +180,25 @@ def exception(root, ref, recs, match, is_signed=signed):
     return None
 
 
+MOCK_UP = re.compile(rb'(?m)^Design:[ \t]*mock-up\b')
+
+
+def regular_file(root, ref, path, what):
+    """The bytes of a committed regular file. A link or a folder is refused by name: Git would hand out the link's own text, not the file."""
+    entry = git(root, 'ls-tree', '-z', ref, '--', path).split('\0')[0]
+    mode = entry.split(' ', 1)[0]
+    if mode in ('120000', '040000', '160000'):
+        kind = {'120000': 'link', '040000': 'folder'}.get(mode, 'submodule')
+        raise NotAFile(f'{what} {path} is a {kind}, not a regular file' + ('; name the file it points at' if kind == 'link' else ''))
+    return git(root, 'show', f'{ref}:{path}', raw=True)
+
+
 def design_gate(root, ref, plan_text):
     """The plan names its agreed design (or says why none is needed) on exactly one 'Design:' line. Returns a short note or raises."""
     lines = re.findall(rb'(?m)^Design:[ \t]*(.*?)[ \t]*\r?$', plan_text)
     if len(lines) != 1:
-        raise Refused(f'the plan has {len(lines)} "Design:" lines; it needs exactly one: "Design: none, REASON" (nothing a person will see) '
+        raise Refused(f'the plan has {len(lines)} "Design:" lines; it needs exactly one: "Design: none, REASON" (nothing a person will see), '
+                      f'"Design: mock-up, WHAT" (something to choose from, never merged), '
                       f'or "Design: .playbook/designs/NAME.json" (the committed record of the agreed design)')
     line = lines[0].decode(errors='replace')
     m = re.fullmatch(r'none(?:,[ \t]*(.*))?', line)
@@ -186,11 +206,22 @@ def design_gate(root, ref, plan_text):
         if len((m.group(1) or '').strip()) < 8:
             raise Refused('"Design: none" needs a reason of at least 8 characters after the comma: say what is not visible, or which agreed design is used unchanged')
         return 'design: none, reason given'
+    m = re.fullmatch(r'mock-up(?:,[ \t]*(.*))?', line)
+    if m:
+        if len((m.group(1) or '').strip()) < 8:
+            raise Refused('"Design: mock-up" needs at least 8 characters after the comma: say what it shows and to whom')
+        return 'design: mock-up only, with invented data, in its own branch, never merged'
     if not DESIGN_RECORD.fullmatch(line):
-        raise Refused(f'the "Design:" line {line[:80]!r} is neither "none, REASON" nor a path like .playbook/designs/NAME.json; fix the line')
+        raise Refused(f'the "Design:" line {line[:80]!r} is not "none, REASON", not "mock-up, WHAT" and not a path like .playbook/designs/NAME.json; fix the line')
     try:
-        rec = json.loads(git(root, 'show', f'{ref}:{line}'))
-    except (ValueError, Refused):
+        text = regular_file(root, ref, line, 'design record')
+    except NotAFile:
+        raise
+    except Refused:
+        text = b''
+    try:
+        rec = json.loads(text)
+    except ValueError:
         raise Refused(f'design record {line} is not a committed JSON file at {ref}; commit it (an uncommitted file counts for nothing) or correct the path')
     if not isinstance(rec, dict):
         raise Refused(f'design record {line} is not a JSON object')
@@ -207,10 +238,12 @@ def design_gate(root, ref, plan_text):
     design = str(rec['design']).strip()
     if design.startswith('https://'):
         return f'design {line} agreed by {str(rec["agreed_by"]).strip()} (link; its content is not checked)'
-    if design.startswith('/') or '\\' in design or '..' in design.split('/'):
-        raise Refused(f'design record {line}: design must be a path inside the repository or an https link')
+    if design.startswith('/') or '\\' in design or {'', '.', '..'} & set(design.split('/')):
+        raise Refused(f'design record {line}: design must be a plain path inside the repository or an https link')
     try:
-        data = git(root, 'show', f'{ref}:{design}', raw=True)
+        data = regular_file(root, ref, design, f'design record {line}: the design')
+    except NotAFile:
+        raise
     except Refused:
         raise Refused(f'design record {line}: the design file {design} is not committed at {ref}; commit it, or give an https link')
     want = str(rec.get('design_sha256') or '').strip().lower()
@@ -249,6 +282,13 @@ def merge_gate(root, head, tier, plan=None, is_signed=signed):
     head = git(root, 'rev-parse', '--verify', head + '^{commit}').strip()
     if tier not in (1, 2, 3):
         tier = 1
+    if plan:
+        try:
+            text = git(root, 'show', f'{head}:{plan}', raw=True)
+        except Refused:
+            text = b''                              # as before: T1 refuses a plan it cannot read below, T2 and T3 do not need one
+        if MOCK_UP.search(text):
+            raise Refused(f'plan {plan} says "Design: mock-up": a mock-up is never merged; get the design agreed and name its record in the plan')
     if tier == 3:
         return 'T3: no record required'
     recs, notes = load(root, head), []

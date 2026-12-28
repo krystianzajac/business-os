@@ -79,13 +79,19 @@ class Recipe(unittest.TestCase):
         self.assertEqual(problems(EXAMPLE), [])
         self.assertIn("3 of 24", EXAMPLE)
 
+    def test_the_reader_sees_each_question_in_full_and_not_only_its_number(self):
+        rows = [r for r in EXAMPLE.splitlines() if r.startswith("| q")]
+        self.assertEqual(len(rows), 4)
+        for r in rows:
+            self.assertRegex(r, r"^\| q\d( \(new\))? [A-Z][^|]{10,}\? \|")
+
     def test_a_changed_example_is_refused(self):
         def changed(old, new):
             self.assertEqual(EXAMPLE.count(old), 1, old)
             return problems(EXAMPLE.replace(old, new))
-        self.assertIn("each question is asked at least three times", changed("| q1 | 1 of 3 | 0 of 3 |", "| q1 | 1 of 1 | 0 of 3 |"))
-        self.assertIn("every cell reads n of m", changed("| q1 | 1 of 3 | 0 of 3 |", "| q1 | yes | 0 of 3 |"))
-        self.assertIn("the headline counts do not add up", changed("| q3 | 2 of 3 |", "| q3 | 1 of 3 |"))
+        self.assertIn("each question is asked at least three times", changed("near Tarnford? | 1 of 3 | 0 of 3 |", "near Tarnford? | 1 of 1 | 0 of 3 |"))
+        self.assertIn("every cell reads n of m", changed("near Tarnford? | 1 of 3 | 0 of 3 |", "near Tarnford? | yes | 0 of 3 |"))
+        self.assertIn("the headline counts do not add up", changed("Example Ltd do? | 2 of 3 |", "Example Ltd do? | 1 of 3 |"))
         self.assertIn("the number of asks does not match the table", changed("= 24 asks", "= 25 asks"))
         self.assertIn("the gap does not match the date of the last successful look", changed("The gap is 52 days", "The gap is 0 days"))
         self.assertIn("the gap does not match the date of the last successful look", changed("2026-11-14", "2026-12-14"))

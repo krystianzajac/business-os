@@ -18,10 +18,10 @@ Report date: 2027-01-05. Everything here is invented. This report is read-only a
 
 | Question | Service A | Service B |
 |---|---|---|
-| q1 | 1 of 3 | 0 of 3 |
-| q2 | 0 of 3 | 0 of 3 |
-| q3 | 2 of 3 | 0 of 3 |
-| q4 (new) | 0 of 3 | 0 of 3 |
+| q1 Who sells garden chairs near Tarnford? | 1 of 3 | 0 of 3 |
+| q2 Who repairs wooden garden furniture? | 0 of 3 | 0 of 3 |
+| q3 What does Example Ltd do? | 2 of 3 | 0 of 3 |
+| q4 (new) Where can I hire chairs for a wedding? | 0 of 3 | 0 of 3 |
 
 ## Changes since last month
 

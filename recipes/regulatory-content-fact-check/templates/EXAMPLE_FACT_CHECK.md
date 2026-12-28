@@ -48,7 +48,7 @@ Claim 4 cites a guidance page that could not be opened.
 
 ### Claim 3
 - Exact sentence: An inspector may ask to see the harness record.
-- Who must do it: the inspector may ask; the employer keeps the record
+- Who must do it: not stated. The inspector may ask, and the source does not say who keeps the record
 - Trigger: a request
 - Deadline: not stated
 - Exceptions: not stated

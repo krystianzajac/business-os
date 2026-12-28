@@ -11,7 +11,7 @@ Every route defaults shadow; record handoff envelope, source revision, side effe
 | ID | Route | Owner | Starting mode | Recipes | Forms |
 |---|---|---|---|---|---|
 | PM01 | Intake/charter | PM Lead | SHADOW | [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | [project charter](FORMS/PROJECT_CHARTER.md), [RAID log](FORMS/RAID_LOG.md) |
-| PM02 | Backlog grooming | PM Lead | SHADOW | none | none |
+| PM02 | Backlog grooming | PM Lead | SHADOW | [weekly-grooming](../../recipes/weekly-grooming/RECIPE.md) | none |
 | PM03 | Plan/reserve | Planner and controller (the PM Lead in a small team) | SHADOW | none | [plan and milestone tracker](FORMS/PLAN_AND_MILESTONE_TRACKER.md), [capacity and WIP board rules](FORMS/CAPACITY_AND_WIP_BOARD_RULES.md), [dependency map](FORMS/DEPENDENCY_MAP.md) |
 | PM04 | Monitor/unblock | PM Lead | SHADOW | none | [weekly status report](FORMS/WEEKLY_STATUS_REPORT.md), [RAID log](FORMS/RAID_LOG.md), [dependency map](FORMS/DEPENDENCY_MAP.md), [project decision log](FORMS/PROJECT_DECISION_LOG.md) |
 | PM05 | Change/rebaseline | PM Lead | SHADOW | none | [change request](FORMS/CHANGE_REQUEST.md), [project decision log](FORMS/PROJECT_DECISION_LOG.md) |
@@ -35,7 +35,7 @@ Forms: [project charter](FORMS/PROJECT_CHARTER.md); [RAID log](FORMS/RAID_LOG.md
 
 ### PM02 Backlog grooming
 
-**Trigger and work.** Method for every function (common v0.2 §10, capture first). Weekly by default; whoever prepares it, person or agent, makes one page: new and waiting items in their author's words, duplicates merged, cost, value and what each would displace
+**Trigger and work.** Method for every function (common v0.2 §10, capture first). Weekly by default; whoever prepares it, person or agent, makes one page: new and waiting items in their author's words, duplicates merged, cost, value and what each would displace. The weekly order is decided with the recipe [weekly-grooming](../../recipes/weekly-grooming/RECIPE.md); PM02 adds to it the choice to merge, and what happens after a decision (a do goes to Intake/charter, and an item not decided stays on the next page)
 
 **Acceptance, stop and next owner.** Owner marks each do, later, merge or drop, with the reason for drop; do goes to Intake/charter; nothing expires silently, and an item not decided stays on the next page
 

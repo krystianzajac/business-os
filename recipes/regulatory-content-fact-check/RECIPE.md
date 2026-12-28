@@ -24,33 +24,20 @@ Use it for text that explains a law, a regulation, official guidance or an indus
 
 ## Steps
 
-1. [agent] Open the current official text, not an older article or a summary. For each claim write one line of the claim list: the exact sentence of the source; who must do it; the trigger; the deadline; the exceptions; the territory; in force from (not the same as last amended); last amended; the edition of a standard; the date checked. A field the source does not answer says "not stated".
+1. [agent] Open the current official text, not an older article or a summary. For each claim write one entry of the claim list: the exact sentence of the source; who must do it; the trigger; the deadline; the exceptions; the territory; in force from (not the same as last amended); last amended; the edition of a standard; the date checked. A field the source does not answer says "not stated".
 2. [agent] Read the whole provision: subsections, definitions, schedules, footnotes. Check that the activity falls under the definition that triggers the duty. Check each provision's territory on its own, and for amendments since your earlier articles.
 3. [agent] Keep the source's strength. Add no duty it does not state; a recommendation never becomes an obligation; "can" and "may" stay, and an example stays open. Before saying an activity belongs to a named framework, read the source that defines it. Take product facts from the approved claims register, not from memory.
 4. [agent] Shortened texts (posts, summaries, list lead-ins) are held to the same sentence: no "most", no timeline, no qualifier or group the source does not give. Counts and lists agree in the summary, body and tables.
 5. [agent] Where a program can look up a quoted sentence in the saved source text, run it. It finds words, not meaning: the reviewer still reads.
 6. [agent] An independent reviewer, who did not write the text, opens the sources themselves, not the writer's quotes, and reads each claim against its sentence. For each claim the verdict is confirmed, fix (old wording, new wording, required or optional) or cannot confirm. The reviewer does not edit.
-7. [agent] A source that cannot be read, or a claim without a verdict, waits: that claim waits, and so does the article. Nobody confirms it from memory.
+7. [agent] A source that cannot be read, or a claim without a verdict, waits: that claim waits, and so does the article. Nobody confirms it from memory. The result goes at the top in one line, for example "This article waits: claim 4 has no verdict."
 8. [agent] After a correction, search the whole text and every derived text (summary, tables, checklists, closing, posts, related items) for the old term and its variants. Reread each edited sentence in full. Write the fix list: old term, places searched, one tick per fix.
 9. [agent] The reviewer checks the finished copy of every text, not the fix list, and compares each post's citations with its own sources in both directions.
 10. [agent, person decides] Publish only through the usual approval. A person decides where sources conflict or the meaning is unclear.
 
-## Example, invented
+## Example
 
-Norvania is an invented country, and its Ladder Safety Act 2025 does not exist. Source, edition of 1 March 2026: "An employer must give each worker a harness before work at a height above 3 metres." "A harness is not needed where a fixed guard rail is in place." "An inspector may ask to see the harness record."
-
-```json
-{"claims":[
-{"id":"c1","quote":"An employer must give each worker a harness before work at a height above 3 metres.","who":"employer","trigger":"work above 3 metres","deadline":"before the work","exceptions":"see c2","territory":"Province of Tarn","in_force_from":"2027-07-01","last_amended":"2026-02-10","edition":"2026-03-01","date_checked":"2026-12-28","verdict":"confirmed"},
-{"id":"c2","quote":"A harness is not needed where a fixed guard rail is in place.","who":"employer","trigger":"fixed guard rail in place","deadline":"not stated","exceptions":"none stated","territory":"Province of Tarn","in_force_from":"2027-07-01","last_amended":"2026-02-10","edition":"2026-03-01","date_checked":"2026-12-28","verdict":"fix"},
-{"id":"c3","quote":"An inspector may ask to see the harness record.","who":"inspector","trigger":"a request","deadline":"not stated","exceptions":"not stated","territory":"Province of Tarn","in_force_from":"2027-07-01","last_amended":"2026-02-10","edition":"2026-03-01","date_checked":"2026-12-28","verdict":"confirmed"},
-{"id":"c4","quote":"","who":"","trigger":"","deadline":"","exceptions":"","territory":"","in_force_from":"","last_amended":"","edition":"","date_checked":"2026-12-28","verdict":"cannot confirm"}],
-"counts":{"claims":4,"confirmed":2,"fix":1,"waiting":1,"article":"waits"},
-"short":{"from":"c3","text":"An inspector may ask for the harness record."},
-"fix":{"old":"always needs a harness","new":"needs a harness unless a fixed guard rail is in place","searched":["summary","table","closing","post"],"finished_copy":"Summary: work above 3 metres needs a harness unless a fixed guard rail is in place. Closing: check the rail first."}}
-```
-
-Claim c4 waits: its source page could not be opened.
+See the [filled-in example](templates/EXAMPLE_FACT_CHECK.md): an invented law of an invented country, with the result in one line, the claim list, the reviewer's verdicts and the fix list.
 
 ## Human touchpoints
 

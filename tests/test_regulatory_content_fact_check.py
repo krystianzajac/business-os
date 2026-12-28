@@ -4,7 +4,6 @@ Run: python3 -I -B -m unittest discover -s tests -p test_regulatory_content_fact
 """
 from __future__ import annotations
 
-import copy
 import json
 import re
 import unittest
@@ -13,64 +12,75 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "recipes" / "regulatory-content-fact-check"
 TEXT = (FOLDER / "RECIPE.md").read_text(encoding="utf-8")
-FIELDS = ("quote", "who", "trigger", "deadline", "exceptions", "territory", "in_force_from", "last_amended", "edition", "date_checked")
-SOURCE = TEXT.split("Source, edition of 1 March 2026: ")[1].split("\n")[0]
-EXAMPLE = json.loads(re.search(r"```json\n(.*?)\n```", TEXT, re.S).group(1))
+FIELDS = ("Exact sentence", "Who must do it", "Trigger", "Deadline", "Exceptions", "Territory", "In force from", "Last amended", "Edition", "Date checked")
+EXAMPLE_FILE = FOLDER / "templates" / "EXAMPLE_FACT_CHECK.md"
+EXAMPLE = EXAMPLE_FILE.read_text(encoding="utf-8")
 HEDGES = ("can", "may", "might")
 
 
-def problems(example, source=SOURCE):
-    """What is wrong with a filled-in example, as a list of words; empty when it keeps every rule."""
+def problems(page):
+    """What is wrong with the example page, as a list of words; empty when it keeps every rule. It reads the page as a person gets it."""
     found = []
-    claims = example["claims"]
-    for c in claims:
-        if c["verdict"] not in ("confirmed", "fix", "cannot confirm"):
-            found.append("verdict " + c["id"])
-        if c["verdict"] == "cannot confirm":
+    source = " ".join(re.findall(r"^> (.+)$", page, re.M))
+    claims = {}
+    for number, body in re.findall(r"^### Claim (\d+)\n(.*?)(?=^### |^Claims: |\Z)", page, re.M | re.S):
+        claims[number] = dict(re.findall(r"^- ([^:]+): (.*)$", body, re.M))
+    verdicts = {n: c.get("Verdict") for n, c in claims.items()}
+    for n, c in claims.items():
+        if verdicts[n] not in ("confirmed", "fix", "cannot confirm"):
+            found.append("verdict " + n)
+        if verdicts[n] == "cannot confirm":
             continue
         if any(not c.get(f) for f in FIELDS):
-            found.append("empty field " + c["id"])
-        if c["quote"] not in source:
-            found.append("quote not in source " + c["id"])
-        if c["in_force_from"] == c["last_amended"]:
-            found.append("in force from is last amended " + c["id"])
-    n = example["counts"]
-    waiting = sum(c["verdict"] == "cannot confirm" for c in claims)
-    if (n["claims"], n["confirmed"], n["fix"], n["waiting"]) != (len(claims), sum(c["verdict"] == "confirmed" for c in claims), sum(c["verdict"] == "fix" for c in claims), waiting):
+            found.append("empty field in claim " + n)
+        if c.get("Exact sentence", "") not in source:
+            found.append("sentence not in source, claim " + n)
+        if c.get("In force from") == c.get("Last amended"):
+            found.append("in force from is last amended, claim " + n)
+    line = re.search(r"^Claims: (\d+)\. Confirmed: (\d+)\. Fix: (\d+)\. Cannot confirm: (\d+)\.$", page, re.M)
+    counts = tuple(int(x) for x in line.groups()) if line else None
+    if counts != (len(claims), *(list(verdicts.values()).count(v) for v in ("confirmed", "fix", "cannot confirm"))):
         found.append("counts")
-    if (waiting > 0) != (n["article"] == "waits"):
-        found.append("a waiting claim must hold the article")
-    s = example["short"]
-    quote = next(c["quote"] for c in claims if c["id"] == s["from"])
+    waiting = [n for n, v in verdicts.items() if v == "cannot confirm"]
+    result = re.search(r"^\*\*Result: (.*)\*\*$", page, re.M)
+    expected = "This article waits: claim %s has no verdict." % waiting[0] if len(waiting) == 1 else None
+    if waiting and (not result or result.group(1) != expected):
+        found.append("the result line must name the waiting claim")
+    if not waiting and (not result or result.group(1).startswith("This article waits")):
+        found.append("the result line must not hold a finished article")
+    who = re.search(r"Written by: (.+?)\. Reviewed by: (.+?)(?:,|\.)", page)
+    if not who or who.group(1) == who.group(2) or "did not write" not in page or "opened the sources" not in page:
+        found.append("the reviewer must be a different one, and open the sources")
+    short = re.search(r"^Source sentence: (.+)\n\nPost: (.+)$", page, re.M)
     for word in HEDGES:
-        if re.search(r"\b%s\b" % word, quote) and not re.search(r"\b%s\b" % word, s["text"]):
+        if short and re.search(r"\b%s\b" % word, short.group(1)) and not re.search(r"\b%s\b" % word, short.group(2)):
             found.append("hedge lost: " + word)
-    f = example["fix"]
-    if f["old"] in f["finished_copy"]:
-        found.append("fix not in the finished copy")
-    if len(f["searched"]) < 3:
-        found.append("not searched everywhere")
+    after = re.search(r"^Finished sentence, after: (.+)$", page, re.M)
+    fix = re.search(r"^\| 1 \| (.+?) \| (.+?) \| (\d+) \| \[(.)\] \|$", page, re.M)
+    if not fix or not after or fix.group(1) in after.group(1).lower() or fix.group(4) != "x" or len(fix.group(2).split(",")) < 3:
+        found.append("the fix is not ticked off against the finished copy, or not searched everywhere")
     return found
 
 
 class Recipe(unittest.TestCase):
     def test_the_example_keeps_every_rule(self):
         self.assertEqual(problems(EXAMPLE), [])
-        self.assertEqual(EXAMPLE["counts"], {"claims": 4, "confirmed": 2, "fix": 1, "waiting": 1, "article": "waits"})
+        self.assertIn("Claims: 4. Confirmed: 2. Fix: 1. Cannot confirm: 1.", EXAMPLE)
 
     def test_a_changed_example_is_refused(self):
-        def changed(edit):
-            e = copy.deepcopy(EXAMPLE)
-            edit(e)
-            return problems(e)
-        self.assertIn("empty field c1", changed(lambda e: e["claims"][0].update(deadline="")))
-        self.assertIn("quote not in source c1", changed(lambda e: e["claims"][0].update(quote="An employer must give each worker a harness.")))
-        self.assertIn("in force from is last amended c1", changed(lambda e: e["claims"][0].update(in_force_from="2026-02-10")))
-        self.assertIn("counts", changed(lambda e: e["counts"].update(confirmed=3)))
-        self.assertIn("a waiting claim must hold the article", changed(lambda e: e["counts"].update(article="goes out")))
-        self.assertIn("hedge lost: may", changed(lambda e: e["short"].update(text="An inspector will ask for the harness record.")))
-        self.assertIn("fix not in the finished copy", changed(lambda e: e["fix"].update(finished_copy="Summary: work above 3 metres always needs a harness.")))
-        self.assertIn("not searched everywhere", changed(lambda e: e["fix"].update(searched=["summary"])))
+        def changed(old, new):
+            self.assertEqual(EXAMPLE.count(old), 1, old)
+            return problems(EXAMPLE.replace(old, new))
+        self.assertIn("empty field in claim 1", changed("- Deadline: before the work", "- Deadline: "))
+        self.assertIn("sentence not in source, claim 1", changed("- Exact sentence: An employer must give", "- Exact sentence: Every employer must give"))
+        self.assertIn("in force from is last amended, claim 1", changed("- In force from: 2027-07-01\n- Last amended: 2026-02-10\n- Edition: 2026-03-01\n- Date checked: 2026-12-28\n- Verdict: confirmed\n\n### Claim 2", "- In force from: 2026-02-10\n- Last amended: 2026-02-10\n- Edition: 2026-03-01\n- Date checked: 2026-12-28\n- Verdict: confirmed\n\n### Claim 2"))
+        self.assertIn("counts", changed("Confirmed: 2. Fix: 1.", "Confirmed: 3. Fix: 0."))
+        self.assertIn("the result line must name the waiting claim", changed("claim 4 has no verdict", "claim 3 has no verdict"))
+        self.assertIn("the result line must name the waiting claim", changed("**Result: This article waits: claim 4 has no verdict.**", "**Result: This article is ready.**"))
+        self.assertIn("hedge lost: may", changed("Post: An inspector may ask", "Post: An inspector will ask"))
+        self.assertIn("the fix is not ticked off against the finished copy, or not searched everywhere", changed("Finished sentence, after: Work above 3 metres needs", "Finished sentence, after: Work above 3 metres always needed"))
+        self.assertIn("the fix is not ticked off against the finished copy, or not searched everywhere", changed("| 3 | [x] |", "| 3 | [ ] |"))
+        self.assertIn("the reviewer must be a different one, and open the sources", changed("Reviewed by: Reviewer 1", "Reviewed by: Writer 1"))
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("exact sentence of the source", "the exact sentence is missing"),
@@ -89,9 +99,10 @@ class Recipe(unittest.TestCase):
         self.assertIn("\n10. [agent, person decides] Publish only", TEXT)
 
     def test_the_folder_is_text_only_and_small_and_without_long_dashes(self):
-        self.assertEqual(sorted(p.name for p in FOLDER.iterdir()), ["NOTICE.md", "RECIPE.md"])
-        for p in FOLDER.iterdir():
-            self.assertNotRegex(p.read_text(encoding="utf-8"), "[–—]", p.name)
+        files = sorted(p.relative_to(FOLDER).as_posix() for p in FOLDER.rglob("*") if p.is_file())
+        self.assertEqual(files, ["NOTICE.md", "RECIPE.md", "templates/EXAMPLE_FACT_CHECK.md"])
+        for name in files:
+            self.assertNotRegex((FOLDER / name).read_text(encoding="utf-8"), "[\\u2013\\u2014]", name)
         self.assertLess(len(TEXT.splitlines()), 80)
 
     def test_registered_once_in_no_package_list_and_indexed_once(self):

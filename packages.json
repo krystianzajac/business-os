@@ -355,6 +355,31 @@
       ]
     },
     {
+      "id": "agent-github-app-auth",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/agent-github-app-auth",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "onboard-codex-agent",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/onboard-codex-agent",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract",
+        "agent-github-app-auth"
+      ]
+    },
+    {
       "id": "regulatory-content-fact-check",
       "type": "recipe",
       "version": "0.1.0-rc.1",

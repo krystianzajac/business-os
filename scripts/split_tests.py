@@ -50,6 +50,7 @@ SLOW = {
     "tests/test_shared_memory.py": 23,
     "tests/test_department_packages.py": 21,
     "tests/test_invoice_rehearsal.py": 20,
+    "tests/test_agent_github_app_auth.py": 300,
     "tests/test_check_versions.py": 17,
     "tests/test_operations_blueprints.py": 16,
 }

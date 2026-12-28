@@ -17,6 +17,7 @@ FOLDER = ROOT / "recipes" / "choose-screen-design-by-part"
 PICKER = (FOLDER / "scripts" / "picker.html").read_text(encoding="utf-8")
 SAMPLE = (FOLDER / "scripts" / "sample" / "app.html").read_text(encoding="utf-8")
 NODE = shutil.which("node")
+PREVIEW_LINE = 'const PREVIEW = "";'
 
 
 def need_node():
@@ -29,9 +30,32 @@ def logic(page):
     return m.group(1)
 
 
-def run(page, expr):
-    """Evaluate one JavaScript expression after the page's logic block; return its JSON."""
-    code = logic(page) + "\nconsole.log(JSON.stringify(" + expr + "));"
+def build(page, production):
+    """The sample's tiny build step. A preview build is the file as written. A production build drops every line or block
+    marked as preview-only and switches on the lines marked as production. This shows what a build can remove; it does not
+    show what a real project's build removes: that is the adopter's own test."""
+    out, skipping = [], False
+    for line in page.split("\n"):
+        if line.strip() == "//@preview-start":
+            skipping = production
+        elif line.strip() == "//@preview-end":
+            skipping = False
+        elif skipping or (production and line.rstrip().endswith("//@preview")):
+            continue
+        elif production and line.startswith("//@production: "):
+            out.append(line[len("//@production: "):])
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def run(page, expr, preview=""):
+    """Evaluate one JavaScript expression after the page's logic block; return its JSON. `preview` fills the PREVIEW constant."""
+    block = logic(page)
+    if page is PICKER:
+        assert block.count(PREVIEW_LINE) == 1, "the PREVIEW constant is not in its place"
+        block = block.replace(PREVIEW_LINE, "const PREVIEW = " + json.dumps(preview) + ";", 1)
+    code = block + "\nconsole.log(JSON.stringify(" + expr + "));"
     r = subprocess.run([NODE, "-"], input=code, capture_output=True, text=True, timeout=30, cwd=str(FOLDER))
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
@@ -72,55 +96,61 @@ class Picker(unittest.TestCase):
             with self.subTest(why):
                 self.assertIn("error", run(PICKER, f"parseParts({J(text)})"))
 
-    def test_only_this_machine_or_the_stated_preview_is_loaded(self):
+    def test_without_a_built_in_preview_only_this_machine_is_loaded(self):
         for url in ["http://localhost:8000/a.html", "http://127.0.0.1/x?y=1"]:
             with self.subTest(url):
-                self.assertIn("url", run(PICKER, f"checkAddress({J(url)},'')"))
+                self.assertIn("url", run(PICKER, f"checkAddress({J(url)})"))
         refused = ["https://example.test/", "http://127.0.0.1.example.test/", "http://localhost@example.test/", "http://user:pw@127.0.0.1/",
                    "file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "ftp://127.0.0.1/", "not an address", "http://internal-host/",
-                   "http://localhost.example.test/", "http://[::1]:3000/"]
+                   "http://localhost.example.test/", "http://[::1]:3000/", "https://preview.example.test/app"]
         for url in refused:
             with self.subTest(url):
-                self.assertIn("error", run(PICKER, f"checkAddress({J(url)},'')"))
+                self.assertIn("error", run(PICKER, f"checkAddress({J(url)})"))
 
-    def test_a_stated_preview_address_is_exact_and_https(self):
-        self.assertEqual(run(PICKER, "statedOrigin('https://preview.example.test/some/path')"), "https://preview.example.test")
-        self.assertIsNone(run(PICKER, "statedOrigin('http://preview.example.test')"))
-        self.assertIsNone(run(PICKER, "statedOrigin('nonsense')"))
-        self.assertEqual(run(PICKER, "statedOrigin('')"), "")
-        stated = "https://preview.example.test"
-        self.assertIn("url", run(PICKER, f"checkAddress('https://preview.example.test/app',{J(stated)})"))
+    def test_a_built_in_preview_address_is_exact_and_https(self):
+        pre = "https://preview.example.test"
+        self.assertEqual(run(PICKER, "previewOrigin()", pre), pre)
+        self.assertEqual(run(PICKER, "previewOrigin()"), "", "empty by default")
+        for bad in ["http://preview.example.test", "https://preview.example.test/path", "https://preview.example.test/", "nonsense", "https://user@preview.example.test"]:
+            with self.subTest("a bad constant: " + bad):
+                self.assertEqual(run(PICKER, "previewOrigin()", bad), "")
+                self.assertIn("error", run(PICKER, "checkAddress('https://preview.example.test/app')", bad))
+        self.assertIn("url", run(PICKER, "checkAddress('https://preview.example.test/app?x=1')", pre))
         for url in ["https://preview.example.test:8443/app", "http://preview.example.test/app", "https://other.example.test/app",
-                    "https://preview.example.test.evil.test/app"]:
+                    "https://preview.example.test.evil.test/app", "https://example.test/", "https://preview.example.test@other.example.test/"]:
             with self.subTest(url):
-                self.assertIn("error", run(PICKER, f"checkAddress({J(url)},{J(stated)})"))
+                self.assertIn("error", run(PICKER, f"checkAddress({J(url)})", pre))
+        self.assertIn("url", run(PICKER, "checkAddress('http://127.0.0.1:8000/a')", pre), "this machine still works")
 
     def test_the_address_carries_only_known_parts_and_versions(self):
         base = "new URL('http://127.0.0.1:8000/app.html?keep=1&v_list=z')"
-        got = run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{list:'b',filter:'c'}})")
-        self.assertEqual(got, "http://127.0.0.1:8000/app.html?keep=1&v_list=b")
-        self.assertEqual(run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{}})"), "http://127.0.0.1:8000/app.html?keep=1")
+        got = run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{list:'b',filter:'c'}},7)")
+        self.assertEqual(got, "http://127.0.0.1:8000/app.html?keep=1&abos_load=7&v_list=b")
+        self.assertEqual(run(PICKER, f"buildUrl({{href:{base}.href}},{J(PARTS)},{{}},8)"), "http://127.0.0.1:8000/app.html?keep=1&abos_load=8")
 
     def test_messages_from_the_app_are_untrusted(self):
         win = "FRAME"
-        def accept(ev, origin="http://127.0.0.1:8000"):
-            return run(PICKER, f"acceptMessage({ev},{J(win)},{J(origin)},{J(PARTS)})")
-        good = '{"source":"FRAME","origin":"http://127.0.0.1:8000","data":{"type":"shown","shown":{"list":"b","filter":"a"}}}'
+        def accept(ev):
+            return run(PICKER, f"acceptMessage({ev},{J(win)},{J(PARTS)},7)")
+        good = '{"source":"FRAME","origin":"null","data":{"type":"shown","load":7,"shown":{"list":"b","filter":"a"}}}'
         self.assertEqual(accept(good), {"list": "b", "filter": "a"})
         cases = {
             "another window": good.replace('"FRAME"', '"OTHER"', 1),
-            "another origin": good.replace("127.0.0.1:8000", "127.0.0.1:9999", 1),
-            "no data": '{"source":"FRAME","origin":"http://127.0.0.1:8000"}',
-            "text data": '{"source":"FRAME","origin":"http://127.0.0.1:8000","data":"shown"}',
-            "another type": good.replace('"shown","shown"', '"other","shown"'),
+            "the origin of a page that is not sandboxed": good.replace('"origin":"null"', '"origin":"http://127.0.0.1:8000"'),
+            "no data": '{"source":"FRAME","origin":"null"}',
+            "text data": '{"source":"FRAME","origin":"null","data":"shown"}',
+            "another type": good.replace('"type":"shown"', '"type":"other"'),
             "shown is a list": good.replace('{"list":"b","filter":"a"}', '["b"]'),
             "no message": "null",
+            "a late message of an earlier load": good.replace('"load":7', '"load":6'),
+            "no load number": good.replace('"load":7,', ''),
+            "the load number as text": good.replace('"load":7', '"load":"7"'),
         }
         for why, ev in cases.items():
             with self.subTest(why):
                 self.assertIsNone(accept(ev))
         # Values that are not a known version of a known part are dropped, whatever else the message carries.
-        odd = ('{"source":"FRAME","origin":"http://127.0.0.1:8000","data":{"type":"shown",'
+        odd = ('{"source":"FRAME","origin":"null","data":{"type":"shown","load":7,'
                '"shown":{"list":"<img src=x>","filter":7,"extra":"a","__proto__":"a","constructor":"a"}}}')
         self.assertEqual(accept(odd), {})
 
@@ -135,16 +165,19 @@ class Picker(unittest.TestCase):
         self.assertEqual(got["parts"][0]["versions"][2], {"id": "c", "name": "Version c"})
         self.assertEqual(run(PICKER, "parseSetup('')"), {}, "no link: nothing starts")
         bad = {"a foreign app": link(app="https://example.test/"), "no app": link(app=5), "damaged": "#setup=%7B", "another kind of hash": "#x=1",
-               "bad parts": link(parts=[{"part": "A", "versions": ["a", "b"]}]), "no parts": link(parts=None), "a http preview": link(app="http://preview.example.test/", stated="http://preview.example.test"),
+               "bad parts": link(parts=[{"part": "A", "versions": ["a", "b"]}]), "no parts": link(parts=None), "the old key for a preview address": link(stated="https://preview.example.test"), "the old key, empty": link(stated=""), "another key": link(extra=1),
+               "a remote app named by the link": link(app="https://preview.example.test/app"),
                "too long": "#setup=" + "x" * 6000, "not an object": "#setup=" + quote("[1]"), "a bad escape": "#setup=%E0%A4%A"}
         for why, h in bad.items():
             with self.subTest(why):
                 got = run(PICKER, f"parseSetup({J(h)})")
                 self.assertIn("error", got)
                 self.assertNotIn("app", got, "nothing is loaded")
-        ok = link(app="https://preview.example.test/app", stated="https://preview.example.test")
-        self.assertIn("app", run(PICKER, f"parseSetup({J(ok)})"))
-        self.assertIn("error", run(PICKER, "parseSetup(" + J(link(app="https://preview.example.test:1/app", stated="https://preview.example.test")) + ")"))
+        remote = link(app="https://preview.example.test/app")
+        self.assertIn("error", run(PICKER, f"parseSetup({J(remote)})"), "the link cannot vouch for a remote address")
+        self.assertIn("app", run(PICKER, f"parseSetup({J(remote)})", "https://preview.example.test"), "the page's own constant can")
+        self.assertIn("error", run(PICKER, f"parseSetup({J(remote)})", "https://other.example.test"))
+        self.assertIn("error", run(PICKER, f"parseSetup({J(link(stated='https://preview.example.test'))})", "https://preview.example.test"), "the old key stays refused")
 
     def test_next_and_previous_wrap_and_the_next_part_skips_picked_ones(self):
         vs = [{"id": i} for i in "abc"]
@@ -161,6 +194,19 @@ class Picker(unittest.TestCase):
         self.assertEqual(json.loads(m.group(1)), [{"part": k, "title": json.loads(m.group(1))[i]["title"], "versions": v}
                                                   for i, (k, v) in enumerate(run(SAMPLE, "PARTS").items())])
 
+    def test_a_choice_needs_the_app_to_show_the_version_selected_now(self):
+        cur = "{list:'b'}"
+        self.assertTrue(run(PICKER, f"isShown({{list:'b'}},{cur},'list')"))
+        self.assertFalse(run(PICKER, f"isShown({{list:'a'}},{cur},'list')"), "the wrong version")
+        self.assertFalse(run(PICKER, f"isShown({{}},{cur},'list')"), "no confirmation")
+        self.assertFalse(run(PICKER, "isShown({list:'a'},{},'list')"), "nothing selected")
+        self.assertFalse(run(PICKER, f"isShown({{constructor:'x'}},{{}},'constructor')"))
+        # The page wires the button to this check, and a reload gets a new number.
+        self.assertIn("g.disabled=!ok", PICKER)
+        self.assertIn("if(!isShown(shown,cur,p.part))return;picks", PICKER, "the click handler checks again")
+        self.assertIn("loadNo++", PICKER)
+        self.assertIn("The app has not shown this version. Try again, or tell the agent.", PICKER)
+
     def test_the_choices_text_is_one_line_per_part(self):
         out = run(PICKER, f"formatChoices({J(PARTS)},{{list:'b'}},{{list:'like it\\n\\nbut   bigger buttons',filter:'x'}})")
         self.assertEqual(out, "list: b, Cards - like it but bigger buttons\nfilter: not chosen")
@@ -174,7 +220,10 @@ class Picker(unittest.TestCase):
         for banned in ["fetch(", "XMLHttpRequest", "WebSocket", "importScripts", "eval(", "new Function", "innerHTML", "document.write", "<script src", "<link ", "@import", "url("]:
             with self.subTest(banned):
                 self.assertNotIn(banned, PICKER)
-        self.assertIn("allow-scripts", PICKER)
+        self.assertIn('sandbox="allow-scripts"', PICKER, "only what the sample needs")
+        self.assertNotIn("allow-same-origin", PICKER)
+        self.assertNotIn("allow-forms", PICKER)
+        self.assertIn('"Showing: "+base.host', PICKER, "the checked address is always shown")
         self.assertNotIn("allow-top-navigation", PICKER)
         self.assertNotIn("allow-popups", PICKER)
 
@@ -191,6 +240,24 @@ class Sample(unittest.TestCase):
         self.assertRegex(SAMPLE, r'\[\"localhost\",\"127\.0\.0\.1\",\"\[::1\]\"\]\.includes\(location\.hostname\)')
         self.assertIn("chosen(location.search,here)", SAMPLE)
         self.assertIn("if(here&&parent!==window)parent.postMessage", SAMPLE, "the app tells the picker nothing in production")
+
+    def test_the_production_build_holds_no_switch_and_no_other_version(self):
+        preview, prod = build(SAMPLE, False), build(SAMPLE, True)
+        needles = ["chosen", "PARTS", "v_", "abos_load", "postMessage", "module.exports", "Cards", "Grouped", "Compact rows", "Dropdown", "Buttons", "Search", "Tabs",
+                   'v==="b"', 'v==="c"', 'v==="d"', "location.search", "location.hostname", "localhost"]
+        for n in needles:
+            with self.subTest(n):
+                self.assertIn(n, preview, "positive control: the same search finds it in the preview build")
+                self.assertNotIn(n, prod, "the shipped build must not hold it")
+        self.assertNotIn("@preview", prod)
+        self.assertNotIn("@production", prod)
+        self.assertIn("Rivera Bakery", prod, "the normal screen is still there")
+        self.assertIn('const V={list:"a",filter:"a"}', prod)
+        self.assertIn('v==="a"', prod)
+        for name, code in (("preview", preview), ("production", prod)):
+            with self.subTest("parses: " + name):
+                r = subprocess.run([NODE, "--check", "--input-type=commonjs", "-"], input="\n".join(re.findall(r"<script[^>]*>(.*?)</script>", code, re.S)), capture_output=True, text=True, timeout=30)
+                self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_the_sample_reads_and_writes_nothing(self):
         for banned in ["fetch(", "XMLHttpRequest", "localStorage", "sessionStorage", "document.cookie", "<form", "innerHTML", "http://", "https://"]:

@@ -27,6 +27,7 @@
         "durable-memory-and-resume",
         "independent-parallel-verification",
         "onboard-agent-identity",
+        "one-list-of-decisions",
         "qualify-agent-for-role",
         "versioning",
         "stay-current",
@@ -69,6 +70,7 @@
         "durable-memory-and-resume",
         "edit-cms-draft-safely",
         "kpi-dashboard-and-review",
+        "one-list-of-decisions",
         "public-review-monitoring-and-reply",
         "register-recurring-responsibility",
         "render-brand-graphics-from-html",
@@ -415,6 +417,18 @@
       ]
     },
     {
+      "id": "one-list-of-decisions",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/one-list-of-decisions",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "stay-current",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -677,6 +691,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "public-review-monitoring-and-reply",
         "shared-enquiry-triage",
         "stay-current",
@@ -709,6 +724,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-retro"
@@ -732,6 +748,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "label-financial-figures",
+        "one-list-of-decisions",
         "register-recurring-responsibility",
         "screen-and-enrich-contact-list",
         "stay-current",
@@ -764,6 +781,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
+        "one-list-of-decisions",
         "qualify-agent-for-role",
         "stay-current",
         "versioning",
@@ -792,6 +810,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "trade-secret-capture",
         "versioning",
@@ -827,6 +846,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-retro"
@@ -855,6 +875,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
+        "one-list-of-decisions",
         "qualify-agent-for-role",
         "stay-current",
         "versioning",
@@ -883,6 +904,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-grooming",
@@ -911,6 +933,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-retro"

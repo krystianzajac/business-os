@@ -335,6 +335,12 @@ class Recipe(unittest.TestCase):
         self.assertLess(len(REAL.read_text(encoding="utf-8").splitlines()), 260)
         self.assertLess(len(self.TEXT.splitlines()), 65)
 
+    def test_the_daily_check_has_its_own_alarm_for_a_run_that_did_not_happen(self):
+        step2 = re.search(r"^2\. (.*)$", self.TEXT, re.M).group(1)
+        for words in ("its own alarm for a run that did not happen", "on the same schedule", "outside the check itself",
+                      "a dead check never looks like a quiet day"):
+            self.assertIn(words, step2)
+
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("never promises money", "money is not excluded"),
                            ("recorded when it is approved", "the approval rule is missing"), ("Not used in a business yet", "the evidence line is missing"),

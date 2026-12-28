@@ -535,6 +535,125 @@ class NoWayToRaiseALevel(unittest.TestCase):
             self.assertEqual(r["level"], expect)
 
 
+class EveryFieldOfTheFormat(unittest.TestCase):
+    """Every field of the format is compared between revisions or listed for the level owner: a field added to the format and not dealt with here fails this test."""
+
+    IDENTITY = {"schema_version", "workflow_id", "revision", "title", "level", "decisions[].title"}
+    CONTAINERS = {"roles", "data", "limits", "situations", "decisions", "lower_when", "on_lowered", "raise_needs", "data.parts", "data.max_place", "raise_needs.over"}
+
+    @staticmethod
+    def rich():
+        def add(t):
+            t["limits"].append({"number": "100.50", "unit": "amount", "period": "month", "currency": "GBP"})
+        return table(add)
+
+    @staticmethod
+    def names():
+        out = set()
+        for key, (required, optional) in DT.SHAPE.items():
+            for f in required + optional:
+                out.add(f"{key}.{f}" if key else f)
+        return out
+
+    def looser(self):
+        def role(t, i, **kw):
+            [r for r in t["roles"] if r["id"] == i][0].update(kw)
+
+        def dec(t, i="review-payee-change"):
+            return decision(t, i)
+        return {
+            "max_level": lambda t: t.update(max_level="act"),
+            "level_owner": lambda t: t.update(level_owner="finance-deputy"),
+            "level_days_max": lambda t: t.update(level_days_max=120),
+            "roles[].id": lambda t: role(t, "payment-maker", id="payment-maker-two"),
+            "roles[].kind": lambda t: role(t, "payment-maker", kind="agent"),
+            "data.class": lambda t: t["data"].update(**{"class": "internal"}),
+            "data.parts[].part": lambda t: t["data"]["parts"][0].update(part="another-part"),
+            "data.parts[].class": lambda t: t["data"]["parts"][0].update(**{"class": "public"}),
+            "data.max_place.place": lambda t: t["data"].update(max_place={"place": "anywhere"}),
+            "data.max_place.region": lambda t: t["data"]["max_place"].update(region="EU"),
+            "limits[].number": lambda t: t["limits"][1].update(number="500.00"),
+            "limits[].unit": lambda t: t["limits"][0].update(unit="amount", currency="GBP", number="1"),
+            "limits[].period": lambda t: t["limits"][0].update(period="month"),
+            "limits[].currency": lambda t: t["limits"][1].update(currency="EUR"),
+            "situations[].when": lambda t: t["situations"].pop(4),
+            "situations[].outcome": lambda t: t["situations"][0].update(outcome="act_and_tell"),
+            "situations[].decision": lambda t: t["situations"][0].update(decision="review-payee-change"),
+            "decisions[].id": lambda t: dec(t).update(id="review-another"),
+            "decisions[].decision_about": lambda t: dec(t).update(decision_about=["irreversible"]),
+            "decisions[].deciders": lambda t: dec(t)["deciders"].append("payment-checker"),
+            "decisions[].approvals_required": lambda t: dec(t).update(approvals_required=0),
+            "decisions[].excluded": lambda t: dec(t)["excluded"].remove("subject"),
+            "decisions[].no_answer_after_minutes": lambda t: dec(t).update(no_answer_after_minutes=480),
+            "decisions[].on_no_answer": lambda t: dec(t).update(on_no_answer="stay_open"),
+            "decisions[].if_nobody_acts": lambda t: dec(t).update(if_nobody_acts="none"),
+            "decisions[].clock": lambda t: dec(t).update(clock="calendar"),
+            "decisions[].record_kind": lambda t: dec(t).update(record_kind="finance.other"),
+            "decisions[].risk": lambda t: dec(t).update(risk="INTERNAL_LOW"),
+            "decisions[].reversible": lambda t: dec(t).update(reversible=True),
+            "decisions[].deputy_role": lambda t: dec(t).update(deputy_role="exception-reviewer"),
+            "decisions[].deputy_may": lambda t: dec(t).update(deputy_may="decide"),
+            "decisions[].then_decides": lambda t: dec(t).update(then_decides="payment-checker"),
+            "decisions[].then_after_minutes": lambda t: dec(t).update(then_after_minutes=900),
+            "lower_when[].condition": lambda t: t["lower_when"].pop(0),
+            "lower_when[].falls_to": lambda t: lowering(t, "access_withdrawn").update(falls_to="prepare"),
+            "lower_when[].if_not_known": lambda t: lowering(t, "source_unreadable").update(if_not_known="keep_and_show"),
+            "lower_when[].number": lambda t: lowering(t, "no_sign_of_life").update(number=5),
+            "lower_when[].period": lambda t: lowering(t, "no_sign_of_life").update(period="week"),
+            "on_lowered.role": lambda t: t["on_lowered"].update(role="finance-deputy"),
+            "on_lowered.work_under_way": lambda t: t["on_lowered"].update(work_under_way="finish"),
+            "raise_needs.cases_checked": lambda t: t["raise_needs"].update(cases_checked=10),
+            "raise_needs.over.number": lambda t: t["raise_needs"]["over"].update(number=1),
+            "raise_needs.over.period": lambda t: t["raise_needs"]["over"].update(period="month"),
+            "raise_needs.corrections_at_most": lambda t: t["raise_needs"].update(corrections_at_most=9),
+            "raise_needs.difficult_cases_at_least": lambda t: t["raise_needs"].update(difficult_cases_at_least=1),
+            "raise_needs.no_serious_error_open": lambda t: t["raise_needs"].update(no_serious_error_open=False),
+            "raise_needs.approval_counts_as_checked": lambda t: t["raise_needs"].update(approval_counts_as_checked=True),
+            "raise_needs.result": lambda t: t["raise_needs"].update(result="raise"),
+        }
+
+    def test_every_field_of_the_format_has_a_change_below_or_is_identity_or_a_container(self):
+        self.assertEqual(set(self.looser()) | self.IDENTITY | self.CONTAINERS, self.names())
+
+    def test_the_base_for_the_changes_holds_every_optional_field(self):
+        base = self.rich()
+        self.assertIn("currency", base["limits"][1])
+        self.assertIn("level_days_max", base)
+        for field in ("deputy_role", "deputy_may", "then_decides", "then_after_minutes"):
+            self.assertIn(field, decision(base, "review-payee-change"))
+        self.assertIn("region", base["data"]["max_place"])
+        self.assertIn("decision", base["situations"][0])
+        self.assertIn("number", lowering(base, "no_sign_of_life"))
+
+    def test_a_looser_value_of_every_field_is_refused_or_listed(self):
+        for name, change in self.looser().items():
+            with self.subTest(field=name):
+                old = self.rich()
+                new = copy.deepcopy(old)
+                change(new)
+                new["revision"] = 2
+                found = DT.revision_problems(old, new) + DT.reviews_needed(old, new)
+                self.assertTrue(found, f"{name}: a looser value passed silently")
+
+    def test_a_changed_class_of_one_data_part_and_a_changed_if_nobody_acts_are_listed(self):
+        self.listed = lambda change, text: self.assertTrue(any(text in x for x in DT.reviews_needed(table(), table(change))))
+        self.listed(lambda t: t["data"]["parts"][0].update(**{"class": "public"}), "data.parts[supplier-records].class: confidential -> public")
+        self.listed(lambda t: decision(t, "review-payee-change").update(if_nobody_acts="none"), "decisions[review-payee-change].if_nobody_acts: harm -> none")
+        self.assertEqual(DT.reviews_needed(table(), table(lambda t: decision(t, "approve-payment").update(if_nobody_acts="harm"))), [])
+
+    def test_a_field_nobody_thought_of_is_listed_when_it_changes(self):
+        old, new = table(), table()
+        new["brand_new_field"] = 5
+        self.assertEqual(DT.reviews_needed(old, new), [])  # nothing in the old file to compare
+        old["brand_new_field"] = 4
+        self.assertTrue(any("brand_new_field: 4 -> 5" in x for x in DT.reviews_needed(old, new)))
+        new.pop("brand_new_field")
+        self.assertTrue(any("brand_new_field: 4 -> gone" in x for x in DT.reviews_needed(old, new)))
+
+    def test_a_title_and_the_identity_are_not_compared(self):
+        self.assertEqual(DT.reviews_needed(table(), table(lambda t: t["title"].update(en="Another title"))), [])
+
+
 class WhatANewRevisionMayChange(unittest.TestCase):
     """A new revision may be stricter or equal. Looser, and anything that cannot be ordered, is listed for the level owner."""
 
@@ -955,6 +1074,24 @@ class Decisions(unittest.TestCase):
         for good in ("person-d", "a", "p1", "x" * 40, "a-b-c-1"):
             self.assertEqual(self.pay(answers=[self.yes(good), self.yes("p2", "payment-maker")])["verdict"], "met", good)
 
+    def test_the_id_of_a_role_is_no_person_in_an_answer_and_not_known_in_a_relation(self):
+        for role_id in ("payment-maker", "operator", "finance-owner"):
+            with self.subTest(role_id=role_id):
+                r = self.pay(answers=[self.yes(role_id, "payment-checker"), self.yes("p2", "payment-maker")])
+                self.assertEqual(r["verdict"], "refused")
+                self.assertTrue(any("role, not a person" in x for x in r["reasons"]), r)
+                self.assertEqual(self.two(requested_by=role_id)["verdict"], "waiting")
+                self.assertEqual(self.two(earlier_deciders=[role_id])["verdict"], "waiting")
+
+    def test_one_function_decides_who_is_a_person(self):
+        roles = {"operator": "agent", "payment-maker": "person"}
+        self.assertEqual(DT.person_state("p1", roles), ("ok", "p1"))
+        self.assertEqual(DT.person_state("  ", roles), ("blank", None))
+        self.assertEqual(DT.person_state("Person-1", roles)[0], "form")
+        self.assertEqual(DT.person_state("operator", roles)[0], "role")
+        self.assertIn("agent", DT.person_state("operator", roles)[1])
+        self.assertEqual(DT.person_state("payment-maker", roles)[0], "role")
+
     # silence, deputies and the clock
     def test_no_answer_by_the_time_keeps_the_money_on_hold_and_is_never_yes(self):
         r = self.pay(minutes_waited=480, answers=[self.yes("p1")])
@@ -1102,6 +1239,26 @@ class Decisions(unittest.TestCase):
         self.assertEqual(self.level(today="2030-05-02", **near)["level"], "prepare")
         self.assertEqual(self.level(today="2030-05-02", **near)["verdict"], "lowered")
 
+    def test_a_level_counts_only_from_the_day_it_was_set(self):
+        r = self.level(level_set_on="2030-04-10", today="2030-04-09", level_until="2030-06-30")
+        self.assertEqual((r["verdict"], r["level"]), ("lowered", "prepare"))
+        self.assertIn("the level starts on 2030-04-10", r["reasons"][0])
+        self.assertEqual(self.level(level_set_on="2030-04-10", today="2030-04-10", level_until="2030-06-30")["level"], "ask")
+
+    def test_a_level_above_the_ceiling_is_cut_to_it_and_says_so(self):
+        r = self.level(level="act")
+        self.assertEqual((r["verdict"], r["level"]), ("cut", "ask"))
+        self.assertIn("'act' is above max_level, so it is cut to 'ask'", r["reasons"][0])
+        r = self.level(level="act_and_tell", level_until="2030-01-01")
+        self.assertEqual((r["verdict"], r["level"]), ("lowered", "prepare"))
+        self.assertIn("cut to 'ask'", r["reasons"][0])
+        self.assertEqual(self.level(level="prepare", level_until=None)["verdict"], "keeps")
+
+    def test_the_start_the_end_and_the_ceiling_are_one_function(self):
+        self.assertEqual(DT.level_in_force(table(), "act", {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-04-02"})[:3], ("ask", True, False))
+        self.assertEqual(DT.level_in_force(table(), "act", {})[:3], ("ask", True, False))
+        self.assertEqual(DT.level_in_force(table(), "ask", {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-07-01"})[:3], ("prepare", False, True))
+
     def test_a_missing_or_unreadable_date_falls_to_prepare(self):
         for kw in ({"level_until": "soon"}, {"level_until": None}, {"level_set_on": None}, {"level_set_on": "01/04/2030"}, {"today": "yesterday"}, {"today": None},
                    {"level_until": "2030-02-30"}):
@@ -1175,7 +1332,7 @@ class WithThePeople(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "ok"))
         r = cli("check", EXAMPLE, "--people", PEOPLE / "people-small-business.json")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("REFUSED: approve-payment needs 2 approval(s) from different people in different roles, and the mapping (with the agent side out) cannot give them", r.stdout)
+        self.assertIn("REFUSED: approve-payment needs 2 approval(s) from different people in different roles, and nobody can ever decide it with this mapping (with the agent side out)", r.stdout)
 
     def test_the_examples_use_person_a_to_person_e(self):
         ids = set()
@@ -1230,9 +1387,55 @@ class WithThePeople(unittest.TestCase):
     def test_it_warns_by_name_of_the_decision_when_one_person_out_makes_it_impossible_and_exits_zero(self):
         code, out = self.people(self.mapping(**{"payment-checker": ["person-d"]}))
         self.assertEqual(code, 0)
-        self.assertIn("WARNING: with person person-a excluded, review-payee-change can't be decided", out)
+        self.assertIn("WARNING: with person person-a excluded, the first decider of review-payee-change isn't available; exception-reviewer is asked next, after 720 minutes", out)
         self.assertIn("WARNING: with person person-d excluded, approve-payment can't be decided", out)
         self.assertTrue(out.rstrip().endswith("ok"))
+
+    def test_nobody_can_ever_decide_is_a_warning_when_one_person_is_out_and_a_refusal_when_the_mapping_itself_has_nobody(self):
+        code, out = self.people(self.mapping(**{"exception-reviewer": ["person-a"], "finance-deputy": ["person-a"]}))
+        self.assertEqual(code, 0)
+        self.assertIn("WARNING: with person person-a excluded, review-payee-change can't be decided", out)
+        m = self.mapping(**{"finance-owner": ["person-a"], "exception-reviewer": ["person-a"]})
+        m["agent_side"] = ["person-a"]
+        code, out = self.people(m, table(lambda t: decision(t, "review-payee-change")["excluded"].append("agent_side")))
+        self.assertEqual(code, 1)
+        self.assertIn("review-payee-change needs 1 approval(s) from different people in different roles, and nobody can ever decide it with this mapping (with the agent side out)", out)
+
+    def test_the_first_decider_who_is_not_available_names_who_is_asked_next_and_when(self):
+        def deputy_decides(t):
+            d = decision(t, "review-payee-change")
+            d.update(deputy_may="decide")
+            d.pop("then_decides"), d.pop("then_after_minutes")
+        m = self.mapping(**{"finance-owner": ["person-a"], "finance-deputy": ["person-b"]})
+        code, out = self.people(m, table(deputy_decides))
+        self.assertEqual(code, 0)
+        self.assertIn("WARNING: with person person-a excluded, the first decider of review-payee-change isn't available; finance-deputy is asked next, after 240 minutes", out)
+
+    def test_when_the_agent_side_leaves_the_first_deciders_nobody_the_next_one_asked_is_named_with_its_time(self):
+        m = {"roles": {"finance-owner": ["person-a"], "finance-deputy": ["person-b"], "exception-reviewer": ["person-e"], "payment-maker": ["person-c"],
+                       "payment-checker": ["person-d"]}, "agent_side": ["person-a"]}
+        code, out = self.people(m, table(lambda t: decision(t, "review-payee-change")["excluded"].append("agent_side")))
+        self.assertEqual(code, 0)
+        self.assertIn("WARNING: the first deciders of review-payee-change can't decide with this mapping (with the agent side out); exception-reviewer is asked next, after 720 minutes", out)
+
+    def test_the_people_check_follows_the_path_the_case_judge_accepts(self):
+        def deputy_decides(t):
+            d = decision(t, "review-payee-change")
+            d.update(deputy_may="decide")
+            d.pop("then_decides"), d.pop("then_after_minutes")
+        t = table(deputy_decides)
+        d = decision(t, "review-payee-change")
+        for minutes in (0, 239, 240, 241, 10000):
+            with self.subTest(minutes=minutes):
+                self.assertEqual(sorted(DT.asked_roles(d, minutes)), sorted(["finance-owner"] + (["finance-deputy"] if minutes >= 240 else [])))
+        base = {"decision": "review-payee-change", "prepared_by": [], "prepared_by_agent": True, "requested_by": "p-ask", "subject": "nobody", "content": "c1"}
+        ans = [{"person": "p9", "role": "finance-deputy", "answer": "yes", "table_revision": 1, "content": "c1", "given_at": "record_owner"}]
+        self.assertEqual(DT.judge_decision(t, dict(base, minutes_waited=239, answers=ans))["verdict"], "refused")
+        self.assertEqual(DT.judge_decision(t, dict(base, minutes_waited=240, answers=ans))["verdict"], "met")
+        d2 = decision(table(), "review-payee-change")
+        self.assertEqual(DT.asked_roles(d2, 240), ["finance-owner", "finance-deputy"])
+        self.assertEqual(DT.deciding_roles(d2, 240), ["finance-owner"])
+        self.assertEqual(DT.deciding_roles(d2, 720), ["finance-owner", "exception-reviewer"])
 
     def test_a_decision_that_survives_every_single_exclusion_gets_no_warning(self):
         self.assertNotIn("WARNING", cli("check", EXAMPLE, "--people", PEOPLE / "people-good.json").stdout)
@@ -1244,7 +1447,7 @@ class WithThePeople(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "ok"))
         code, out = self.people({"roles": {"finance-owner": ["person-a"], "finance-deputy": ["person-b"], "exception-reviewer": ["person-e"],
                                            "payment-maker": ["person-c", "person-d"], "payment-checker": ["person-d", "person-b"]}, "agent_side": ["person-a"]})
-        self.assertIn("WARNING: with person person-a excluded, review-payee-change can't be decided", out)
+        self.assertIn("WARNING: with person person-a excluded, the first decider of review-payee-change isn't available; exception-reviewer is asked next, after 720 minutes", out)
 
     def test_an_id_of_another_form_in_the_people_file_is_refused_and_not_tidied_up(self):
         for bad in ("Person-A", "person-a ", "p\u0435rson-a", " ", "1abc"):

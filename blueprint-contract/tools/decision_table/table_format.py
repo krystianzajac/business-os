@@ -52,6 +52,26 @@ FOREVER = 43200
 PERSON_ID = re.compile(r"[a-z][a-z0-9-]{0,39}")  # one form for a person's id, never tidied up: no capitals, spaces or letters of another alphabet
 
 
+# Every field of the format, by the object it is in: (required, optional). One list for the checker, the comparison of revisions and their tests,
+# so that a field added here must also be dealt with there.
+SHAPE = {
+    "": (("schema_version", "workflow_id", "revision", "title", "level", "max_level", "level_owner", "roles", "data", "limits", "situations", "decisions",
+          "lower_when", "on_lowered", "raise_needs"), ("level_days_max",)),
+    "roles[]": (("id", "kind"), ()),
+    "data": (("class", "parts", "max_place"), ()),
+    "data.parts[]": (("part", "class"), ()),
+    "data.max_place": (("place",), ("region",)),
+    "limits[]": (("number", "unit", "period"), ("currency",)),
+    "situations[]": (("when", "outcome"), ("decision",)),
+    "decisions[]": (("id", "title", "decision_about", "deciders", "approvals_required", "excluded", "no_answer_after_minutes", "on_no_answer", "if_nobody_acts",
+                     "clock", "record_kind", "risk", "reversible"), ("deputy_role", "deputy_may", "then_decides", "then_after_minutes")),
+    "lower_when[]": (("condition", "falls_to", "if_not_known"), ("number", "period")),
+    "on_lowered": (("role", "work_under_way"), ()),
+    "raise_needs": (("cases_checked", "over", "corrections_at_most", "difficult_cases_at_least", "no_serious_error_open", "approval_counts_as_checked", "result"), ()),
+    "raise_needs.over": (("number", "period"), ()),
+}
+
+
 def day_of(text):
     """A real calendar day in the one spelling YYYY-MM-DD, or None."""
     if not isinstance(text, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
@@ -155,9 +175,7 @@ class Check:
 
 def problems_of(t):
     c = Check()
-    top = ("schema_version", "workflow_id", "revision", "title", "level", "max_level", "level_owner", "roles", "data", "limits",
-           "situations", "decisions", "lower_when", "on_lowered", "raise_needs")
-    if c.obj(t, "the file", top, ("level_days_max",)) is None:
+    if c.obj(t, "the file", *SHAPE[""]) is None:
         return c.problems
     if t["schema_version"] != SCHEMA:
         c.bad(f"schema_version must be '{SCHEMA}'")
@@ -183,7 +201,7 @@ def problems_of(t):
         c.bad("roles must be a list with at least one role")
     else:
         for i, r in enumerate(t["roles"]):
-            if c.obj(r, f"roles[{i}]", ("id", "kind")) is None:
+            if c.obj(r, f"roles[{i}]", *SHAPE["roles[]"]) is None:
                 continue
             if c.name(r["id"], f"roles[{i}].id"):
                 if r["id"] in roles:
@@ -203,7 +221,7 @@ def problems_of(t):
         c.bad("limits must be a list")
         lim = []
     for i, x in enumerate(lim):
-        if c.obj(x, f"limits[{i}]", ("number", "unit", "period"), ("currency",)) is None:
+        if c.obj(x, f"limits[{i}]", *SHAPE["limits[]"]) is None:
             continue
         if x["unit"] == "amount" and not (isinstance(x.get("currency"), str) and CURRENCY.fullmatch(x["currency"])):
             c.bad(f"limits[{i}]: an amount needs a currency of three capital letters")
@@ -216,19 +234,19 @@ def problems_of(t):
         c.one_of(x["period"], ("each",) + PERIODS[1:], f"limits[{i}].period")
 
     # data class: one shared definition (building-blocks/DATA_CLASSES.md)
-    d = c.obj(t["data"], "data", ("class", "parts", "max_place"))
+    d = c.obj(t["data"], "data", *SHAPE["data"])
     if d:
         if c.one_of(d["class"], CLASSES, "data.class") and isinstance(d["parts"], list) and d["parts"]:
             ranks = []
             for i, p in enumerate(d["parts"]):
-                if c.obj(p, f"data.parts[{i}]", ("part", "class")) and c.name(p["part"], f"data.parts[{i}].part") \
+                if c.obj(p, f"data.parts[{i}]", *SHAPE["data.parts[]"]) and c.name(p["part"], f"data.parts[{i}].part") \
                         and c.one_of(p["class"], CLASSES, f"data.parts[{i}].class"):
                     ranks.append(CLASSES.index(p["class"]))
             if ranks and CLASSES.index(d["class"]) != max(ranks):
                 c.bad(f"data.class '{d['class']}' is not the class of the most sensitive part ('{CLASSES[max(ranks)]}'): a combination has the class of its most sensitive part")
         elif not isinstance(d["parts"], list) or not d["parts"]:
             c.bad("data.parts must list the parts of the data, each with its class")
-        mp = c.obj(d["max_place"], "data.max_place", ("place",), ("region",))
+        mp = c.obj(d["max_place"], "data.max_place", *SHAPE["data.max_place"])
         if mp and c.one_of(mp["place"], PLACES, "data.max_place.place"):
             if (mp["place"] == "region") != ("region" in mp) or ("region" in mp and not (isinstance(mp["region"], str) and REGION.fullmatch(mp["region"]))):
                 c.bad("data.max_place: 'region' needs a code such as EU or UK, and only 'region' has one")
@@ -241,8 +259,7 @@ def problems_of(t):
     else:
         for i, x in enumerate(t["decisions"]):
             p = f"decisions[{i}]"
-            if c.obj(x, p, ("id", "title", "decision_about", "deciders", "approvals_required", "excluded", "no_answer_after_minutes", "on_no_answer",
-                                    "if_nobody_acts", "clock", "record_kind", "risk", "reversible"), ("deputy_role", "deputy_may", "then_decides", "then_after_minutes")) is None:
+            if c.obj(x, p, *SHAPE["decisions[]"]) is None:
                 continue
             if c.name(x["id"], f"{p}.id"):
                 if x["id"] in decisions:
@@ -327,7 +344,7 @@ def problems_of(t):
     else:
         for i, s in enumerate(t["situations"]):
             p = f"situations[{i}]"
-            if c.obj(s, p, ("when", "outcome"), ("decision",)) is None:
+            if c.obj(s, p, *SHAPE["situations[]"]) is None:
                 continue
             if not c.one_of(s["when"], tuple(SITUATIONS), f"{p}.when"):
                 continue
@@ -351,7 +368,7 @@ def problems_of(t):
                 c.bad(f"situations has no '{need}'")
 
     lw = t["lower_when"]
-    on = c.obj(t["on_lowered"], "on_lowered", ("role", "work_under_way"))
+    on = c.obj(t["on_lowered"], "on_lowered", *SHAPE["on_lowered"])
     if on:
         person(on["role"], "on_lowered.role")
         c.one_of(on["work_under_way"], WORK, "on_lowered.work_under_way")
@@ -363,7 +380,7 @@ def problems_of(t):
     names = set()
     for i, x in enumerate(lw):
         p = f"lower_when[{i}]"
-        if c.obj(x, p, ("condition", "falls_to", "if_not_known"), ("number", "period")) is None:
+        if c.obj(x, p, *SHAPE["lower_when[]"]) is None:
             continue
         if c.one_of(x["condition"], tuple(CONDITIONS), f"{p}.condition"):
             if x["condition"] in names:
@@ -381,12 +398,11 @@ def problems_of(t):
         if x["if_not_known"] not in NOT_KNOWN:
             c.bad(f"{p}: it is not said what happens when the source gives no answer: if_not_known must be one of {', '.join(NOT_KNOWN)}; not known is never fine")
 
-    r = c.obj(t["raise_needs"], "raise_needs", ("cases_checked", "over", "corrections_at_most", "difficult_cases_at_least", "no_serious_error_open",
-                                  "approval_counts_as_checked", "result"))
+    r = c.obj(t["raise_needs"], "raise_needs", *SHAPE["raise_needs"])
     if r:
         if not is_int(r["cases_checked"], 1):
             c.bad("raise_needs.cases_checked must be a whole number of 1 or more")
-        o = c.obj(r["over"], "raise_needs.over", ("number", "period"))
+        o = c.obj(r["over"], "raise_needs.over", *SHAPE["raise_needs.over"])
         if o and not (is_int(o["number"], 1) and o["period"] in PERIODS[1:]):
             c.bad("raise_needs.over needs a whole number of 1 or more and a period of day, week or month")
         if not is_int(r["corrections_at_most"]):

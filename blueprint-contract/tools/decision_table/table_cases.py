@@ -29,10 +29,37 @@ def approvals(yes):
     return most(sorted({r for r, _ in yes}), frozenset())
 
 
-def unknown_relations(d, c, agents):
+def person_state(v, roles):
+    """The one function for every person named in a case. ('ok', id), ('blank', None), ('form', why) or ('role', why): the id of a role is no person."""
+    if blank(v):
+        return "blank", None
+    wrong = bad_id(v)
+    if wrong:
+        return "form", wrong
+    if v in roles:
+        return "role", f"'{v}' is the id of {'an agent' if roles[v] == 'agent' else 'a'} role, not a person"
+    return "ok", v
+
+
+def asked_roles(d, minutes):
+    """Who is asked after this many minutes: the deciders, then the deputy, then the role asked when the decider has not answered. The case judge and the people check both read this."""
+    asked = list(d["deciders"])
+    if d["on_no_answer"] == "deputy" and minutes >= d["no_answer_after_minutes"]:
+        asked.append(d["deputy_role"])
+    if "then_decides" in d and minutes >= d["then_after_minutes"]:
+        asked.append(d["then_decides"])
+    return asked
+
+
+def deciding_roles(d, minutes):
+    """Those of the asked roles whose answer counts as an approval: a deputy who may only investigate does not."""
+    return [r for r in asked_roles(d, minutes) if not (r == d.get("deputy_role") and d.get("deputy_may") == "investigate")]
+
+
+def unknown_relations(d, c, roles):
     """For each relation in 'excluded', who it is. Missing, null, empty or an agent's role id is not known, and what is not known holds."""
     def person(v):
-        return not blank(v) and isinstance(v, str) and v not in agents
+        return person_state(v, roles)[0] == "ok"
 
     def people(v):
         return isinstance(v, list) and all(person(x) for x in v)
@@ -72,22 +99,24 @@ def judge_decision(t, c):
     kinds = {r["id"]: r["kind"] for r in t["roles"]}
     named = [c.get(k) for k in ("requested_by", "subject")] + [x for k in ("prepared_by", "earlier_deciders", "agent_side") if isinstance(c.get(k), list) for x in c[k]] \
         + [a.get("person") for a in c.get("answers", []) if isinstance(a, dict)]
-    wrong = [m for m in map(bad_id, named) if m]
+    wrong = [person_state(v, kinds)[1] for v in named if person_state(v, kinds)[0] == "form"]
     if wrong:
         return {"verdict": "refused", "reasons": [f"refused: {m}" for m in wrong]}
-    rel, unknown = unknown_relations(d, c, {k for k, v in kinds.items() if v == "agent"})
+    rel, unknown = unknown_relations(d, c, kinds)
     waited = c.get("working_minutes_waited") if d["clock"] == "working" and c.get("working_minutes_waited") is not None else c.get("minutes_waited", 0)
-    asked = list(d["deciders"]) + ([d["deputy_role"]] if d["on_no_answer"] == "deputy" and waited >= d["no_answer_after_minutes"] else [])
+    asked = asked_roles(d, waited)
     then_asked = "then_decides" in d and waited >= d["then_after_minutes"]
-    asked += [d["then_decides"]] if then_asked else []
     reasons, yes, no = [], set(), set()
     for a in c.get("answers", []):
         who, role = a.get("person"), a.get("role")
         why = [f"'{who}' is excluded as the {r}" for r in d["excluded"] if who in rel[r] and who is not None]
         if role not in asked or kinds.get(role) != "person":
             why.append(f"the role '{role}' may not decide this")
-        if blank(who):
+        state, note_ = person_state(who, kinds)
+        if state == "blank":
             why.append("who answered is not known")
+        elif state == "role":
+            why.append(note_)
         if blank(a.get("table_revision")) or blank(a.get("content")):
             why.append("an answer names the table revision and the content it was given for")
         elif blank(c.get("content")):
@@ -143,28 +172,42 @@ def judge_lowering(t, c):
             "reasons": [f"{x['condition']}{' (not known)' if state == 'not_known' else ''}: from '{cur}' to '{new}'; '{who['role']}' carries on by hand; work under way: {who['work_under_way']}"]}
 
 
-def judge_level(t, c):
-    """A level above prepare lasts at most level_days_max days from the day it was set, and never past its end date: anything else falls to prepare.
-    Dates are days in the business's own time zone, and the end day itself still counts."""
-    cur = c.get("level")
+def level_in_force(t, level, c=None):
+    """One function for a level's ceiling, start and end. Never above max_level (cut to it); from level_set_on only (before: prepare); to the earlier of
+    level_until and level_days_max days after it, and that day counts; anything unreadable or past: prepare. Dates are days in the business's own time zone.
+    With no dates in the case a level above prepare is taken as already in force and only the ceiling applies. Returns (level, cut, lowered, why)."""
+    c = c or {}
+    cur, cut, why = level, False, []
+    if rank(cur) > rank(t["max_level"]):
+        cur, cut = t["max_level"], True
+        why.append(f"'{level}' is above max_level, so it is cut to '{cur}'")
+    if rank(cur) <= rank("prepare") or not any(k in c for k in ("level_set_on", "level_until", "today")):
+        return cur, cut, False, why
     start, end, today = day_of(c.get("level_set_on")), day_of(c.get("level_until")), day_of(c.get("today"))
-    if cur not in LEVELS:
-        return {"verdict": "refused", "reasons": ["unknown level"]}
-    if rank(cur) <= rank("prepare"):
-        return {"verdict": "keeps", "level": cur, "reasons": ["no end date is needed at this level"]}
     most = t.get("level_days_max")
     if start is None or end is None or today is None:
-        why = "level_set_on, level_until or today cannot be read"
+        why.append("level_set_on, level_until or today cannot be read")
     elif end < start:
-        why = f"the end date {end} is before the day it was set, {start}"
+        why.append(f"the end date {end} is before the day it was set, {start}")
+    elif today < start:
+        why.append(f"the level starts on {start}; until then it is prepare")
     else:
         last = min(end, start + datetime.timedelta(days=most)) if most is not None else end
-        if today > last:
-            why = f"the level ended on {last}" + (f" (the earlier of {end} and {most} days after {start})" if last != end else "")
-        else:
-            return {"verdict": "keeps", "level": cur, "reasons": [f"valid until {last}"]}
-    return {"verdict": "lowered", "level": "prepare", "carries_on": t["on_lowered"]["role"], "work_under_way": t["on_lowered"]["work_under_way"],
-            "reasons": [f"{why}: the level falls to 'prepare' and is never continued silently; only {t['level_owner']} sets it again"]}
+        if today <= last:
+            return cur, cut, False, why + [f"valid until {last}"]
+        why.append(f"the level ended on {last}" + (f" (the earlier of {end} and {most} days after {start})" if last != end else ""))
+    return "prepare", cut, True, why
+
+
+def judge_level(t, c):
+    cur = c.get("level")
+    if cur not in LEVELS:
+        return {"verdict": "refused", "reasons": ["unknown level"]}
+    level, cut, lowered, why = level_in_force(t, cur, c)
+    if lowered:
+        return {"verdict": "lowered", "level": "prepare", "carries_on": t["on_lowered"]["role"], "work_under_way": t["on_lowered"]["work_under_way"],
+                "reasons": ["; ".join(why) + f": the level falls to 'prepare' and is never continued silently; only {t['level_owner']} sets it again"]}
+    return {"verdict": "cut" if cut else "keeps", "level": level, "reasons": why or ["no end date is needed at this level"]}
 
 
 def judge_use(t, c):
@@ -261,9 +304,9 @@ def people_problems(t, m):
     if bad:
         return bad, warn
 
-    def can(d, out):
-        """Whether the decision can get its approvals from different people in different roles, with these people out."""
-        pools = [[x for x in roles.get(r, []) if x not in out] for r in d["deciders"]]
+    def can(d, roles_asked, out):
+        """Whether these roles can give the approvals needed, from different people in different roles, with these people out."""
+        pools = [[x for x in roles.get(r, []) if x not in out] for r in roles_asked]
 
         def pick(i, used, need):
             if need == 0:
@@ -272,14 +315,30 @@ def people_problems(t, m):
                 return False
             return any(pick(i + 1, used | {x}, need - 1) for x in pools[i] if x not in used) or (len(pools) - i > need and pick(i + 1, used, need))
         return pick(0, frozenset(), d["approvals_required"])
+
+    def first(d, out):
+        """The first moment, in minutes, at which the roles asked by then (the same as the case judge asks) can decide, or None: never."""
+        moments = sorted({0} | ({d["no_answer_after_minutes"]} if d["on_no_answer"] == "deputy" else set()) | ({d["then_after_minutes"]} if "then_decides" in d else set()))
+        return next((m for m in moments if can(d, deciding_roles(d, m), out)), None)
+
+    def next_after(d, m):
+        return sorted(set(deciding_roles(d, m)) - set(deciding_roles(d, max([x for x in [0, d.get("no_answer_after_minutes", 0), d.get("then_after_minutes", 0)] if x < m] or [0]))))
     for d in t["decisions"]:
         certain = set(side) if "agent_side" in d["excluded"] else set()
-        if not can(d, certain):
-            bad.append(f"{d['id']} needs {d['approvals_required']} approval(s) from different people in different roles, and the mapping" + (" (with the agent side out)" if certain else "") + " cannot give them")
+        when = first(d, certain)
+        label = " (with the agent side out)" if certain else ""
+        if when is None:
+            bad.append(f"{d['id']} needs {d['approvals_required']} approval(s) from different people in different roles, and nobody can ever decide it with this mapping{label}")
             continue
+        if when > 0:
+            warn.append(f"the first deciders of {d['id']} can't decide with this mapping{label}; {', '.join(next_after(d, when))} is asked next, after {when} minutes")
         if not [r for r in d["excluded"] if r != "agent_side" or not side]:
             continue  # nothing in this decision's own exclusions could take a person out
-        for x in sorted({x for r in d["deciders"] for x in roles.get(r, [])} - certain):
-            if not can(d, certain | {x}):
+        everyone = {x for m in (0, d.get("no_answer_after_minutes", 0), d.get("then_after_minutes", 0)) for r in deciding_roles(d, m) for x in roles.get(r, [])}
+        for x in sorted(everyone - certain):
+            m = first(d, certain | {x})
+            if m is None:
                 warn.append(f"with person {x} excluded, {d['id']} can't be decided")
+            elif m > when:
+                warn.append(f"with person {x} excluded, the first decider of {d['id']} isn't available; {', '.join(next_after(d, m))} is asked next, after {m} minutes")
     return bad, warn

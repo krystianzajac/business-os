@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -37,6 +38,33 @@ def revision_problems(old, new):
     return out
 
 
+KEYED = {"roles": ("id",), "situations": ("when",), "lower_when": ("condition",), "limits": ("unit", "currency", "period"), "decisions": ("id",), "data.parts": ("part",)}
+IDENTITY = ("schema_version", "workflow_id", "revision", "level")  # what the file is, not what it allows; a title is plain words and is not compared
+HANDLED = {  # fields that reviews_needed orders, or that the refusals of revision_problems already hold; every other field is listed when it changes
+    "level_owner", "level_days_max", "situations[*].decision", "situations[*].outcome", "lower_when[*].falls_to", "lower_when[*].if_not_known", "lower_when[*].number",
+    "lower_when[*].period", "limits[*].number", "roles[*].kind", "data.class", "data.parts[*].class", "data.max_place.place", "data.max_place.region",
+    "raise_needs.cases_checked", "raise_needs.difficult_cases_at_least", "raise_needs.corrections_at_most", "raise_needs.over.number", "raise_needs.over.period",
+    "on_lowered.role", "on_lowered.work_under_way", "decisions[*].approvals_required", "decisions[*].excluded", "decisions[*].decision_about", "decisions[*].deciders",
+    "decisions[*].deputy_role", "decisions[*].deputy_may", "decisions[*].no_answer_after_minutes", "decisions[*].then_after_minutes", "decisions[*].then_decides",
+    "decisions[*].clock", "decisions[*].on_no_answer", "decisions[*].record_kind", "decisions[*].reversible", "decisions[*].risk", "decisions[*].if_nobody_acts",
+}
+
+
+def flatten(doc, path="", out=None):
+    """Every field of a table by its path, the items of a list named by their key, a list of words as one value."""
+    out = {} if out is None else out
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            if k != "title":
+                flatten(v, f"{path}.{k}" if path else k, out)
+    elif isinstance(doc, list) and doc and all(isinstance(x, dict) for x in doc) and path in KEYED:
+        for x in doc:
+            flatten(x, f"{path}[{'/'.join(str(x.get(k)) for k in KEYED[path])}]", out)
+    else:
+        out[path] = tuple(doc) if isinstance(doc, list) else doc
+    return out
+
+
 def reviews_needed(old, new):
     """What a new revision makes looser, or changes so that it cannot be ordered: one line per field, for the level owner. A stricter or equal value is not listed."""
     out = []
@@ -58,6 +86,7 @@ def reviews_needed(old, new):
     for x in old["situations"]:
         if x["when"] in news:
             changed(f"situations[{x['when']}].decision", x.get("decision"), news[x["when"]].get("decision"))
+
     lw = {x["condition"]: x for x in new["lower_when"]}
     for x in old["lower_when"]:
         n, p = lw.get(x["condition"]), f"lower_when[{x['condition']}]"
@@ -121,6 +150,26 @@ def reviews_needed(old, new):
         changed("data.max_place.region", op.get("region"), np.get("region"))
     for field in ("role", "work_under_way"):
         changed(f"on_lowered.{field}", old["on_lowered"][field], new["on_lowered"][field])
+    nr = {x["id"]: x["kind"] for x in new["roles"]}
+    for x in old["roles"]:
+        changed(f"roles[{x['id']}].kind", x["kind"], nr.get(x["id"], "gone"))
+    npart = {x["part"]: x["class"] for x in new["data"]["parts"]}
+    for x in old["data"]["parts"]:
+        if x["part"] not in npart:
+            note(f"data.parts[{x['part']}]", x["class"], "gone")
+        elif CLASSES.index(npart[x["part"]]) < CLASSES.index(x["class"]):
+            note(f"data.parts[{x['part']}].class", x["class"], npart[x["part"]])
+    for x in old["decisions"]:
+        n = nd.get(x["id"])
+        if n is not None and NOBODY_ACTS.index(n["if_nobody_acts"]) > NOBODY_ACTS.index(x["if_nobody_acts"]):
+            note(f"decisions[{x['id']}].if_nobody_acts", x["if_nobody_acts"], n["if_nobody_acts"])
+    a_old, a_new = flatten(old), flatten(new)
+    for path, value in a_old.items():
+        pattern = re.sub(r"\[[^\]]*\]", "[*]", path)
+        if pattern in HANDLED or path.split(".")[0] in IDENTITY:
+            continue
+        if a_new.get(path, "gone") != value:
+            note(path, value, a_new.get(path, "gone"))
     return out
 
 

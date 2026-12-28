@@ -736,12 +736,12 @@ class InvoiceLines(Base):
         plan = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], ref), ("batch", [{"field": "batch", "equals": "b1"}], ref))
         self.refused(plan, "gross", "row a is in two pairs")
         (self.control / "sources" / "figures.json").unlink(missing_ok=True)
-        disjoint = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], ref), ("open", [{"field": "status", "equals": "open"}], ref))
-        self.assertEqual(self.value(disjoint)[0], "180.00")  # 120.00 + 60.00
+        disjoint = self.invoice_plan(("posted", [{"field": "status", "equals": "posted"}], ref), ("open", [{"field": "status", "equals": "open"}], self.rule("rate", "0.05", rounding="total")))
+        self.assertEqual(self.value(disjoint)[0], "172.50")  # 120.00 + 52.50: another rate, so a figure of its own
 
-    def pair(self, n, row, unit):
+    def pair(self, n, row, unit, rate="0.20"):
         base = dict(source="inv", quantity="qty", price="price", unit=unit, where=[{"field": "id", "equals": row}])
-        return [figure(f"net-{n}", "lines", part="net", **base), figure(f"tax-{n}", "lines", part="tax", policy=self.rule("rate", "0.20"), **base)]
+        return [figure(f"net-{n}", "lines", part="net", **base), figure(f"tax-{n}", "lines", part="tax", policy=self.rule("rate", rate), **base)]
 
     def test_a_gross_over_two_currencies_is_refused_in_either_order_and_two_pairs_in_one_are_added(self):
         line = dict(self.ROWS[0], qty="1")
@@ -749,9 +749,9 @@ class InvoiceLines(Base):
         self.source("inv", both)
         for of in (["net-1", "tax-1", "net-2", "tax-2"], ["net-2", "tax-2", "net-1", "tax-1"], ["net-1", "net-2", "tax-2", "tax-1"]):
             with self.subTest(of=of):
-                self.refused([*self.pair(1, "a", "GBP"), *self.pair(2, "b", "EUR"), figure("gross", "gross", of=of)], "gross", "one unit", "GBP", "EUR")
+                self.refused([*self.pair(1, "a", "GBP"), *self.pair(2, "b", "EUR", "0.05"), figure("gross", "gross", of=of)], "gross", "one unit", "GBP", "EUR")
         self.source("inv", [both[0], {**both[1], "currency": "GBP"}])
-        self.assertEqual(self.value([*self.pair(1, "a", "GBP"), *self.pair(2, "b", "GBP"), figure("gross", "gross", of=["net-1", "tax-1", "net-2", "tax-2"])]), ("180.00", "GBP"))
+        self.assertEqual(self.value([*self.pair(1, "a", "GBP"), *self.pair(2, "b", "GBP", "0.05"), figure("gross", "gross", of=["net-1", "tax-1", "net-2", "tax-2"])]), ("172.50", "GBP"))
 
     def test_a_gross_adds_up_any_net_and_tax_that_the_program_worked_out_however_long(self):
         big = "1" + "0" * 29
@@ -825,7 +825,7 @@ class InvoiceLines(Base):
         for case in range(30):
             places = case % 5
             shown = lambda x, unit=Decimal(1).scaleb(-places): x.quantize(unit, rounding=ROUND_HALF_UP)  # noqa: E731
-            groups = {f"g{n}": (rng.choice(("0", "0.05", "0.2", "0.175")), rng.choice(("per-line", "total"))) for n in range(rng.randint(1, 3))}  # a rate of 0 is exempt lines, stated by the business
+            groups = {f"g{n}": (rate, rng.choice(("per-line", "total"))) for n, rate in enumerate(rng.sample(("0", "0.05", "0.2", "0.175"), rng.randint(1, 3)))}  # one group for each rate: lines at one rate stand in one tax figure  # a rate of 0 is exempt lines, stated by the business
             rows = [{"id": f"l{n}", "qty": f"{rng.choice((-1, 1)) * rng.randint(1, 9999) / 1000:.3f}", "price": f"{rng.randint(0, 99999) / 10000:.4f}", "currency": "GBP", "taxed": "2030-01-01",
                      "grp": rng.choice(list(groups))} for n in range(rng.randint(len(groups), 8))]
             rows[:len(groups)] = [{**r, "grp": g} for r, g in zip(rows, groups)]  # every group has a line
@@ -917,6 +917,71 @@ class InvoiceLines(Base):
         self.refused([figure("v", "lines", **base, rounding_policy=self.rule("rounding", "total", valid_from="2030-01-02"))], "v", "the sheet is made on 2030-01-01")
         self.refused([{**figure("v", "lines", **{k: x for k, x in base.items() if k != "rate_field"}, policy=self.rule("rate", "0.20")), "rounding_policy": self.rule("rounding", "total")}], "v", "one place only")
         self.refused([figure("v", "lines", **{**base, "part": "net"}, rounding_policy=self.rule("rounding", "total"))], "v", "tax only")
+
+    def split(self, rows, groups, rounding="total", how="field", rows_rounding=None):
+        """Net and tax pairs over the lines `groups` (lists of row IDs), then one gross over all of them. `how` is the rate field, or a rate row of the business."""
+        self.source("inv", rows)
+        figs, names = [], []
+        for n, ids in enumerate(groups):
+            w = {"where": [{"field": "id", "equals": ids[0]}]} if ids else {}  # no id: every line
+            kw = dict(source="inv", quantity="qty", price="price", unit="GBP", **w)
+            r = (rows_rounding or [rounding] * len(groups))[n]
+            rate = {"rate_field": "rate", "rounding_policy": self.rule("rounding", r, row=f"round-{n}")} if how == "field" else {"policy": self.rule("rate", "0.20" if how == "same-text" or n == 0 else "0.2", rounding=r, row=f"rate-{n if how == 'two-rows' else 0}")}
+            figs += [figure(f"net-{n}", "lines", part="net", **kw), figure(f"tax-{n}", "lines", part="tax", **rate, **kw)]
+            names += [f"net-{n}", f"tax-{n}"]
+        return [*figs, figure("gross", "gross", of=names)]
+
+    TINY = [{"id": i, "qty": "1", "price": "0.03", "currency": "GBP", "taxed": "2030-01-01", "rate": "0.20", "kind": i} for i in "ab"]
+
+    def fresh(self):
+        (self.control / "sources" / "figures.json").unlink(missing_ok=True)
+
+    def test_lines_at_one_rate_rounded_on_the_total_stand_in_one_tax_figure_of_a_gross(self):
+        self.assertEqual(self.value(self.split(self.TINY, [[]])), ("0.07", "GBP"))  # tax 0.012 -> 0.01
+        self.fresh()
+        for how in ("field", "same-row", "two-rows"):
+            with self.subTest(how=how):
+                self.refused(self.split(self.TINY, [["a"], ["b"]], how=how), "tax-0", "tax-1", "the rate 0.2", "put those lines in one figure")
+        # a rate of 0.20 and one of 0.2 are the same rate, in the lines themselves
+        rows = [{**self.TINY[0]}, {**self.TINY[1], "rate": "0.2"}]
+        self.refused(self.split(rows, [["a"], ["b"]]), "tax-0", "tax-1", "put those lines in one figure")
+
+    def test_what_stays_allowed_when_lines_are_split(self):
+        rows = [*self.TINY, {"id": "c", "qty": "1", "price": "0.03", "currency": "GBP", "taxed": "2030-01-01", "rate": "0.05", "kind": "c"}]
+        self.assertEqual(self.value(self.split(rows, [["a"], ["c"]]))[1], "GBP")  # two rates, each in a figure of its own, rounded on the total
+        self.fresh()
+        for groups in ([[]], [["a"], ["b"]]):  # per-line: the same however the lines are split
+            self.assertEqual(self.value(self.split(self.TINY, groups, rounding="per-line"))[0], "0.08")
+            self.fresh()
+        # the tax figures of two invoices are two grosses: each has its own
+        plan = self.split(self.TINY, [["a"], ["b"]])
+        plan = [*plan[:-1][:2], figure("gross", "gross", of=["net-0", "tax-0"]), *plan[2:-1], figure("gross-2", "gross", of=["net-1", "tax-1"])]
+        self.assertEqual(self.make(plan)[0], 0)
+
+    def test_a_split_that_mixes_rates_or_roundings_for_one_rate_is_refused(self):
+        rows = [{**self.TINY[0], "rate": "0.05", "kind": "mix"}, {**self.TINY[1], "rate": "0.20", "kind": "mix"}, {"id": "c", "qty": "1", "price": "0.03", "currency": "GBP", "taxed": "2030-01-01", "rate": "0.05", "kind": "solo"}]
+        self.source("inv", rows)
+        base = dict(source="inv", quantity="qty", price="price", unit="GBP")
+        row = self.rule("rounding", "total")
+
+        def pair(n, kind, **rate):
+            where = [{"field": "kind", "equals": kind}]
+            return [figure(f"net-{n}", "lines", part="net", where=where, **base), figure(f"tax-{n}", "lines", part="tax", where=where, **rate, **base)]
+        # a figure over lines at 0.05 and 0.20 (a and b) next to one over a line at 0.05 (c): the 0.05 is split
+        self.refused([*pair("m", "mix", rate_field="rate", rounding_policy=row), *pair("c", "solo", rate_field="rate", rounding_policy=row), figure("gross", "gross", of=["net-m", "tax-m", "net-c", "tax-c"])],
+                     "tax-m", "tax-c", "the rate 0.05")
+        # one rate rounded on the total in one figure and per line in the other: one rounding for the lines of one gross
+        per = self.rule("rounding", "per-line", row="per")
+        self.refused([*pair("m", "mix", rate_field="rate", rounding_policy=row), *pair("c", "solo", rate_field="rate", rounding_policy=per), figure("gross", "gross", of=["net-m", "tax-m", "net-c", "tax-c"])], "tax-m", "tax-c", "one rounding")
+
+    def test_a_finished_sheet_is_refused_when_its_rounding_row_changes_into_a_split(self):
+        plan = self.split(self.TINY, [["a"], ["b"]], rounding="per-line")  # allowed while the business says per-line
+        self.assertEqual(self.make(plan)[0], 0)
+        for n in (0, 1):
+            self.rule("rounding", "total", row=f"round-{n}")  # the business then changes its rounding
+        code, out = run("check", "--control", self.control, "--id", "figures")
+        self.assertEqual(code, 1, out)
+        self.assertIn("put those lines in one figure", out)
 
     def test_a_rate_in_each_row_is_read_from_the_row(self):
         rows = [{"id": "a", "qty": "1", "price": "10.00", "currency": "GBP", "rate": "0.20"}, {"id": "b", "qty": "1", "price": "20.00", "currency": "GBP", "rate": "0.05"}]

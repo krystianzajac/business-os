@@ -15,6 +15,21 @@ import sys
 from pathlib import Path
 
 
+def listed(kind, call):
+    """The literal cases of a parameter decorator, or None when they cannot be read. pytest's first argument holds the argument names, never cases."""
+    if kind == 'data': items = call.args
+    else:
+        at, key = (1, 'argvalues') if kind == 'parametrize' else (0, 'input')
+        value = call.args[at] if len(call.args) > at else next((k.value for k in call.keywords if k.arg == key), None)
+        items = value.elts if isinstance(value, (ast.List, ast.Tuple, ast.Set)) else None
+    return None if items is None or any(isinstance(i, ast.Starred) for i in items) else [' '.join(ast.unparse(i).split()) for i in items]
+
+
+def numbered(labels):
+    """Equal labels stay apart: the second one gets ' #2', and so on."""
+    return [l if not labels[:n].count(l) else f'{l} #{labels[:n].count(l) + 1}' for n, l in enumerate(labels)]
+
+
 def names(root):
     """(set of test names, how many cases could not be seen)."""
     found, blind = set(), 0
@@ -28,14 +43,15 @@ def names(root):
                     fn = d.func if isinstance(d, ast.Call) else d
                     kind = getattr(fn, 'attr', getattr(fn, 'id', ''))
                     if kind not in ('expand', 'parametrize', 'data') or not isinstance(d, ast.Call): continue
-                    lists = [a for a in d.args if isinstance(a, (ast.List, ast.Tuple, ast.Set))]
-                    items = d.args if kind == 'data' else lists[0].elts if lists else None
-                    if items is None or any(isinstance(i, ast.Starred) for i in items): blind += 1; continue
-                    cases = {c + '[' + ' '.join(ast.unparse(i).split()) + ']' for c in cases for i in items}
+                    items = listed(kind, d)
+                    if items is None: blind += 1; continue
+                    cases = {f'{c}[{i}]' for c in cases for i in numbered(items)}
+                subs = []
                 for c in ast.walk(n):
                     if isinstance(c, ast.Call) and getattr(c.func, 'attr', '') == 'subTest':
-                        try: cases = {k + '{' + repr([ast.literal_eval(a) for a in c.args + [w.value for w in c.keywords]]) + '}' for k in cases}
+                        try: subs.append('{' + repr([ast.literal_eval(a) for a in c.args + [w.value for w in c.keywords]]) + '}')
                         except ValueError: blind += 1
+                cases |= {k + s for k in cases for s in numbered(subs)}
                 found.update(f'{rel}::{prefix}{n.name}{k}' for k in cases)
     files = [f for f in sorted(Path(root).rglob('*.py')) if f.name.startswith('test') or f.stem.endswith('_test')]
     if not files: raise ValueError(f'no test file in {root}')

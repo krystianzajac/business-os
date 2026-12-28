@@ -21,10 +21,11 @@ class DesignBeforeCode(unittest.TestCase):
         page = (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8")
         section = " ".join(page[page.index("### Design before code"):page.index("### Reviews that find the gaps")].split())
         for words in ("The agent makes one, or asks for one", "on a phone and on a computer", "empty, loading, failed, not allowed", "keyboard and a screen reader",
-                      "cannot agree it for them, and silence is not a yes", "Before the yes, no builder starts on the visible part", "never merged",
+                      "cannot agree it for them, and silence is not a yes", "Before the yes, no builder starts on the visible part", "never merged before the yes", "A pick for one part (step 6) is not yet the yes to the screen", "Only then may production work on the screen start", "An existing button does not make a new action agreed",
                       "An open design blocks only the part that needs it", "goes back to step 3 before it is built", "**No new design is needed**", "When in doubt, ask."):
             self.assertIn(words, section)
-        self.assertIn("A task with a visible part is ready only when its design is agreed", text("MASTER_PLAYBOOK.md"))
+        self.assertIn("The visible part of a task is ready only when its design is agreed", text("MASTER_PLAYBOOK.md"))
+        self.assertIn("a part that nobody sees and that does not depend on the design is ready on its own", text("MASTER_PLAYBOOK.md"))
 
     def test_every_place_where_work_starts_or_is_reviewed_carries_it(self):
         for rel, words in (

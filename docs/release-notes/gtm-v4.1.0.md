@@ -29,7 +29,7 @@ What gets stricter:
 - A shared file or register is written only after a check that nobody changed it since it was read, and text written with `copywriting` is held to its rules.
 
 ## How to go back
-Go back to 4.0.1: download `Universal-GTM-Playbook-v4.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.0.1, check it against SHA-256 `ac58a3bf7a2782b9ea30c0dfde5c44517d979fb7d1e688a38fcbca3b01f6ebe0`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your done step, and any retro register you started with `weekly-retro`.
+Go back to 4.0.1: download `Universal-GTM-Playbook-v4.0.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.0.1, check it against SHA-256 `ac58a3bf7a2782b9ea30c0dfde5c44517d979fb7d1e688a38fcbca3b01f6ebe0`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your done step. Keep a retro register and its history, never remove it: work on a copy, copy each `built` reference into `change`, the older place for it, remove the `built` field in the copy, and run the older check on the copy.
 
 ## Scripts that changed
 Everything else that changed in the package is text, listed file by file in its `CHANGELOG.md`.

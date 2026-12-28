@@ -23,7 +23,7 @@ What gets stricter:
 - A shared file or register is written only after a check that nobody changed it since it was read, and text written with `copywriting` is held to its rules.
 
 ## How to go back
-Go back to 1.1.1: download `Project-management-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.1.1, check it against SHA-256 `8d77ddfb06df16e62abd4ffe0ae8f86b9370f89afb5986eb3c5065732b330736`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step, and the person you named for the new row, and any retro register you started with `weekly-retro`.
+Go back to 1.1.1: download `Project-management-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.1.1, check it against SHA-256 `8d77ddfb06df16e62abd4ffe0ae8f86b9370f89afb5986eb3c5065732b330736`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step, and the person you named for the new row. Keep a retro register and its history, never remove it: work on a copy, copy each `built` reference into `change`, the older place for it, remove the `built` field in the copy, and run the older check on the copy.
 
 ## Scripts that changed
 Everything else that changed in the package is text, listed file by file in its `CHANGELOG.md`.

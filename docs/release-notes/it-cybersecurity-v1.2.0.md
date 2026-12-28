@@ -21,7 +21,7 @@ What gets stricter:
 - A shared file or register is written only after a check that nobody changed it since it was read, and text written with `copywriting` is held to its rules.
 
 ## How to go back
-Go back to 1.1.1: download `IT-and-cybersecurity-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.1.1, check it against SHA-256 `f0d2662e212d7e700edc86bd93a77dbb8daab59fb5da2e36aa132dc9bbc8fbcd`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step, and any retro register you started with `weekly-retro`.
+Go back to 1.1.1: download `IT-and-cybersecurity-playbook-v1.1.1.zip` from https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.1.1, check it against SHA-256 `f0d2662e212d7e700edc86bd93a77dbb8daab59fb5da2e36aa132dc9bbc8fbcd`, and replace the folder. Then remove what you added from the new parts: the update-check job, the register question in your close step. Keep a retro register and its history, never remove it: work on a copy, copy each `built` reference into `change`, the older place for it, remove the `built` field in the copy, and run the older check on the copy.
 
 ## Scripts that changed
 Everything else that changed in the package is text, listed file by file in its `CHANGELOG.md`.

@@ -64,7 +64,7 @@ Advice, not a duty: four more points worth checking at the same time. Rules stat
 
 - **Feedback is work.** Each accepted feedback item links its change or the reason it was declined. First ask: is it in scope, useful to more than one team, and does it keep every safeguard? Only the owner's own new ideas wait for the owner's review. A request goes to the backlog unless the owner says "now" or it is causing harm; the weekly review grooms the backlog.
 - **A review is asked for, not mentioned.** Each open change that waits for a reviewer has a live request of the kind that reviewer acts on, for its current revision. A status note is not a request; a new revision needs a new one.
-- **A claim cites its row.** "Passed" names the evidence file and the step in it. A step that did not run is written NOT CHECKED, never PASS, and a reviewer rejects a pass with no row to point at.
+- **A claim cites its row.** "Passed" names the evidence file and the step in it. A step that did not run is written NOT CHECKED, never PASS, and a reviewer rejects a pass with no row to point at. A number from a helper is a claim until somebody has measured it.
 - **A question to many goes to each.** Post it where each one already looks, usually its own thread, not only in a new shared place. For each recipient, record that it arrived: a reply, a read mark or an acknowledgement. No sign by the next check means not delivered, and it is sent another way.
 
 ## Must not do

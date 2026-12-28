@@ -23,7 +23,7 @@ Template: CORE_RULES v2
 ## Actions and unknown results
 
 - **7.** **Execution:** mandate -> ready task -> plan/challenge -> implement -> freeze -> independent check -> repair/recheck -> externally protected release -> smoke/read-back.
-- **10.** **Release:** automatically merge/deploy within proved mandate and gates. Optional `lead_held_keys_accepted` needs a trusted owner opt-in, eligible low-risk data, unchanged tests, base-controlled check, read-back and rollback. It stays `RELEASE_NOT_ENFORCED`. Never self-authorise or bypass critical DA findings.
+- **10.** **Release:** automatically merge/deploy within proved mandate and gates. Default: `protected_ci`. Optional `lead_held_keys_accepted` needs a trusted owner opt-in, eligible low-risk data, unchanged tests, base-controlled check, read-back and rollback. It stays `RELEASE_NOT_ENFORCED`. Never bypass critical DA findings.
 
 ## Stop and escalate
 

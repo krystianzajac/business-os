@@ -22,7 +22,13 @@ def listed(kind, call):
         at, key = (1, 'argvalues') if kind == 'parametrize' else (0, 'input')
         value = call.args[at] if len(call.args) > at else next((k.value for k in call.keywords if k.arg == key), None)
         items = value.elts if isinstance(value, (ast.List, ast.Tuple, ast.Set)) else None
-    return None if items is None or any(isinstance(i, ast.Starred) for i in items) else [' '.join(ast.unparse(i).split()) for i in items]
+    return None if items is None or any(isinstance(i, ast.Starred) for i in items) else [ast.unparse(i) for i in items]
+
+
+def label(call):
+    """A subTest call as a name: its values, then its named arguments in the order of their names. Raises when one is not literal."""
+    if any(k.arg is None for k in call.keywords): raise ValueError('** arguments')
+    return '{' + ', '.join([repr(ast.literal_eval(a)) for a in call.args] + sorted(f'{k.arg}={ast.literal_eval(k.value)!r}' for k in call.keywords)) + '}'
 
 
 def numbered(labels):
@@ -49,8 +55,8 @@ def names(root):
                 subs = []
                 for c in ast.walk(n):
                     if isinstance(c, ast.Call) and getattr(c.func, 'attr', '') == 'subTest':
-                        try: subs.append('{' + repr([ast.literal_eval(a) for a in c.args + [w.value for w in c.keywords]]) + '}')
-                        except ValueError: blind += 1
+                        try: subs.append(label(c))
+                        except (ValueError, TypeError): blind += 1
                 cases |= {k + s for k in cases for s in numbered(subs)}
                 found.update(f'{rel}::{prefix}{n.name}{k}' for k in cases)
     files = [f for f in sorted(Path(root).rglob('*.py')) if f.name.startswith('test') or f.stem.endswith('_test')]

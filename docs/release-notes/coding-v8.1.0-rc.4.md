@@ -27,6 +27,6 @@ None of the rules has been tried in a real business. The script is tested offlin
 
 ## Scripts that changed
 Coming from 8.0.1, also read the lists of scripts in the notes of rc.1 (35 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.1.md, rc.2 (2 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.2.md and rc.3 (5 files): https://github.com/krystianzajac/business-os/blob/main/docs/release-notes/coding-v8.1.0-rc.3.md. rc.4 adds two new files and changes one test:
-- `CONTROL/scripts/check_test_names.py`, SHA-256 `ea63846407e8875ee23da2ecd0078f729f974ad5d734399b761fdd71312f914d` (new: lists the test names of two copies of a test folder by reading the source, and fails on a name that is gone with no reason; it runs nothing)
-- `CONTROL/tests/test_check_test_names.py`, SHA-256 `533c974d1dc687b6f8a3232da14930be840e0caeb2ca7feb44065bcf2b7d0401` (new test)
+- `CONTROL/scripts/check_test_names.py`, SHA-256 `d4d83a88a7521a7b476fbb04c0e7b1cd17a3a073a5c552b60b7ff13273d4b52f` (new: lists the test names of two copies of a test folder by reading the source, and fails on a name that is gone with no reason; it runs nothing)
+- `CONTROL/tests/test_check_test_names.py`, SHA-256 `e6f895bfd49cd8b2f6d6949270561a5741147f8cc97cda7af950cabd5d31ca19` (new test)
 - `CONTROL/tests/test_v69_consistency.py`, SHA-256 `6528e9fe84d3203f0ea227d01234b8c752fca91eb6ebc277025c4f433bbbf3e3` (a test; it checks the version number)

@@ -205,19 +205,21 @@ class Limit(unittest.TestCase):
     def after(self, answers):
         return len((set(self.active) | {i for i, a in answers.items() if a == "next"}) - {i for i, a in answers.items() if a in ("later", "drop")})
 
-    def test_each_case_on_the_page_is_what_the_rule_gives(self):
-        one, n, of = re.search(rf"If only ({ID}) is next, work is (\d+) of (\d+)", EXAMPLE).groups()
-        self.assertNotIn(one, self.active)
-        self.assertEqual((self.after({one: "next"}), self.limit), (int(n), int(of)))
-        self.assertEqual(resolve(self.active, self.limit, {one: "next"}), ({one}, set()))
-        x, y, n, of = re.search(rf"If ({ID}) and ({ID}) are both next and nothing in progress is later or dropped, it would be (\d+) of (\d+): I ask which one waits", EXAMPLE).groups()
-        self.assertFalse({x, y} & set(self.active))
-        both = {x: "next", y: "next"}
-        self.assertEqual((self.after(both), self.limit), (int(n), int(of)))
-        self.assertEqual(resolve(self.active, self.limit, {**both, "R-5": "drop"}), ({"R-5"}, {x, y, *self.active}))
-        for freed in self.active:  # any one of them that is answered later makes room, and then nothing is asked
-            self.assertEqual(resolve(self.active, self.limit, {**both, freed: "later"}), ({x, y, freed}, set()), freed)
-        self.assertIn("With one of them later, all of it fits", EXAMPLE)
+    def test_the_page_says_how_much_room_there_is_and_leaves_the_sum_to_all_the_answers(self):
+        """No case is worked out on the page, because any other answer would change it. It gives the room there is now and what happens beyond the limit, and that is true for every set of answers."""
+        room, limit, suggested = re.search(rf"There is room for (\d+) more now\. If all your answers together come to more than (\d+) in progress, I ask which one waits, and suggest ({ID})\.", EXAMPLE).groups()
+        self.assertEqual((int(room), int(limit)), (self.limit - len(self.active), self.limit))
+        self.assertIn(suggested, self.active)
+        self.assertNotRegex(EXAMPLE, r"(?i)\bif (only )?R-\d+")  # no worked case, and no suggestion that depends on one
+
+    def test_every_set_of_answers_is_written_if_it_fits_and_asks_one_question_if_not(self):
+        import itertools
+        items = ("R-8", "R-11", "R-5", "R-21", "R-14")
+        for choice in itertools.product((None, "next", "later", "drop"), repeat=len(items)):
+            answers = {i: a for i, a in zip(items, choice) if a}
+            written, waits = resolve(self.active, self.limit, answers)
+            self.assertEqual(waits == set(), self.after(answers) <= self.limit, answers)
+            self.assertEqual(written | (waits & set(answers)), set(answers), answers)  # no answer is lost: written, or part of the question
 
     def test_answers_beyond_the_limit_wait(self):
         self.assertIn("R-8", resolve(self.active, 3, {"R-8": "next"})[1])

@@ -3,6 +3,7 @@
 Example Ltd sells and repairs garden furniture. This page and its records are invented. Amounts are in GBP. Answer by item ID: next, later, or drop with a reason in half a sentence. No answer means nothing changes. This page stays as issued; a correction gets the next number, and an answer is matched with the page it was given to.
 
 Work in progress: 3 of 4 allowed: R-9, R-11, R-14.
+There is room for 1 more now. If all your answers together come to more than 4 in progress, I ask which one waits, and suggest R-14.
 Open items: 37 in total: 4 here, 0 more decisions wait, 2 in the question below, 31 others unchanged.
 
 ## Last week
@@ -44,8 +45,8 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 ### 4. R-21 New: answer the enquiry for a wedding hire of 40 chairs
 - Why here: new, in the order it arrived.
 - For: a customer wants chairs for a wedding and has asked for a price.
-- Costs or blocks: no estimate, no hire work done before. If only R-21 is next, work is 4 of 4. If R-8 and R-21 are both next and nothing in progress is later or dropped, it would be 5 of 4: I ask which one waits. With one of them later, all of it fits.
-- Recommendation: next, because the customer is waiting for a reply. If R-8 is next too, I suggest that R-14 waits.
+- Costs or blocks: no estimate, no hire work done before.
+- Recommendation: next, because the customer is waiting for a reply.
 - Smallest next step: draft a reply that a quote follows; it is sent only after you approve it and agree to take the job.
 - Your answer: next / later / drop (reason)
 

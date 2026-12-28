@@ -57,6 +57,8 @@ def problems(page):
             gaps += 1
             if now != "gap":
                 out.append("a row without a check is not shown as a gap: " + name)
+            if (limit, good) != ("not set", "not known"):
+                out.append("a gap shows a number where nothing is known: " + name)
             continue
         if not (limit.isdigit() and good.isdigit() and int(limit) > 0 and (fired.isdigit() or fired == "never")):
             out.append("a limit, an age or a time of firing is not a number: " + name)
@@ -138,7 +140,8 @@ class Example(unittest.TestCase):
 
     def test_each_rule_is_refused_by_its_own_message(self):
         cases = {
-            "a gap not shown as a gap": ("| none | 0 | 0 | never | gap | Add a check of the share", "| none | 0 | 0 | never | ok | Add a check of the share", "not shown as a gap"),
+            "a gap not shown as a gap": ("| none | not set | not known | never | gap | Add a check of the share", "| none | not set | not known | never | ok | Add a check of the share", "not shown as a gap"),
+            "a gap that shows a zero": ("| none | not set | not known | never | gap | Add a check of the share", "| none | not set | 0 | never | gap | Add a check of the share", "a gap shows a number"),
             "a row too old marked ok": ("| 26 | 30 | 60 | too old |", "| 26 | 30 | 60 | ok |", "Now says ok and the numbers say too old"),
             "a row never seen to fire marked ok": ("| 26 | 2 | never | unproven |", "| 26 | 2 | never | ok |", "numbers say unproven"),
             "a limit that is not a number": ("| 192 | 70 | 12 | ok |", "| soon | 70 | 12 | ok |", "not a number"),
@@ -267,7 +270,7 @@ class Script(unittest.TestCase):
         lines = []
         for name, kind, owner, check, limit, good, fired, now, then in rows:
             hours = lambda h: (W.now() - datetime.timedelta(hours=int(h))).strftime("%Y-%m-%dT%H:%M:%SZ")
-            lines.append(row(name=name, kind=kind, owner=owner, check="" if check == "none" else check, max_age_hours=int(limit), action=then,
+            lines.append(row(name=name, kind=kind, owner=owner, check="" if check == "none" else check, max_age_hours=24 if check == "none" else int(limit), action=then,
                              last_good="" if check == "none" else hours(good), last_fired="" if fired == "never" else hours(int(fired) * 24)))
         code, out = self.cli(*lines)
         self.assertEqual(code, 1)

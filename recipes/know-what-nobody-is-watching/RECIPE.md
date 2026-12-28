@@ -52,4 +52,4 @@ What can still go missing: a dependency nobody put on the list (read the configu
 
 A list with every row owned; a month of daily reports, one of them missing on purpose so that the alarm came by the outside route; one monthly test in which a person was told in time and in plain words, with the action; one restore test of a backup; one retirement notice found before the date.
 
-Evidence level: SPECIFIED. The example and the script are tested offline on invented data; not used in a business yet.
+Evidence level: SPECIFIED. The example and the script are tested offline on invented data.

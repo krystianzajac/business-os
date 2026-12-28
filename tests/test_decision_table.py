@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOL = Path(os.environ.get("DECISION_TABLE_TOOL", ROOT / "blueprint-contract" / "tools" / "decision_table.py"))
+TOOL = Path(os.environ.get("DECISION_TABLE_TOOL", ROOT / "blueprint-contract" / "tools" / "decision_table" / "decision_table.py"))
 TABLES = ROOT / "blueprint-contract" / "decision-tables"
 EXAMPLE = TABLES / "finance" / "payment-release.table.json"
 QUOTE = TABLES / "gtm" / "quote-send.table.json"

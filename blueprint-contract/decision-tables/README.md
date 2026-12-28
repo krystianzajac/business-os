@@ -3,13 +3,13 @@
 For each workflow of a department, one file says what an agent does alone, what it asks, whom, what happens without an answer, what lowers its level by itself, and what evidence must exist before anyone recommends a higher one. People read it as a table (`show`); a program reads the same file. **The file states a rule and proposes. It grants nothing.** Whether a tool enforces the rule, only checks it when data is handed over, or only records what was declared depends on the tool, and the tool says which.
 
 ```sh
-python3 -I blueprint-contract/tools/decision_table.py check TABLE [--previous OLDER] [--people FILE]
-python3 -I blueprint-contract/tools/decision_table.py show  TABLE [--lang pl]
-python3 -I blueprint-contract/tools/decision_table.py case  TABLE CASE     # one case, compared with its own "expect"
-python3 -I blueprint-contract/tools/decision_table.py cases TABLE FOLDER   # every case of a folder
+python3 -I blueprint-contract/tools/decision_table/decision_table.py check TABLE [--previous OLDER] [--people FILE]
+python3 -I blueprint-contract/tools/decision_table/decision_table.py show  TABLE [--lang pl]
+python3 -I blueprint-contract/tools/decision_table/decision_table.py case  TABLE CASE     # one case, compared with its own "expect"
+python3 -I blueprint-contract/tools/decision_table/decision_table.py cases TABLE FOLDER   # every case of a folder
 ```
 
-The commands send nothing, write nothing and need Python 3.9 or later with no other package. Exit 0 is a pass, 1 a refusal with its message. A case that differs from its `expect`, or has none, exits 1.
+The commands live in one folder (`tools/decision_table/`: the command, the format check, the comparison of revisions and the judging of cases), which can be copied and run where it is. The commands send nothing, write nothing and need Python 3.9 or later with no other package. Exit 0 is a pass, 1 a refusal with its message. A case that differs from its `expect`, or has none, exits 1.
 
 ## What the file holds
 
@@ -62,4 +62,4 @@ It fits one page when shown, so it is one file. A table that outgrows that is sp
 
 **Finance, `finance/payment-release.table.json`.** Agrees with Finance core rules 6, 8 and 17: agents prepare and people release. `max_level` is `ask`: a payment cannot be undone, so no level above ask is allowed (the checker refuses it), and the routes sheet keeps payments human executed. `approve-payment` needs two approvals from two roles, excludes the preparer, the requester, the subject, an earlier decider and the agent side, and without an answer stays open (the money stays on hold). `review-payee-change` has one approval, excludes the preparer, the requester and the subject; its deputy may only investigate. Cases in `finance/cases/` (the preparer tries to release, one of two approvals, no answer in time, approvals for other content or an older table, an answer given in a message, a source that cannot be read, a replacement model not approved for the class, a level past its end, and what is not known). Two invented people mappings in `finance/people/`.
 
-**GTM, `gtm/quote-send.table.json`.** An ordinary case: an agent drafts a quote and one person who sells sends it. One decision, about a contract and irreversible, one approval, `excluded` empty, so the person who asked the agent for the draft may send it. No approval step for the quote itself exists in the table.
+**GTM, `gtm/quote-send.table.json`.** An ordinary case: an agent drafts a quote and one person who sells sends it. One decision, about a contract and irreversible, one approval, `excluded` empty, so the person who asked the agent for the draft may send it. No approval step for the quote itself exists in the table. The agent prepares; the seller who checks this exact version and sends it is the approval, and no further step is asked for. A price or term outside the business's own list is another decision, with its own table.

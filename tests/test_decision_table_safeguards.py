@@ -1,6 +1,6 @@
 """Each check of the decision table program is a safeguard that a named test needs: take it out of a copy, and that test must fail.
 
-Each row is one check, the exact text changed in a copy of `decision_table.py` (it must occur once), what it becomes, and the test that has to fail.
+Each row is one check, the exact text changed in a copy of the program's folder (it must occur once in all its files together), what it becomes, and the test that has to fail.
 A changed copy that is not valid Python proves nothing, so every copy is compiled first. The real program is never touched.
 """
 from __future__ import annotations
@@ -14,11 +14,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOL = ROOT / "blueprint-contract" / "tools" / "decision_table.py"
+FOLDER = ROOT / "blueprint-contract" / "tools" / "decision_table"
+TOOL = FOLDER / "decision_table.py"
 TESTS = ROOT / "tests"
 T = "test_decision_table.py"
 
-SAFEGUARDS = [  # (the check, text in decision_table.py, what it becomes, the test that must fail)
+SAFEGUARDS = [  # (the check, text in the program, what it becomes, the test that must fail)
     ('unknown fields are refused', 'if k not in required and k not in optional:', 'if False:', 'test_an_unknown_field_is_refused_at_the_top'),
     ('a missing field is refused', '            if k not in v:\n', '            if False:\n', 'test_a_missing_field_is_refused'),
     ('a key given twice is refused', 'if k in out:', 'if False:', 'test_a_key_given_twice_is_refused'),
@@ -171,18 +172,19 @@ class Safeguards(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="dt-safeguards-")).resolve()
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
-        cls.source = TOOL.read_text(encoding="utf-8")
+        cls.sources = {p.name: p.read_text(encoding="utf-8") for p in sorted(FOLDER.glob("*.py"))}
 
     def copy_with(self, old, new, n):
-        self.assertEqual(self.source.count(old), 1, f"the text to take out must occur once: {old!r}")
-        changed = self.source.replace(old, new)
+        holders = [name for name, text in self.sources.items() if old in text]
+        self.assertEqual(sum(text.count(old) for text in self.sources.values()), 1, f"the text to take out must occur once: {old!r}")
+        changed = self.sources[holders[0]].replace(old, new)
         try:
-            compile(changed, "decision_table.py", "exec")
+            compile(changed, holders[0], "exec")
         except SyntaxError as exc:
             self.fail(f"the changed program is not valid Python ({exc}): {new!r}")
         folder = self.tmp / f"copy-{n}"
-        folder.mkdir()
-        (folder / "decision_table.py").write_text(changed, encoding="utf-8")
+        shutil.copytree(FOLDER, folder, ignore=shutil.ignore_patterns("__pycache__"))
+        (folder / holders[0]).write_text(changed, encoding="utf-8")
         return folder
 
     def test_a_change_that_is_not_valid_python_is_no_proof(self):
@@ -194,7 +196,7 @@ class Safeguards(unittest.TestCase):
         for check, old, new, name in SAFEGUARDS:
             with self.subTest(check=check):
                 self.assertEqual(text.count(f"def {name}("), 1, f"{T} has no test {name}")
-        done = run_test(TOOL.parent, "test_a_key_given_twice_is_refused")
+        done = run_test(FOLDER, "test_a_key_given_twice_is_refused")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_taking_out_each_check_fails_its_test(self):

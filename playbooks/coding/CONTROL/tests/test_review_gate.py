@@ -672,5 +672,273 @@ class OwnerException(Repo):
             rg.merge_gate(self.root, 'HEAD', 2)
 
 
+class DesignGate(Repo):
+    """Design before code: the plan names an agreed design, or says why none is needed. Each refusal asserts its own words."""
+    DESIGN = b'<h1>Home screen, version 3</h1>\n'
+    ON = {'builders': set(), 'non_builders': set(), 'design_gate': True}
+
+    def setUp(self):
+        super().setUp()
+        self.write('designs/home.html', self.DESIGN)
+        self.record()
+        self.plan('Tier: T1\nDesign: .playbook/designs/home.json\n')
+
+    def record(self, name='home', drop=(), **kw):
+        r = {'design': 'designs/home.html', 'version': '3', 'design_sha256': hashlib.sha256(self.DESIGN).hexdigest(),
+             'agreed_by': 'owner-1', 'agreed_at': '2026-12-20', 'where': 'comment 4 on the task card', 'recorded_by': 'agent-1'}
+        r.update(kw)
+        for k in drop:
+            r.pop(k)
+        self.write(f'.playbook/designs/{name}.json', r)
+
+    def plan(self, text):
+        self.write('plan.md', ('# Plan\n' + text).encode())
+
+    def check(self, commit=True):
+        if commit:
+            self.snap()
+        return rg.design_gate(self.root, 'HEAD', (self.root / 'plan.md').read_bytes())
+
+    def snap(self):
+        self.git('add', '-A')
+        self.git('commit', '-q', '--allow-empty', '-m', 'state')
+
+    def refused(self, pattern, **kw):
+        with self.assertRaisesRegex(rg.Refused, pattern):
+            self.check(**kw)
+
+    def hook(self, settings=ON, text='Plan: plan.md'):
+        self.snap()
+        ev = {'tool_name': 'Agent', 'session_id': 's', 'tool_input': {'subagent_type': 'implementer', 'prompt': text}}
+        return rg.hook(ev, self.root, 'implementer', 'HEAD', settings=settings)
+
+    # a good record, and the two forms of the line
+    def test_an_agreed_design_in_the_repository_passes(self):
+        self.assertIn('agreed by owner-1', self.check())
+
+    def test_an_https_link_needs_no_hash(self):
+        self.record(design='https://example.invalid/design/3', drop=('design_sha256',))
+        self.assertIn('link', self.check())
+
+    def test_none_with_a_reason_passes(self):
+        self.plan('Design: none, a command line tool with no screen\n')
+        self.assertIn('none', self.check())
+
+    def test_none_with_a_short_or_missing_reason_is_refused(self):
+        for line in ('Design: none', 'Design: none,', 'Design: none, nothing', 'Design: none,        '):
+            with self.subTest(line):
+                self.plan(line + '\n')
+                self.refused('at least 8 characters')
+
+    # the line itself
+    def test_no_design_line_is_refused(self):
+        self.plan('Tier: T1\nBuild it.\n')
+        self.refused('has 0 "Design:" lines')
+
+    def test_two_design_lines_are_refused(self):
+        self.plan('Design: none, nothing visible here\nDesign: .playbook/designs/home.json\n')
+        self.refused('has 2 "Design:" lines')
+
+    def test_an_unknown_or_malformed_path_is_refused(self):
+        self.plan('Design: .playbook/designs/other.json\n')
+        self.refused('is not a committed JSON file')
+        for line in ('Design: designs/home.html', 'Design: .playbook/designs/../x.json', 'Design: https://example.invalid/x', 'Design: later'):
+            with self.subTest(line):
+                self.plan(line + '\n')
+                self.refused('is not "none, REASON", not "mock-up, WHAT" and not a path')
+
+    def test_an_uncommitted_record_is_refused(self):
+        self.record('fresh')
+        self.plan('Design: .playbook/designs/fresh.json\n')
+        self.refused('is not a committed JSON file', commit=False)    # written, never committed: counts for nothing
+        self.snap()
+        self.assertIn('agreed by', self.check())
+
+    # the record
+    def test_each_missing_field_is_named(self):
+        for field in ('design', 'version', 'agreed_by', 'agreed_at', 'where', 'recorded_by'):
+            with self.subTest(field):
+                self.record(drop=(field,))
+                self.refused(f'no value for: {field}')
+        self.record(where='   ')
+        self.refused('no value for: where')
+
+    def test_a_record_that_is_not_an_object_or_not_json_is_refused(self):
+        for data in (b'[1]', b'{not json'):
+            self.write('.playbook/designs/home.json', data)
+            self.refused('is not a committed JSON file|is not a JSON object')
+
+    def test_agreed_by_the_author_is_refused_whatever_the_case(self):
+        self.record(agreed_by='  Agent-1 ')
+        self.refused('whoever wrote the record also gave the yes')
+
+    def test_a_bad_date_is_refused(self):
+        self.record(agreed_at='soon')
+        self.refused('agreed_at must be an ISO date')
+
+    def test_a_design_edited_after_the_yes_is_refused(self):
+        self.snap()
+        self.write('designs/home.html', self.DESIGN + b'<p>new button</p>\n')
+        self.refused('changed since it was agreed')
+
+    def test_a_design_file_that_is_not_committed_is_refused(self):
+        self.record(design='designs/missing.html')
+        self.refused('design file designs/missing.html is not committed')
+
+    def test_a_repository_design_needs_its_hash(self):
+        self.record(drop=('design_sha256',))
+        self.refused('needs design_sha256')
+        self.record(design_sha256='abc')
+        self.refused('needs design_sha256')
+
+    def test_a_design_path_outside_the_repository_is_refused(self):
+        for d in ('/etc/hosts', '../x.html', 'a/../../x.html'):
+            with self.subTest(d):
+                self.record(design=d)
+                self.refused('path inside the repository or an https link')
+
+    # where it runs: every tier, the hook, the command line, the switch
+    def test_it_applies_to_a_lower_tier_plan_before_the_tier_exit(self):
+        for tier in ('T3', 'T2'):
+            with self.subTest(tier):
+                self.plan(f'Tier: {tier}\nBuild it.\n')
+                self.snap()
+                with self.assertRaisesRegex(rg.Refused, 'has 0 "Design:" lines'):
+                    rg.plan_gate(self.root, 'HEAD', (self.root / 'plan.md').read_bytes(), design=True)
+                self.plan(f'Tier: {tier}\nDesign: .playbook/designs/home.json\n')
+                self.snap()
+                out = rg.plan_gate(self.root, 'HEAD', (self.root / 'plan.md').read_bytes(), design=True)
+                self.assertIn('agreed by owner-1', out); self.assertIn('declares a tier below T1', out)
+
+    def test_it_never_replaces_the_challenge_of_a_t1_plan(self):
+        self.snap()
+        with self.assertRaisesRegex(rg.Refused, 'no GO record'):
+            rg.plan_gate(self.root, 'HEAD', (self.root / 'plan.md').read_bytes(), design=True)
+        r = {'kind': 'plan', 'verdict': 'GO', 'plan_sha256': hashlib.sha256((self.root / 'plan.md').read_bytes()).hexdigest(),
+             'author': 'lead-1', 'challenger': 'da-1', 'attacks': ATTACKS, 'date': '2026-12-01'}
+        self.write('.playbook/reviews/da/plan.json', r); self.snap()
+        self.assertIn('GO for plan', rg.plan_gate(self.root, 'HEAD', (self.root / 'plan.md').read_bytes(), design=True))
+
+    def test_the_hook_refuses_a_start_without_the_design_line_when_switched_on(self):
+        self.plan('Tier: T3\nBuild it.\n')
+        with self.assertRaisesRegex(rg.Refused, 'has 0 "Design:" lines'):
+            self.hook()
+        self.plan('Tier: T3\nDesign: none, a change nobody will see\n')
+        self.assertIn('declares a tier below T1', self.hook())
+
+    def test_the_hook_checks_a_message_to_a_builder_too(self):
+        self.plan('Tier: T3\nBuild it.\n'); self.snap()
+        ev = {'tool_name': 'SendMessage', 'session_id': 's', 'tool_input': {'to': 'implementer-1', 'message': 'Plan: plan.md'}}
+        with self.assertRaisesRegex(rg.Refused, 'has 0 "Design:" lines'):
+            rg.hook(ev, self.root, 'implementer', 'HEAD', settings=self.ON)
+
+    def test_a_missing_key_or_false_keeps_todays_results_exactly(self):
+        self.plan('Tier: T3\nBuild it.\n')
+        off = [None, dict(self.ON, design_gate=False), {'builders': set(), 'non_builders': set()}]
+        outs = {self.hook(s) for s in off}
+        self.assertEqual(outs, {rg.plan_gate(self.root, 'HEAD', (self.root / 'plan.md').read_bytes())})
+        self.assertNotIn('design', next(iter(outs)))
+        self.plan('Tier: T1\nBuild it.\n')
+        for s in off:
+            with self.assertRaisesRegex(rg.Refused, r'^no GO record for plan sha256 [0-9a-f]{64} at HEAD'):
+                self.hook(s)
+
+    def settings(self, data):
+        self.n = getattr(self, 'n', 0) + 1
+        f = self.root.parent / f'{self.root.name}-ds{self.n}.json'
+        f.write_text(data if isinstance(data, str) else json.dumps(data))
+        self.addCleanup(f.unlink, missing_ok=True)
+        return str(f)
+
+    def cli(self, *args, text='Plan: plan.md'):
+        err = io.StringIO()
+        ev = {'tool_name': 'Agent', 'session_id': 's', 'tool_input': {'subagent_type': 'implementer', 'prompt': text}}
+        with mock.patch('sys.stdin', io.StringIO(json.dumps(ev))), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            return rg.main(['builder', '--hook', '--root', str(self.root), *args]), err.getvalue()
+
+    def test_a_wrong_value_for_the_key_is_refused_never_read_as_off(self):
+        self.plan('Tier: T3\nBuild it.\n'); self.snap()
+        for n, bad in enumerate(('true', 'yes', 1, 0, None, [], {})):
+            with self.subTest(repr(bad)):
+                f = self.settings({'builders': [], 'non_builders': [], 'design_gate': bad})
+                with self.assertRaisesRegex(rg.Refused, '"design_gate" must be true or false'):
+                    rg.load_settings(f)
+                code, err = self.cli('--settings', f)                       # the agent matches the builder pattern
+                self.assertEqual(code, 2); self.assertIn('"design_gate" must be true or false', err)
+                code, err = self.cli('--settings', f, '--plan', 'plan.md')
+                self.assertEqual(code, 2)
+
+    def test_load_settings_reads_the_key_and_stays_strict(self):
+        base = {'builders': ['a'], 'non_builders': ['b']}
+        self.assertIs(rg.load_settings(self.settings(base))['design_gate'], False)
+        self.assertIs(rg.load_settings(self.settings(dict(base, design_gate=True)))['design_gate'], True)
+        self.assertIs(rg.load_settings(self.settings(dict(base, design_gate=False)))['design_gate'], False)
+        with self.assertRaisesRegex(rg.Refused, 'must be a JSON object with the lists'):
+            rg.load_settings(self.settings({'design_gate': True, 'builders': 'a', 'non_builders': []}))
+
+    def test_the_command_line_applies_the_switch_from_the_settings_file(self):
+        self.plan('Tier: T3\nBuild it.\n'); self.snap()
+        on, off = self.settings({'builders': [], 'non_builders': [], 'design_gate': True}), self.settings({'builders': [], 'non_builders': []})
+        code, err = self.cli('--settings', on)
+        self.assertEqual(code, 2); self.assertIn('has 0 "Design:" lines', err)
+        self.assertEqual(self.cli('--settings', off)[0], 0)
+        err = io.StringIO()
+        for f, want in ((on, 2), (off, 0)):
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(rg.main(['builder', '--root', str(self.root), '--plan', str(self.root / 'plan.md'), '--settings', f]), want)
+        self.assertIn('has 0 "Design:" lines', err.getvalue())
+
+    def test_settings_that_cannot_be_read_stop_a_builder_with_a_good_plan(self):
+        self.plan('Tier: T2\nDesign: .playbook/designs/home.json\n'); self.snap()
+        ev = {'tool_name': 'Agent', 'session_id': 's', 'tool_input': {'subagent_type': 'implementer', 'prompt': 'Plan: plan.md'}}
+        rg.hook(ev, self.root, 'implementer', 'HEAD', settings=self.ON)                    # the same start passes with good settings
+        with self.assertRaisesRegex(rg.Refused, 'unknown whether the design check is on: broken file'):
+            rg.hook(ev, self.root, 'implementer', 'HEAD', settings_error='broken file')
+        r = subprocess.run([sys.executable, '-I', str(Path(rg.__file__)), 'builder', '--root', str(self.root), '--plan', str(self.root / 'plan.md'),
+                            '--settings', str(self.root / 'nope.json')], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2); self.assertIn('cannot be read', r.stderr)
+
+    def test_a_builder_may_make_the_first_mock_ups_and_nothing_of_them_is_merged(self):
+        for tier in ('T2', 'T3'):
+            self.plan(f'Tier: {tier}\nDesign: mock-up, three versions of the home screen for the owner\n')
+            self.assertIn('mock-up', self.hook())                                            # the builder can prepare the choices
+        self.plan('Tier: T2\nDesign: mock-up\n'); self.refused('"Design: mock-up" needs')       # what it shows has to be said
+        self.plan('Tier: T2\nDesign: mock-up, x\n'); self.refused('"Design: mock-up" needs')
+        self.plan('Tier: T2\n'); self.refused('0 "Design:" lines')                             # production work still waits
+        self.plan('Tier: T2\nDesign: mock-up, three versions of the home screen\n'); self.snap()
+        for tier in (1, 2, 3):
+            with self.assertRaisesRegex(rg.Refused, 'a mock-up is never merged'):
+                rg.merge_gate(self.root, 'HEAD', tier, 'plan.md')
+
+    def test_a_t1_mock_up_still_needs_its_go(self):
+        self.plan('Tier: T1\nDesign: mock-up, three versions of the payment screen\n')
+        with self.assertRaisesRegex(rg.Refused, 'no GO record'):
+            self.hook()
+
+    def test_a_link_is_named_as_a_link_for_the_design_and_for_the_record(self):
+        (self.root / 'designs' / 'link.html').symlink_to('home.html')
+        self.record(design='designs/link.html')
+        self.refused('designs/link.html is a link, not a regular file; name the file it points at')
+        self.record()
+        (self.root / '.playbook' / 'designs' / 'alias.json').symlink_to('home.json')
+        self.plan('Tier: T2\nDesign: .playbook/designs/alias.json\n')
+        self.refused('.playbook/designs/alias.json is a link, not a regular file; name the file it points at')
+        self.plan('Tier: T2\nDesign: .playbook/designs/home.json\n')
+        self.assertIn('agreed by', self.check())                                             # the file itself passes
+
+    def test_a_folder_or_an_unplain_path_is_no_design(self):
+        self.record(design='designs'); self.refused('designs is a folder, not a regular file')
+        for path in ('./designs/home.html', 'designs//home.html', 'designs/../designs/home.html'):
+            self.record(design=path); self.refused('must be a plain path inside the repository')
+
+    def test_an_owner_who_drew_the_design_can_agree_it(self):
+        self.record(agreed_by='owner-1', recorded_by='agent-1', drawn_by='owner-1')
+        self.assertIn('agreed by owner-1', self.check())
+
+    def test_the_example_settings_file_switches_it_on_and_is_valid(self):
+        got = rg.load_settings(ROOT / 'examples/review_gate_settings.json')
+        self.assertIs(got['design_gate'], True)
+
+
 if __name__ == '__main__':
     unittest.main()

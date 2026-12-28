@@ -1,4 +1,4 @@
-# Master playbook v8.1.0-rc.4
+# Master playbook v8.1.0-rc.5
 
 Template: MASTER_PLAYBOOK v1
 
@@ -221,6 +221,8 @@ How a product looks and works for the person using it is part of the intent, not
 3. **Agree it.** The owner, or the person the owner named for design, sees it and says yes to that exact version. The lead, the implementer and a reviewer cannot agree it for them, and silence is not a yes. The task card records the link, the version, who agreed, when, and where the yes can be read. The standing mandate covers this decision only if the owner wrote there that it does.
 4. **Then build.** Before the yes, no builder starts on the visible part. Allowed until then: mock-ups and small trials with invented data, in their own branch, never merged before the yes and thrown away after it (one exception: the picked version of the recipe below), and all work that nobody sees and that does not depend on the design. An open design blocks only the part that needs it.
 5. **Build what was agreed.** The reviewer compares the built screens with the agreed version, state by state, and reports each difference. If the design has to change, the changed part goes back to step 3 before it is built.
+
+**Check by script.** Recommended wherever agents build anything a person will see, and on in the example settings. With `"design_gate": true` in the review gate settings, the builder gate (`CONTROL/scripts/review_gate.py`) refuses to start or message a builder unless the plan has exactly one line: `Design: none, REASON`, `Design: mock-up, WHAT` for the versions the owner chooses from (never merged), or `Design: .playbook/designs/NAME.json`, naming a committed record of the agreed design (version, hash of the committed file, who agreed, when, where the yes can be read; whoever gave the yes did not write the record). It checks that a record of the yes exists and fits the design, not that the person really said yes; the name is typed unless the record is protected or signed; and it cannot see whether a task is visible when the plan says `none`, so the reviewer checks that reason (`CONTROL/README.md`, item 8).
 
 **No new design is needed** for a repair that brings back the agreed look or behaviour, for a corrected typing error, or for a part of the agreed design system used for the purpose and in the kind of place it was agreed for. An existing button does not make a new action agreed: a new action, a new place on a screen or a new step in a journey needs a design. The card then says so and names the agreed design. When in doubt, ask.
 

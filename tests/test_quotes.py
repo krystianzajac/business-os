@@ -342,6 +342,8 @@ class Sentences(Base):
         self.assertEqual(self.found(first + "\u300d", corner), "NOT FOUND")
         self.assertEqual(self.found("\u300c" + second + "\u300d", corner), "FOUND")
         self.assertEqual(self.found(second + "\u300d", corner), "NOT FOUND")  # the opening mark of the second sentence is left out
+        self.assertEqual(self.found("\u300d\u300c" + second + "\u300d", corner), "NOT FOUND")  # the mark before it closes the sentence before
+        self.assertEqual(self.found(") The second rule is clear today.", "(The first rule is clear.) The second rule is clear today."), "NOT FOUND")
         self.assertEqual(self.found("\u300c" + second, corner), "NOT FOUND")
         spaced = 'He said. "Pay in full today at the bank." The next one follows here today.\n'
         self.assertEqual(self.found('"Pay in full today at the bank."', spaced), "FOUND")

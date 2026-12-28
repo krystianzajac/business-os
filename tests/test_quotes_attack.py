@@ -162,6 +162,11 @@ class Attack(tq.Base):
                 out.append(" ".join(x for x in w if x != "not"))  # remove a negation
             out += [q.rstrip(".!?"), q[:-1] if len(q) > 3 else q, q[:rng.randrange(5, max(6, len(q)))], q.replace("30", "-30"), q.replace("30", "+30"), q.replace("30", "−30"),
                     q.replace("-30", "30").replace("−30", "30"), q.replace("30", "31"), q.replace("30 ", "30% "), q.replace("30 ", "30 EUR "), q.replace(" ", "  ", 1)]
+        flat = re.sub(r"\s+", " ", unicodedata.normalize("NFC", CORPUS))
+        for q in base:  # every allowed quote with one to three characters more, or fewer, at each edge, as they stand in the text
+            for m in re.finditer(re.escape(q), flat):
+                for n in (1, 2, 3):
+                    out += [flat[max(0, m.start() - n):m.end()], flat[m.start():m.end() + n], q[n:], q[:-n]]
         out += ["Refunds are not given unless the goods are faulty.", "Credit is given for returned goods only if 30 days of delivery have not passed.",
                 "Credit is given for returned goods only if", "30 days of delivery have not passed.", "The kit for buyers includes: the first part of the kit;"]
         for _ in range(200):  # two sentences from two places, in either order, and a sentence with the start of another

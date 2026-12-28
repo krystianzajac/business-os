@@ -166,6 +166,7 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("a paragraph that is gone on with does not end a sentence", '        return end >= unit_end and (kinds[i] == "r" or i + 1 not in joined)', "        return end >= unit_end", "test_a_blank_line_in_the_middle_of_a_sentence_is_no_boundary_so_neither_half_nor_the_whole_is_found_and_the_reason_says_what_to_do"),
     ("in a table row only the whole row counts at the start", "        return p == starts[i]", "        return True", ROWPART),
     ("in a table row only the whole row counts at the end", '    if kinds[i] == "r" or end >= unit_end:', "    if end >= unit_end:", ROWPART),
+    ("a mark that closes the sentence before starts no quote", "    if text[p] in CLOSERS and not (spaced and text[p] in OPENERS):", "    if False:", MARKS),
     ("a closing mark belongs to the sentence that it closes", "    if text[end] in CLOSERS:  # the closing mark belongs to the sentence\n        return False", "    if False:\n        return False", MARKS),
     ("a closing mark of the corner brackets belongs to the sentence", r'\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"  # a closing mark', '"  # a closing mark', MARKS),
 ]

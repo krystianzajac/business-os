@@ -168,6 +168,8 @@ def sentence_start(doc, p) -> bool:
         return i not in joined
     q = p - 1
     spaced = text[q] == " "
+    if text[p] in CLOSERS and not (spaced and text[p] in OPENERS):  # it closes the sentence before (a straight mark after a space opens one)
+        return False
     q -= spaced
     while q >= 0 and text[q] in CLOSERS:
         q -= 1

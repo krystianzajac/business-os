@@ -26,7 +26,8 @@ AGENTS_WORDS = ("A person's decision is final", "the newest wins", "Never overri
 RECIPE_WORDS = ("Add it at once", "the person's own words", "The newest entry wins", "Replaced", "never quoted as valid", "is not asked again",
                 "what the person told THEM", "never overrules", "never an agent's reading", "carries that agent's name and place",
                 "does not replace an approval", "An end date ends it", "up to and including that day", "may be asked again, once", "the owner's word stands",
-                "A newer date alone never beats the person who has the say", "it binds nobody, the last decision in force stays", "who decided it")
+                "A newer date alone never beats the person who has the say", "it binds nobody, the last decision in force stays", "If one of these settles it, nobody is asked", "the decision in force stays as it was",
+                "Only a subject with no decision in force then counts as not decided", "who decided it")
 
 
 def flat(path):
@@ -58,6 +59,9 @@ def example_problems(page):
     text = " ".join(r[3] + " " + r[4] for r in parts["To be settled"])
     out += [] if "cannot be found" in text and "not the owner" in text else ["no entry without a source"]
     out += [] if "has the say" in text and "One question to the owner" in text else ["no two people who differ"]
+    by = {r[0]: r[2] for r in force}
+    out += ["the owner is asked about what the owner has decided: " + r[0] for r in parts["To be settled"] if "question to the owner" in r[4] and by.get(r[0]) == "Owner"]
+    out += [] if "Settled without a question" in page and "the owner is not asked" in page else ["no conflict that is settled without a question"]
     out += ["ended after the date of the list: " + r[0] for r in parts["Replaced"] if r[4] > today.group(1)]
     out += [] if any("Its own end date" in r[5] for r in parts["Replaced"]) else ["no entry that ended by its own date"]
     return out
@@ -145,6 +149,8 @@ class TakenOutOfACopy(unittest.TestCase):
         cases = {"in force after its end date": ("| 2027-12-31 |", "| 2027-04-30 |"), "in force without who decided it": ("| Workshop lead | 2027-04-28", "|  | 2027-04-28"),
                  "two entries in force": ("| Order of repairs in the workshop |", "| Supplier for oak boards |"), "no entry without a source": ("cannot be found", "is known"),
                  "no two people who differ": ("One question to the owner", "Wait"), "no entry that ended by its own date": ("Its own end date", "Unknown"),
+                 "the owner is asked about what the owner has decided": ('then the tables." | Workshop lead |', 'then the tables." | Owner |'),
+                 "no conflict that is settled without a question": ("Settled without a question", "Open"),
                  "the three headings": ("## To be settled", "## Open")}
         for want, (old, new) in cases.items():
             with self.subTest(want):

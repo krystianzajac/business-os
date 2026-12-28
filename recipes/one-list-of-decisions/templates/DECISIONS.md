@@ -2,7 +2,7 @@
 
 Example Ltd sells and repairs garden furniture. This list and its entries are invented, and stand as they were on 2027-05-03. Every agent reads it before it changes a plan, corrects another agent or asks a question. The newest entry of the person who has the say on a subject wins; an older one moves to Replaced and is never quoted as valid.
 
-The owner decides on every subject. The owner named the workshop lead for the workshop's daily plan.
+The owner decides on every subject. The owner named the workshop lead for the workshop's daily plan, and the shop lead for what customers are promised.
 
 ## In force
 
@@ -19,7 +19,9 @@ These bind nobody. The entry in force stays until this is settled.
 | Subject | What was passed on | By whom, and when | What is open | Next step |
 |---|---|---|---|---|
 | Supplier for oak boards | "Try a second supplier for oak." | Agent Web, 2027-04-30 | The place where the owner said it cannot be found | Ask Agent Web for the source, not the owner. Without one, take it off |
-| Workshop opening hours on the website | "Open on Saturdays from May." | Workshop lead, 2027-05-02 | The workshop lead has the say on the daily plan, not on the website | One question to the owner, with both sentences |
+| Order of repairs in the workshop | "The repair of a customer who is waiting in the shop goes first." | Shop lead, 2027-05-02 | The workshop lead has the say on the daily plan, the shop lead on what customers are promised, and the owner has not decided | One question to the owner, with both sentences |
+
+Settled without a question, so not on this list: on 2027-05-01 the workshop lead said "Open on Saturdays from May." The owner has decided the opening hours, so they stay, and the owner is not asked.
 
 ## Replaced
 

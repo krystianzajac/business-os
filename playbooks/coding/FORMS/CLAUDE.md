@@ -4,7 +4,7 @@ This file is for **this project**, not a replacement for the protected standing 
 
 @AGENTS.md
 
-The line above imports the project's `AGENTS.md` (stack, install/build/**single-test** commands, boundaries, pitfalls, definition of done). Claude Code reloads an import from disk after compaction. Without `AGENTS.md`, delete the line and put that here.
+The line above imports the project's `AGENTS.md` (stack, install/build/**single-test** commands, boundaries, pitfalls, definition of done).
 
 ## Start here
 
@@ -13,6 +13,7 @@ The line above imports the project's `AGENTS.md` (stack, install/build/**single-
 - At session start read the short capabilities register and `MEMORY_INDEX.md`; reconcile `RESUME_POINT.md` with Git, board and processes.
 - Never ask about your own work. Add no unrequested disclaimers, caveats or labels.
 - The owner's decision is final: read the list of decisions; never override or re-ask one.
+- Find the other agents and sessions on this result; talk to them directly, not through the owner.
 
 ## Rules for every turn
 

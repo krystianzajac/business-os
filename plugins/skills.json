@@ -54,7 +54,10 @@
        "read": [["RECIPES/weekly-retro/RECIPE.md"]]},
       {"name": "coding-decisions",
        "description": "Use when the owner, or the person the owner named, has decided something that touches other agents' work, and before changing a plan, correcting another agent or asking the owner. Opens the recipe for the one list of decisions. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
-       "read": [["RECIPES/one-list-of-decisions/RECIPE.md"]]}
+       "read": [["RECIPES/one-list-of-decisions/RECIPE.md"]]},
+      {"name": "coding-agents",
+       "description": "Use when you start a job, or are stuck, and other agents or sessions work for the same person or on the same result. Opens the recipe for working with other agents directly. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill.",
+       "read": [["RECIPES/work-with-other-agents/RECIPE.md"]]}
     ]
   }
 }

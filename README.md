@@ -72,6 +72,7 @@ Adopt only what you need: each playbook stands on its own.
 | 🏀 Ball Non-Dropping Protocol (BNDP) | Never drop a ball: every commitment has an owner and a date | [recipe](recipes/register-recurring-responsibility/RECIPE.md) |
 | Kitchen Council | Better decisions through independent thinking and constructive disagreement | [recipe](recipes/council-session/RECIPE.md) |
 | A person's decision is final | It stands above every agent's idea, plan and note; the newest wins, and nobody overrides or re-asks it | [recipe](recipes/one-list-of-decisions/RECIPE.md) |
+| Agents talk to each other | Agents find, ask and agree with each other directly; a person is never the go-between | [recipe](recipes/work-with-other-agents/RECIPE.md) |
 
 Underneath all three: status follows evidence. Decisions are recorded in the decision register; completeness is measured against the completeness standard.
 

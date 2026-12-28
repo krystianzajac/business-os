@@ -17,6 +17,13 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
+### This revision, 8.1.0-rc.6 (28 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.6 changes text and the check script of the shared recipe `weekly-retro`; no script of `CONTROL/` changes, and the builder gate and the pre-tool guard are as in rc.5.
+
+- **The retro check** (offline, standard library, invented registers): `tests/test_weekly_retro.py` in the repository (17 tests) now also refuse a change decided in an earlier retro that is not dropped and has no `built`, and a `built` that is empty or not text. The package suite `CONTROL/tests` has 857 tests; the result of its run is in the pull request, because a number written here could go out of date.
+- NOT RUN: the rules in a real project. No independent review.
+
 ### This revision, 8.1.0-rc.5 (28 December 2026)
 
 Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.5 changes one script and adds an optional check for the rule "design before code"; no other script changes.

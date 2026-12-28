@@ -1,0 +1,18 @@
+{
+  "en": {
+    "phrases": [
+      "i will", "i'll", "we will", "we'll", "i am going to", "we are going to", "i can get that to you",
+      "you will hear from us", "you'll hear from us", "you will hear from me", "you'll hear from me",
+      "you will receive", "you'll receive", "let you know", "get back to you", "will follow up",
+      "i promise", "we promise", "make sure that", "i'll make sure", "we'll make sure", "will be with you"
+    ],
+    "negations": ["not", "never", "no", "n't", "cannot", "without"]
+  },
+  "de": {
+    "phrases": [
+      "ich werde", "wir werden", "ich schicke", "wir schicken", "ich sende", "wir senden", "ich melde mich", "wir melden uns",
+      "ich kümmere mich", "wir kümmern uns", "sie hören von uns", "sie hören von mir", "ich rufe sie zurück", "ich verspreche", "wir versprechen"
+    ],
+    "negations": ["nicht", "nie", "niemals", "kein", "keine", "keinen", "ohne"]
+  }
+}

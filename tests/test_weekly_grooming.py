@@ -91,7 +91,7 @@ class Recipe(unittest.TestCase):
 
     def test_the_wording_is_plain(self):
         for text in (RECIPE, EXAMPLE):
-            self.assertNotRegex(text, "[–—]")
+            self.assertNotRegex(text, "[\u2013\u2014]")
             self.assertNotRegex(text, r"#\d+|issue \d")
 
 

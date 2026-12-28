@@ -2,7 +2,7 @@
 
 Run with python3 -I policy_model.py. All inputs are invented. It calculates and refuses. It never says a write is safe:
 the most it says is "conditions met: a person decides". It reads no device, proves no identity and grants no authority.
-It checks invented examples only: no device has been written with it and no business has run it.
+It checks invented examples only: no device has been written with it.
 """
 
 import math

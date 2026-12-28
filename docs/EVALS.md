@@ -19,7 +19,7 @@ In early December 2026 we built a small suite of invented business situations, m
 
 ## What was not tested
 
-- The Coding playbook, GTM and the department playbooks other than the Finance candidate have not been tested with and without the playbook, and none has been tested in a real company.
+- The Coding playbook, GTM and the department playbooks other than the Finance candidate have not been tested with and without the playbook.
 - Only Claude Code was run. Other vendors and the largest models were not.
 - Single tasks are the wrong test for the main aim, which is unattended work over hours.
 

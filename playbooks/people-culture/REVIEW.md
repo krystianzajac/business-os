@@ -18,7 +18,7 @@ The 1.0.0 text was compared with version 1.1.0 sentence by sentence and cell by 
 | The devil's advocate description and "where warranted" rule hid the 1.0.0 duty to challenge material recommendations (MASTER_PLAYBOOK, R03) | Material | A new "Always challenge" section lists the mandatory cases with their rules | Text only. Left: nothing |
 | The limit "must not read sensitive case content unless assigned" sat beside a "read any work" permission | Material | The limit is under "Also must not do here", with every other 1.0.0 prohibition, and the permission excludes it | Text only. Left: nothing |
 | Rule 17 said it "adds no other limit", but it adds a stop duty and a "human" qualifier, and the change log said no rule was reworded | Material | The rule's last sentence now says it is new and stricter, and the change log says so | Text only. Left: nothing |
-| The stop rule for cases about the business's own people conflicted with R07 (agents keep a restricted case record) and rule 17 | Material | R07 and rule 17 now follow the shared text: an agent keeps a case record a route assigns and nothing more, and urgent warnings still go out | Text only. Not tried with a real case. Left: a qualified adviser should read the combined rule |
+| The stop rule for cases about the business's own people conflicted with R07 (agents keep a restricted case record) and rule 17 | Material | R07 and rule 17 now follow the shared text: an agent keeps a case record a route assigns and nothing more, and urgent warnings still go out | Text only. Left: a qualified adviser should read the combined rule |
 | The role file template's word range is exceeded by some files | Minor | Not changed: the template now treats the range as a guide only | Left: nothing |
 
 ## Open points

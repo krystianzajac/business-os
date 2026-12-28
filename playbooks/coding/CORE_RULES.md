@@ -28,7 +28,7 @@ Template: CORE_RULES v2
 ## Stop and escalate
 
 - **9.** **Reliability:** a main session is not a 24/7 supervisor. Install an external durable watchdog/scheduler before claiming continuous recovery. Reconcile running processes, Git, board and CI after resume and prevent duplicate writers. **Disk:** every copy (worktree, checkout, build output, temp folder) has an owner and an end: removed at PASS/FAIL, task close, session end and resume. Heavy jobs run only through `CONTROL/scripts/heavy_run.py`. See `OPERATIONS/DISK.md`.
-- **12.** **Exceptions:** request one precise decision only for out-of-mandate scope, irreversible actions, privileged changes, unapproved financial commitments or protected policy changes. Don't ask about delegated actions. Before asking, search what the owner already said and read the reason; ask once.
+- **12.** **Exceptions:** request one precise decision only for out-of-mandate scope, irreversible actions, privileged changes, unapproved financial commitments or protected policy changes. Never ask about your own work or delegated actions. Before asking, read what the owner already said; ask once.
 
 ## Keep work moving
 
@@ -37,7 +37,7 @@ Template: CORE_RULES v2
 
 ## Rules for this function
 
-- **4.** **Intent:** distinguish WHAT/WHY from HOW. For substantial or ambiguous work define observable outcomes and negative cases, and trace them to existing tasks and independent proof. **Design before code:** anything a person will see has a design, made or asked for, that the owner (or whom they name) agreed before it is built (`MASTER_PLAYBOOK.md`, section 5). Don't rewrite acceptance criteria to fit broken code or create a second tracker.
-- **13.** **Cost:** calculate workflow/runner/API costs and frequency before adding recurring work. Operate within protected limits and real provider caps; monitor authenticated billing and runs daily, report weekly. Limits and requests are not spend; unread is not zero. Never skip required tests to save money; stop unapproved chargeable expansion only.
+- **4.** **Intent:** For substantial or ambiguous work define observable outcomes and negative cases, and trace them to existing tasks and independent proof. **Design before code:** anything a person will see has a design, made or asked for, that the owner (or whom they name) agreed before it is built (`MASTER_PLAYBOOK.md`, section 5). Don't rewrite acceptance criteria to fit broken code or create a second tracker. Add no unrequested disclaimers, caveats or labels.
+- **13.** **Cost:** calculate workflow/runner/API costs and frequency before adding recurring work. Operate within protected limits and provider caps; monitor authenticated billing and runs daily, report weekly. Limits and requests are not spend; unread is not zero. Never skip required tests to save money; stop unapproved chargeable expansion only.
 - **14.** **Cybersecurity:** protected automatic secrets/SAST/dependency and relevant image/IaC/mobile/IoT checks run before release. Independently scheduled monitoring detects vulnerabilities newly affecting **deployed** versions; owners triage alerts. Missing/stale/skipped scans cannot PASS. No self-granted waivers or unauthorised production scanning. Read `SECURITY/CONTINUOUS_SECURITY.md` on setup and incident.
-- **15.** **Bootstrap:** establish legal owner, service/reuse licences, stack, precise commands, company-scoped access, spend limits and actual unattended release proof. New mobile uses Flutter/Dart unless expressly excepted; retain justified existing stacks. Read `BOOTSTRAP/` at setup.
+- **15.** **Bootstrap:** establish legal owner, service/reuse licences, stack, commands, company-scoped access, spend limits and actual unattended release proof. New mobile uses Flutter/Dart unless expressly excepted; retain justified existing stacks. Read `BOOTSTRAP/` at setup.

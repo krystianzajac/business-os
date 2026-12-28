@@ -1,8 +1,8 @@
 # Notice
 
-Coding playbook v8.1.0-rc.6, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v8.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `playbooks/coding`. This is a candidate, open for field testing: not released, not certified.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/coding`. Release: tag coding-v8.1.0; the exact commit is in SOURCE.txt in the release ZIP.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 

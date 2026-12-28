@@ -136,8 +136,9 @@ class Recipe(unittest.TestCase):
                            ("the date of the last successful look", "the date of the last look is missing"), ("at most five proposals, each with an owner", "the proposal limit is missing"),
                            ("its age in days", "the age of open proposals is missing"), ("names the good and the bad together", "the headline rule is missing"),
                            ("never gives a cause", "a cause may be claimed from a small sample"), ("unverified", "referred sign-ups may be believed"),
-                           ("Tested offline on invented data", "the evidence line is missing"), ("not used in a business yet", "the evidence line is missing")):
+                           ("Tested offline on invented data", "the evidence line is missing")):
             self.assertIn(words, TEXT, why)
+        self.assertNotIn("used in a business", TEXT, "the recipe says nothing about whether a business has used it")
 
     def test_every_step_says_who_acts_and_the_numbers_run(self):
         steps = re.findall(r"^(\d+)\. \[(agent|agent, person decides|person)\] ", TEXT.split("## Steps")[1].split("\n## ")[0], re.M)

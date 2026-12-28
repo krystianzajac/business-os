@@ -29,4 +29,4 @@ Trade-offs: management by exception risks missing slow drift, so the weekly loop
 
 ## What success looks like
 
-After three months an owner should see one strategy, one portfolio view and one decision queue. The decisions reaching them should be few and decision-ready, with options, cost and a deadline. Work that is finished should have a named next owner and due date, and work in progress should stay within the limit. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). Nothing has yet been measured in a business.
+After three months an owner should see one strategy, one portfolio view and one decision queue. The decisions reaching them should be few and decision-ready, with options, cost and a deadline. Work that is finished should have a named next owner and due date, and work in progress should stay within the limit. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).

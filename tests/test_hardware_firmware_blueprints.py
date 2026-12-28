@@ -30,7 +30,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Engineer": "hardware-engineer", "Reviewer": "hardware-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [2, 1], 10
-REVIEWED = {"README.md": "45ffa92b318c1d3d54589191bfae657b5d19288a117a02550099045d6448581d", "hardware-engineer.blueprint.json": "14cda671fcb10abe60723343dd016ba8e732e0d5eba2abedf8f7726044ff4e04", "hardware-reviewer.blueprint.json": "48c8612571c8c4aeb65ed5ca83fdaa9ca00dc7309efc89b7042409543aafb58f"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "128a06f422552581f3ec574b1981e13a02983e7611045ee0ef41ae88f5c0427a", "hardware-engineer.blueprint.json": "14cda671fcb10abe60723343dd016ba8e732e0d5eba2abedf8f7726044ff4e04", "hardware-reviewer.blueprint.json": "48c8612571c8c4aeb65ed5ca83fdaa9ca00dc7309efc89b7042409543aafb58f"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -162,7 +162,7 @@ GATES = [
     ("sheet", "the carrier never starts a write.", "never starts a write", "starts a write"),
     ("sheet", "the Blueprint wins.", "the Blueprint wins", "the role card wins"),
     ("sheet", "Every day, weekends and public holidays included:", "public holidays included", "weekdays only"),
-    ("sheet", "This is a candidate. No real business has run this team, and a live exercise is outstanding.", "No real business has run this team", "Real businesses have run this team"),
+    ("sheet", "This is a candidate. A live exercise is outstanding.", "A live exercise is outstanding", "No live exercise is outstanding"),
     ("sheet", "No device has been written to,", "No device has been written to", "Devices have been written to"),
 ]
 
@@ -857,7 +857,13 @@ class ReviewRound(unittest.TestCase):
         self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", start)
         self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", form)
         self.assertIn("the two earlier records (the recovery test and, after it, the bench test of the file) are what an update needs, and that a recovery test and a bench test need fewer", log)
-        for path in ("START_HERE.md", "FORMS/FLASH_APPROVAL.md", "CHANGELOG.md"):  # what an adopter loads is what stands in the working tree
+        # What an adopter loads is what stands in the working tree. The first page differs from the pinned one in one place only:
+        # the sentence that said whether a business had used the playbook is gone.
+        said = "No agent acceptance test, bench, device or live business has used it, and nobody independent has reviewed it"
+        self.assertIn(said, start)
+        self.assertEqual(start.replace(said, "No agent acceptance test has been run, and nobody independent has reviewed it"),
+                         " ".join((PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8").split()), "START_HERE.md")
+        for path in ("FORMS/FLASH_APPROVAL.md", "CHANGELOG.md"):
             self.assertEqual(at_rev(path), " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split()), path)
 
 
@@ -871,6 +877,7 @@ class Honesty(unittest.TestCase):
         self.assertIn("No device has been written to, and no bench, programmer, rig, power stop, recovery test, bench test or read-back has been done with these files.", SHEET)
         self.assertIn("No qualified adviser has checked these files", SHEET)
         self.assertIn("a live exercise is outstanding", SHEET)
+        self.assertNotIn("business has run", SHEET)       # a sheet says nothing about whether a business has run the team
         self.assertIn("candidate", SHEET.split("\n")[4])
 
     def test_nothing_private_is_named(self):

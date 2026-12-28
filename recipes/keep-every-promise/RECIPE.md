@@ -61,4 +61,4 @@ What can still go missing: A promise never recorded (found by step 4, up to a we
 
 Two weeks of daily checks on a real register and two weekly readings, where: the readers' counts of messages read and promises missing are written down, every closed line has evidence that shows it, one date was moved before it passed with the person told, and one promise was withdrawn openly.
 
-Evidence level: SPECIFIED. Not used in a business yet. The script's tests run offline on invented data. The script never reads message text, so recognising promises depends on step 4 alone.
+Evidence level: SPECIFIED. The script's tests run offline on invented data. The script never reads message text, so recognising promises depends on step 4 alone.

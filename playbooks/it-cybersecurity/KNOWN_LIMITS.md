@@ -17,7 +17,7 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 - No agent has passed an acceptance test, and no live integration has been tested. The policy model checks synthetic cases only. See [VALIDATION.md](VALIDATION.md).
 - The model does not prove real authentication, signatures, token formats, provider revocation latency, concurrency, distributed leases, audit integrity, host isolation, detector quality, physical containment or any agent's behaviour.
 - The scheduler, the watchdog, machine health, repository protection sweeps, backup restores and the out-of-band channel are specified and have not been installed or run.
-- No form has been used in a business. No qualified expert has checked the content, and no independent reviewer has reviewed this version (see [REVIEW.md](REVIEW.md)).
+- No qualified expert has checked the content, and no independent reviewer has reviewed this version (see [REVIEW.md](REVIEW.md)).
 - The Common Architecture v0.2 it requires is still a candidate, and compatibility is not asserted. Every condition listed on the first page under "Not met" is still not met.
 
 ## What must be in place before live use

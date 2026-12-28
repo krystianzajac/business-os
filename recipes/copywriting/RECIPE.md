@@ -64,6 +64,7 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 4. **Soften what is harsh, never what is true.** Remove sharpness that does not help; keep every fact, risk and bad news plainly stated.
 5. **No long dashes.** Use a full stop, a comma, a colon or brackets, and "to" for a range ("9 to 5"). Never an em dash or an en dash.
 6. **A shortened text is never stronger than its source.** Keep "can" and "may". Add no "most", no time and no group that the source does not have: "Four checks can make a guide easier to use" never becomes "Four checks that answer most questions within a day". This holds for headlines and list lead-ins too.
+7. **No unrequested caveats.** Take out every disclaimer, hedge, safety note and label that nobody asked for ("for illustration only", "simulation", "please note"). Keep a real limit that changes what the reader should do, and the text that the law, the owner or the playbook requires. A risk for the owner to know goes to the owner, not into the text.
 
 ## Check
 

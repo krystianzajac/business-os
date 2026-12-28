@@ -11,7 +11,7 @@ Template: VALIDATION v1
 
 ## Gap fill, 13 December 2026
 
-Five templates, two routes (IT11, IT12) and additions to IT01, IT05 and IT09. `tests/test_it_candidate.py` in the repository checks that every route has a disabled configuration entry and a template, every template has the standard sections and is listed, check IDs are unique, and links resolve. The policy model was not changed and has no case for IT11 or IT12. No template has been used in a business.
+Five templates, two routes (IT11, IT12) and additions to IT01, IT05 and IT09. `tests/test_it_candidate.py` in the repository checks that every route has a disabled configuration entry and a template, every template has the standard sections and is listed, check IDs are unique, and links resolve. The policy model was not changed and has no case for IT11 or IT12.
 
 ## Release checks for 1.0.0, 13 December 2026
 
@@ -41,7 +41,7 @@ These checks were run on the working tree of version 1.1.0 before its commit. Th
 
 What the model does not prove: real authentication, signatures, token formats, provider revocation latency, concurrency, distributed leases, audit integrity, host isolation, detector quality, physical containment or any agent's behaviour. Fixture booleans (`readBack`, `issuedByIT`, `separable`) are trusted inputs here and would need verified sources live. The lessons in WHY_THIS_PLAYBOOK_EXISTS.md are general advice, not tests run for this package.
 
-A clean extraction of this version and a repository CI run on it: NOT RUN. No form has been used in a business: NOT RUN.
+A clean extraction of this version and a repository CI run on it: NOT RUN.
 
 ## Policy model coverage
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checked actions, reference implementation of building-blocks/CHECKED_ACTIONS.md, for `test` mode only. Not run in a business.
+"""Checked actions, reference implementation of building-blocks/CHECKED_ACTIONS.md, for `test` mode only.
 
 Usage (standard library only, no network; one process per call, one JSON request on standard input, one JSON answer on standard output):
   checked_actions.py role   --config CONFIG.json --state FOLDER --as ROLE         request_action

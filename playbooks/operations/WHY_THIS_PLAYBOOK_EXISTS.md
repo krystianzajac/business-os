@@ -27,4 +27,4 @@ Non-goals: design/manufacture engineering specs, legal/customs professional advi
 
 ## What success looks like
 
-Nothing here has been observed in use. The aim is high, reliable fulfilment and service acceptance per unit of total cost and working capital, with safety and quality non-negotiable. An owner would look for shortages, late suppliers and costly exceptions found before they reach customers, and routine work resolved within proven limits. The measures are in "Measures" in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and in [SCORECARD.md](SCORECARD.md).
+The aim is high, reliable fulfilment and service acceptance per unit of total cost and working capital, with safety and quality non-negotiable. An owner would look for shortages, late suppliers and costly exceptions found before they reach customers, and routine work resolved within proven limits. The measures are in "Measures" in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and in [SCORECARD.md](SCORECARD.md).

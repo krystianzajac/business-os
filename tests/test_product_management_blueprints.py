@@ -28,7 +28,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Practitioner": "product-practitioner", "Reviewer": "product-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [3, 1], 8
-REVIEWED = {"README.md": "c1fa2b6eb67fe98372ddd463e74d98d442bc45f0e41ab43931058d15322584de", "product-practitioner.blueprint.json": "42a1acbeae5582225cc8fb5226820a61722fd58e78a60742bb0e8f06d0aeb133", "product-reviewer.blueprint.json": "a0f96bf4408dc803d344b5333e69f4d34ff4e33444cc8876c68a81942f72706e"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "172ccf9128217649a5d2d456a910cac146146e10a82fee602ebf42620b84d1a6", "product-practitioner.blueprint.json": "42a1acbeae5582225cc8fb5226820a61722fd58e78a60742bb0e8f06d0aeb133", "product-reviewer.blueprint.json": "a0f96bf4408dc803d344b5333e69f4d34ff4e33444cc8876c68a81942f72706e"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -129,7 +129,7 @@ GATES = [
     ("sheet", "On a line without the mark, the warning goes to the usual recipients who are still eligible, and to the first eligible fallback only when none of them is.", "only when none of them is", "whenever one of them is not"),
     ("sheet", "A product fault goes to Customer experience or the incident route the same hour, as CORE_RULES rule 12 says: its line names both, the Product owner is its first fallback, and the carrier passes a fault warning on with the other warnings, before any review.", "the same hour", "the next week"),
     ("sheet", "A stop date on a Saturday or a Sunday is reported the same day", "reported the same day", "reported on the Monday"),
-    ("sheet", "This is a candidate. No real business has run this team, and a live exercise is outstanding.", "No real business has run this team", "Real businesses have run this team"),
+    ("sheet", "This is a candidate. A live exercise is outstanding.", "A live exercise is outstanding", "No live exercise is outstanding"),
 ]
 
 
@@ -487,6 +487,7 @@ class Honesty(unittest.TestCase):
         self.assertIn("No agent has run on these files, in any runtime.", SHEET)
         self.assertIn("No qualified adviser has checked these files", SHEET)
         self.assertIn("a live exercise is outstanding", SHEET)
+        self.assertNotIn("business has run", SHEET)       # a sheet says nothing about whether a business has run the team
         self.assertIn("candidate", SHEET.split("\n")[4])
 
     def test_nothing_private_is_named(self):

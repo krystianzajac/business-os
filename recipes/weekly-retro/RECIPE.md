@@ -55,4 +55,4 @@ Three weekly retros in a row that pass the check, where at least one change was 
 
 ## Evidence level
 
-SPECIFIED. The check script is tested offline on invented retros; nothing here has yet been observed in a real business.
+SPECIFIED. The check script is tested offline on invented retros.

@@ -22,7 +22,7 @@ Design decisions: existing board, referenced functional evidence, original basel
 
 ## What success looks like
 
-After three months an owner should be able to see, on one page, the projects that are late and why, who owns each waiting item, what needs their decision and what it costs to wait, without chasing anyone. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). This has not been observed in a business yet.
+After three months an owner should be able to see, on one page, the projects that are late and why, who owns each waiting item, what needs their decision and what it costs to wait, without chasing anyone. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).
 
 ## Sources
 

@@ -120,7 +120,7 @@ The part lines (step 2), the test results of step 4 for the chosen version, the 
 
 ## Evidence level
 
-SPECIFIED. Not tried with a real person or on a real project. Everything below is reported, unchecked: written and run by the author, with no independent checker, and it is not a claim that the recipe is tested in the sense of the recipe contract.
+SPECIFIED. Everything below is reported, unchecked: written and run by the author, with no independent checker, and it is not a claim that the recipe is tested in the sense of the recipe contract.
 
 - Offline checks of the picker and the sample, run by the author on 2026-12-28 with Node 26 and Python 3: invented input, refusals included (`tests/test_choose_screen_design_by_part.py`).
 - One browser run by the author on 2026-12-28 in one Chromium browser (headless Chrome 159), on invented data, at 390 x 844 and 1280 x 900, light and dark: versions switch and are confirmed; "Pick this one" stayed off for an app that confirms nothing, confirms late, confirms an earlier load or confirms the wrong version; a foreign address and a damaged link were refused; the frame worked with `allow-scripts` only; the sample's production copy showed the same normal screen with and without the parameter. This run is not repeated by the repository's tests.

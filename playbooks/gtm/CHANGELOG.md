@@ -4,6 +4,37 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.1.0 | 28 December 2026
+##### If you are on 4.0.1
+Nothing breaks if you change nothing. To use the new parts: name an owner for the register, add its question to your done step and set up the update check. If you keep a retro register, add `built` to each earlier change that is still open or held, or drop it with a reason: the check of the weekly retro fails one that has neither. This version brings together the changes of 4.1.0-rc.1 and 4.1.0-rc.2, whose entries follow.
+
+##### What is different
+- An agent never asks about its own work (core rules): tidying away what it made itself, running a check, fixing its own mistake. An agent adds no disclaimer, caveat, safety note or label that nobody asked for (core rules).
+- The buyer lens: the recipe `buyer-lens-check` tests one idea against your main buyer, with matching additions to the ideal customer profile, buyer personas, pricing form and records.
+- The recipe `ai-ready-website`: a dated report on how one site looks to search crawlers and to AI agents, with a read-only audit script. The brief no longer advises FAQ markup and says nobody should promise citations on the strength of markup.
+- Review and research rules: a review that removes a claim sweeps every companion piece; an ideas list is not a commission; one decision owner for each tool.
+- Four short sales and marketing methods and two additions, none of which adds a gate, a role or an approval: introductions and a buying-signal log, lead magnets, reading public reviews of alternatives, a webinar step and a booking-page check.
+- Text-only updates to the recipes on cold-email campaigns, contact and pipeline history, follow-up routes and recurring responsibilities, and two new draft recipes, `update-local-overlay` and `screen-and-enrich-contact-list`. The recipe `edit-cms-draft-safely` is stricter: the agent writes to a shared draft only after the person confirms that it is closed and saved, or with a write the system refuses if the draft has changed. Otherwise the person gets the wording to paste.
+- A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.
+- A capture step in the done step: before closing, the agent asks whether the work made something new and hard to copy, and drafts an entry for your private Intangible Assets Register for you to approve.
+- The recipe `stay-current`, a scheduled update check: weekly by default, it reads the public release list, checks a download's SHA-256 and proposes an upgrade to you. It never installs one.
+- The recipe `copywriting`: any text another person will read stays short, true and has one action, and your brand book wins where they differ. Its rules: give the reader their reason in one line built only from given facts (as a question where the facts do not prove the link); one plain human line in a message to a person, never three; no long dashes; a shortened text is never stronger than its source (keep "can" and "may", add no "most", no time and no group that the source does not have); after a correction, search the whole text for the old claim and tick off each requested fix.
+- The recipe `weekly-retro`, with its own check script (`RECIPES/weekly-retro/scripts/check_retro.py`); the retro section points to it. A change in the register may carry a `built` field naming the merged change, and the retro template says to build the change the day it is decided, or drop it with a reason.
+- The recipes `durable-memory-and-resume` and `register-recurring-responsibility` say that a file or register that several writers share is written only if it is unchanged since you read it; otherwise read it again, merge, and say so. The recipe `cold-email-send-watch-and-resume` says the same for a shared campaign or record.
+- The ZIP names its shared recipes folder `RECIPES/`, in capitals like the rest of the package.
+
+##### What is stricter
+- Nothing is drafted from an ideas list or backlog until the owner asks, or an approved plan or standing mandate names the deliverable.
+- A review that removes a claim must sweep the unpublished source and every companion piece the same day, and check link descriptions against the live page.
+- A research source records whose duty it describes and which buyer it applies to.
+- The check of the weekly retro now fails a change that was decided in an earlier retro, is not dropped and has no `built`. A register that already holds such a change fails the check until the field is filled in or a person drops the change with a reason.
+- A shared file or register is written only after a check that nobody changed it since it was read, and text written with `copywriting` is held to its rules.
+
+##### Scripts and example files that changed
+Everything else that changed in the package is text.
+- `RECIPES/ai-ready-website/scripts/site_audit.py`, SHA-256 `1fc781f2c1db02d337a5b393e030ae386d19e40580e2f9ffd6892019ce84f860` (new in this ZIP: a read-only audit of one site you name, at most six requests, changes nothing); a shared recipe copied unchanged into the ZIP
+- `RECIPES/weekly-retro/scripts/check_retro.py`, SHA-256 `40c4e97b440b220a4061dd4a13bd40859963718a81c80a39a962bd5f976a1b76` (the optional `built` field and the new failure; it reads one file and sends nothing); a shared recipe copied unchanged into the ZIP
+
 #### v4.1.0-rc.2 | 28 December 2026 (open for field testing)
 ##### If you are on 4.1.0-rc.1
 Nothing breaks if you change nothing. If you keep a retro register, add `built` to each earlier change that is still open or held, or drop it with a reason: the check of the weekly retro now fails one that has neither. A candidate is for field testing: stay on 4.0.1 unless you want to test.

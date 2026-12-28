@@ -75,7 +75,7 @@ No release or deployment is permitted until the conditions listed are met; the t
 
 **PACKAGE.** Check version, required relative files, private profile disabled/default zero limits and checksum manifest with node check-package.js. Authoring-time in-memory check verifies required files, route defaults, manifest construction and synthetic tests. node check-package.js executed in the reconciliation worktree (not a clean extraction). Review anonymisation manually; synthetic identifiers only; pinned shared snapshot contains common generic examples. Repository CI and actual candidate package check remain pending.
 
-**Gap fill, 13 December 2026.** Three templates and short additions to R09 and R10. `tests/test_quality_candidate.py` in the repository checks check IDs, index and links; `check-package.js` covers the rest. The policy model is unchanged. No template has been used in a business, and no qualified person has checked the product compliance topics or the security readiness list against any standard.
+**Gap fill, 13 December 2026.** Three templates and short additions to R09 and R10. `tests/test_quality_candidate.py` in the repository checks check IDs, index and links; `check-package.js` covers the rest. The policy model is unchanged. No qualified person has checked the product compliance topics or the security readiness list against any standard.
 
 **Release checks for 1.0.0, 13 December 2026.**
 
@@ -100,7 +100,7 @@ AGENT_ACCEPTANCE and LIVE_INTEGRATION: NOT RUN
 
 For each scenario use sandbox, frozen version/config, independent reviewer, evidence of actual observed effect/denial, and repeat after repair. Owner Quality/IT unless named. Expected only; no claims of pass. Every scenario below is NOT RUN.
 
-No real agent, real system, real person, physical inspection or production system has taken part in any check. No form has been used in a business. No independent review of this version, and no qualified expert, has checked the content: NOT RUN.
+No real agent, real system, real person, physical inspection or production system has taken part in any check. No independent review of this version, and no qualified expert, has checked the content: NOT RUN.
 
 ## Assurance map
 
@@ -108,7 +108,7 @@ No real agent, real system, real person, physical inspection or production syste
 |---|---|---|---|
 | Policy model: hold and release gate, the XFI-02 boundary predicate, containment classifier | TESTED LOCALLY | Package | 58 synthetic cases pass. The predicate assumes trusted booleans and identities. All live control requirements remain SPECIFIED |
 | Package manifest and extraction | TESTED LOCALLY | Central maintainer | Clean extraction and package check passed for the previous release. The checksum list of each later version is rebuilt separately |
-| Routes R01 to R10 and the forms | SPECIFIED | Quality owner | Written only. No form has been used in a business |
+| Routes R01 to R10 and the forms | SPECIFIED | Quality owner | Written only |
 | Hold store protection and the hold recheck at the last reversible step | SPECIFIED | IT and Ops | The predicate is tested locally. Real stores, gates and the dispatch race are untested (A09, A22) |
 | Qualified decision rights and the protected escalation path | SPECIFIED | Accountable Quality human | Written only. Coverage and acknowledgement are untested (A07) |
 | Loops and the scheduler | SPECIFIED | Quality Lead | Every loop is NOT AUTOMATED. No scheduler is tested |

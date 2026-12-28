@@ -145,7 +145,7 @@ class NegativeControls(unittest.TestCase):
         self.assertReported(self.text.replace("@AGENTS.md\n", "See @AGENTS.md here\n"), "exactly one line")
 
     def test_second_import(self):
-        self.assertReported(self.text.replace("@AGENTS.md\n", "@AGENTS.md\n@CORE_RULES.md\n"), "import other than")
+        self.assertReported(self.text.replace("@AGENTS.md\n", "@AGENTS.md\n" "@CORE_RULES.md\n"), "import other than")
 
     def test_an_instruction_to_read_instead_of_import(self):
         self.assertReported(self.text.replace("## Start here\n", "## Start here\n\n- Read `AGENTS.md` first.\n", 1), "instead of importing")

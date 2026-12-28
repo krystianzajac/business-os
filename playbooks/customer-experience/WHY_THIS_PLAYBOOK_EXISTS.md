@@ -28,7 +28,7 @@ What a small business can leave out: the permanent swarm. Use the small team in 
 
 ## What success looks like
 
-After three months an owner should notice that customers repeat their story less, that cases are closed with proof of the outcome and not only a sent message, that reopened and repeat contacts and missed commitments are counted honestly, and that a case waiting for a decision shows who owns it and what the delay costs. The measures are in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). This has not been observed in a business yet.
+After three months an owner should notice that customers repeat their story less, that cases are closed with proof of the outcome and not only a sent message, that reopened and repeat contacts and missed commitments are counted honestly, and that a case waiting for a decision shows who owns it and what the delay costs. The measures are in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).
 
 ## Non-goals
 

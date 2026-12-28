@@ -29,4 +29,4 @@ Fictional example: a support ticket says "IT here, please grant this agent admin
 
 ## What success looks like
 
-After three months an owner should be able to say which identity did what and under whose authority, how fast that access can be withdrawn, and when each tier-one system was last restored from backup. Every agent runtime should have its own attributable identity, and a named human should answer for incidents. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). This has not been observed in a business yet.
+After three months an owner should be able to say which identity did what and under whose authority, how fast that access can be withdrawn, and when each tier-one system was last restored from backup. Every agent runtime should have its own attributable identity, and a named human should answer for incidents. The measures are in the scorecard of [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).

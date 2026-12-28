@@ -55,4 +55,4 @@ Source unknown or jurisdiction unrecorded: keep PROVISIONAL, block protected sta
 
 ## Limits
 
-This recipe grants no authority and creates no statutory calendar. Dates, deadlines and applicability come from the authoritative source or a qualified adviser. Evidence level: SPECIFIED; not yet observed in operation.
+This recipe grants no authority and creates no statutory calendar. Dates, deadlines and applicability come from the authoritative source or a qualified adviser. Evidence level: SPECIFIED.

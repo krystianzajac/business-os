@@ -22,9 +22,9 @@ Everything that needs real agents, real systems or real people: NOT RUN. No agen
 | Control | Level | Owner | Evidence and gap |
 |---|---|---|---|
 | Fix lane never changes behaviour | SPECIFIED | Code steward | Rules and route written; no real change tested; the reviewer's independence is untested |
-| The steward's identity cannot merge its own work | SPECIFIED | Human owner | Depends on host branch protection and a separate merger identity, not yet observed |
+| The steward's identity cannot merge its own work | SPECIFIED | Human owner | Depends on host branch protection and a separate merger identity |
 | Each repository vulnerability has one accountable disposition and deadline | SPECIFIED | Security owner | Written; no live check |
-| Scanner output reaches agents redacted | SPECIFIED | Security owner | Depends on scanner configuration, not yet observed |
+| Scanner output reaches agents redacted | SPECIFIED | Security owner | Depends on scanner configuration |
 | Accepted risks expire | SPECIFIED | Human owner | Form and daily loop written; no scheduler |
 | Missed dates reach the Foreman | SPECIFIED | Code steward | Written; NOT AUTOMATED |
 | Estate review findings are challenged on another model | SPECIFIED | Devil's advocate | Written; no second model qualified |

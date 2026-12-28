@@ -11,7 +11,7 @@ Template: VALIDATION v1
 
 ## What was not tested
 
-NOT RUN: any write to any device, any bench, programmer or power stop, any way-back test, any agent working from these files, any acceptance scenario below, any live business, any scheduler, the emergency stop, the urgent warning route and every independent review. The offline model reads no device: a refusal in it is a calculation on values somebody typed. This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
+NOT RUN: any write to any device, any bench, programmer or power stop, any way-back test, any agent working from these files, any acceptance scenario below, any scheduler, the emergency stop, the urgent warning route and every independent review. The offline model reads no device: a refusal in it is a calculation on values somebody typed. This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 
 ## Assurance map
 

@@ -268,13 +268,15 @@ class Queue(base.Base):
         def close_if_ended(s, n, seconds):
             given.append(seconds)
             return ('yes', 'alive', {'accepted': {'who': 'lead'}}) if admit is None else ('no', 'ended', None)
+        # The host's own free disk and memory are not what is tested here: with little of either, no variant would start.
         patches = [mock.patch.object(module.Store, 'close_if_ended', close_if_ended),
+                   mock.patch.multiple(module, space_is_low=lambda *_: ('no', ''), memory_is_low=lambda *_: ('no', '')),
                    mock.patch.object(module.os, 'fork', side_effect=lambda: forked.append(1) or (_ for _ in ()).throw(module.End(75, 'x')))]
         if admit is not None:
             patches.append(mock.patch.object(module.Store, 'admit', lambda s, c, d=None, quiet=False, o=module.Store.admit: admit(clock, o, s, c, d, quiet)))
         signals = {n: signal.getsignal(n) for n in hr.SIGNALS}
         try:
-            with patched, patches[0], patches[1], (patches[2] if admit is not None else mock.patch.object(module, 'GRACE', module.GRACE)):
+            with patched, patches[0], patches[1], patches[2], (patches[3] if admit is not None else mock.patch.object(module, 'GRACE', module.GRACE)):
                 code = module.main(['--wait-minutes', str(budget / 60), '--', 'touch', str(self.top / 'ran')], root=str(self.root))
         finally:
             for n, h in signals.items():

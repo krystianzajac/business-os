@@ -6,6 +6,12 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 
 **First hour: get useful work started without misrepresenting release readiness.** Use this on **new projects**. For an existing healthy project, audit only gaps, preserve working infrastructure and begin its existing backlog. Do **not** force mobile setup on a web-only project or four slow scanners before the first safe code task. The secret guard and the CI secret scan are the exception: a key can leak with the first commit or post, so both are there on day one.
 
+## First check: prove which identity this agent uses
+
+Do not infer identity from what a command prints. Prove that the agent acts as its own GitHub App through the project's normal authentication route, using the attributed read-back in step 4 of the [recipe `onboard-agent-identity`](../../../recipes/onboard-agent-identity/RECIPE.md) (in the ZIP: `RECIPES/onboard-agent-identity/RECIPE.md` under the playbook root): a comment the agent creates must be authored by the App's bot account. Put the App's git credential helper in the repository's own config (`git config --local`), never in the global `~/.gitconfig`: a global helper applies to every repository the computer account uses, including ones the App does not cover, and can break them. `git config user.email` is only commit metadata, not identity.
+
+If the identity cannot be established, or it is the owner's personal account, hold all authenticated work and set up the agent's own App identity with that recipe. For elevated mode, the owner also keeps a private decision repository that the agent reads only through a separate read-only "decision reader" App, and the working App is not installed there (see OPERATIONS/ELEVATED_MODE.md). The owner and the agent must be distinguishable: the rule is that agents never use the owner's personal tokens, and the owner's own approvals only mean something if the agent cannot give them.
+
 ## Owner questions, with safe defaults
 
 | # | Question | Safe default if unanswered |
@@ -33,13 +39,14 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 - [ ] Check actual Git access and read-only access to already authorised external services
 - [ ] Establish branch/worktree, exact install/build/test/single-test commands and short `CLAUDE.md`/`AGENTS.md`
 - [ ] Confirm role responsibilities, one writer, DA for relevant risks and a safe way to record findings
-- [ ] Measure free disk space; state the temp space budget per session in the setup record; schedule `watchdog_probe.py` with a `disk` policy (or record `WATCHDOG_NOT_AUTOMATED`); prove `heavy_run.py` runs and removes its folder (`OPERATIONS/DISK.md`)
+- [ ] Measure free disk space; state the temp space budget per session in the setup record; REQUIRED: schedule `watchdog_probe.py` with a `disk` policy and install the copies report hook `CONTROL/scripts/copies_report.py --hook` (`CONTROL/examples/claude_hook_fragment_copies.json`; it only reports, and a copy is removed at task close with `--remove PATH`), proved in a fresh session; prove `heavy_run.py` runs and removes its folder (`OPERATIONS/DISK.md`)
 - [ ] This project's own secret guard is installed in project-level settings. In a real session it refused a realistic fake at every entry point it covers, and allowed one ordinary call.
 - [ ] This project's own CI secret scan is a required check. It finds a fake made inside the job on every run, and the host refused to merge a change that failed it.
 - [ ] Both checks refused when the scanner was missing, when the check timed out and when an input could not be read. The record names the versions tested.
 - [ ] Neither check depends on a hook, setting or file that belongs to another project.
 - [ ] If the agent tool has no hook that can block: the session is recorded as **not qualified** and works in restricted mode (`SECURITY/CONTINUOUS_SECURITY.md`)
 - [ ] Confirm existing spend limits and avoid unapproved paid resources
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
 - [ ] Choose the first reversible, testable, in-mandate task and start; stage missing prerequisites separately
 
 ## Before any route leaves SHADOW

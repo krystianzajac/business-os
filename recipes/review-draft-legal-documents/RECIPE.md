@@ -113,4 +113,4 @@ Measure: material points raised by the principal or an outside reviewer after th
 
 ## Evidence level
 
-SPECIFIED. The full recipe has not been run from start to finish and has not been measured.
+SPECIFIED. The recipe as a whole has no end-to-end test, and nothing in it is measured.

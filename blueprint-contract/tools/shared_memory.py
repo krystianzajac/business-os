@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared memory, reference implementation of building-blocks/SHARED_MEMORY.md. Tested offline; not run in a business.
+"""Shared memory, reference implementation of building-blocks/SHARED_MEMORY.md. Tested offline.
 
 Usage (standard library only, no network; one process per caller, one JSON request per line on standard input, one answer per line):
   shared_memory.py init   --state NEW_FOLDER --mark NEW_FILE --config CONFIG.json [--person NAME ...]

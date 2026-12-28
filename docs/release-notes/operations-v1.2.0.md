@@ -3,6 +3,7 @@
 A minor release: new capability, nothing removed. It builds on 1.1.1. Scripts and example files that changed: 2, listed at the end.
 
 ## What is new
+- **An agent never asks about its own work.** Tidying away what it made itself, running a check, fixing its own mistake: it makes sure that it is its own and nobody is using it, does it, and mentions it afterwards at most. It asks only where an approval is named, or where money, someone else's work, data or access, a promise or a publication is touched.
 - Every urgent duty now has a named usual recipient: a new Legal owner row takes a statutory or legal deadline and a legal hold, and the Finance owner row adds a payroll cut-off.
 - A warning that nobody confirms now goes to the next person who can act, not automatically to the deputy.
 - A capture step in the done step: before closing, the agent asks whether the work made something new and hard to copy, and drafts an entry for your private Intangible Assets Register for you to approve.

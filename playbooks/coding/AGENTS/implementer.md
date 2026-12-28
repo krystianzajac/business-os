@@ -32,7 +32,7 @@ Supply changed requirement/evidence links for substantial work.
 
 ## May do alone
 
-Work in your assigned isolated branch/worktree, one writer per task; remove it at task close, with its build output.
+Work in your assigned isolated branch/worktree, one writer per task; remove it at task close, with its build output, without asking anyone.
 
 Heavy jobs run through `heavy_run.py`. Run your checks in the foreground, never detached (`AGENTS/lead.md`, "Stop a silent agent").
 

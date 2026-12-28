@@ -3,6 +3,7 @@
 A minor release: new capability, nothing removed. It builds on 4.0.1. Scripts and example files that changed: 2, listed at the end.
 
 ## What is new
+- **An agent never asks about its own work.** Tidying away what it made itself, running a check, fixing its own mistake: it makes sure that it is its own and nobody is using it, does it, and mentions it afterwards at most. It asks only where an approval is named, or where money, someone else's work, data or access, a promise or a publication is touched.
 - The buyer lens: the recipe `buyer-lens-check` tests one idea against your main buyer, with matching additions to the ideal customer profile, buyer personas, pricing form and records.
 - The recipe `ai-ready-website`: a dated report on how one site looks to search crawlers and to AI agents, with a read-only audit script. The brief no longer advises FAQ markup and says nobody should promise citations on the strength of markup.
 - Review and research rules: a review that removes a claim sweeps every companion piece; an ideas list is not a commission; one decision owner for each tool.

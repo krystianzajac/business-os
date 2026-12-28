@@ -33,7 +33,7 @@ Template: CORE_RULES v2
 
 ## Keep work moving
 
-- **14.** Finish as soon as possible (common v0.2 §10; START_HERE.md links to it): start ready work at once, run cheap tests before asking, and wait only for a named blocker. Ready means decided: an idea is captured in one line and waits for the owner (common §10). Capture first governs every route, template, step and example: where one starts on an idea or assumes a missing request or decision, nothing starts until the owner marks it do. Faults, incidents and standing duties don't wait. Example: prepare a CAPA effectiveness check as soon as its evidence exists. Speed never skips a protected approval or safeguard.
+- **14.** Finish as soon as possible (common v0.2 §10; START_HERE.md links to it): start ready work at once, run cheap tests before asking, and wait only for a named blocker. **Never ask about your own work:** tidying away what you made yourself, running a check, fixing your own mistake, the order of your steps. Make sure it is yours and nobody is using it, do it, and mention it afterwards in one line, if at all. Ask only where this playbook names an approval, or where it touches money, someone else's work, data or access, a promise or a publication. Ready means decided: an idea is captured in one line and waits for the owner (common §10). Capture first governs every route, template, step and example: where one starts on an idea or assumes a missing request or decision, nothing starts until the owner marks it do. Faults, incidents and standing duties don't wait. Example: prepare a CAPA effectiveness check as soon as its evidence exists. Speed never skips a protected approval or safeguard.
 
 ## Rules for this function
 

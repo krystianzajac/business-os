@@ -9,6 +9,7 @@ Template: CHANGELOG v1
 Nothing breaks if you change nothing. To use the new parts: name an owner for the register, add its question to your done step and set up the update check. If you keep a retro register, add `built` to each earlier change that is still open or held, or drop it with a reason: the check of the weekly retro fails one that has neither. This version brings together the changes of 4.1.0-rc.1 and 4.1.0-rc.2, whose entries follow.
 
 ##### What is different
+- An agent never asks about its own work (core rules): tidying away what it made itself, running a check, fixing its own mistake.
 - The buyer lens: the recipe `buyer-lens-check` tests one idea against your main buyer, with matching additions to the ideal customer profile, buyer personas, pricing form and records.
 - The recipe `ai-ready-website`: a dated report on how one site looks to search crawlers and to AI agents, with a read-only audit script. The brief no longer advises FAQ markup and says nobody should promise citations on the strength of markup.
 - Review and research rules: a review that removes a claim sweeps every companion piece; an ideas list is not a commission; one decision owner for each tool.

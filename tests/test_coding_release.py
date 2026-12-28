@@ -802,7 +802,7 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
 
     def test_nothing_says_that_what_the_replay_prints_may_leave_the_machine(self):
         script = PLAYBOOK / "CONTROL" / "scripts" / "replay_rule.py"
-        pages = [p for p in PLAYBOOK.rglob("*.md")] + [script, ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.4.md"]
+        pages = [p for p in PLAYBOOK.rglob("*.md")] + [script, ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.4.md", ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.5.md"]
         seen = 0
         for page in pages:
             text = " ".join(page.read_text(encoding="utf-8").split())

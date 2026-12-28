@@ -37,8 +37,8 @@ class DesignBeforeCode(unittest.TestCase):
                 self.assertIn(words, text(rel))
 
     def test_an_open_design_is_written_down_as_not_agreed(self):
-        for rel in ("FORMS/TASK_CARD.md", "FORMS/FEATURE_SPEC.md"):
-            self.assertIn("NOT AGREED: the visible part is not built", text(rel))
+        self.assertIn("NOT AGREED: only mock-ups to choose from, the visible part is not built", text("FORMS/TASK_CARD.md"))
+        self.assertIn("NOT AGREED: the visible part is not built", text("FORMS/FEATURE_SPEC.md"))
 
     def test_no_route_leaves_the_look_of_the_product_to_the_agent(self):
         for page in PLAYBOOK.rglob("*.md"):

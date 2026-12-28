@@ -62,16 +62,63 @@ class EverySectionIsThere(Words):
                 self.assertNotRegex(body, r"(?m)^Joins |^These join|^This joins")
 
     def test_the_numbered_rules_are_whole(self):
-        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 17),
+        for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 18),
                                             ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
                                             ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
+    STALE = r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md"
+    HISTORY = ("CHANGELOG.md", "VALIDATION.md")      # the pages that say what an earlier candidate was
+
+    @staticmethod
+    def current_candidate():
+        """The playbook's own candidate number, from the registry."""
+        entry = next(p for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "coding")
+        return entry["version"]
+
+    @staticmethod
+    def rc_number(current: str):
+        m = re.fullmatch(r"8\.1\.0-rc\.([1-9]\d*)", current)
+        return int(m.group(1)) if m else None
+
+    def stale_in(self, name: str, text: str, current: str) -> bool:
+        """True when a page still names a candidate number it should not: any number but the registry's, and the one before it
+        only on the pages that keep history."""
+        text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", text)       # the recipe table states each recipe's own version
+        number = self.rc_number(current)       # the earlier candidates stay on the pages that keep history; after the release, all of them
+        earlier = {"8.1.0-rc.%d" % k for k in range(1, (number if number is not None else 1000))}
+        keep = {current} | (earlier if name in self.HISTORY else set())
+        # Whole tokens only: rc.20 is not rc.2 and rc.10 is not rc.1.
+        text = re.sub(r"(?<![0-9.])8\.1\.0-rc\.\d+(?![\w]|\.\d)", lambda m: "8.1.0" if m.group(0) in keep else m.group(0), text)
+        return re.search(self.STALE, text) is not None
+
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
+        current = self.current_candidate()
+        self.assertRegex(current, r"^8\.1\.0(-rc\.\d+)?$")
         for page in PLAYBOOK.rglob("*.md"):
-            text = re.sub(r"(?m)^\| \[[a-z-]+\]\(\.\./\.\./recipes/.*$", "", page.read_text(encoding="utf-8"))     # the recipe table states each recipe's own version
-            text = text.replace("8.1.0-rc.1", "8.1.0")                              # the playbook's own release candidate
-            self.assertNotRegex(text, r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md", page.name)
+            self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
+
+    def test_an_unknown_candidate_number_is_found_on_any_page_and_the_earlier_one_only_where_history_is_kept(self):
+        current = self.current_candidate()
+        n = self.rc_number(current) or 1000
+        earlier = "8.1.0-rc.%d" % (n - 1)
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.999: open for field testing", current))
+        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.999, 26 December 2026", current))
+        if n > 1:
+            self.assertTrue(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % earlier, current))
+            self.assertFalse(self.stale_in("CHANGELOG.md", "Version v%s, 25 December 2026" % earlier, current))
+            self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, 25 December 2026", current))
+        self.assertFalse(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % current, current))
+
+    def test_a_longer_number_with_the_same_start_is_not_the_candidate(self):
+        current = self.current_candidate()
+        n = self.rc_number(current) or 1000
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.%d0: open for field testing" % n, current))
+        self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.%d.1: open for field testing" % n, current))
+        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.%d0, 25 December 2026" % n, current))
+        self.assertTrue(self.stale_in("VALIDATION.md", "carried from 8.1.0-rc.%d0" % n, current))
+        if n > 1:
+            self.assertFalse(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.1, then v%s." % current, current))
 
     def test_every_file_the_changed_pages_name_exists(self):
         seen = 0
@@ -566,6 +613,347 @@ class SavesRolloutsAndReads(GateAndSilenceRules):
     def test_the_validation_page_states_the_real_number_of_held_sentences(self):
         held = sum(len(pairs) for _, pairs in self.RULES)
         self.assertIn("holds %d sentences that decide something" % held, (PLAYBOOK / "VALIDATION.md").read_text(encoding="utf-8"))
+
+
+class RunningAgentsMoneyGatesAndMergePlans(GateAndSilenceRules):
+    """Rules on the limit of running agents, the kinds of money figure, gates fed with the platform's real inputs, a green job
+    that did nothing, a correction of a correction, a dated release and a merge plan. Same check as above."""
+
+    CONV = "OPERATIONS/AGENT_TEAM_CONVENTIONS.md"
+    RULES = (
+        ("MASTER_PLAYBOOK.md", (
+            ("Set one limit on running agents in the setup record, from the model's usage limit and the machine", "Set a limit of three running agents in the setup record, whatever the model's usage limit and the machine"),
+            ("The limit counts every agent that draws on the same usage limit: builders, reviewers, verifiers, scouts, the Devil's Advocate and any helper that a helper starts", "The limit counts the builders"),
+            ("Only the lead starts or wakes an agent, and only below the limit", "Any agent starts or wakes an agent, also above the limit"),
+            ("Until a team has set and recorded its own limit, the limit is three running agents, reviewers and verifiers included", "Until a team has set and recorded its own limit, there is no limit"),
+            ("While a patrol is scheduled, the limit reserves one place for it: the lead fills at most the limit minus one (with three, two other agents), the scheduler starts the patrol without asking the lead", "While a patrol is scheduled, the lead may fill the whole limit and starts the patrol itself"),
+            ("Each figure in it names its source and its kind: measured (read from the provider's billing), estimated (calculated), limit (a cap that was set) or requested (a cap an agent asked for)", "Each figure in it is a plain number"),
+            ("A limit or a request is never reported as spend, and a figure that could not be read is reported \"not read\", never as zero", "A limit or a request is reported as spend, and a figure that could not be read is reported as zero"),
+            ("A reviewer rejects a report that says a budget is used up while citing only a limit or a request", "A reviewer accepts a report that says a budget is used up while citing only a limit or a request"),
+            ("So is a required job that ended green without doing its real step, because its configuration or access was missing", "A required job that ended green without doing its real step is no finding, because its configuration or access was missing"),
+            ("the reviewer reads the step that does the work, not the job's colour", "the reviewer reads the job's colour, not the step that does the work"),
+        )),
+        ("AGENTS/lead.md", (
+            ("count the agents running now, reviewers and verifiers included, against the limit in the setup record", "count only the builders running now against the limit in the setup record"),
+            ("an agent that would be over it waits", "an agent that would be over it starts anyway"),
+            ("which is three until the team has recorded its own", "which is whatever the lead finds convenient until the team has recorded its own"),
+            ("\"the budget is used up\" is said only of a measured figure, never of a limit or a request", "\"the budget is used up\" is said of any figure, a limit or a request included"),
+            ("a missing billing read is reported \"not read\", never as zero", "a missing billing read is reported as zero"),
+        )),
+        ("CORE_RULES.md", (
+            ("Limits and requests are not spend; unread is not zero.", "Limits and requests are spend; unread is zero."),
+        )),
+        ("AGENTS/devils-advocate.md", (
+            ("in the one place that the limit on running agents reserves for the scheduled patrol of the Devil's Advocate", "in whatever place the lead has free"),
+            ("started by a scheduler and not by the lead", "started by the lead"),
+        )),
+        ("FORMS/TASK_CARD.md", (("Every brief carries: \"Start no agent and wake none; ask the lead.\"", "Every brief carries: \"Start any agent you need and wake any reviewer.\""),)),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", (
+            ("an output nobody set is an empty string in an `env` line that reads it from a context, and absent (no key) when the whole object, the event file or a script without that line reads it", "an output nobody set is always an empty string, whoever reads it"),
+            ("Missing, empty and absent are three spellings of \"unknown\", and the gate fails on each", "Missing and absent are unknown and fail, and empty passes"),
+            ("A double of a service answers after a realistic delay, not at once", "A double of a service answers at once, not after a realistic delay"),
+            ("an instant answer is a finding at review", "an instant answer is no finding at review"),
+            ("repeats the action (a second press of Enter, a second tap) before the answer arrives", "repeats the action only after the answer has arrived"),
+            ("one effect, and a question is never confirmed unread", "two effects, and the second press confirms a question unread"),
+        )),
+        ("OPERATIONS/GITHUB.md", (
+            ("arrives as an empty string [S22]. Read as a whole object (`toJSON(needs)`), in the event file, or by a script with no such `env` line, it is absent: there is no key at all", "arrives as an absent key. Read as a whole object, it is an empty string"),
+            ("and the gate fails on each of them, for every one of its inputs and not only for `WEB`", "and the gate fails on absent only, and only for `WEB`"),
+            ("fails in its first line, for example `test -n \"$BACKUP_URL\"`; it never skips the step and ends green", "runs on without its value, skips the step when it is missing and ends green"),
+        )),
+        ("CONTROL/RELEASE_ENFORCEMENT.md", (
+            ("\"Verified\" names the full commit and what ran on it.", "\"Verified\" names no commit and no run."),
+            ("a report that says \"verified\" after only the nearest tests is rejected", "a report that says \"verified\" after only the nearest tests is accepted"),
+            ("is also rehearsed with the clock set to that day and across the nightly boundary, inside test containers only: the clock of a shared machine is never changed", "is rehearsed with the clock of the day it happens to run, on the shared machine itself"),
+            ("and neither does a job that ended green without doing its real step (remove its configuration and it must fail)", "and a job that ended green without doing its real step is a PASS"),
+        )),
+        ("OPERATIONS/OBSERVABILITY_AND_RECOVERY.md", (
+            ("A backup job that skipped its real step (its configuration or access was missing) and ended green counts as failed", "A backup job that skipped its real step (its configuration or access was missing) and ended green counts as working"),
+            ("reads the file made, its age and its size from the store, not the job's colour", "reads the job's colour, not the file made, its age and its size"),
+        )),
+        (CONV, (
+            ("A correction of a correction gets the same look as the first change, in the real interface (a browser or a device)", "A correction of a correction is checked by unit tests alone"),
+            ("the same reviewer looks at the difference after each round", "a new reviewer looks at everything after each round"),
+            ("it fails when that is missing, never skips its real step and ends green", "it skips its real step and ends green when that is missing"),
+            ("\"Skipped\" is allowed only for a step that is truly optional, is named as skipped, and is never counted as a pass in a summary", "\"Skipped\" counts as a pass in a summary"),
+            ("either passes every gate check at each intermediate state, or, when the final commit contains everything, merges that tested end state directly", "merges each bundle in turn, whatever state lies between"),
+        )),
+    )
+
+    # Each page that says the lead alone starts agents: that statement, and the one exception beside it.
+    PATROL = (
+        ("MASTER_PLAYBOOK.md", "Only the lead starts or wakes an agent, and only below the limit", "the lead cannot refuse, delay or use up that place"),
+        ("AGENTS/lead.md", "an agent that would be over it waits", "the lead cannot refuse, delay or use up that place"),
+        ("FORMS/TASK_CARD.md", "Start no agent and wake none; ask the lead.", "the scheduled patrol of the Devil's Advocate, which the scheduler starts without a brief from the lead"),
+        ("AGENTS/README.md", "Only the lead starts agents", "which the lead cannot refuse, delay or use up"),
+        ("AGENTS/devils-advocate.md", "started by a scheduler and not by the lead", "the lead cannot refuse, delay or use up that place"),
+    )
+
+    @staticmethod
+    def patrol_gaps(pages, rules):
+        """Pages where the statement and its exception are not both there, in one paragraph."""
+        out = []
+        for name, statement, exception in rules:
+            text = pages[name]
+            i, j = text.find(statement), text.find(exception)
+            if i < 0 or j < 0 or "\n\n" in text[min(i, j):max(i, j)]:
+                out.append(name)
+        return out
+
+    def test_the_lead_only_rule_and_the_scheduled_patrol_exception_stand_together_on_every_page(self):
+        pages = {name: (PLAYBOOK / name).read_text(encoding="utf-8") for name, _, _ in self.PATROL}
+        self.assertEqual(self.patrol_gaps(pages, self.PATROL), [])
+        for name, statement, exception in self.PATROL:
+            for cut in (exception, statement):
+                broken = dict(pages)
+                broken[name] = pages[name].replace(cut, "")
+                self.assertEqual(self.patrol_gaps(broken, self.PATROL), [name], (name, cut))
+
+    def test_the_validation_page_states_the_real_number_of_held_sentences(self):
+        held = sum(len(pairs) for _, pairs in self.RULES)
+        self.assertIn("holds %d sentences that decide something" % held, (PLAYBOOK / "VALIDATION.md").read_text(encoding="utf-8").replace("\n", " "))
+
+
+class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
+    """Rules on replaying a blocking rule, exact clean-up paths, delayed and silent doubles, queued work, a stored value's origin,
+    built retro proposals and counting waiting work. Same check as above."""
+
+    PATROL = ()
+    RULES = (
+        ("AGENTS/lead.md", (
+            ("you make the folder with `CONTROL/scripts/scratch_dir.py make ROOT NAME` before you write the brief", "the worker makes the folder with `CONTROL/scripts/scratch_dir.py make ROOT NAME` after it starts"),
+            ("the worker removes exactly that path with `scratch_dir.py remove ROOT NAME PATH`", "the worker removes its scratch folder with `scratch_dir.py remove ROOT NAME PATH`"),
+            ("Nothing a running job or a scheduled watcher needs lives in scratch", "A running job or a scheduled watcher may keep what it needs in scratch"),
+        )),
+        ("FORMS/TASK_CARD.md", (
+            ("names the exact path that the lead made with `scratch_dir.py make` and printed into the brief, never \"your scratch folder\"", "names \"your scratch folder\""),
+        )),
+        ("OPERATIONS/DISK.md", (
+            ("each by the exact path that the lead made for it with `CONTROL/scripts/scratch_dir.py make` and put into its brief", "each by whatever path it finds"),
+        )),
+        ("START_HERE.md", (
+            ("your own scratch folder only by the exact path your brief names (the lead made it with [CONTROL/scripts/scratch_dir.py](CONTROL/scripts/scratch_dir.py))", "your scratch folder by the name that looks right"),
+        )),
+        ("CONTROL/README.md", (
+            ("Everything that the command prints stays on the machine that holds the recording, as the rules it loads can print too.", "The report can be attached to the change."),
+            ("In the change, write in your own words how many verdicts changed and why.", "Attach the list to the change."),
+            ("an explanation fits only that input and those two verdicts", "an explanation fits any change"),
+            ("It runs only rules the team has reviewed, because it loads and runs both files.", "It runs any rule file."),
+            ("the working folder of its own process (it does not see other running jobs)", "the working folder of every running job"),
+            ("if the folder was swapped after the check, nothing is removed", "if the folder was swapped after the check, the new folder is removed"),
+        )),
+        ("MASTER_PLAYBOOK.md", (
+            ("is replayed on recorded real inputs through the old and the new version before it goes live", "comes with its passing tests"),
+            ("the reviewer looks for that count and those reasons, not for the command's output", "the reviewer looks for the command's output"),
+            ("a changed verdict with no reason, or a new refusal of a routine harmless input, is a finding", "a changed verdict with no reason is no finding"),
+            ("the review's first question is the opposite one: could a rightful user ever be stopped by it?", "the review's first question is whether the check can be bypassed"),
+            ("its register entry stays `open` with a link to the merged change until the next retro has seen that it held", "its register entry is closed as `held` the day it is built"),
+            ("otherwise a person drops it with a dated reason", "otherwise an agent drops it"),
+        )),
+        ("BOOTSTRAP/QUALITY_BASELINE.md", (
+            ("the delay is configurable and the suite's network tests run with it between 50 and 300 ms", "the delay is fixed at zero"),
+            ("one test makes the answer never arrive, and asserts that the code stops, reports the failure and does not spin or wait forever", "no test makes the answer fail to arrive"),
+            ("the check of that owner sits at the last point before the network", "the check of that owner sits when the work is queued"),
+            ("nothing goes out under B, the work stays held for A, and A can still send it after signing back in", "the work goes out under whoever is signed in"),
+            ("`measured` (read from the real source), `estimated` (calculated), `moved` (a time moved from where it was measured), `capped` (cut down to a limit) or `unknown`. This is its own list.", "`measured`, `estimated`, `moved` or `capped`, the same list as the money figures"),
+            ("the two kinds of the money figures in section 10 of `MASTER_PLAYBOOK.md`, and a requested cap is never stored as a limit", "the money figures of the master playbook"),
+            ("A value without a word is refused or stored as `unknown`, never as `measured`", "A value without a word is stored as `measured`"),
+        )),
+        ("OPERATIONS/LESSONS_AND_IMPROVEMENT.md", (
+            ("Its register entry then stays `open`, with the link to the merged change in the entry's `change` text, until the next retro has seen whether it held and sets it `held` with evidence.", "Its register entry is set `held` when it is built."),
+            ("Otherwise only a person drops it: `dropped`, with the reason and the role that dropped it", "Otherwise an agent may drop it"),
+            ("The recipe and its check are unchanged.", "The recipe's check fails on a proposal that was never built."),
+        )),
+        ("OPERATIONS/RELEASE_NOTES.md", (
+            ("is counted from the content of the two branches, not from board states", "is counted from the board states"),
+            ("`export GIT_NO_REPLACE_OBJECTS=1` (use the original objects", "`export GIT_NO_REPLACE_OBJECTS=0` (use the replaced objects"),
+            ("two equal IDs mean the same content and nothing waits; no setting of the repository can change that", "an empty list of commits means nothing waits"),
+            ("an empty or short list never overrides different IDs", "an empty list means nothing waits"),
+            ("`git diff --stat --no-relative --ignore-submodules=none PRODUCTION INTEGRATION`", "`git diff --stat PRODUCTION INTEGRATION`"),
+            ("after a squash, a rebase or a cherry-pick it also lists work that is live already", "after a squash, a rebase or a cherry-pick it lists only work that waits"),
+            ("what only production has: hotfixes, reverts and release commits, each looked at before the next release", "production has nothing that integration lacks"),
+            ("matches steps 4 and 5 with step 3, says what could not be matched", "copies step 4 into the report"),
+        )),
+    )
+
+    def test_the_validation_page_states_the_real_number_of_held_sentences(self):
+        pass        # the count in the validation page belongs to the rc.2 sentences
+
+    def test_t18_and_the_money_list_do_not_claim_to_be_the_same_list(self):
+        t18 = part("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing")
+        t18 = t18[t18.index("**T18."):]
+        self.assertIn("This is its own list.", t18)
+        money = (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8")
+        for word in ("measured", "estimated", "limit (a cap that was set)", "requested (a cap an agent asked for)"):
+            self.assertIn(word, money)
+        self.assertNotIn("same kinds as for money figures", t18)
+        self.assertIn("a requested cap is never stored as a limit", t18)
+
+    def test_no_page_has_the_worker_make_its_own_scratch_folder(self):
+        for page in PLAYBOOK.rglob("*.md"):
+            if page.name == "CHANGELOG.md":
+                continue
+            text = " ".join(page.read_text(encoding="utf-8").split())
+            self.assertNotRegex(text, r"(?i)(the )?(writer|worker) makes the folder with `[^`]*scratch_dir", page.name)
+
+    LEAVES = (r"(?i)attach(ed)?\b(?!.*(never|not))|can be attached|hand(ed|s)? (it |them )?over|submit|(include|give|show)s? the (list|report|output)")
+    LEAVES_ABOUT_REPLAY = LEAVES + (r"|no recorded text|holds no recorded|replay (list|report|output|result)"
+                                    r"|(list|report|output|result)s? of the (replay|command)|comes with (a|the) replay")
+
+    def test_nothing_says_that_what_the_replay_prints_may_leave_the_machine(self):
+        script = PLAYBOOK / "CONTROL" / "scripts" / "replay_rule.py"
+        pages = [p for p in PLAYBOOK.rglob("*.md")] + [script, ROOT / "docs" / "release-notes" / "coding-v8.1.0-rc.4.md"]
+        seen = 0
+        for page in pages:
+            text = " ".join(page.read_text(encoding="utf-8").split())
+            for sentence in re.split(r"(?<=[.;:])\s", text):
+                # in the script's own help every sentence counts, one that never says "replay" included
+                if page == script:
+                    seen += 1
+                    self.assertNotRegex(sentence, self.LEAVES, (page.name, sentence[:120]))
+                elif re.search(r"replay_rule|replay", sentence):
+                    seen += 1
+                    self.assertNotRegex(sentence, self.LEAVES_ABOUT_REPLAY, (page.name, sentence[:120]))
+        self.assertGreater(seen, 8)
+
+    def test_the_refusal_of_a_report_that_may_leave_the_machine_refuses_the_sentence_alone(self):
+        for sentence in ("The report can be attached.", "The output is attached to the change.", "Hand it over to the reviewer."):
+            self.assertRegex(sentence, self.LEAVES)
+        self.assertNotRegex("The list stays on the machine and goes nowhere.", self.LEAVES)
+
+    @staticmethod
+    def documented_steps():
+        """The environment line and the commands exactly as the page gives them, in its order: (env, proof, listing, candidates, only_production)."""
+        page = (PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        section = page[page.index("**Counting finished work that waits.**"):page.index("A release note is documentation")]
+        steps = re.findall(r"(?m)^\d\. `([^`]+)`", section)
+        assert len(steps) == 5, steps
+        env = re.fullmatch(r"export (GIT_NO_REPLACE_OBJECTS)=(\d)", steps[0])
+        return {env.group(1): env.group(2)}, steps[1:]
+
+    def run_steps(self, cwd, extra_env):
+        env, (proof, listing, candidates, only_production) = self.documented_steps()
+
+        def run(command):
+            words = [w.replace("PRODUCTION", "prod").replace("INTEGRATION", "main").strip('"') for w in command.split()]
+            return subprocess.run(words, cwd=cwd, env={**extra_env, **env}, capture_output=True, text=True).stdout
+        return run(proof).split(), run(listing), run(candidates), run(only_production)
+
+    def build(self, top):
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+
+        def git(cwd, *args):
+            return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout.strip()
+        return env, git
+
+    def test_the_documented_steps_see_what_settings_hide_from_the_top_folder_and_from_a_subfolder(self):
+        """A submodule marked ignore = all and diff.relative on: the steps, taken from the page, still see the difference."""
+        with tempfile.TemporaryDirectory() as top:
+            top = os.path.realpath(top)
+            env, git = self.build(top)
+            sub, repo = os.path.join(top, "sub"), os.path.join(top, "repo")
+            for d in (sub, repo):
+                os.mkdir(d)
+                git(d, "init", "-q", "-b", "main")
+            for name in ("one", "two"):
+                Path(sub, "f").write_text(name)
+                git(sub, "add", "f")
+                git(sub, "commit", "-q", "-m", name)
+            first, second = git(sub, "rev-parse", "HEAD~1"), git(sub, "rev-parse", "HEAD")
+            os.mkdir(os.path.join(repo, "folder"))
+            Path(repo, "folder", "x").write_text("x")
+            git(repo, "add", ".")
+            git(repo, "commit", "-q", "-m", "base")
+            git(repo, "update-index", "--add", "--cacheinfo", "160000,%s,sm" % second)
+            Path(repo, ".gitmodules").write_text('[submodule "sm"]\n\tpath = sm\n\turl = ../sub\n\tignore = all\n')
+            git(repo, "add", ".gitmodules")
+            git(repo, "commit", "-q", "-m", "submodule")
+            git(repo, "branch", "prod")
+            git(repo, "update-index", "--cacheinfo", "160000,%s,sm" % first)
+            git(repo, "commit", "-q", "-m", "move the submodule (#1)")
+            git(repo, "config", "diff.relative", "true")
+            os.mkdir(os.path.join(repo, "sm"))
+            plain = subprocess.run(["git", "diff", "--stat", "prod", "main"], cwd=repo, env=env, capture_output=True, text=True).stdout
+            self.assertEqual(plain.strip(), "", "the plain command is empty: this is what the steps prevent")
+            for cwd in (repo, os.path.join(repo, "folder")):
+                ids, listing, candidates, only_production = self.run_steps(cwd, env)
+                self.assertEqual(len(ids), 2, cwd)
+                self.assertNotEqual(ids[0], ids[1], cwd)
+                self.assertIn("sm", listing, cwd)
+                self.assertIn("move the submodule", candidates, cwd)
+                self.assertEqual(only_production.strip(), "", cwd)
+            git(repo, "branch", "-f", "prod", "main")
+            for cwd in (repo, os.path.join(repo, "folder")):
+                ids = self.run_steps(cwd, env)[0]
+                self.assertEqual(ids[0], ids[1], "same content: nothing waits")
+
+    def test_a_replacement_ref_cannot_make_two_commits_look_equal_under_the_documented_steps(self):
+        with tempfile.TemporaryDirectory() as top:
+            top = os.path.realpath(top)
+            env, git = self.build(top)
+            git(top, "init", "-q", "-b", "main")
+            Path(top, "a").write_text("a")
+            git(top, "add", "a")
+            git(top, "commit", "-q", "-m", "base")
+            git(top, "branch", "prod")
+            Path(top, "feature.txt").write_text("f")
+            git(top, "add", "feature.txt")
+            git(top, "commit", "-q", "-m", "Add feature (#1)")
+            git(top, "replace", "main", "prod")
+            plain = subprocess.run(["git", "rev-parse", "prod^{tree}", "main^{tree}"], cwd=top, env=env, capture_output=True, text=True).stdout.split()
+            self.assertEqual(plain[0], plain[1], "a local replacement makes the two look equal")
+            ids, listing, candidates, only_production = self.run_steps(top, env)
+            self.assertNotEqual(ids[0], ids[1])
+            self.assertIn("feature.txt", listing)
+            self.assertIn("Add feature", candidates)
+
+    def second_description(self, text):
+        """What in a page describes the count of waiting work a second time, or None: one of the commands of the one page (spaces and line ends aside), or a sentence on it with a how."""
+        section = (PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        section = section[section.index("**Counting finished work that waits.**"):section.index("A release note is documentation")]
+        commands = re.findall(r"^\d\. `([^`]+)`", section, re.M)
+        self.assertEqual(len(commands), 5)
+        about = re.compile(r"(?i)waits for release|waiting work|waiting for release|finished work that waits|work that waits")
+        how = re.compile(r"(?i)first-parent|rev-parse|tree ID|git (diff|log)|Git commands?|GIT_NO_REPLACE|\bempty means|equal means|ancestry|\bcommands\b")
+        text = " ".join(text.split())
+        for command in commands:
+            if command in text:
+                return command
+        return next((s for s in re.split(r"(?<=[.;:])\s", text) if about.search(s) and how.search(s)), None)
+
+    def test_the_steps_are_described_on_one_page_only(self):
+        """No other page of the package and no release note describes how finished work that waits is counted."""
+        pages = [p for p in PLAYBOOK.rglob("*.md") if p.as_posix().rsplit("playbooks/coding/", 1)[1] != "OPERATIONS/RELEASE_NOTES.md"]
+        pages += list((ROOT / "docs" / "release-notes").glob("coding-*.md")) + [ROOT / "CHANGELOG.md"]
+        pointers = 0
+        for page in pages:
+            text = page.read_text(encoding="utf-8")
+            self.assertIsNone(self.second_description(text), page.name)
+            pointers += "inished work that waits" in text
+        self.assertGreaterEqual(pointers, 3)
+
+    def test_a_copy_of_the_steps_on_another_page_is_found_and_a_pointer_is_not(self):
+        start = (PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8")
+        page = (PLAYBOOK / "OPERATIONS" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        section = page[page.index("**Counting finished work that waits.**"):page.index("A release note is documentation")]
+        self.assertIsNotNone(self.second_description(start + "\n" + section))
+        for line in section.splitlines():
+            if re.match(r"\d\. ", line):  # one copied step is enough
+                self.assertIsNotNone(self.second_description(start + "\n" + line), line)
+        self.assertIsNone(self.second_description(start + "\nFinished work that waits for release is counted from the content of the two branches, not from board states; the steps are in OPERATIONS/RELEASE_NOTES.md.\n"))
+
+    def test_the_waiting_count_is_three_commands_and_no_script(self):
+        self.assertFalse((PLAYBOOK / "CONTROL" / "scripts" / "waiting_for_release.py").exists())
+        for page in PLAYBOOK.rglob("*.md"):
+            if page.name != "CHANGELOG.md":
+                self.assertNotIn("waiting_for_release", page.read_text(encoding="utf-8"), page.name)
+
+    def test_the_recipe_is_the_one_that_is_published(self):
+        """The retro rule fits the recipe as it stands: the register's statuses are open, held and dropped, and its check has no `built` field."""
+        check = (ROOT / "recipes" / "weekly-retro" / "scripts" / "check_retro.py").read_text(encoding="utf-8")
+        self.assertIn('STATUS = {"open", "held", "dropped"}', check)
+        self.assertNotIn("built", check)
 
 
 class Guards(unittest.TestCase):

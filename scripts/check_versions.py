@@ -199,7 +199,7 @@ def candidate_release_errors(root: Path, pid: str, entry: dict, reg: dict, repos
     commit = str(rec.get("commit"))
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         errs.append(f"{where} needs the full 40-character commit the tag points at")
-    if tag not in readme:
+    if not re.search(re.escape(tag) + r"(?![0-9A-Za-z_])(?!\.[0-9])", readme):     # the whole tag: rc.10 is not rc.1
         errs.append(f"README.md does not name {tag}: the tables must say that this candidate is published")
     return errs
 

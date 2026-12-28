@@ -27,15 +27,15 @@
     {
       "id": "coding",
       "name": "Coding Playbook",
-      "version": "8.1.0-rc.1",
+      "version": "8.1.0-rc.4",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "23ae75a1896b147703db57adfac104b45da57e30afaa1e7f04b79e8d46c383b9",
-      "file_count": 144,
+      "manifest_sha256": "a4b3014b358268262ab15e2269e4b876424112ab5aa5e8edcd153a03e4154c6b",
+      "file_count": 151,
       "status": "release prepared",
       "published": false,
-      "tag": "coding-v8.1.0-rc.1",
-      "archive_root": "Coding Playbook v8.1.0-rc.1",
+      "tag": "coding-v8.1.0-rc.4",
+      "archive_root": "Coding Playbook v8.1.0-rc.4",
       "offline_tests": [
         [
           "-m",
@@ -56,17 +56,6 @@
         },
         "manifest_sha256": "074c0f6537b19eebe8874b368151992eda20c6e07a4e10e5011d9f6359bc176d",
         "file_count": 122
-      },
-      "candidate_release": {
-        "version": "8.1.0-rc.1",
-        "tag": "coding-v8.1.0-rc.1",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v8.1.0-rc.1",
-        "release_date": "2026-12-28",
-        "commit": "24b8550b4d680332816a0f5c5cb6340935398466",
-        "asset": {
-          "name": "Coding-Playbook-v8.1.0-rc.1.zip",
-          "sha256": "6993b69eb11f30b466a132610e44abc46c9fef2b225cb7d23c6ad8028c030f78"
-        }
       }
     },
     {

@@ -47,7 +47,7 @@ Output VERIFIED, FAILED or BLOCKED and the exact evidence. Then commit the revie
 
 ## May do alone
 
-Challenge intent, missing edge cases, tests, security implications, UX and regression; run/read targeted tests with real negative controls and report full exit statuses.
+For anything a person sees, check that the task card names an agreed design and compare the built screens with it; none, or a difference nobody agreed, is a finding. Challenge intent, missing edge cases, tests, security implications, UX and regression; run/read targeted tests with real negative controls and report full exit statuses.
 
 **T2 feature coverage:** for a material feature, independently compare agreed behaviour with the actual implementation, targeted tests and any requirement-to-evidence links. Identify missing edge cases and acceptance shifted to match code. Do not demand a formal feature-spec file for straightforward T2 fixes.
 

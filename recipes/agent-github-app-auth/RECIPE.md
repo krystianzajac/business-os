@@ -115,7 +115,19 @@ app-gh gh issue list -R <OWNER>/repo-a
 app-watch                                # new activity since last run, excluding own posts
 ```
 
-Coming from an earlier version of these tools, which used other tool and folder names: remove the old `helper =` line that names the old broker from the agent's git configuration file and from each clone's `.git/config`, install again, import the key again (the profile folder and the keychain entry have new names, so a new key is needed if the old file is gone), and run `app-gh git-setup` in each clone.
+### Moving from the earlier version
+
+Earlier copies of these tools had other names and kept their profile, key and cursor in another folder. The new tools do not read the old folder or the old keychain entry, so move in this order, and keep the old profile until the check in step 7 has passed:
+
+1. Stop the old schedule, so that nothing reads the old cursor while you move.
+2. Install the new tools (`./install.sh`). The old ones stay where they are.
+3. Import the key into a new profile (`app-gh --profile NAME import-key ...`; use the saved key file, or generate a new key on the App and delete the old one there). This creates the profile, so it comes first. Then give it what the old profile had: `app-gh --profile NAME set REQUIRED_REPOS repo-a,repo-b`, its `required-permissions.json` in the new profile folder, and the settings the old schedule used, renamed to the `APPGH_` form (for example `APPGH_WATCH_KINDS`). Run `app-gh --profile NAME validate`.
+4. Set up the new scheduled command with the agent's name in `APPGH_PRINCIPAL` (the runner of the `onboard-codex-agent` recipe, or `app-watch` with `APPGH_PROFILE=NAME` for a plain watcher), but leave it stopped.
+5. Remove the old helper line from the agent's git configuration file and from each clone (`git config --local --unset-all credential.helper` in the clone), then run `app-gh --profile NAME git-setup` in each clone: it writes the empty line and the new helper line.
+6. Start the new schedule.
+7. Check it: on a test issue, have somebody else post a comment; the new schedule must report it (`app-watch --peek` shows it as new activity). Only then remove the old profile with the old tool's `forget` command, and the old tools and folder.
+
+The offline test suite runs steps 3, 5 and 7 against the mock API.
 
 After the import: ask the owner to delete their own copy of the key, including the browser download and any trash or recycle folder, and the vault item if one was used only for the hand-over. Rotate the key on a schedule the owner chooses (generate a new one, import it, delete the old one on the App).
 
@@ -228,7 +240,7 @@ Prove isolation with **non-secret canaries** (the test suite simulates a global 
 ## Evidence and limits
 
 - Offline suite, expected result `passed: N  failed: 0`, run from the repository's tests folder (`tests/fixtures/agent-github-app-auth/run_tests.sh`; `tests/test_agent_github_app_auth.py` runs it in the hosted checks):
-  - File backend (Linux and macOS): **131** checks on macOS.
+  - File backend (Linux and macOS): **138** checks on macOS.
   - `run_tests.sh --keychain` on macOS also runs the broker checks against the keychain backend. It is not part of the hosted checks.
   - Evidence: tested offline on invented data against a mock API.
   - The checks cover:

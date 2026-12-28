@@ -49,7 +49,11 @@ Use it to add a Codex agent that works through GitHub issues and pull requests. 
 
 ## How work reaches the agent
 
-Any team member opens an issue or pull request, or comments, in an agreed repository. `codex-run` runs `app-watch --peek` from `agent-github-app-auth` with the agent's profile; only when it reports new activity from someone other than the agent does it start `codex exec`. A failed or unreadable watch never wakes Codex blindly. Codex then runs `app-watch` itself, which moves the cursor, and answers on the issue or pull request under its own App identity.
+Any team member opens an issue or pull request, or comments, in an agreed repository. `codex-run` runs `app-watch --peek` from `agent-github-app-auth` with the agent's profile. It accepts only the exact lines `app-watch` prints (a header with a count of at least 1 for new activity, or the idle header with nothing after it); anything else, including an empty or changed header, stops it with exit 3 and starts nothing. A failed watch also starts nothing.
+
+Work is done at least once. Before the worker starts, `codex-run` saves a copy of the watch's cursor (`~/.agent-github-app/state/watch-<profile>.json`, the one file the watch keeps its cursor in) as `codex-pending` in the same folder, with mode 600 and a count of starts. If the worker exits 0, the copy is removed. If it fails, is killed or the machine restarts, the next tick finds the copy, puts the old cursor back and starts the worker again. After 3 starts for the same activity there is no fourth: each tick prints one line and exits 1 until a person has looked at the log and removed `codex-pending`. A pending file that is missing its fields, unreadable or not owned by the agent's user is an error, never "idle".
+
+Because a start can be repeated, the agent first looks for its own earlier answer to an item before it answers it. Only one tick runs at a time: the lock records the process and its start time, so the lock of a dead process, or of a process id that was reused, is recovered by exactly one tick, and a living worker is left alone.
 
 ## Qualification (criteria fixed in advance)
 
@@ -73,7 +77,7 @@ A bot-authored read-back through `agent-github-app-auth`; an idle run that start
 
 ## Evidence level
 
-SPECIFIED. The runner script is tested offline on invented data: a stub watch and a stub Codex show that it starts nothing when there is no new activity, starts Codex when there is, and never starts it after a failed or unreadable watch. The rest of the steps are not tested.
+SPECIFIED. The runner script is tested offline on invented data with a stub watch and a stub Codex: the accepted header forms and the refused ones, pending work that is started again after a failed worker, at most 3 starts, and the lock (a dead process, a reused process id, a living worker, two ticks at once). Each rule is also taken out of a copy to show that its test fails. The other steps are not tested.
 
 ## Licence
 

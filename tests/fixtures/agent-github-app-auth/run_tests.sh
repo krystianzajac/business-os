@@ -405,6 +405,28 @@ NB2="$WORK/noshasum-bin"; mkdir -p "$NB2"; for f in "$NB"/*; do [ "${f##*/}" = s
 err="$(PATH="$NB2" "$TOOL" --profile t-nokc status 2>&1)"; rc=$?
 [ $rc -ne 0 ] && printf '%s' "$err" | grep -q "missing prerequisite 'shasum'" && ok "a missing prerequisite is named" || bad "missing prerequisite" "rc=$rc $err"
 
+# ---------------------------------------------------------------- moving from the earlier version (RECIPE.md, "Moving from the earlier version"), as far as it works offline
+echo "moving from the earlier version"
+export APPGH_HOME="$WORK/home-move"
+MC="$WORK/move-clone"; git init -q "$MC"
+git -C "$MC" config --local --add credential.helper ''
+git -C "$MC" config --local --add credential.helper "!'/earlier/place/old-broker' --profile old git-credential"
+"$TOOL" --profile t-old import-key "$WORK/key.pem" --app-id 123456 --owner example-owner --backend file >/dev/null 2>&1   # the earlier profile stays until the check has passed
+"$TOOL" --profile t-move import-key "$WORK/key.pem" --app-id 123456 --owner example-owner --backend file >/dev/null 2>&1 && ok "move: new profile takes the key" || bad "move: import"
+"$TOOL" --profile t-move set REQUIRED_REPOS repo-one,repo-two
+printf '{"metadata":"read","issues":"write"}' > "$APPGH_HOME/github-app/t-move/required-permissions.json"
+"$TOOL" --profile t-move validate > "$WORK/move-val.out" 2>&1 && ok "move: the new profile validates with its repository list and permissions" || bad "move: validate" "$(cat "$WORK/move-val.out")"
+"$TOOL" --profile t-move git-setup "$MC" >/dev/null 2>&1
+helpers="$(git -C "$MC" config --local --get-all credential.helper)"
+[ "$(printf '%s\n' "$helpers" | wc -l | tr -d ' ')" = 2 ] && ! printf '%s' "$helpers" | grep -q old-broker && printf '%s' "$helpers" | grep -q "git-credential" \
+  && ok "move: git-setup leaves the empty line and the new helper, and not the earlier helper line" || bad "move: helper lines" "$helpers"
+APPGH_PROFILE=t-move "$WATCH" --reset 1 >/dev/null
+sleep 1; comment repo-one 31 someone-else "a test event from somebody else"
+out="$(APPGH_PROFILE=t-move "$WATCH" --peek)"; printf '%s' "$out" | grep -q 'NEW_ACTIVITY count=1' && printf '%s' "$out" | grep -q 'someone-else' \
+  && ok "move: the new schedule reads a comment by somebody else" || bad "move: test event" "$out"
+"$TOOL" --profile t-old forget >/dev/null 2>&1
+[ ! -e "$APPGH_HOME/github-app/t-old/secrets/private-key" ] && "$TOOL" --profile t-move validate >/dev/null 2>&1 && ok "move: removing the earlier profile leaves the new one working" || bad "move: forget the earlier profile"
+
 # ---------------------------------------------------------------- the recipe's search for redirected token commands
 echo "redirected token commands"
 CHECK="$(grep -E '^git grep -nE .app-gh' "$RECIPE_DIR/RECIPE.md")"

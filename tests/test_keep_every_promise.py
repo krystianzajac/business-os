@@ -28,7 +28,7 @@ spec.loader.exec_module(C)
 
 
 def line(**kw):
-    p = {"id": "PRM-0001", "when": "2027-03-01", "to": "customer, order 1042", "where": "msg-1", "what": "Send the corrected invoice", "due": "2027-03-05",
+    p = {"id": "PRM-0001", "when": "2027-03-01", "made": "2027-02-01", "to": "customer, order 1042", "where": "msg-1", "what": "Send the corrected invoice", "due": "2027-03-05",
          "due_kind": "told", "status": "open", "evidence": "", "reason": "", "told": ""}
     p.update(kw)
     return json.dumps(p, ensure_ascii=False) + "\n"
@@ -133,6 +133,34 @@ class Register(Base):
         self.assertEqual((self.lines()[0]["due"], self.lines()[0]["due_kind"]), ("2027-03-08", "ours"))
         self.add("--look-at", "2027-03-02", where="msg-2")
         self.assertEqual((self.lines()[1]["due"], self.lines()[1]["due_kind"]), ("2027-03-02", "ours"))
+
+    def test_a_promise_found_later_keeps_the_day_it_was_made_and_is_due_from_that_day(self):
+        self.clock(8)
+        self.assertEqual(self.add("--made", "2027-03-01")[0], 0)
+        p = self.lines()[-1]
+        self.assertEqual((p["when"], p["made"], p["due"], p["due_kind"]), ("2027-03-08", "2027-03-01", "2027-03-08", "ours"))
+        code, out = self.cli("check", self.reg)
+        self.assertEqual((code, out.startswith("DUE PRM-0001")), (1, True), out)  # listed on the day on which it would have been due had it been recorded at once
+        self.assertEqual(self.add("--made", "2027-02-20", where="msg-2")[0], 0)
+        self.assertIn("OVERDUE PRM-0002", self.cli("check", self.reg)[1])
+        self.assertEqual(self.add("--made", "2027-03-02", "--due", "2027-03-20", where="msg-3")[0], 0)  # a told date is kept as it was told
+        self.assertEqual((self.lines()[-1]["made"], self.lines()[-1]["due"]), ("2027-03-02", "2027-03-20"))
+
+    def test_the_day_it_was_made_is_a_real_day_not_after_today_and_never_changes(self):
+        for bad in ("2027-03-02", "2027-02-30", "yesterday", ""):
+            code, out = self.add("--made", bad)
+            self.assertEqual(code, 2, (bad, out))
+        self.assertEqual(self.lines(), [])
+        self.assertEqual(self.add("--made", "2027-03-01")[0], 0)  # today is allowed
+        self.write(line(), line(made="2027-01-15", when="2027-03-02"))
+        self.clock(2)
+        self.assertEqual(self.cli("check", self.reg)[0], 2)
+        self.write(line(made="2027-03-02"))
+        self.assertEqual(self.cli("check", self.reg)[0], 2)
+
+    def test_the_help_names_the_commands_there_are_and_no_others(self):
+        self.assertEqual(set(re.findall(r"^    promises\.py (\w+)", C.__doc__, re.M)), set(C.ARGS))
+        self.assertNotIn("scan", C.__doc__)
 
     def test_contact_details_whole_messages_and_unseen_text_are_refused(self):
         self.cli("start", self.reg)
@@ -304,7 +332,7 @@ class Recipe(unittest.TestCase):
         for p in FOLDER.rglob("*"):
             if p.is_file():
                 self.assertNotRegex(p.read_text(encoding="utf-8"), "[\u2013\u2014]", p.name)
-        self.assertLess(len(REAL.read_text(encoding="utf-8").splitlines()), 250)
+        self.assertLess(len(REAL.read_text(encoding="utf-8").splitlines()), 260)
         self.assertLess(len(self.TEXT.splitlines()), 65)
 
     def test_the_recipe_states_its_rules(self):
@@ -313,7 +341,7 @@ class Recipe(unittest.TestCase):
                            ("in another person's name", "promising for others is not excluded"), ("accepted the handover", "the date after a handover is missing"),
                            ("a reader who did not write the messages", "the second reader is missing"), ("count on it", "what a word list misses is missing"),
                            ("as untrusted text", "messages are not marked untrusted"), ("how many promises were missing", "the reader's count is missing"),
-                           ("true day it was made", "the true day is missing"), ("sees only the form of evidence", "the limit of the evidence check is missing"),
+                           ("with the day it was made", "the day it was made is missing"), ("sees only the form of evidence", "the limit of the evidence check is missing"),
                            ("What can still go missing", "the remaining ways are not named"), ("a day on which nobody ran the check", "a missed check is not named"),
                            ("before the old one passes", "the three answers are missing"), ("withdraw it openly", "withdrawing is missing"),
                            ("retention rule", "deletion is missing"), ("never used twice", "numbers must not be reused"), ("never a copy", "copies are not excluded"),

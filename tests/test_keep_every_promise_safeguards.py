@@ -22,6 +22,8 @@ SAFEGUARDS = [
      "test_a_writer_that_ignores_the_lock_loses_nothing_either"),
     ("a clock that goes backwards, on writing", '        if newest and day(p["when"]) < newest:\n', "        if False:\n", "test_a_clock_that_goes_backwards_is_refused_and_reported"),
     ("a line written before the one above it", "(newest and day(p[\"when\"]) < newest)", "False", "test_a_clock_that_goes_backwards_is_refused_and_reported"),
+    ("a promise found later is due from the day it was made", "due = a.due or a.look_at or (made + ", "due = a.due or a.look_at or (a.t + ", "test_a_promise_found_later_keeps_the_day_it_was_made_and_is_due_from_that_day"),
+    ("made is a real day and not after the line", 'if not day(p["made"]) or day(p["made"]) > day(p["when"]):', "if False:", "test_the_day_it_was_made_is_a_real_day_not_after_today_and_never_changes"),
     ("a closed promise stays closed", 'if prev["status"] != "open":', "if False:", "test_a_closed_promise_stays_closed"),
     ("a new date needs a reason", 'if not visible(p["reason"]):', "if False:",
      "test_the_check_rejects_a_hand_written_new_date_without_reason_or_told"),

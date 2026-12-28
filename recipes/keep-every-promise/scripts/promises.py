@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Keep every promise: a register of what we told a person to expect, a daily check, and a scan for promises never recorded.
+"""Keep every promise: a register of what we told a person to expect, and a daily check.
 
     promises.py start REG
-    promises.py add REG --to ROLE --where MESSAGE_ID --what TEXT [--due DATE | --look-at DATE]
+    promises.py add REG --to ROLE --where MESSAGE_ID --what TEXT [--due DATE | --look-at DATE] [--made DATE]
     promises.py redate REG ID --due DATE --reason TEXT [--told WHERE]
     promises.py close REG ID (--kept | --withdrawn) --evidence REFERENCE
     promises.py check REG
 
 REG: a first line {"last_id": N} (the last number given, kept even when the entry is removed), then one JSON object per line, appended; a later line with the
-same id counts, and only due, status, evidence, reason and told may change.
+same id counts, and only due, status, evidence, reason and told may change. `when` is the day the line was written, `made` the day the promise was made
+(--made, for one found later; today if not given). Without a date it is due to be looked at again seven days after it was made.
 Exit 0 and silence when all is well; 1 with one line per problem; 2 when a command is refused. Standard library only, no network.
 """
 import argparse
@@ -22,8 +23,8 @@ import sys
 import time
 import unicodedata
 
-FIXED = ("to", "where", "what")
-FIELDS = ("id", "when", "to", "where", "what", "due", "due_kind", "status", "evidence", "reason", "told")
+FIXED = ("made", "to", "where", "what")
+FIELDS = ("id", "when", "made", "to", "where", "what", "due", "due_kind", "status", "evidence", "reason", "told")
 LIMITS = {"to": 80, "where": 200, "what": 300, "evidence": 300, "reason": 300, "told": 200}
 LOOK_AGAIN_DAYS = 7
 
@@ -65,6 +66,8 @@ def line_problem(p):
         return "id, status or due_kind is not one of its allowed forms"
     if not (day(p["when"]) and day(p["due"])):
         return "when or due is not a real date YYYY-MM-DD"
+    if not day(p["made"]) or day(p["made"]) > day(p["when"]):
+        return "made is not a real date YYYY-MM-DD on or before the day of the line"
     if not all(visible(p[k]) for k in ("to", "where", "what")):
         return "to, where and what need visible text"
     if any(len(p[k]) > n for k, n in LIMITS.items()):
@@ -82,7 +85,7 @@ def history_problem(prev, p):
     if prev["status"] != "open":
         return "the promise is closed; a new promise gets a new id"
     if any(p[k] != prev[k] for k in FIXED):
-        return "to, where and what never change under one id"
+        return "made, to, where and what never change under one id"
     if (p["due"], p["due_kind"]) != (prev["due"], prev["due_kind"]):
         if not visible(p["reason"]):
             return "a new date needs a reason"
@@ -194,8 +197,11 @@ def cmd_start(a):
 def cmd_add(a):
     if a.due and a.look_at:
         raise Refused("give a date we told the person (--due) or a date to look again (--look-at), not both")
-    due = a.due or a.look_at or (a.t + datetime.timedelta(days=LOOK_AGAIN_DAYS)).isoformat()
-    print(write_line(a.reg, lambda latest, last: {"id": "PRM-%04d" % (last + 1), "when": a.t.isoformat(), "to": a.to, "where": a.where, "what": a.what,
+    made = a.t if a.made is None else day(a.made)
+    if not made:
+        raise Refused("refused: --made is not a real date YYYY-MM-DD")
+    due = a.due or a.look_at or (made + datetime.timedelta(days=LOOK_AGAIN_DAYS)).isoformat()
+    print(write_line(a.reg, lambda latest, last: {"id": "PRM-%04d" % (last + 1), "when": a.t.isoformat(), "made": made.isoformat(), "to": a.to, "where": a.where, "what": a.what,
         "due": due, "due_kind": "told" if a.due else "ours", "status": "open", "evidence": "", "reason": "", "told": ""}, a.t))
 
 def cmd_redate(a):
@@ -216,7 +222,7 @@ def cmd_check(a):
     print("\n".join(rows)) if rows else None
     return 1 if rows else 0
 
-ARGS = {"start": ("reg",), "add": ("reg", "--to", "--where", "--what", "--due", "--look-at"), "redate": ("reg", "id", "--due", "--reason", "--told"),
+ARGS = {"start": ("reg",), "add": ("reg", "--to", "--where", "--what", "--due", "--look-at", "--made"), "redate": ("reg", "id", "--due", "--reason", "--told"),
         "close": ("reg", "id", "--kept", "--withdrawn", "--evidence"), "check": ("reg",)}
 
 

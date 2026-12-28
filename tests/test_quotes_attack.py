@@ -45,6 +45,8 @@ Plan | Returns are available to every customer. Exceptions apply. Ask us. | Sale
 
 He said. "Pay in full today." The next one follows here today. She added: "No, the buyer pays later in the year." Then the matter ended.
 
+Die Auskunft folgt heute noch. \u00bbDie Bank schliesst heute um sechs Uhr.\u00ab Danach ist niemand mehr da. Sie sagte: \u201eWir zahlen in 30 Tagen.\u201c Dann ging sie nach Hause.
+
 Payment terms for buyers
 
 See Dr. Smith for the signed copy of the deed. The fee is 10.5 percent of the amount due.
@@ -63,8 +65,8 @@ Fees apply. The seller may end the agreement by giving 90 days written notice at
 """
 
 
-CLOSE = "\"')]}\u00bb\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"
-OPEN = "\"'([{\u00ab\u300c\u300e\uff08\uff3b\uff5b\u3008\u300a\u3010"
+CLOSE = "\"')]}\u00bb\u00ab\u203a\u2039\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"
+OPEN = "\"'([{\u00ab\u00bb\u2039\u203a\u201e\u201a\u300c\u300e\uff08\uff3b\uff5b\u3008\u300a\u3010"
 
 
 def reference(text):
@@ -162,7 +164,8 @@ class Attack(tq.Base):
                 out.append(" ".join(x for x in w if x != "not"))  # remove a negation
             out += [q.rstrip(".!?"), q[:-1] if len(q) > 3 else q, q[:rng.randrange(5, max(6, len(q)))], q.replace("30", "-30"), q.replace("30", "+30"), q.replace("30", "−30"),
                     q.replace("-30", "30").replace("−30", "30"), q.replace("30", "31"), q.replace("30 ", "30% "), q.replace("30 ", "30 EUR "), q.replace(" ", "  ", 1)]
-        flat = re.sub(r"\s+", " ", unicodedata.normalize("NFC", CORPUS))
+        flat = re.sub(r"\s+", " ", unicodedata.normalize("NFC", CORPUS).translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'}))
+        self.assertEqual([q for q in base if q not in flat], [])  # every allowed quote stands in the text, so that none is left out below
         for q in base:  # every allowed quote with one to three characters more, or fewer, at each edge, as they stand in the text
             for m in re.finditer(re.escape(q), flat):
                 for n in (1, 2, 3):

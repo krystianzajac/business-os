@@ -106,6 +106,7 @@ A draft that says what a source says can give the exact words. The carrier's pro
 - Numbers that match but mean something else (30 days, 30 working days), numbers in words, or one excused by an unrelated `Figure` line.
 - A statement with no quote, and other lines of the draft that contradict a quoted line.
 - A wrong document or version, or a wrongly copied text (then NOT FOUND, not wrong).
+- Quotation marks set apart by a space inside, as in French, are not read as part of the sentence.
 - A capital letter after an abbreviation (Dr. Smith) is taken as a new sentence, so a part of such a sentence can be quoted.
 - A page number or running header between the halves of a split sentence hides the split: the carrier removes headers and page numbers from the text.
 

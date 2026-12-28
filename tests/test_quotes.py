@@ -328,6 +328,21 @@ class Sentences(Base):
         self.assertEqual(self.found("The buyer must pay today!", text), "FOUND")
         self.assertEqual(self.found("Must the buyer pay today?", text), "FOUND")
 
+    def test_a_mark_that_opens_in_one_language_and_closes_in_another_is_read_by_the_space_before_it(self):
+        german = "Die Auskunft folgt. \u00bbDie Bank schliesst heute um sechs Uhr.\u00ab Danach ist niemand mehr da."
+        whole = "\u00bbDie Bank schliesst heute um sechs Uhr.\u00ab"
+        self.assertEqual(self.found(whole, german), "FOUND")
+        for part in (whole[1:], whole[:-1], whole[1:-1], "\u00ab Danach ist niemand mehr da."):
+            self.assertEqual(self.found(part, german), "NOT FOUND", part)
+        self.assertEqual(self.found("Danach ist niemand mehr da.", german), "FOUND")
+        low = german.replace("\u00bb", "\u201e").replace("\u00ab", "\u201c")  # the low opening mark, and a closing one that opens in English
+        self.assertEqual(self.found("\u201eDie Bank schliesst heute um sechs Uhr.\u201c", low), "FOUND")
+        self.assertEqual(self.found("\u201eDie Bank schliesst heute um sechs Uhr.", low), "NOT FOUND")
+        self.assertEqual(self.found("Die Bank schliesst heute um sechs Uhr.\u201c", low), "NOT FOUND")
+        french = german.replace("\u00bb", "\u0001").replace("\u00ab", "\u00bb").replace("\u0001", "\u00ab")
+        self.assertEqual(self.found("\u00abDie Bank schliesst heute um sechs Uhr.\u00bb", french), "FOUND")
+        self.assertEqual(self.found("\u00abDie Bank schliesst heute um sechs Uhr.", french), "NOT FOUND")
+
     def test_a_closing_or_opening_mark_belongs_to_the_sentence_in_every_script(self):
         first = "\u652f\u6255\u3044\u306f\u53d7\u9818\u5f8c\u4e09\u5341\u65e5\u4ee5\u5185\u306b\u884c\u3046\u3082\u306e\u3068\u3059\u308b\u3002"
         second = "\u6b21\u306e\u6761\u9805\u306f\u89e3\u9664\u306b\u3064\u3044\u3066\u5b9a\u3081\u308b\u3002"

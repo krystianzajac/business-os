@@ -69,8 +69,8 @@ LIST_MARK = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
 QUOTE_LINE = re.compile(r"^Quote \S+ from ")  # a line that starts so is a quote line and must be in the form; any other line is the draft's own text
 SPACED_ENDS = ".!?\u061f\u06d4\u1362"  # a sentence ends here when a space follows and no lower-case letter or digit comes after it (so "approx. 30" and "e.g. the" do not end one)
 UNSPACED_ENDS = "\u3002\uff01\uff1f\uff61\u0964\u0965"  # these end a sentence wherever they stand
-CLOSERS = "\"')]}\u00bb\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"  # a closing mark belongs to the sentence that it closes (a straight mark after an end mark is taken as closing)
-OPENERS = "\"'([{\u00ab\u300c\u300e\uff08\uff3b\uff5b\u3008\u300a\u3010"
+CLOSERS = "\"')]}\u00bb\u00ab\u203a\u2039\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"  # a closing mark belongs to the sentence that it closes (a straight mark after an end mark is taken as closing)
+OPENERS = "\"'([{\u00ab\u00bb\u2039\u203a\u201e\u201a\u300c\u300e\uff08\uff3b\uff5b\u3008\u300a\u3010"
 MIN_WORDS, MIN_CHARS, MIN_UNSPACED, MIN_ANY, MAX_QUOTE, MAX_QUOTES, MAX_TEXT, MAX_CANDIDATES = 4, 20, 10, 40, 3000, 100, 5_000_000, 2_000_000
 RULES = (f"quotes-3: the quote is one or more whole sentences of one paragraph, or one whole table row (a line with ' | '); the statement is a whole line or list item of the draft; "
          f"a percent or currency sign is part of a number; NFC, typographic quotation marks straight, white space one space, nothing else ignored; at least {MIN_WORDS} words and {MIN_CHARS} characters "
@@ -168,7 +168,7 @@ def sentence_start(doc, p) -> bool:
         return i not in joined
     q = p - 1
     spaced = text[q] == " "
-    if text[p] in CLOSERS and not (spaced and text[p] in OPENERS):  # it closes the sentence before (a straight mark after a space opens one)
+    if text[p] in CLOSERS and not (spaced and text[p] in OPENERS):  # it closes the sentence before (a mark that can do both, such as a straight one or a guillemet, opens one after a space)
         return False
     q -= spaced
     while q >= 0 and text[q] in CLOSERS:

@@ -167,6 +167,8 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
     ("in a table row only the whole row counts at the start", "        return p == starts[i]", "        return True", ROWPART),
     ("in a table row only the whole row counts at the end", '    if kinds[i] == "r" or end >= unit_end:', "    if end >= unit_end:", ROWPART),
     ("a mark that closes the sentence before starts no quote", "    if text[p] in CLOSERS and not (spaced and text[p] in OPENERS):", "    if False:", MARKS),
+    ("a guillemet can open a sentence", r"([{\u00ab\u00bb\u2039", r"([{\u00ab\u2039", "test_a_mark_that_opens_in_one_language_and_closes_in_another_is_read_by_the_space_before_it"),
+    ("a guillemet can close a sentence", r")]}\u00bb\u00ab\u203a", r")]}\u00bb\u203a", "test_a_mark_that_opens_in_one_language_and_closes_in_another_is_read_by_the_space_before_it"),
     ("a closing mark belongs to the sentence that it closes", "    if text[end] in CLOSERS:  # the closing mark belongs to the sentence\n        return False", "    if False:\n        return False", MARKS),
     ("a closing mark of the corner brackets belongs to the sentence", r'\u300d\u300f\uff09\uff3d\uff5d\u3009\u300b\u3011"  # a closing mark', '"  # a closing mark', MARKS),
 ]

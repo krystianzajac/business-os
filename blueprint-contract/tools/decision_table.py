@@ -230,6 +230,8 @@ def problems_of(t):
                     person(r, f"{p}.deciders")
             if not is_int(x["approvals_required"], 1, 5):
                 c.bad(f"{p}.approvals_required must be a whole number from 1 to 5")
+            elif isinstance(x["deciders"], list) and x["approvals_required"] > len(x["deciders"]):
+                c.bad(f"{p}.approvals_required is more than the deciders: each approval comes from another role")
             ex = x["excluded"]
             if not isinstance(ex, list) or len(set(map(str, ex))) != len(ex):
                 c.bad(f"{p}.excluded must be a list of relations, each once")
@@ -400,6 +402,13 @@ def check_file(path, previous=None):
 
 # ---- what the table says about one case (it states a rule and grants nothing) ----
 
+def approvals(yes):
+    """The most approvals that differ both in the person and in the role: two people of one role are one approval, and so is one person in two roles."""
+    def most(roles, used):
+        return max([most(roles[1:], used)] + [1 + most(roles[1:], used | {w}) for w in {w for r, w in yes if r == roles[0]} - used]) if roles else 0
+    return most(sorted({r for r, _ in yes}), frozenset())
+
+
 def judge_decision(t, c):
     d = next((x for x in t["decisions"] if x["id"] == c.get("decision")), None)
     if d is None:
@@ -429,16 +438,17 @@ def judge_decision(t, c):
         elif why:
             reasons += [f"refused answer: {w}" for w in why]
         elif a.get("answer") == "yes":
-            yes.add(who)
+            yes.add((role, who))
         elif a.get("answer") == "no":
             no.add(who)
         else:
             reasons.append(f"refused answer from '{who}': only yes or no is an answer")
     if no:
         return {"verdict": "declined", "reasons": reasons + ["a valid no stands"]}
-    if len(yes) >= d["approvals_required"]:
-        return {"verdict": "met", "reasons": reasons + [f"{len(yes)} of {d['approvals_required']} approvals from different people; the table grants nothing, the business's own control does"]}
-    reasons.append(f"{len(yes)} of {d['approvals_required']} approvals; one alone is not enough" if yes else f"{len(yes)} of {d['approvals_required']} approvals")
+    count = approvals(yes)
+    if count >= d["approvals_required"]:
+        return {"verdict": "met", "reasons": reasons + [f"{count} of {d['approvals_required']} approvals from different people in different roles; the table grants nothing, the business's own control does"]}
+    reasons.append(f"{count} of {d['approvals_required']} approvals" + ("; each must come from another person in another role" if yes else ""))
     if waited >= d["no_answer_after_minutes"]:
         step = {"stay_open": "it stays open and is shown again", "deputy": f"the deputy role '{d.get('deputy_role')}' is asked as well; still no answer stays open",
                 "decline": "it is declined", "stop": "the workflow stops and a person is told"}[d["on_no_answer"]]
@@ -512,7 +522,7 @@ def show(t):
     L(); L("WHO DECIDES (the ones that do most harm if nobody acts come first)")
     for d in sorted(t["decisions"], key=lambda x: NOBODY_ACTS.index(x["if_nobody_acts"])):
         L(f"  {d['title']} ({d['id']}), if nobody acts: {d['if_nobody_acts']}")
-        L(f"    {' or '.join(d['deciders'])}; {d['approvals_required']} approval(s) from different people; not: {', '.join(d['excluded']) or 'nobody excluded'}")
+        L(f"    {' or '.join(d['deciders'])}; {d['approvals_required']} approval(s), each from another person in another role; not: {', '.join(d['excluded']) or 'nobody excluded'}")
         L(f"    risk {d['risk']}, {'can' if d['reversible'] else 'cannot'} be undone; no answer after {d['no_answer_after_minutes']} min: " +
           (f"ask {d['deputy_role']}, who may only {d['deputy_may']}" + (f"; after {d['then_after_minutes']} min ask {d['then_decides']}" if "then_decides" in d else "") if d["on_no_answer"] == "deputy" else d["on_no_answer"].replace("_", " ")) + " (never yes)")
         L(f"    answered {'in the record owner' + chr(39) + 's own record' if d['answer_at'] == 'record_owner' else 'anywhere'}; about {', '.join(d['decision_about'])}")

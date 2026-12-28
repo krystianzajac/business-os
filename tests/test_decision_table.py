@@ -148,6 +148,10 @@ class Refusals(unittest.TestCase):
         self.refused(lambda t: decision(t, "approve-payment").update(approvals_required=0), "approvals_required must be a whole number from 1 to 5")
         self.refused(lambda t: decision(t, "approve-payment").update(approvals_required=6), "approvals_required must be a whole number from 1 to 5")
 
+    def test_there_are_enough_roles_for_the_approvals(self):
+        self.refused(lambda t: decision(t, "approve-payment").update(approvals_required=3), "approvals_required is more than the deciders")
+        self.refused(lambda t: decision(t, "approve-payment").update(deciders=["payment-maker"]), "approvals_required is more than the deciders")
+
     def test_an_exclusion_is_from_the_closed_list(self):
         self.refused(lambda t: decision(t, "approve-payment")["excluded"].append("friend_of_preparer"), "excluded 'friend_of_preparer' is not one of")
 
@@ -468,7 +472,7 @@ class TheExample(unittest.TestCase):
     def test_one_of_two_approvals_is_waiting_and_not_enough(self):
         code, r = self.run_case("one-of-two.json")
         self.assertEqual((code, r["verdict"]), (0, "waiting"))
-        self.assertIn("1 of 2 approvals; one alone is not enough", r["reasons"])
+        self.assertIn("1 of 2 approvals; each must come from another person in another role", r["reasons"])
 
     def test_no_answer_by_the_time_declines_and_is_never_yes(self):
         code, r = self.run_case("no-answer.json")
@@ -581,21 +585,38 @@ class TheExample(unittest.TestCase):
         self.assertIn("refused answer: 'p8' is excluded as the subject", r["reasons"])
 
     def test_an_answer_counts_only_where_the_record_owner_gives_it(self):
-        r = self.decide(answers=[self.yes("p1"), self.yes("p2", given_at="anywhere")])
+        r = self.decide(answers=[self.yes("p1"), self.yes("p2", role="payment-maker", given_at="anywhere")])
         self.assertEqual(r["verdict"], "refused")
         self.assertIn("refused answer: this decision counts only when answered in the record owner's own record, not in a message", r["reasons"])
-        self.assertEqual(self.decide(answers=[self.yes("p1"), self.yes("p2")])["verdict"], "met")
+        self.assertEqual(self.decide(answers=[self.yes("p1"), self.yes("p2", role="payment-maker")])["verdict"], "met")
 
     def test_two_approvals_for_one_content_do_not_release_another(self):
-        r = self.decide(content="c2", answers=[self.yes("p1"), self.yes("p2")])
+        r = self.decide(content="c2", answers=[self.yes("p1"), self.yes("p2", role="payment-maker")])
         self.assertEqual(r["verdict"], "refused")
         self.assertEqual(sum("other content than the one in front of it" in x for x in r["reasons"]), 2)
 
+    def test_each_approval_comes_from_another_person_in_another_role(self):
+        maker, checker = "payment-maker", "payment-checker"
+        for answers, want in (
+            ([self.yes("p1", role=maker), self.yes("p2", role=maker)], "waiting"),       # two people, one role
+            ([self.yes("p1", role=maker), self.yes("p1", role=checker)], "waiting"),     # one person, two roles
+            ([self.yes("p1", role=maker), self.yes("p2", role=checker)], "met"),
+            ([self.yes("p1", role=maker), self.yes("p1", role=checker), self.yes("p2", role=maker)], "met"),   # p2 as maker, p1 as checker
+        ):
+            with self.subTest(answers=answers):
+                self.assertEqual(self.decide(answers=answers)["verdict"], want)
+
+    def test_one_no_closes_the_version_and_changed_content_starts_again(self):
+        no = self.yes("p1", role="payment-maker", answer="no")
+        both = [self.yes("p2", role="payment-maker"), self.yes("p3", role="payment-checker")]
+        self.assertEqual(self.decide(answers=[no] + both)["verdict"], "declined")
+        self.assertEqual(self.decide(content="c2", answers=[no] + [dict(a, content="c2") for a in both])["verdict"], "met")
+
     def test_approvals_given_before_the_table_changed_do_not_count(self):
-        r = self.decide(table(lambda t: t.update(revision=2)), answers=[self.yes("p1"), self.yes("p2")])
+        r = self.decide(table(lambda t: t.update(revision=2)), answers=[self.yes("p1"), self.yes("p2", role="payment-maker")])
         self.assertEqual(r["verdict"], "refused")
         self.assertIn("refused answer: it was given for revision 1 of the table, which is now revision 2", r["reasons"])
-        self.assertEqual(self.decide(table(lambda t: t.update(revision=2)), answers=[self.yes("p1", table_revision=2), self.yes("p2", table_revision=2)])["verdict"], "met")
+        self.assertEqual(self.decide(table(lambda t: t.update(revision=2)), answers=[self.yes("p1", table_revision=2), self.yes("p2", role="payment-maker", table_revision=2)])["verdict"], "met")
 
     def test_an_answer_that_names_neither_revision_nor_content_counts_for_nothing(self):
         a = self.yes("p1")

@@ -24,14 +24,16 @@ Weekly, for one team or function. The retro looks back at how the team works; th
 
 ## Steps
 
-1. [agent] **Tidy.** Close what needs no decision: finished work, an exact duplicate, and an item whose own stated reason is gone (the record it waited for was cancelled or done). Never tidy an item that holds a promise to a person or an amount of money. Keep each one in the place, closed, with the reason, so one answer can bring it back. The page says how many of each.
-2. [agent] **Check last week.** Compare each "next" decision with the place: done, not yet, or promised and did not happen. Nothing is called done without the record that shows it.
-3. [agent] **Choose at most seven items.** By these rules and no taste of the agent: first items that need a decision by themselves (new, promised and missed, "later" three times in a row, over the limit), then the items that have waited longest. The agent does not rank them. Every other open item is one line with a count: "31 others unchanged".
-4. [agent] **Write the page** in the form of the [example](templates/EXAMPLE_PAGE.md). Each item: what it is for in one plain sentence, what it costs or blocks, the agent's recommendation (next, later or drop, with the reason) and the smallest next step. Then: finished since last week, promised and did not happen, waiting longest, tidied, others unchanged, and work in progress against the limit. Estimates only with their basis (for example the last two jobs like it); otherwise "no estimate". No date is invented.
-5. [person decides] One choice for each item, by a tap or a short answer: next, later or drop (a reason for drop). A recommendation is not a decision. No answer to an item means nothing changes for it: it stays as it is, marked "not decided", and appears again. Work already authorised carries on.
-6. [agent] **Write it down** in the place where the team keeps its work, for each answered item: the order, the date of the page and who decided. A dropped item gets its reason, and is not raised again unless something new has happened (a new fact, a new request); the agent says what is new when it does.
-7. [agent] **Keep within the limit.** The owner sets how many items may be in progress. A new item that would pass the limit goes on the page with a proposal for which item makes room; only the owner moves one out. An item answered "later" three weeks in a row is proposed for dropping, and the owner answers as for any item.
-8. [agent] **No answer.** A page that nobody has time for still comes, short: only the items that need a decision, and the counts. After two weeks without an answer the agent asks once whether the rhythm is right (every two weeks, monthly, or someone else answers) and records that it asked.
+1. [agent] **Mark done, and ask about the rest.** Mark as done only what a record shows as done, and name the record; it stays in the place, so one answer can reopen it. A duplicate, or an item whose reason seems gone, is not closed by the agent: all of them go on the page as ONE question with their names ("Close or merge these? yes, or say which not"). A cleared dependency makes an item ready; it does not close it. Never touch an item that holds a promise to a person or an amount of money.
+2. [agent] **Check last week.** Compare each "next" decision with the place: done, not yet, or promised and did not happen. Find what the last page left unanswered.
+3. [agent] **Choose at most seven items, always in this order:** unanswered from last week (oldest first), promised and did not happen, "later" three times in a row, over the limit, then new items by the day they arrived. Decisions that do not fit are named with ID and title in one line ("2 more decisions wait: ..., say 'show'"). Every other open item is one line with a count: "31 others unchanged". The agent does not rank anything else.
+4. [agent] **Write the page** in the form of the [example](templates/EXAMPLE_PAGE.md), with a number (`2027-W09-1`). It stays as issued; a correction gets the next number. Each item shows its ID from the place, what it is for in one plain sentence, what it costs or blocks, the agent's recommendation (next, later or drop, with the reason) and the smallest next step. Then: finished (with records), promised and did not happen, waiting longest, the one question, work in progress against the limit. Totals add up. Estimates only with their basis; otherwise "no estimate". No date is invented, nothing is sent before the owner approves it, and money has its currency.
+5. [person decides] One choice for each item, by its ID, by a tap or a short answer: next, later or drop (with a reason in half a sentence). A recommendation is not a decision. No answer to an item means nothing changes for it: it is marked "not decided" and comes first next time. Work already authorised carries on. An answer belongs to the page it was given to; if the item has changed since, the agent asks.
+6. [agent] **Write it down.** Look at all answers together first. If they fit the limit, write each in the place: the order, the page number and who decided. If they would pass the limit, write only what does not conflict and ask ONE question: which of these waits. A dropped item gets its reason and is not raised again unless something new has happened; say what.
+7. [agent] **Keep within the limit.** The owner sets how many items may be in progress; a new item that would pass it goes with a proposal for which one makes room, and only the owner moves one out. An item answered "later" three weeks in a row is proposed for dropping.
+8. [agent] **No answer.** The page still comes, short: only what needs a decision, and the counts. After two weeks without an answer the agent asks once whether the rhythm is right (every two weeks, monthly, or someone else answers) and records that it asked.
+
+For project work [PM02](../../playbooks/project-management/ROUTES.md) applies as well: its choices, merge included, and its handover of a "do" to intake or charter.
 
 ## Human touchpoints
 
@@ -39,7 +41,7 @@ Step 5 each week, and the limit and the rhythm, set by the owner once and change
 
 ## Authority and limits
 
-None granted. The agent changes only the order and state of items in the team's own place, and only as the owner decided. It contacts no one, spends nothing, promises nothing and changes no deadline someone else was given. A decision about priorities, money, people or promises stays with the owner. Approval before the effect: step 6 writes only what the owner answered; step 1 is tidying that one answer undoes. If the place offers no way to keep a closed item, a reason and who decided, the recipe stops at step 1 and says so.
+None granted. The agent changes only the order and state of items in the team's own place, and only as the owner decided. It contacts no one, spends nothing, promises nothing and changes no deadline someone else was given. A decision about priorities, money, people or promises stays with the owner. Approval before the effect: step 6 writes only what the owner answered; step 1 marks done only what a record shows, and one answer reopens it. If the place offers no way to keep a closed item, a reason and who decided, the recipe stops at step 1 and says so.
 
 ## Chain
 
@@ -63,7 +65,7 @@ A page is prepared in one run. A part that cannot be read is named on the page, 
 
 ## Idempotency and reconciliation
 
-One page and one set of entries for each week and team: running again replaces the page and never writes an entry twice. After step 6 read the place back and compare it with the answers.
+Running again never issues a second page for the same week unless it is a correction with the next number, and never writes an entry twice (an entry names its page and item). After step 6 read the place back and compare it with the answers.
 
 ## Fallback
 

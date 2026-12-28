@@ -1,51 +1,54 @@
-# Example Ltd, work to decide this week
+# Example Ltd, work to decide. Page 2027-W09-1
 
-Example Ltd sells and repairs garden furniture. This page is invented. Work in progress: 3 of 4 allowed (items 1 and 3, and one more). Answer each item with next, later or drop. No answer means nothing changes.
+Example Ltd sells and repairs garden furniture. This page and its records are invented. Amounts are in GBP. Answer by item ID: next, later, or drop with a reason in half a sentence. No answer means nothing changes. This page stays as issued; a correction gets the next number, and an answer is matched with the page it was given to.
+
+Work in progress: 3 of 4 allowed: R-9, R-11, R-14.
+Open items: 39 in total: 4 here, 2 more decisions wait, 2 in the question below, 31 others unchanged.
 
 ## Last week
 
-- Finished since last week: 5, among them "Fix the opening hours on the website".
-- Promised and did not happen: 1. "Send the repair price list to the hotel" was decided as next and has no sent message in the place.
-- Waiting longest: "Photograph the spring range", open for 11 weeks.
-- Tidied by the agent: 3 (2 finished, 1 duplicate of "Order oil for the workshop"). Closed with reasons, one answer brings any back.
+- Marked done from a record: 3: R-7 (message M-312 sent), R-10 (order O-77 delivered), R-12 (invoice I-204 paid). One answer reopens any.
+- Promised and did not happen: 1: R-11 was decided as next on page 2027-W08-1 and has no sent message.
+- Waiting longest: R-14, open for 11 weeks.
+
+## One question
+
+Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R-16 waited for the council's reply, and the council withdrew the matter (message M-340). Answer yes, or say which not.
 
 ## Items to decide
 
-### 1. Send the repair price list to the hotel
-- For: the hotel asked for prices for 12 chairs, so it can decide on repairs.
-- Costs or blocks: about half a day; nothing else waits on it, the hotel waits on us.
-- Recommendation: next, because it was promised last week and is still open.
-- Smallest next step: send the existing price list to the hotel for the owner to approve.
-- Your answer: next / later / drop
-
-### 2. Order the new cushion fabric
+### 1. R-8 Order the new cushion fabric
+- Why here: unanswered since page 2027-W08-1.
 - For: stock of the best selling cushion is gone.
-- Costs or blocks: a supplier quote of 640; blocks the cushion repairs.
-- Recommendation: next, because it blocks paid repairs. That makes 4 of 4 in progress. The spend is the owner's decision.
-- Smallest next step: ask the supplier for the quote in writing.
-- Your answer: next / later / drop
+- Costs or blocks: about GBP 610, from the last order (invoice I-150); blocks the cushion repairs.
+- Recommendation: next, because it blocks paid repairs.
+- Smallest next step: ask the supplier for a written quote; nothing is ordered before you approve it.
+- Your answer: next / later / drop (reason)
 
-### 3. Photograph the spring range
-- For: the website shows last year's range.
-- Costs or blocks: no estimate, nothing like it done before; blocks nothing.
-- Recommendation: later, the shop is quiet until the spring range arrives.
-- Smallest next step: none yet; ask again when the range is in stock.
-- Your answer: next / later / drop
+### 2. R-11 Send the repair price list to the hotel
+- Why here: promised and did not happen.
+- For: the hotel asked for prices for 12 chairs, so it can decide on repairs.
+- Costs or blocks: about 4 hours, from the last two price lists (3 and 5 hours); the hotel waits on us.
+- Recommendation: next, because it was promised and is already in progress.
+- Smallest next step: show you the existing price list (document D-12); it is sent only after you approve it.
+- Your answer: next / later / drop (reason)
 
-### 4. Repaint the sign above the door
+### 3. R-5 Repaint the sign above the door
+- Why here: later three times in a row (pages 2027-W06-1, 2027-W07-1, 2027-W08-1).
 - For: the sign has faded.
-- Costs or blocks: about 2 days, from the last two painting jobs; blocks nothing.
-- Recommendation: drop. It was "later" three weeks in a row.
-- Smallest next step: close it with the reason "not urgent, no change in three weeks".
-- Your answer: next / later / drop
+- Costs or blocks: about 2 days, from the last two painting jobs (R-1 and R-2); blocks nothing.
+- Recommendation: drop, because nothing has changed in three weeks.
+- Smallest next step: close it with the reason you give.
+- Your answer: next / later / drop (reason)
 
-### 5. New: answer the enquiry for a wedding hire of 40 chairs
+### 4. R-21 New: answer the enquiry for a wedding hire of 40 chairs
+- Why here: new, in the order it arrived.
 - For: a customer wants chairs for a wedding and has asked for a price.
-- Costs or blocks: work is at the limit, so it pushes one item out. No estimate, no hire work done before.
-- Recommendation: next, and item 3 moves to later to make room, because the customer is waiting for a reply.
-- Smallest next step: reply that a quote follows, once the owner has agreed to take the job.
-- Your answer: next / later / drop
+- Costs or blocks: no estimate, no hire work done before. If you answer only R-21 as next, work is 4 of 4 and R-14 carries on. If R-8 and R-21 are both next and R-14 is not answered later, work would be 5 of 4: I write your other answers and ask which one waits.
+- Recommendation: next, and R-14 moves to later to make room, because the customer is waiting for a reply.
+- Smallest next step: draft a reply that a quote follows; it is sent only after you approve it and agree to take the job.
+- Your answer: next / later / drop (reason)
 
-## Everything else
+## Decisions beyond these
 
-31 others unchanged.
+2 more decisions wait: R-30 "Renew the van insurance", R-33 "Reply to the paint supplier". Say "show" to see them.

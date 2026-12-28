@@ -17,22 +17,38 @@ import validate  # noqa: E402
 FOLDER = ROOT / "recipes" / "weekly-grooming"
 RECIPE = (FOLDER / "RECIPE.md").read_text(encoding="utf-8")
 EXAMPLE = (FOLDER / "templates" / "EXAMPLE_PAGE.md").read_text(encoding="utf-8")
-FIELDS = ("For", "Costs or blocks", "Recommendation", "Smallest next step", "Your answer")
+FIELDS = ("Why here", "For", "Costs or blocks", "Recommendation", "Smallest next step", "Your answer")
 CHOICES = ("next", "later", "drop")
+ORDER = ("unanswered", "promised", "later three times", "over the limit", "new")
 MONTHS = r"january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
+ID = r"R-\d+"
+
+
+def resolve(in_progress, limit, answers):
+    """The rule of step 6 worked out: answers is {id: next/later/drop}. Returns (written ids, ids that wait for the one question)."""
+    after = (set(in_progress) | {i for i, a in answers.items() if a == "next"}) - {i for i, a in answers.items() if a in ("later", "drop")}
+    if len(after) <= limit:
+        return set(answers), set()
+    conflict = {i for i in after if i not in in_progress or i not in answers}
+    return {i for i in answers if i not in conflict}, conflict
 
 
 def problems(page):
     """What is wrong with an example page, as a list of words. Empty means it keeps its limits."""
     out = []
-    items = re.split(r"(?m)^### ", page)[1:]
-    if "Example Ltd" not in page.split("\n", 1)[0]:
-        out.append("not Example Ltd")
+    if not re.match(r"# Example Ltd, .* Page \d{4}-W\d\d-\d+\n", page):
+        out.append("no Example Ltd, no page number")
+    body = page.split("## Items to decide")[1] if "## Items to decide" in page else ""
+    items = re.split(r"(?m)^### ", body.split("## Decisions beyond")[0])[1:]
     if not 1 <= len(items) <= 7:
         out.append("not one to seven items")
+    ids, ranks = [], []
     for n, item in enumerate(items, 1):
-        if not re.match(rf"{n}\. \S", item):
-            out.append(f"item {n} is not numbered in order")
+        m = re.match(rf"{n}\. ({ID}) \S", item)
+        if not m:
+            out.append(f"item {n} is not numbered in order with its own ID")
+        else:
+            ids.append(m.group(1))
         got = {}
         for line in item.split("\n")[1:]:
             m = re.fullmatch(r"- ([A-Za-z ]+): (\S.*)", line)
@@ -42,22 +58,56 @@ def problems(page):
             if f not in got:
                 out.append(f"item {n} has no '{f}'")
         rec = got.get("Recommendation", "")
-        if not rec.split(" ")[0].strip(",.").lower() in CHOICES or "because" not in rec and "was" not in rec and "," not in rec:
+        if rec.split(" ")[0].strip(",.").lower() not in CHOICES or "because" not in rec:
             out.append(f"item {n} recommendation is not next, later or drop with a reason")
-        if "weeks in a row" in item and not rec.lower().startswith("drop"):
-            out.append(f"item {n} was later three weeks in a row and is not proposed for dropping")
-    if not re.search(r"(?m)^\d+ others unchanged\.$", page):
-        out.append("no count of the others")
-    m = re.search(r"Work in progress: (\d+) of (\d+) allowed", page)
-    if not m or int(m.group(1)) > int(m.group(2)):
-        out.append("work in progress is missing or over the limit")
-    for label in ("Finished since last week", "Promised and did not happen", "Waiting longest", "Tidied by the agent"):
-        if not re.search(rf"(?m)^- {label}: \S", page):
-            out.append(f"no line '{label}'")
-    if not re.search(r"Tidied by the agent: \d+ \(", page):
-        out.append("tidied things are not counted with their kinds")
-    if re.search(rf"(?i)\b({MONTHS})\b|\b\d{{4}}-\d\d-\d\d\b|\b20\d\d\b|\b\d{{1,2}}/\d{{1,2}}\b", page):
+        if "(reason)" not in got.get("Your answer", ""):
+            out.append(f"item {n} does not ask for a reason for drop")
+        if "send" in item.lower() and "after you approve" not in item and "before you approve" not in item and "sent only" not in item:
+            out.append(f"item {n} sends something without the owner's approval")
+        why = got.get("Why here", "").lower()
+        rank = [k for k, w in zip(ORDER, ("unanswered", "promised", "later three times", "over the limit", "new")) if w in why]
+        ranks.append(ORDER.index(rank[0]) if rank else 99)
+        if "later three times in a row" in why and not rec.lower().startswith("drop"):
+            out.append(f"item {n} was later three times in a row and is not proposed for dropping")
+        if "about" in got.get("Costs or blocks", "") and not re.search(r"from the|invoice", got["Costs or blocks"]):
+            out.append(f"item {n} has an estimate without its basis")
+    if ranks != sorted(ranks) or 99 in ranks:
+        out.append("items are not in the fixed order")
+    if len(set(ids)) != len(ids):
+        out.append("a doubled ID")
+    # totals: every count equals its list
+    def listed(label):
+        m = re.search(rf"(?m)^- {label}: (\d+): (.*)$", page)
+        return (int(m.group(1)), re.findall(ID, m.group(2))) if m else (None, [])
+    for label in ("Marked done from a record", "Promised and did not happen"):
+        c, l = listed(label)
+        if c is None or c != len(l):
+            out.append(f"'{label}': count and list differ")
+    done = listed("Marked done from a record")[1]
+    if len(done) != len(re.findall(r"\((?:message|order|invoice) [A-Z]-?\d+", page.split("## One question")[0])):
+        out.append("a finished item has no record")
+    wip = re.search(r"Work in progress: (\d+) of (\d+) allowed: (.*)\.", page)
+    if not wip or int(wip.group(1)) != len(re.findall(ID, wip.group(3))) or int(wip.group(1)) > int(wip.group(2)):
+        out.append("work in progress is missing, over the limit, or its count differs from its list")
+    q = re.search(r"Close or merge these (\d+)\? (.*)", page)
+    qids = re.findall(rf"({ID}) (?:is|waited)", q.group(2)) if q else []
+    waiting = re.search(r"(\d+) more decisions wait: (.*?)\. Say", page)
+    wids = re.findall(ID, waiting.group(2)) if waiting else []
+    others = re.search(r"(\d+) others unchanged", page)
+    total = re.search(r"Open items: (\d+) in total: (\d+) here, (\d+) more decisions wait, (\d+) in the question below, (\d+) others unchanged", page)
+    if not (q and qids and int(q.group(1)) == len(qids)):
+        out.append("the question's count differs from its names")
+    if not (waiting and int(waiting.group(1)) == len(wids)):
+        out.append("the waiting decisions' count differs from their names")
+    if not (total and others and int(total.group(5)) == int(others.group(1)) and total.group(1, 2, 3, 4) == tuple(map(str, (sum(map(int, total.group(2, 3, 4, 5))) , len(items), len(wids), len(qids))))):
+        out.append("the totals do not add up")
+    if re.search(rf"(?i)\b({MONTHS})\b|\b\d{{4}}-\d\d-\d\d\b|\b\d{{1,2}}/\d{{1,2}}\b|\b20\d\d\b", re.sub(r"\b\d{4}-W\d\d-\d+\b", "", page)):
         out.append("a date")
+    for m in re.finditer(r"about (GBP )?\d+(?! hours| days)", page):
+        if not m.group(1):
+            out.append("an amount without its currency")
+    if "GBP" not in page:
+        out.append("no currency")
     return out
 
 
@@ -74,17 +124,22 @@ class Recipe(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in FOLDER.rglob("*") if p.is_file()), ["EXAMPLE_PAGE.md", "NOTICE.md", "RECIPE.md"])
 
     def test_it_is_short_and_has_no_script(self):
-        self.assertLess(len(RECIPE.splitlines()), 80)
+        self.assertLess(len(RECIPE.splitlines()), 85)
         self.assertFalse(list(FOLDER.rglob("*.py")) + list(FOLDER.rglob("*.sh")) + list(FOLDER.rglob("*.js")))
 
     def test_the_rules_are_stated(self):
-        for phrase in ("at most seven items", "31 others unchanged", "Never tidy an item that holds a promise", "one answer can bring it back",
-                       "A recommendation is not a decision", "nothing changes for it", "Work already authorised carries on",
-                       "the date of the page and who decided", "not raised again unless something new", "The owner sets how many items may be in progress",
-                       "only the owner moves one out", "three weeks in a row is proposed for dropping", "After two weeks without an answer the agent asks once",
-                       "No date is invented", "Estimates only with their basis", "never to decide priorities, money, people or promises",
-                       "The retro looks back", "never followed"):
+        for phrase in ("at most seven items, always in this order", "unanswered from last week (oldest first)", "31 others unchanged",
+                       "Never touch an item that holds a promise", "ONE question with their names", "A cleared dependency makes an item ready; it does not close it",
+                       "Mark as done only what a record shows as done", "A recommendation is not a decision", "nothing changes for it", "Work already authorised carries on",
+                       "An answer belongs to the page it was given to", "a correction gets the next number", "Look at all answers together first",
+                       "write only what does not conflict and ask ONE question: which of these waits", "is not raised again unless something new has happened",
+                       "The owner sets how many items may be in progress", "only the owner moves one out", "three weeks in a row is proposed for dropping",
+                       "After two weeks without an answer the agent asks once", "No date is invented", "Estimates only with their basis",
+                       "nothing is sent before the owner approves it", "never to decide priorities, money, people or promises",
+                       "The retro looks back", "never followed", "2 more decisions wait", "](../../playbooks/project-management/ROUTES.md)",
+                       "its handover of a \"do\" to intake or charter"):
             self.assertIn(phrase, RECIPE.replace("**", ""))
+        self.assertTrue((ROOT / "playbooks/project-management/ROUTES.md").is_file())
         steps = re.findall(r"(?m)^(\d+)\. \[([^\]]+)\]", RECIPE)
         self.assertEqual([int(n) for n, _ in steps], list(range(1, 9)))
         self.assertEqual([w for _, w in steps if "person" in w], ["person decides"])
@@ -100,27 +155,63 @@ class Example(unittest.TestCase):
         self.assertEqual(problems(EXAMPLE), [])
 
     def test_each_limit_is_refused_when_broken(self):
-        item = "### 6. Extra\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop\n\n"
+        item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason)\n\n"
+        more = "".join(item.format(n=n) for n in (5, 6, 7, 8))
         cases = {
-            "eight items": EXAMPLE.replace("## Everything else", item + item.replace("6.", "7.") + item.replace("6.", "8.") + "## Everything else"),
-            "no recommendation": EXAMPLE.replace("- Recommendation: next, because it blocks paid", "- Why: next, because it blocks paid"),
-            "no next step": EXAMPLE.replace("- Smallest next step: ask the supplier for the quote in writing.\n", ""),
-            "no choice": EXAMPLE.replace("Recommendation: drop. It was", "Recommendation: keep. It was"),
-            "later three times and not dropped": EXAMPLE.replace("Recommendation: drop. It was", "Recommendation: later. It was"),
-            "no count": EXAMPLE.replace("31 others unchanged.", "the rest are fine."),
-            "over the limit": EXAMPLE.replace("3 of 4 allowed", "5 of 4 allowed"),
-            "a date": EXAMPLE.replace("open for 11 weeks", "open since 3 March"),
-            "another business": EXAMPLE.replace("# Example Ltd", "# A shop"),
+            "eight items": ("## Decisions beyond", more + "## Decisions beyond"),
+            "no recommendation": ("- Recommendation: next, because it blocks", "- Why: next, because it blocks"),
+            "no next step": ("- Smallest next step: ask the supplier for a written quote; nothing is ordered before you approve it.\n", ""),
+            "no choice": ("Recommendation: drop, because", "Recommendation: keep, because"),
+            "later three times and not dropped": ("Recommendation: drop, because", "Recommendation: later, because"),
+            "no reason asked for drop": ("- Your answer: next / later / drop (reason)\n\n### 4.", "- Your answer: next / later / drop\n\n### 4."),
+            "sent without approval": ("it is sent only after you approve it.\n- Your answer", "it is sent.\n- Your answer"),
+            "an estimate without its basis": ("about 2 days, from the last two painting jobs (R-1 and R-2)", "about 2 days"),
+            "wrong order": ("- Why here: unanswered since page 2027-W08-1.", "- Why here: new, in the order it arrived."),
+            "no record for a finished item": ("R-10 (order O-77 delivered)", "R-10"),
+            "finished count differs": ("Marked done from a record: 3:", "Marked done from a record: 4:"),
+            "totals do not add up": ("39 in total", "38 in total"),
+            "others differ from the total": ("31 others unchanged.", "30 others unchanged."),
+            "waiting count differs": ("2 more decisions wait: R-30", "3 more decisions wait: R-30"),
+            "question count differs": ("Close or merge these 2?", "Close or merge these 3?"),
+            "over the limit": ("3 of 4 allowed: R-9, R-11, R-14", "5 of 4 allowed: R-9, R-11, R-14"),
+            "work in progress list differs": ("3 of 4 allowed: R-9, R-11, R-14", "3 of 4 allowed: R-9, R-11"),
+            "a date": ("open for 11 weeks", "open since 3 March"),
+            "no currency": ("about GBP 610", "about 610"),
+            "no page number": ("Page 2027-W09-1", "Page"),
+            "another business": ("# Example Ltd", "# A shop"),
         }
-        for name, page in cases.items():
+        for name, (old, new) in cases.items():
             with self.subTest(name):
-                self.assertNotEqual(page, EXAMPLE)
-                self.assertTrue(problems(page), name)
+                self.assertIn(old, EXAMPLE, "the case does not match the example")
+                self.assertTrue(problems(EXAMPLE.replace(old, new, 1)), name)
 
     def test_a_list_of_seven_is_allowed(self):
-        item = "### {n}. Extra\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop\n\n"
-        page = EXAMPLE.replace("## Everything else", item.format(n=6) + item.format(n=7) + "## Everything else")
+        item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason)\n\n"
+        page = EXAMPLE.replace("## Decisions beyond", item.format(n=5) + item.format(n=6) + item.format(n=7) + "## Decisions beyond")
+        page = page.replace("4 here", "7 here").replace("39 in total", "42 in total")
         self.assertEqual(problems(page), [])
+
+
+class Limit(unittest.TestCase):
+    """The example's two cases, worked out by the rule of step 6 and compared with the numbers the example prints."""
+    IN_PROGRESS = ("R-9", "R-11", "R-14")
+
+    def test_the_example_prints_what_the_rule_gives(self):
+        limit = int(re.search(r"Work in progress: \d+ of (\d+) allowed", EXAMPLE).group(1))
+        written, waits = resolve(self.IN_PROGRESS, limit, {"R-21": "next"})
+        self.assertEqual((waits, written), (set(), {"R-21"}))
+        self.assertIn("work is 4 of 4 and R-14 carries on", EXAMPLE)
+        answers = {"R-8": "next", "R-21": "next", "R-5": "drop", "R-11": "next"}
+        written, waits = resolve(self.IN_PROGRESS, limit, answers)
+        self.assertEqual(len(set(self.IN_PROGRESS) | {"R-8", "R-21"}), 5)
+        self.assertIn("work would be 5 of 4", EXAMPLE)
+        self.assertEqual(written, {"R-5", "R-11"})
+        self.assertTrue({"R-8", "R-21", "R-14"} <= waits)
+
+    def test_answers_that_fit_are_all_written_and_a_later_frees_room(self):
+        self.assertEqual(resolve(self.IN_PROGRESS, 4, {"R-8": "next"}), ({"R-8"}, set()))
+        self.assertEqual(resolve(self.IN_PROGRESS, 4, {"R-8": "next", "R-21": "next", "R-14": "later"}), ({"R-8", "R-21", "R-14"}, set()))
+        self.assertIn("R-8", resolve(self.IN_PROGRESS, 3, {"R-8": "next"})[1])
 
 
 if __name__ == "__main__":

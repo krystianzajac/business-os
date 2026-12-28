@@ -134,7 +134,7 @@ class Recipe(unittest.TestCase):
                        "Never touch an item that holds a promise", "ONE question with their names", "A cleared dependency makes an item ready; it does not close it",
                        "Mark as done only what a record shows as done", "A recommendation is not a decision", "nothing changes for it", "Work already authorised carries on",
                        "An answer belongs to the page it was given to", "a correction gets the next number", "Look at all answers together first",
-                       "write only what does not conflict and ask ONE question: which of these waits", "is not raised again unless something new has happened",
+                       "write only what does not conflict and ask ONE question: how many have to wait, and which ones", "is not raised again unless something new has happened",
                        "The owner sets how many items may be in progress", "only the owner moves one out", "three weeks in a row is proposed for dropping",
                        "After two weeks without an answer the agent asks once", "No date is invented", "Estimates only with their basis",
                        "nothing is sent before the owner approves it", "never to decide priorities, money, people or promises",
@@ -207,9 +207,9 @@ class Limit(unittest.TestCase):
 
     def test_the_page_says_how_much_room_there_is_and_leaves_the_sum_to_all_the_answers(self):
         """No case is worked out on the page, because any other answer would change it. It gives the room there is now and what happens beyond the limit, and that is true for every set of answers."""
-        room, limit, suggested = re.search(rf"There is room for (\d+) more now\. If all your answers together come to more than (\d+) in progress, I ask which one waits, and suggest ({ID})\.", EXAMPLE).groups()
+        room, limit = re.search(r"There is room for (\d+) more now\. If all your answers together come to more than (\d+) in progress, I say how many have to wait and ask which ones\.", EXAMPLE).groups()
         self.assertEqual((int(room), int(limit)), (self.limit - len(self.active), self.limit))
-        self.assertIn(suggested, self.active)
+        self.assertNotRegex(EXAMPLE, r"(?i)suggest")  # before the answers are there, nobody knows how many have to wait, or which could
         self.assertNotRegex(EXAMPLE, r"(?i)\bif (only )?R-\d+")  # no worked case, and no suggestion that depends on one
 
     def test_every_set_of_answers_is_written_if_it_fits_and_asks_one_question_if_not(self):
@@ -218,7 +218,10 @@ class Limit(unittest.TestCase):
         for choice in itertools.product((None, "next", "later", "drop"), repeat=len(items)):
             answers = {i: a for i, a in zip(items, choice) if a}
             written, waits = resolve(self.active, self.limit, answers)
-            self.assertEqual(waits == set(), self.after(answers) <= self.limit, answers)
+            over = self.after(answers) - self.limit
+            self.assertEqual(waits == set(), over <= 0, answers)
+            self.assertTrue(over <= 0 or len(waits) >= over, answers)  # the question names enough items to free as many places as are missing
+            self.assertFalse(waits & {i for i, a in answers.items() if a in ("later", "drop")}, answers)  # and none that already waits or is dropped
             self.assertEqual(written | (waits & set(answers)), set(answers), answers)  # no answer is lost: written, or part of the question
 
     def test_answers_beyond_the_limit_wait(self):

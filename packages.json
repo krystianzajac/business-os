@@ -343,6 +343,18 @@
       ]
     },
     {
+      "id": "monthly-search-visibility-report",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/monthly-search-visibility-report",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "regulatory-content-fact-check",
       "type": "recipe",
       "version": "0.1.0-rc.1",

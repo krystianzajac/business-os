@@ -27,15 +27,17 @@ Each candidate is versioned `X.Y.Z-rc.N` ([`core/VERSIONING.md`](../core/VERSION
 
 A release candidate of a package that already has a release (`releases.json` says "release prepared", `X.Y.Z-rc.N`) is handed out the same way, as a pre-release, after the same approval of the exact commit. Its notes are `docs/release-notes/<tag>.md`, in the commit the tag points at, and every current candidate needs its own (notes of earlier candidates may stay).
 
-Check out the approved commit of `main` in a clean checkout and run one program per candidate:
+Check out the approved commit of `main` in a clean checkout and run one program, with every candidate that is to go out from this commit:
 
 ```
-python3 -I -B scripts/hand_out_candidate.py <id> --commit <full commit> --dry-run
-python3 -I -B scripts/hand_out_candidate.py <id> --commit <full commit>
+python3 -I -B scripts/hand_out_candidate.py <id> [<id> ...] --commit <full commit> --dry-run
+python3 -I -B scripts/hand_out_candidate.py <id> [<id> ...] --commit <full commit>
 ```
 
 It stops at the first thing that is not right, with its own exit code, in this order: the checkout is clean, HEAD is the commit, `origin` is the repository that `releases.json` names (over https, the same address for reading and pushing, and the only one the program uses), the commit is on `origin/main` (read from the remote now), the tags are fetched, the tag exists neither here nor on the remote (a remote that cannot be read is a stop), `validate.py` and `check_versions.py` exit 0, the local tag is made, the build with `--expect-version` prints `CANDIDATE BUILD PASS`, the tag names the commit, exactly that tag is pushed, and its commit is read back from the remote. A failed build removes only the tag the run made. `--dry-run` does everything except the push and removes its tag. The program never forces a push, never deletes a remote tag and never publishes the draft release: publishing is a decision under the approval rule. The exit codes are in the program's header.
 
-**Push at most three tags at a time:** GitHub starts no workflow when more than three tags arrive in one push, and a tag that did not start a build must be checked again before it is repeated. The draft release is a pre-release and never "Latest".
+Several candidates go out in ONE run: after the first tag, `check_versions.py` stops every later run until the hand-out is recorded. The program checks, tags and builds all of them before it pushes the first tag, and pushes each tag by itself.
 
-Record the hand-out in one pull request, after the release is published and its ZIP is downloaded again and checked: `candidate_release` in `releases.json` and the tag named in README.md (core/VERSIONING.md, "Candidates"). From the moment the tag exists in a checkout, `scripts/check_versions.py` holds the package, its recipe list and its recipes to the tag, whatever the registry says, so until that pull request is merged only it can pass. That check is offline: it sees the tags of the checkout it runs in and prints a line that says so. The program above fetches the tags before it checks, and the hosted jobs fetch the full history. A change to the package after the hand-out needs the next `-rc.N`.
+**By hand, push at most three tags at a time:** GitHub starts no workflow when more than three tags arrive in one push, and a tag that did not start a build must be checked again before it is repeated. The draft release is a pre-release and never "Latest".
+
+Record the hand-out of the run in one pull request, after each release is published and its ZIP is downloaded again and checked: `candidate_release` in `releases.json` and the tag named in README.md (core/VERSIONING.md, "Candidates"). From the moment the tag exists in a checkout, `scripts/check_versions.py` holds the package, its recipe list and its recipes to the tag, whatever the registry says, so until that pull request is merged only it can pass. That check is offline: it sees the tags of the checkout it runs in and prints a line that says so. The program above fetches the tags before it checks, and the hosted jobs fetch the full history. A change to the package after the hand-out needs the next `-rc.N`.

@@ -4,7 +4,7 @@ Template: VALIDATION v1
 
 ## What was tested
 
-This page keeps two groups of results apart. **Inherited from 8.0.0** are the results of 15 December 2026, from the pull request branch of 8.0.0, by the engineer who wrote the move: they describe 8.0.0, were not re-run for 8.1.0-rc.1 unless the second group says so, and say nothing about the scripts and tests that 8.1.0-rc.1 adds. **This revision, 8.1.0-rc.1** are the checks of 17 December 2026, below. All of them prove structure, wording and offline behaviour, not that the rules work in a project, and none is an independent review.
+This page keeps two groups of results apart. **Inherited from 8.0.0** are the results of 15 December 2026, from the pull request branch of 8.0.0, by the engineer who wrote the move: they describe 8.0.0, were not re-run for 8.1.0-rc.1 unless the second group says so, and say nothing about the scripts and tests that 8.1.0-rc.1 adds. **This revision, 8.1.0-rc.2** are the checks of 26 December 2026, below; the checks of 8.1.0-rc.1 (17 December 2026) follow them and were not repeated for the text that rc.2 did not change. All of them prove structure, wording and offline behaviour, not that the rules work in a project, and none is an independent review.
 
 ### Inherited from 8.0.0
 
@@ -17,7 +17,31 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
-### This revision, 8.1.0-rc.1 (17 December 2026)
+### This revision, 8.1.0-rc.4 (28 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.4 adds one script with its tests, adds the rule "design before code" in text and sharpens existing rules in text. No script checks that a design was agreed: the lead checks the task card before a start, and the reviewer checks it again.
+
+- **One new script, with its own tests** (offline, standard library, invented test folders): `CONTROL/scripts/check_test_names.py` (`CONTROL/tests/test_check_test_names.py`, 8 tests: a removed test, a renamed test beside an added one, a lost literal subTest and a lost comma that turns two parameter cases into one are each named while the number of test functions is the same; a name gone with a written reason passes, an empty reason and a reason for another name do not; cases made by a loop are reported as not seen; a file that cannot be read, a folder with no test file and a missing folder are "not checked", never a pass).
+- **Repository checks on the candidate:** `tests/test_coding_release.py` reads the candidate number from the registry and now reads every sentence in the help of the replay script, also one that does not name the replay, for wording that lets its output leave the machine. The package suite as a whole and the complete run were not repeated for this revision. No independent review.
+- NOT RUN: the script on a real project's tests; the rules in a real project; the played day, the table of client versions and the page for the live stage are judged by a reviewer, not by a script. No independent review.
+
+### This revision, 8.1.0-rc.3 (27 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.3 adds two scripts with their tests and sharpens existing rules in text.
+
+- **Two new scripts, each with its own tests** (offline, standard library, throwaway folders and repositories, invented inputs): `CONTROL/scripts/replay_rule.py` (`CONTROL/tests/test_replay_rule.py`, 12 tests: a changed verdict is listed by line, id and verdict only and fails until explained; only a non-empty string explains, and only for that input and those two verdicts; the script itself prints no input or reason text; each rule gets its own copy of the input; no input is executed; the real guard replays as Bash events); `CONTROL/scripts/scratch_dir.py` (`CONTROL/tests/test_scratch_dir.py`, 12 tests: the shared root, its parents, an unprinted path, another worker's folder, a link, a copied marker and the working folder are refused with nothing removed; a folder swapped after the check is never removed, and is renamed back or left under a private name; the printed path is removed). The steps of `OPERATIONS/RELEASE_NOTES.md` are run, as written on that page, by `tests/test_coding_release.py` in throwaway repositories (a submodule marked to be ignored, `diff.relative`, a replacement ref). TESTED LOCAL
+- **Repository checks on the candidate:** `tests/test_coding_release.py` reads the candidate number from the registry, counts eighteen quality tests and holds the new rules of this candidate by sentence. The package suite as a whole and the complete run were not repeated for this revision. No independent review.
+- NOT RUN: the two scripts on a real recording or in a real project, the steps on a real production branch; the rules in a real project. No independent review.
+
+### This revision, 8.1.0-rc.2 (26 December 2026)
+
+Run on the working branch of the candidate by the engineer who prepared it; the counts are of that run only. rc.2 changes no script: it adds one test and sharpens existing rules in text.
+
+- **Example gates run as a shell** (`OPERATIONS/GITHUB.md` rule 2, `CONTROL/tests/test_ci_gate_example.py`, 17 tests, offline, standard library, `/bin/bash` and `jq`): both gates are read from the page. The `env` gate runs with each of its three inputs set, empty and absent (left out of the environment); the gate that reads `toJSON(needs)` runs with each output set, empty, null and with its key absent. Each missing, empty or absent input ends non-zero, with a twin case that passes; with its guard removed each gate ends zero on the cases it would then accept, so the tests can fail. TESTED LOCALLY, on macOS only. That an unset output arrives as an empty string in an `env` line and as no key in the whole object is taken from GitHub's documentation of contexts (OPERATIONS/GITHUB.md, S22), not observed on a runner.
+- **Package offline tests** (`python3 -I -B -m unittest discover -s CONTROL/tests`, empty environment): 786 tests, PASS.
+- **Text rules sharpened in the pages they belong to** (the limit on running agents, the kinds of money figure, a gate fed with the platform's real inputs, a job that went green without doing its step, a correction of a correction, a release tied to a date, a merge plan): a repository test (`tests/test_coding_release.py`, `RunningAgentsMoneyGatesAndMergePlans`) holds 39 sentences that decide something, each once in its page and found missing when removed or reversed. Nothing checks the rules themselves: the limit on running agents, the kinds of money figure, the realistic delay in a test double, the rehearsal with a shifted clock and the merge plan are SPECIFIED and judged by the lead or a reviewer; no real project has run them.
+
+### Carried from 8.1.0-rc.1 (17 December 2026)
 
 Run on the pull request branch of the candidate, at the head named in the change record of the pull request, by the engineer who prepared it. The counts below are of that run only.
 

@@ -52,6 +52,179 @@ class HandOut(unittest.TestCase):
             ir.git(self.repo, "push", "-q", "origin", "main")
         self.sha = ir.git(self.repo, "rev-parse", "HEAD")
 
+    def second_package(self):
+        """A second invented candidate, "other", with a last release of its own."""
+        shutil.copytree(self.repo / "playbooks" / "sample", self.repo / "playbooks" / "other")
+        for name in ("releases.json", "packages.json"):
+            f = self.repo / name
+            d = json.loads(f.read_text())
+            twin = json.loads(json.dumps(next(p for p in d["packages"] if p["id"] == "sample")).replace("sample-v", "other-v").replace("playbooks/sample", "playbooks/other"))
+            twin["id"] = "other"
+            d["packages"].append(twin)
+            f.write_text(json.dumps(d, indent=2))
+        self.commit_all("a second package", push=True)
+        ir.git(self.repo, "tag", "other-v1.1.1")
+        return "other-v" + TAG.split("-v", 1)[1]
+
+    def both(self, *extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = hand_out_candidate.main(["sample", "other", "--commit", self.sha, "--root", str(self.repo), "--out", "dist", *extra])
+        return code, buf.getvalue()
+
+    def new_tags(self, where):
+        return sorted(t for t in ir.git(where, "tag", "--list").split() if "-rc." in t)
+
+    def test_several_candidates_are_all_checked_before_the_first_tag_leaves(self):
+        other = self.second_package()
+        code, out = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.new_tags(self.bare), sorted([TAG, other]))
+        self.assertEqual(out.count("HAND-OUT PASS"), 2)
+        self.assertLess(out.rindex("tag names the commit"), out.index("HAND-OUT PASS"))  # every build is done before the first push
+
+    def test_one_run_after_another_stops_until_the_first_is_recorded(self):
+        self.second_package()
+        self.assertEqual(self.go()[0], 0)
+        self.assertEqual(self.go(package="other")[0], 6)  # the reason for handing out several in one run
+
+    def test_if_one_of_several_does_not_build_none_is_tagged(self):
+        self.second_package()
+        (self.repo / "scripts" / "package_release.py").rename(self.repo / "scripts" / "real_release.py")
+        (self.repo / "scripts" / "package_release.py").write_text("import sys, runpy\nif __name__ == '__main__' and 'other' in sys.argv:\n    sys.exit(1)\n"
+                                                                  "g = runpy.run_path(__file__.replace('package_release', 'real_release'), run_name=__name__)\nglobals().update(g)\n")
+        self.commit_all("the second does not build", push=True)
+        code, out = self.both()
+        self.assertEqual(code, 9, out)
+        self.assertEqual((self.new_tags(self.repo), self.new_tags(self.bare)), ([], []))
+
+    def test_if_one_of_several_exists_already_none_is_tagged(self):
+        other = self.second_package()
+        ir.git(self.repo, "push", "-q", "origin", f"{self.first}:refs/tags/{other}")
+        code, out = self.both()
+        self.assertEqual(code, 7, out)
+        self.assertEqual(self.new_tags(self.bare), [other])
+        self.assertNotIn(TAG, self.new_tags(self.repo))
+
+    def test_a_refused_push_names_what_is_out_and_keeps_no_tag_that_was_not_tried(self):
+        other = self.second_package()
+        self.hook("pre-receive", f"while read a b ref; do [ $ref = refs/tags/{TAG} ] && exit 1; done; exit 0")
+        code, out = self.both()
+        self.assertEqual(code, 11, out)
+        self.assertIn("handed out before the stop: none", out)
+        self.assertEqual((self.new_tags(self.repo), self.new_tags(self.bare)), ([TAG], []))
+        self.hook("pre-receive", f"while read a b ref; do [ $ref = refs/tags/{other} ] && exit 1; done; exit 0")
+        ir.git(self.repo, "tag", "-d", TAG)
+        code, out = self.both()
+        self.assertEqual(code, 11, out)
+        self.assertIn(f"handed out before the stop: {TAG}", out)
+        self.assertEqual(self.new_tags(self.bare), [TAG])
+
+    def during(self, when, do):
+        """Run `do` once, at the first Git call for which `when(args)` is true, before that call is made."""
+        real, done = hand_out_candidate.git, []
+
+        def spy(root, *args):
+            if not done and when(args):
+                done.append(True)
+                got = do()
+                if isinstance(got, subprocess.CompletedProcess):  # an invented answer in place of the call; otherwise the real call follows
+                    return got
+            return real(root, *args)
+        return mock.patch.object(hand_out_candidate, "git", spy)
+
+    def test_what_is_pushed_is_the_commit_that_was_built_whatever_the_local_tag_says_by_then(self):
+        other = self.second_package()
+        with self.during(lambda a: a[0] == "push", lambda: ir.git(self.repo, "update-ref", f"refs/tags/{TAG}", self.first)):
+            code, out = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(l for l in self.tags_at(self.bare).splitlines()), sorted([f"{TAG} {self.sha}", f"{other} {self.sha}"]))
+
+    def test_a_push_that_arrived_and_lost_its_answer_is_found_on_the_remote_and_counts(self):
+        other = self.second_package()
+
+        def lost():
+            ir.git(self.repo, "push", "-q", str(self.bare), f"{self.sha}:refs/tags/{TAG}")
+            return subprocess.CompletedProcess([], 128, "", "the connection was closed")
+        with self.during(lambda a: a[0] == "push", lost):
+            code, out = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"HAND-OUT PASS {TAG}", out)
+        self.assertEqual(self.new_tags(self.bare), sorted([TAG, other]))
+
+    def test_a_push_whose_outcome_cannot_be_read_is_called_unknown_and_stops(self):
+        self.second_package()
+
+        def gone():
+            self.bare.rename(self.tmp / "away.git")
+            return subprocess.CompletedProcess([], 128, "", "the connection was closed")
+        with self.during(lambda a: a[0] == "push", gone):
+            code, out = self.both()
+        self.assertEqual(code, 14, out)
+        self.assertIn(f"UNKNOWN whether {TAG}", out)
+        self.assertIn("git ls-remote", out)  # what to look at before anything is repeated
+        self.assertNotIn("HAND-OUT PASS", out)
+
+    def test_each_tag_is_named_before_it_is_pushed_so_an_interruption_leaves_it_in_the_output(self):
+        self.second_package()
+        buf = io.StringIO()
+
+        def stop():
+            raise KeyboardInterrupt
+        with redirect_stdout(buf), self.during(lambda a: a[0] == "push", stop), self.assertRaises(KeyboardInterrupt):
+            hand_out_candidate.main(["sample", "other", "--commit", self.sha, "--root", str(self.repo), "--out", "dist"])
+        self.assertIn(f"PUSHING {TAG} {self.sha}", buf.getvalue().splitlines()[-1])
+        self.assertEqual(self.new_tags(self.repo), [TAG])  # the one that was tried stays, the other is gone
+
+    def test_a_tag_that_cannot_be_removed_fails_the_dry_run_and_is_named(self):
+        lock = self.repo / ".git" / "refs" / "tags" / (TAG + ".lock")
+        with self.during(lambda a: a[:2] == ("update-ref", "-d"), lambda: lock.write_text("")):
+            code, out = self.go("--dry-run")
+        self.assertEqual(code, 15, out)
+        self.assertIn(f"{TAG} is still here", out)
+        self.assertNotIn("DRY RUN PASS", out)
+
+    def git_fails_from_the_removal_on(self):
+        """From the first removal of a tag on, every Git call on this checkout fails, as with a broken configuration: nothing can be removed and nothing can be looked up."""
+        real, broken = hand_out_candidate.git, []
+
+        def spy(root, *args):
+            if broken or args[:2] == ("update-ref", "-d"):
+                broken.append(args[0])
+                return subprocess.CompletedProcess([], 128, "", "fatal: bad config")
+            return real(root, *args)
+        return mock.patch.object(hand_out_candidate, "git", spy)
+
+    def test_a_tag_that_can_neither_be_removed_nor_looked_up_is_never_called_gone(self):
+        with self.git_fails_from_the_removal_on():
+            code, out = self.go("--dry-run")
+        self.assertEqual(code, 15, out)
+        self.assertIn(TAG, out)
+        self.assertNotIn("DRY RUN PASS", out)
+        self.assertEqual(self.local_tag(), TAG)  # it is indeed still there
+
+    def test_a_real_run_names_an_untried_tag_that_it_could_not_remove_or_look_up(self):
+        other = self.second_package()
+        self.hook("pre-receive", "exit 1")
+        with self.git_fails_from_the_removal_on():
+            code, out = self.both()
+        self.assertEqual(code, 11, out)
+        self.assertIn(f"NOTE {other} was never pushed", out)
+
+    def test_a_tag_that_somebody_moved_meanwhile_is_not_removed(self):
+        with self.during(lambda a: a[:2] == ("update-ref", "-d"), lambda: ir.git(self.repo, "update-ref", f"refs/tags/{TAG}", self.first)):
+            code, out = self.go("--dry-run")
+        self.assertEqual(code, 15, out)
+        self.assertEqual(ir.git(self.repo, "rev-parse", TAG), self.first)
+
+    def test_a_dry_run_of_several_leaves_no_tag_and_the_same_package_twice_is_refused(self):
+        self.second_package()
+        code, out = self.both("--dry-run")
+        self.assertEqual((code, out.count("DRY RUN PASS")), (0, 2), out)
+        self.assertEqual((self.new_tags(self.repo), self.new_tags(self.bare)), ([], []))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(hand_out_candidate.main(["sample", "sample", "--commit", self.sha, "--root", str(self.repo)]), 2)
+
     def go(self, *extra, commit=None, package="sample"):
         buf = io.StringIO()
         with redirect_stdout(buf):

@@ -29,7 +29,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
      "test_a_row_that_leaves_out_the_field_is_an_error_naming_it"),
     ("only a plain decimal is a number", 'DECIMAL = re.compile(r"-?(0|[1-9][0-9]*)(\\.[0-9]+)?", re.ASCII)', 'DECIMAL = re.compile(r".*", re.ASCII)', F,
      "test_a_value_that_is_not_a_plain_decimal_is_an_error_naming_the_row"),
-    ("a mixed currency is an error", "    if row[field] != unit:", "            if False:", F, "test_mixed_currency_is_an_error_naming_the_row"),
+    ("a mixed currency is an error", "    if row[field] != unit:", "    if False:", F, "test_mixed_currency_is_an_error_naming_the_row"),
     ("a row that must be there", 'for m in fig.get("must_include", []) if m not in ids]', 'for m in fig.get("must_include", []) if False]', F,
      "test_a_row_that_must_be_there_and_is_not_is_an_error_naming_it"),
     ("a row that cannot be decided by the filter", "            if have is None:\n                problems.append", "            if False:\n                problems.append", F,
@@ -76,10 +76,10 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ("a record that stands in a slot was made for this draft (service)", 'if doc.get("draft_sha256") != draft_sha256:', "if False:", R, "test_an_approval_edited_by_hand_to_name_the_other_sheet_is_refused_even_with_a_matching_action_hash", CAF),
     ("the form refuses a record that is for another draft or route", "it is not what the program made.\")\n        if problem:\n            problems.append(safe(problem))", "it is not what the program made.\")\n        if False:\n            problems.append(safe(problem))", R, "test_the_approval_of_one_item_with_the_sheet_of_the_other_is_refused_at_the_form_and_at_the_act", PAF),
     ("an approval names exactly the route's slots", 'if not (isinstance(named, dict) and set(named) == set(route["records"])', "if not (isinstance(named, dict)", R, "test_an_approval_without_the_record_or_with_a_name_that_is_not_a_sheet_is_refused", CAF),
-    ("the tax is rounded on each line when the rate row says so", 'if rounding == "per-line" else [rounded(t', 'if False else rounded(sum(', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
+    ("the tax is rounded on each line when the rate row says so", 'if rounding == "per-line" else [rounded(t', 'if False else [rounded(t', F, "test_the_tax_rounded_per_line_and_on_the_total_differ_by_a_penny"),
     ("a rate in each row needs a rounding row named", 'if taxed and "rate_field" in fig and "rounding_policy" not in fig:', "if False:", F, "test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan"),
-    ("a line in another currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
-    ("a row in another unit or currency is named", "    if row[field] != unit:", "            if False:", F, "test_a_euro_row_in_a_pound_figure_is_refused_by_name"),
+    ("a line in another currency is named", "    if row[field] != unit:", "    if False:", F, "test_a_line_that_is_not_a_number_or_in_another_currency_is_named"),
+    ("a row in another unit or currency is named", "    if row[field] != unit:", "    if False:", F, "test_a_euro_row_in_a_pound_figure_is_refused_by_name"),
     ("a derived date names its start field, date and row", "f\"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign}", "f\"date: start of {what}, {sign}", F, "test_the_start_date_is_a_plain_date_and_the_sheet_shows_the_rule"),
     ("the sheet is for one route's act", '"draft_sha256": fingerprint, "capability": args.capability, "zone":', '"draft_sha256": fingerprint, "zone":', F, "test_the_capability_is_in_the_sheet_and_in_its_revision"),
     ("the service reads the sheet through the one check", "            figures.check_sheet(doc, record_id)", "            pass", R, "test_a_sheet_edited_by_hand_after_the_approval_stops_the_act_as_unreadable", CAF),
@@ -265,12 +265,21 @@ class Safeguards(unittest.TestCase):
     def copy_with(self, old, new, n, module="figures.py"):
         source = self.sources[module]
         self.assertEqual(source.count(old), 1, f"the text to take out must occur once in {module}: {old!r}")
+        changed = source.replace(old, new)
+        try:
+            compile(changed, module, "exec")  # a copy that does not even parse fails every test and proves nothing
+        except SyntaxError as exc:
+            self.fail(f"the changed {module} is not valid Python ({exc}): {new!r}")
         folder = self.tmp / f"copy-{n}"
         folder.mkdir()
         for p in TOOLS.glob("*.py"):
             shutil.copy(p, folder / p.name)
-        (folder / module).write_text(source.replace(old, new), encoding="utf-8")
+        (folder / module).write_text(changed, encoding="utf-8")
         return folder
+
+    def test_a_change_that_is_not_valid_python_is_no_proof(self):
+        with self.assertRaisesRegex(AssertionError, "is not valid Python"):
+            self.copy_with('if rounding == "per-line" else [rounded(t', "if False else rounded(sum(", "broken")
 
     def test_every_safeguard_names_a_test_that_exists_and_passes_with_the_check_in(self):
         for check, old, new, file, name, *module in SAFEGUARDS:

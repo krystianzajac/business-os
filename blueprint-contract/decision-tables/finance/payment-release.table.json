@@ -93,7 +93,7 @@
     {
       "id": "approve-payment",
       "title": "Approve the prepared payment and release it",
-      "about": [
+      "decision_about": [
         "money",
         "irreversible"
       ],
@@ -117,7 +117,7 @@
     {
       "id": "review-payee-change",
       "title": "Decide how to treat a new payee or a change of bank details",
-      "about": [
+      "decision_about": [
         "money",
         "irreversible"
       ],

@@ -85,7 +85,7 @@ SAFEGUARDS = [  # (the check, text in decision_table.py, what it becomes, the te
     ("what happens if nobody acts is said", 'c.one_of(x["if_nobody_acts"], NOBODY_ACTS, f"{p}.if_nobody_acts")', "pass", "test_what_happens_if_nobody_acts_is_said_from_the_closed_list"),
     ("what a decision is about is a list", 'if not isinstance(about, list) or not about or len(set(map(str, about))) != len(about):', "if False:",
      "test_what_a_decision_is_about_is_a_list_from_the_closed_list"),
-    ("what a decision is about is from the closed list", 'c.one_of(w, ABOUT, f"{p}.about")', "pass", "test_what_a_decision_is_about_is_a_list_from_the_closed_list"),
+    ("what a decision is about is from the closed list", 'c.one_of(w, ABOUT, f"{p}.decision_about")', "pass", "test_what_a_decision_is_about_is_a_list_from_the_closed_list"),
     ("ordinary stands alone", 'if "ordinary" in about and len(about) > 1:', "if False:", "test_ordinary_stands_alone"),
     ("irreversible agrees with reversible", 'x["reversible"] == ("irreversible" in about):', "False:", "test_irreversible_is_in_about_exactly_when_the_decision_cannot_be_undone"),
     ("each of the four forces the record owner", 'and any(w in ABOUT[:4] for w in about):', "and False:", "test_each_of_the_four_other_words_forces_the_record_owner"),

@@ -14,6 +14,7 @@ import unicodedata
 
 TOP = {"last_id", "last_retro", "changes"}
 FIELDS = {"id", "opened", "change", "owner", "due", "sign", "status", "looked_at", "evidence", "reason", "by"}
+OPTIONAL = {"built"}     # the merged change, test, hook or checklist that carries the decision out
 DATES = ("opened", "due", "looked_at")
 TEXT = ("change", "owner", "sign")
 STATUS = {"open", "held", "dropped"}
@@ -49,9 +50,9 @@ def refuse(constant):
 
 def check_change(c, last):
     """Problems of one change, given the date of the last retro."""
-    if not isinstance(c, dict) or set(c) != FIELDS:
-        return ["needs exactly the fields " + ", ".join(sorted(FIELDS))]
-    errs = [f"{k} is not text" for k in TEXT + ("evidence", "reason", "by") if not isinstance(c[k], str)]
+    if not isinstance(c, dict) or not FIELDS <= set(c) <= FIELDS | OPTIONAL:
+        return ["needs exactly the fields " + ", ".join(sorted(FIELDS)) + ", and may have built"]
+    errs = [f"{k} is not text" for k in TEXT + ("evidence", "reason", "by") + tuple(OPTIONAL & set(c)) if not isinstance(c[k], str)]
     errs += [f"{k} is not a real date YYYY-MM-DD" for k in DATES if not day(c[k])]
     errs += [f"{k} is not visible text" for k in TEXT if isinstance(c[k], str) and not visible(c[k])]
     if c["status"] not in STATUS:
@@ -61,6 +62,8 @@ def check_change(c, last):
     d = [day(c[k]) for k in DATES]
     if all(d) and last and not (d[0] <= d[2] <= last and d[0] <= d[1]):
         errs.append("the dates are not in order: opened, then looked_at, then last_retro; due not before opened")
+    if c["status"] != "dropped" and d[0] and last and d[0] < last and not visible(c.get("built")):
+        errs.append("a change decided in an earlier retro names no built change: build it the same day (built) or drop it with a reason")
     if c["status"] == "open" and day(c["looked_at"]) != last:
         errs.append("an open change was not looked at in the last retro")
     return errs

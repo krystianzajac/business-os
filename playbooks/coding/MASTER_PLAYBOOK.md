@@ -135,7 +135,7 @@ While a result is unknown, the task is not `VERIFIED`: `LIMIT_REACHED`, `PAUSED`
 
 ### Retro duty
 
-The duty, with the shared recipe `weekly-retro`, is written in [OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md), "Weekly self-improvement retro". It is the weekly review of section 15, not a second one. A proposal is built the same day, and its register entry stays `open` with a link to the merged change until the next retro has seen that it held; otherwise a person drops it with a dated reason. One that stays only "proposed" does not hold.
+The duty, with the shared recipe `weekly-retro`, is written in [OPERATIONS/LESSONS_AND_IMPROVEMENT.md](OPERATIONS/LESSONS_AND_IMPROVEMENT.md), "Weekly self-improvement retro". It is the weekly review of section 15, not a second one. A proposal is built the same day, and its register entry stays `open` with a link to the merged change until the next retro has seen that it held; otherwise a person drops it with a dated reason. One that stays only "proposed" fails the recipe's check, which wants the merged change in the register's `built` field.
 
 ## 1. The core operating contract
 

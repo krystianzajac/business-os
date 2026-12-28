@@ -73,6 +73,11 @@ class Home(unittest.TestCase):
         env = {"PATH": f"{self.home / 'bin'}:/usr/bin:/bin", "HOME": str(self.home), "APPGH_PRINCIPAL": "agent-one", "APPGH_WATCH": str(self.home / "bin" / "app-watch")}
         return subprocess.run(["bash", str(run or RUN)], env=env, capture_output=True, text=True, timeout=60)
 
+    def tick_quiet(self):
+        """A tick whose worker outlives it: its output is not read, so that nobody waits for the worker."""
+        env = {"PATH": f"{self.home / 'bin'}:/usr/bin:/bin", "HOME": str(self.home), "APPGH_PRINCIPAL": "agent-one", "APPGH_WATCH": str(self.home / "bin" / "app-watch")}
+        return subprocess.run(["bash", str(RUN)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=60).returncode
+
     def cursor_now(self):
         return json.loads(self.cursor.read_text())
 
@@ -169,6 +174,19 @@ class Header(Home):
     def test_an_idle_header_with_more_after_it_is_refused(self):
         self.refused(IDLE + "\n" + NEW)
 
+    def test_a_record_that_is_not_whole_or_does_not_add_up_is_refused(self):
+        head, line = NEW.split("\n")
+        two = head.replace("count=1", "count=2")
+        held = "... 1 more held for the next run (bounded output)"
+        for name, text in {"a dash and nothing": head + "\n- ", "a held line alone": head + "\n" + held, "no line": head, "one shown of two": two + "\n" + line, "two shown of one": head + "\n" + line + "\n" + line,
+                           "held first": two + "\n" + held + "\n" + line, "held twice": two.replace("2", "3") + "\n" + line + "\n" + held + "\n" + held, "no address": head + "\n" + line.split(" https")[0]}.items():
+            with self.subTest(name):
+                self.say_watch(text)
+                r = self.tick()
+                self.assertEqual((r.returncode, self.starts(), self.pending.exists()), (3, 0, False), r.stdout)
+        self.say_watch(two + "\n" + line + "\n" + held)
+        self.assertEqual((self.tick().returncode, self.starts()), (0, 1))
+
     def test_two_headers_and_empty_output_are_refused(self):
         self.refused(NEW + "\n" + NEW)
         self.refused("")
@@ -224,6 +242,32 @@ class Lock(Home):
         r = self.tick()
         self.assertEqual((r.returncode, self.starts(), self.pending.exists()), (0, 1, False), r.stdout + r.stderr)
 
+    def test_a_second_worker_finds_the_claim_and_stops(self):
+        """The interval between the start of a worker and its record: the claim appears after the runner has looked, and before the new worker starts."""
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True).stdout.split())
+            # the watch runs after the runner's look at the record: the stub writes the claim of the first worker there
+            self.write_exe("bin/app-watch", f"#!/bin/sh\nprintf '%s\\n' '{other.pid} {since}' > '{self.state}/codex-worker'\ncat '{self.home}/watch.out'\n")
+            r = self.tick()
+            self.assertEqual((r.returncode, self.starts()), (75, 0), r.stdout + r.stderr)
+            self.assertTrue(self.pending.exists())
+            self.assertEqual((self.state / "codex-worker").read_text().split()[0], str(other.pid), "the claim of the first worker stays")
+        finally:
+            other.kill()
+            other.wait()
+
+    def test_a_worker_whose_runner_was_killed_at_once_is_found_by_the_next_tick(self):
+        """The runner dies right after it started the worker. The worker has its own claim, so two never work together."""
+        self.write_exe("bin/codex", f"#!/bin/sh\necho x >> '{self.home}/codex.starts'\nkill -9 $PPID\ni=0; while [ ! -e '{self.home}/go' ] && [ $i -lt 300 ]; do i=$((i+1)); sleep 0.1; done\n")
+        try:
+            self.assertNotEqual(self.tick_quiet(), 0)
+            r = self.tick()
+            self.assertEqual((r.returncode, self.starts()), (0, 1), r.stdout + r.stderr)
+            self.assertIn("still working", r.stdout)
+        finally:
+            (self.home / "go").write_text("")
+
     def test_two_ticks_never_both_recover_a_stale_lock(self):
         self.lock.write_text("999999 Mon Jan 1 00:00:00 2024\n")
         (self.state / "codex-run.lock.recover").mkdir()  # the other tick is in the middle of recovering
@@ -242,12 +286,15 @@ WEAKENED = [
     ("Header.test_a_count_of_zero_is_refused", "[1-9][0-9]*\\ since", "[0-9]*\\ since"),
     ("Header.test_a_changed_idle_header_is_refused", "kinds=$kinds$ ]]; then [ -z", "kinds=$kinds ]]; then [ -z"),
     ("Header.test_an_idle_header_with_more_after_it_is_refused", "[ -z \"$body\" ] || bad;", ":;"),
-    ("Header.test_a_line_after_the_header_that_is_not_an_item_is_refused", "|| bad; done <<< \"$body\"", "|| true; done <<< \"$body\""),
+    ("Header.test_a_line_after_the_header_that_is_not_an_item_is_refused", "else bad; fi", "else shown=$((shown+1)); fi"),
     ("Lock.test_a_lock_of_a_dead_process_is_recovered", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "true"),
     ("Lock.test_a_living_worker_stays_alone", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "false"),
     ("Lock.test_a_reused_process_id_is_not_the_same_process", """[ "$(started "${held%% *}")" = "${held#* }" ]""", """kill -0 "${held%% *}" 2>/dev/null"""),
     ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$(started "${w%% *}")" = "${w#* }" ]""", "false"),
-    ("Lock.test_the_runner_records_the_worker_it_starts", """| atomic "$WORKER\"""", "| cat > /dev/null"),
+    ("Lock.test_the_runner_records_the_worker_it_starts", """; r=$?; rm -f "$t";""", """; r=$?; rm -f "$t" "$1";"""),
+    ("Lock.test_a_second_worker_finds_the_claim_and_stops", """[ $r -eq 0 ] ||""", "true ||"),
+    ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", """[ $((shown+held)) -eq "$total" ]""", "true"),
+    ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", """[ "$held" -eq 0 ] || bad""", ":"),
     ("Lock.test_two_ticks_never_both_recover_a_stale_lock", """if mkdir "$LOCK.recover" 2>/dev/null; then""", "if true; then"),
 ]
 

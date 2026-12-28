@@ -18,19 +18,21 @@ REGISTER = {"last_id": 1, "last_retro": "2026-12-07", "changes": [
     {"id": 1, "opened": "2026-11-30", "change": "Every quote gets a second read before it is sent", "owner": "Office owner", "due": "2026-12-14", "sign": "No quote corrected after sending",
      "status": "open", "looked_at": "2026-12-07", "evidence": "", "reason": "", "by": "", "built": "Merged change: second-read step in the quote checklist"}]}
 
+# the eleven releases and the one before each, to which its notes describe the way back
+RELEASES = {"coding": ("8.1.0", "8.0.1"), "gtm": ("4.1.0", "4.0.1"), **{d: ("1.2.0", "1.1.1") for d in (
+    "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture", "project-management", "quality-management")}}
+
 
 class Rollback(unittest.TestCase):
     def notes(self):
-        entries = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]
-        found = [(p["id"], ROOT / "docs" / "release-notes" / f"{p['tag']}.md") for p in entries
-                 if p.get("published") is not True and "-rc." not in p["version"] and p.get("last_published")]
-        return found
+        return [(pid, ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md") for pid, (version, _) in RELEASES.items()]
 
     def test_there_is_a_note_for_each_of_the_eleven_and_none_is_missing(self):
         found = self.notes()
         self.assertEqual(len(found), 11)
         for pid, f in found:
             self.assertTrue(f.is_file(), pid)
+            self.assertIn(f"{pid}-v{RELEASES[pid][1]}", f.read_text(encoding="utf-8"), pid)
 
     def test_going_back_keeps_the_register_and_works_on_a_copy(self):
         for pid, f in self.notes():
@@ -46,9 +48,8 @@ class Rollback(unittest.TestCase):
 
 
     def test_the_earlier_releases_really_have_no_retro_recipe(self):
-        entries = {p["id"]: p for p in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
-        for pid, _ in self.notes():
-            tag = entries[pid]["last_published"]["tag"]
+        for pid, (_, earlier) in RELEASES.items():
+            tag = f"{pid}-v{earlier}"
             shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{tag}:packages.json"], capture_output=True, text=True)
             self.assertEqual(shown.returncode, 0, f"{tag}: fetch every tag ({shown.stderr.strip()})")
             package, = [p for p in json.loads(shown.stdout)["packages"] if p["id"] == pid]

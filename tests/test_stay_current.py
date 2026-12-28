@@ -268,9 +268,10 @@ class OlderInstallation(unittest.TestCase):
 
     def test_the_published_only_filter_alone_would_lose_the_path(self):
         """The old filter (published entries only) found one package of twelve; the record keeps all twelve."""
-        old = [p for p in self.releases.values() if p["published"] is True]
-        self.assertLess(len(old), 12)
-        self.assertEqual(len([p for p in self.releases.values() if published_record(p)]), 12)
+        releases = {**self.releases, "coding": synthetic_candidate()}  # one package has a candidate on its way, whatever the registry holds today
+        self.assertNotIn("coding", [i for i, p in releases.items() if p["published"] is True])
+        self.assertEqual(published_record(releases["coding"])["version"], "8.0.1")
+        self.assertEqual(len([p for p in releases.values() if published_record(p)]), 12)
 
 
 if __name__ == "__main__":

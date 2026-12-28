@@ -17,6 +17,8 @@ It stops at the first step that is not right, with the exit code of that step, a
   10 the tag does not name the commit
   11 the push was refused
   12 the remote returned another commit for the tag than the one pushed
+  14 the outcome of a push is unknown: the remote cannot be read back; the message says what to look up before a retry
+  15 a tag that a dry run made is still here
   13 the remote is not exactly one address, the repository that releases.json names (https, with or without .git), or Git could take
      that address for another one: a push address that differs, a rule that rewrites it, a remote with that name
    2 usage: unknown package, or not a prepared candidate
@@ -28,7 +30,8 @@ check_versions; the local tag is made; the build; the tag is compared with the c
 its commit is read back. A failed build, or a tag that does not name the commit, removes only the local tag this run made.
 Several candidates of one commit are handed out in one run, because after the first tag check_versions.py stops every other run
 until the hand-out is recorded. All of them are checked, tagged here and built before the first tag is pushed; if one is not right,
-no tag stays and nothing is pushed. Then each tag is pushed by itself and read back. A stop in between names the tags that are out,
+no tag stays and nothing is pushed. Then each tag is named, pushed by itself (the
+commit that was built, whatever the local tag says by then) and read back: what the remote has decides, not what the push reported. A stop in between names the tags that are out,
 and removes the local tags that were not tried.
 --dry-run does everything except the push, and removes the tags it made. The tool never forces a push, never deletes a remote
 tag and never publishes the draft release that the pushed tag starts: publishing is a decision under GOVERNANCE.md.
@@ -159,16 +162,33 @@ def build(root: Path, pid: str, version: str, tag: str, commit: str, out: str) -
     say("tag names the commit", tag)
 
 
-def push(root: Path, dest: str, tag: str, commit: str, remote: str) -> None:
-    pushed = git(root, "push", "--no-follow-tags", "--recurse-submodules=no", dest, f"refs/tags/{tag}:refs/tags/{tag}")
-    if pushed.returncode != 0:
-        raise Stop(11, f"the push of {tag} was refused: {pushed.stderr.strip()[:400]}; the local tag stays")
+def on_remote(root: Path, dest: str, tag: str) -> str | None:
+    """The commit that the remote has for the tag, "" for none, or None if the remote cannot be read."""
     back = git(root, "ls-remote", dest, f"refs/tags/{tag}")
     if back.returncode != 0:
-        raise Stop(8, f"pushed, but cannot read {tag} back from {remote}: {back.stderr.strip()}")
-    got = back.stdout.split()[0] if back.stdout.split() else ""
-    if got != commit:
-        raise Stop(12, f"{remote} returned {got[:12] or 'nothing'} for {tag}, not {commit[:12]}")
+        return None
+    return back.stdout.split()[0] if back.stdout.split() else ""
+
+
+def push(root: Path, dest: str, tag: str, commit: str, remote: str) -> None:
+    """Push the commit that was built under the tag's name, never what the local tag says by now. What counts is what the remote has afterwards."""
+    print(f"PUSHING {tag} {commit}", flush=True)       # named before it leaves: after an interruption this is the tag to look up
+    pushed = git(root, "push", "--no-follow-tags", "--recurse-submodules=no", dest, f"{commit}:refs/tags/{tag}")
+    got = on_remote(root, dest, tag)
+    if got is None:
+        raise Stop(14, f"UNKNOWN whether {tag} arrived: {remote} cannot be read back ({pushed.stderr.strip()[:200] or 'the push itself reported no error'}). "
+                       f"Before anything is repeated, look it up: git ls-remote {remote} refs/tags/{tag}")
+    if got == commit:
+        return
+    if got:
+        raise Stop(12, f"{remote} returned {got[:12]} for {tag}, not {commit[:12]}")
+    raise Stop(11, f"{tag} is not on {remote}, the push was refused: {pushed.stderr.strip()[:400]}; the local tag stays")
+
+
+def remove(root: Path, tag: str, commit: str) -> bool:
+    """Remove a tag that this run made, only if it still names the commit. False if it is still here."""
+    git(root, "update-ref", "-d", f"refs/tags/{tag}", commit)
+    return git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode != 0
 
 
 def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dry_run: bool) -> None:
@@ -183,7 +203,12 @@ def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dr
             made.append(tag)
             build(root, pid, version, tag, commit, out)
         if dry_run:
-            for tag in made:
+            stuck = [tag for tag in made if not remove(root, tag, commit)]
+            passed = [tag for tag in made if tag not in stuck]
+            made.clear()
+            if stuck:
+                raise Stop(15, ", ".join(stuck) + " is still here: the tag that the dry run made could not be removed, or somebody moved it. Look at it before the real run")
+            for tag in passed:
                 print(f"DRY RUN PASS {tag} {commit}: everything but the push; the tag made here is removed")
             return
         for tag in list(made):
@@ -196,7 +221,8 @@ def hand_out(root: Path, pids: list[str], commit: str, remote: str, out: str, dr
             print(f"HAND-OUT PASS {tag} {commit}: pushed and read back from {remote}. Publishing the draft is a separate decision", flush=True)
     finally:
         for tag in made:
-            git(root, "tag", "-d", tag)
+            if not remove(root, tag, commit):
+                print(f"NOTE {tag} was never pushed and is still here as a local tag: it could not be removed", flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:

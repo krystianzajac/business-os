@@ -120,6 +120,76 @@ class HandOut(unittest.TestCase):
         self.assertIn(f"handed out before the stop: {TAG}", out)
         self.assertEqual(self.new_tags(self.bare), [TAG])
 
+    def during(self, when, do):
+        """Run `do` once, at the first Git call for which `when(args)` is true, before that call is made."""
+        real, done = hand_out_candidate.git, []
+
+        def spy(root, *args):
+            if not done and when(args):
+                done.append(True)
+                got = do()
+                if isinstance(got, subprocess.CompletedProcess):  # an invented answer in place of the call; otherwise the real call follows
+                    return got
+            return real(root, *args)
+        return mock.patch.object(hand_out_candidate, "git", spy)
+
+    def test_what_is_pushed_is_the_commit_that_was_built_whatever_the_local_tag_says_by_then(self):
+        other = self.second_package()
+        with self.during(lambda a: a[0] == "push", lambda: ir.git(self.repo, "update-ref", f"refs/tags/{TAG}", self.first)):
+            code, out = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(l for l in self.tags_at(self.bare).splitlines()), sorted([f"{TAG} {self.sha}", f"{other} {self.sha}"]))
+
+    def test_a_push_that_arrived_and_lost_its_answer_is_found_on_the_remote_and_counts(self):
+        other = self.second_package()
+
+        def lost():
+            ir.git(self.repo, "push", "-q", str(self.bare), f"{self.sha}:refs/tags/{TAG}")
+            return subprocess.CompletedProcess([], 128, "", "the connection was closed")
+        with self.during(lambda a: a[0] == "push", lost):
+            code, out = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"HAND-OUT PASS {TAG}", out)
+        self.assertEqual(self.new_tags(self.bare), sorted([TAG, other]))
+
+    def test_a_push_whose_outcome_cannot_be_read_is_called_unknown_and_stops(self):
+        self.second_package()
+
+        def gone():
+            self.bare.rename(self.tmp / "away.git")
+            return subprocess.CompletedProcess([], 128, "", "the connection was closed")
+        with self.during(lambda a: a[0] == "push", gone):
+            code, out = self.both()
+        self.assertEqual(code, 14, out)
+        self.assertIn(f"UNKNOWN whether {TAG}", out)
+        self.assertIn("git ls-remote", out)  # what to look at before anything is repeated
+        self.assertNotIn("HAND-OUT PASS", out)
+
+    def test_each_tag_is_named_before_it_is_pushed_so_an_interruption_leaves_it_in_the_output(self):
+        self.second_package()
+        buf = io.StringIO()
+
+        def stop():
+            raise KeyboardInterrupt
+        with redirect_stdout(buf), self.during(lambda a: a[0] == "push", stop), self.assertRaises(KeyboardInterrupt):
+            hand_out_candidate.main(["sample", "other", "--commit", self.sha, "--root", str(self.repo), "--out", "dist"])
+        self.assertIn(f"PUSHING {TAG} {self.sha}", buf.getvalue().splitlines()[-1])
+        self.assertEqual(self.new_tags(self.repo), [TAG])  # the one that was tried stays, the other is gone
+
+    def test_a_tag_that_cannot_be_removed_fails_the_dry_run_and_is_named(self):
+        lock = self.repo / ".git" / "refs" / "tags" / (TAG + ".lock")
+        with self.during(lambda a: a[:2] == ("update-ref", "-d"), lambda: lock.write_text("")):
+            code, out = self.go("--dry-run")
+        self.assertEqual(code, 15, out)
+        self.assertIn(f"{TAG} is still here", out)
+        self.assertNotIn("DRY RUN PASS", out)
+
+    def test_a_tag_that_somebody_moved_meanwhile_is_not_removed(self):
+        with self.during(lambda a: a[:2] == ("update-ref", "-d"), lambda: ir.git(self.repo, "update-ref", f"refs/tags/{TAG}", self.first)):
+            code, out = self.go("--dry-run")
+        self.assertEqual(code, 15, out)
+        self.assertEqual(ir.git(self.repo, "rev-parse", TAG), self.first)
+
     def test_a_dry_run_of_several_leaves_no_tag_and_the_same_package_twice_is_refused(self):
         self.second_package()
         code, out = self.both("--dry-run")

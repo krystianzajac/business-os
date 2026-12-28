@@ -29,7 +29,7 @@ PHRASES = FOLDER / "templates" / "phrases.json"
 
 
 def line(**kw):
-    p = {"id": "PRM-0001", "when": "2027-03-01", "to": "customer, order 1042", "where": "msg-1", "what": "Send the corrected invoice", "due": "2027-03-05",
+    p = {"id": "PRM-0001", "when": "2027-03-01", "to": "customer, order 1042", "where": "msg-1", "key": "", "what": "Send the corrected invoice", "due": "2027-03-05",
          "due_kind": "told", "status": "open", "evidence": "", "reason": "", "told": ""}
     p.update(kw)
     return json.dumps(p, ensure_ascii=False) + "\n"
@@ -60,13 +60,16 @@ class Base(unittest.TestCase):
             code = C.main([str(a) for a in argv])
         return code, out.getvalue()
 
-    def write(self, *lines):
-        self.reg.write_text("".join(lines), encoding="utf-8")
+    def write(self, *lines, last=None):
+        ids = [int(json.loads(x)["id"][4:]) for x in lines if x.startswith('{"id"') and x.endswith("}\n") and '"id": "PRM-' in x]
+        self.reg.write_text('{"last_id": %d}\n' % (max(ids, default=0) if last is None else last) + "".join(lines), encoding="utf-8")
 
     def lines(self):
-        return [json.loads(x) for x in self.reg.read_text(encoding="utf-8").splitlines()]
+        return [json.loads(x) for x in self.reg.read_text(encoding="utf-8").splitlines()[1:]]
 
     def add(self, *more, where="msg-1"):
+        if not self.reg.exists():
+            self.cli("start", self.reg)
         return self.cli("add", self.reg, "--to", "customer, order 1042", "--where", where, "--what", "Send the corrected invoice", *more)
 
     def holding_the_lock(self, path):
@@ -76,11 +79,59 @@ class Base(unittest.TestCase):
 
 
 class Register(Base):
-    def test_add_numbers_the_promises_and_a_new_register_passes_in_silence(self):
+    def test_add_numbers_the_promises_and_a_started_register_passes_in_silence(self):
+        self.assertEqual(self.cli("start", self.reg), (0, ""))
+        self.assertEqual(self.cli("check", self.reg), (0, ""))
         self.assertEqual(self.add("--due", "2027-03-05"), (0, "PRM-0001\n"))
         self.assertEqual(self.add("--due", "2027-03-06", where="msg-2")[1], "PRM-0002\n")
         self.assertEqual(self.cli("check", self.reg), (0, ""))
-        self.assertEqual(self.cli("check", self.dir / "none.jsonl"), (0, ""))
+
+    def test_a_missing_register_is_an_error_never_silence_and_only_start_creates_one(self):
+        for argv in (("check", self.reg), ("add", self.reg, "--to", "c", "--where", "m", "--what", "w"), ("close", self.reg, "PRM-0001", "--kept", "--evidence", "msg-9")):
+            code, out = self.cli(*argv)
+            self.assertEqual((code, "no register at" in out), (2, True), argv)
+        self.assertFalse(self.reg.exists())
+        self.reg.write_text("", encoding="utf-8")
+        self.assertEqual(self.cli("check", self.reg)[0], 2, "an empty file is not a register")
+        self.reg.unlink()
+        self.cli("start", self.reg)
+        before = self.reg.read_bytes()
+        self.assertEqual(self.cli("start", self.reg)[0], 2, "start never overwrites")
+        self.assertEqual(self.reg.read_bytes(), before)
+
+    def test_the_last_number_is_kept_so_that_the_highest_entry_can_be_removed(self):
+        self.add("--due", "2027-03-05")
+        self.add("--due", "2027-03-05", where="msg-2")
+        text = self.reg.read_text(encoding="utf-8").splitlines(True)
+        self.reg.write_text("".join(text[:2]), encoding="utf-8")  # the owner removed the highest entry under the retention rule
+        self.assertEqual(self.add("--due", "2027-03-06", where="msg-3")[1], "PRM-0003\n", "a number is never used twice")
+        self.write(line(id="PRM-0005"), last=3)
+        self.assertEqual(self.cli("check", self.reg)[0], 2, "a number above last_id")
+        self.reg.write_text('{"last_id": -1}\n', encoding="utf-8")
+        self.assertEqual(self.cli("check", self.reg)[0], 2)
+        self.reg.write_text(line(), encoding="utf-8")
+        self.assertEqual(self.cli("check", self.reg)[0], 2, "no first line")
+
+    def test_what_was_promised_never_changes_under_one_id(self):
+        for field, value in (("to", "someone else"), ("where", "msg-99"), ("what", "Send something else"), ("key", "m1#0123456789ab")):
+            self.write(line(), line(**{field: value}))
+            code, out = self.cli("check", self.reg)
+            self.assertEqual((code, out.startswith("register line 3")), (2, True), field)
+
+    def test_both_kinds_of_date_at_once_are_refused(self):
+        self.cli("start", self.reg)
+        self.assertEqual(self.add("--due", "2027-03-05", "--look-at", "2027-03-02")[0], 2)
+        self.assertEqual(self.lines(), [])
+
+    def test_the_date_is_taken_once_and_the_row_that_is_written_is_checked_with_it(self):
+        self.write(line(when="2027-03-05", due="2027-03-09"))
+        days = iter([5, 1, 1, 1])
+        C.today = lambda: datetime.date(2027, 3, next(days))
+        self.assertEqual(self.cli("close", self.reg, "PRM-0001", "--kept", "--evidence", "msg-9")[0], 0, "the clock moving back during the command changes nothing")
+        self.assertEqual(self.lines()[-1]["when"], "2027-03-05")
+        make = lambda latest, last: dict(latest["PRM-0001"], when="2027-03-01", reason="", told="")
+        with self.assertRaises(C.Refused):
+            C.write_line(str(self.reg), make, datetime.date(2027, 3, 1))
 
     def test_a_promise_without_a_date_gets_our_own_date_marked_ours(self):
         self.add()
@@ -89,9 +140,10 @@ class Register(Base):
         self.assertEqual((self.lines()[1]["due"], self.lines()[1]["due_kind"]), ("2027-03-02", "ours"))
 
     def test_contact_details_whole_messages_and_unseen_text_are_refused(self):
+        self.cli("start", self.reg)
         for to, what in (("anna@example.invalid", "x1"), ("call +44 20 7946 0958", "x1"), ("customer", "word " * 80), ("customer", " ㅤ "), ("customer", "a\nb")):
             self.assertEqual(self.cli("add", self.reg, "--to", to, "--where", "msg-1", "--what", what)[0], 2, (to, what))
-        self.assertFalse(self.reg.exists())
+        self.assertEqual(self.lines(), [])
 
     def test_a_damaged_line_stops_everything_and_names_its_line(self):
         good = line()
@@ -103,9 +155,9 @@ class Register(Base):
             for argv in (("check", self.reg), ("add", self.reg, "--to", "c", "--where", "m", "--what", "w"), ("close", self.reg, "PRM-0001", "--kept", "--evidence", "m9")):
                 code, out = self.cli(*argv)
                 self.assertEqual(code, 2, repr(bad))
-                self.assertTrue(out.startswith("register line 2"), out)
+                self.assertTrue(out.startswith("register line 3"), out)
             self.assertEqual(self.reg.read_bytes(), before, "nothing is written to a damaged register")
-        self.reg.write_bytes(good.encode() + b"\xff\n")
+        self.reg.write_bytes(b'{"last_id": 1}\n' + good.encode() + b"\xff\n")
         self.assertEqual(self.cli("check", self.reg)[0], 2)
 
     def test_a_closed_promise_stays_closed(self):
@@ -117,11 +169,12 @@ class Register(Base):
 
     def test_kept_and_withdrawn_need_evidence_that_is_not_the_promise_itself(self):
         self.add("--due", "2027-03-05")
-        for evidence in ("", " ㅤ ", "msg-1"):
+        for evidence in ("", " ㅤ ", "msg-1", "done", "delivered", "I sent it"):
             self.assertEqual(self.cli("close", self.reg, "PRM-0001", "--kept", "--evidence", evidence)[0], 2, repr(evidence))
         self.assertEqual(len(self.lines()), 1)
         self.assertEqual(self.cli("close", self.reg, "PRM-0001", "--withdrawn", "--evidence", "msg-10 told the person")[0], 0)
         self.assertEqual(self.lines()[-1]["status"], "withdrawn")
+        self.assertTrue(C.reference("https://mail.example/t/42") and C.reference("sent 2027-03-04 10:30") and not C.reference("sent yesterday"))
         self.assertEqual(self.cli("close", self.reg, "PRM-0009", "--kept", "--evidence", "msg-9")[0], 2, "no such promise")
         self.assertEqual(self.cli("close", self.reg, "PRM-0001")[0], 2, "neither --kept nor --withdrawn")
 
@@ -202,33 +255,39 @@ class Writers(Base):
     def test_a_writer_that_ignores_the_lock_loses_nothing_either(self):
         real, done = C.append, []
 
-        def append_after_a_foreign_write(path, raw, row):
+        def append_after_a_foreign_write(path, raw, row, last_id=None):
             if not done:
                 done.append(1)
-                with open(path, "a", encoding="utf-8") as f:
-                    f.write(line(where="msg-foreign", what="Send the contract"))
-            return real(path, raw, row)
+                Path(path).write_text('{"last_id": 1}\n' + line(where="msg-foreign", what="Send the contract"), encoding="utf-8")
+            return real(path, raw, row, last_id)
         C.append = append_after_a_foreign_write
         self.addCleanup(setattr, C, "append", real)
+        self.cli("start", self.reg)
         self.assertEqual(self.add("--due", "2027-03-06"), (0, "PRM-0002\n"))
         self.assertEqual([p["id"] for p in self.lines()], ["PRM-0001", "PRM-0002"])
 
     def test_a_register_that_keeps_changing_is_refused_and_nothing_of_ours_is_written(self):
         real = C.append
-        C.append = lambda path, raw, row: False
+        C.append = lambda path, raw, row, last_id=None: False
         self.addCleanup(setattr, C, "append", real)
         self.assertEqual(self.add("--due", "2027-03-06")[0], 2)
-        self.assertFalse(self.reg.exists())
+        self.assertEqual(self.lines(), [])
 
 
 class Scan(Base):
+    def setUp(self):
+        super().setUp()
+        self.write()
+
     def scan(self, *messages, register=None, extra=()):
         self.sent.write_text("".join(message(m, t) for m, t in messages), encoding="utf-8")
         self.write(*(register or []))
         return self.cli("check", self.reg, "--sent", self.sent, "--ignore", self.ignore, *extra)
 
     def hits(self, text):
-        return [r for r in self.scan(("m1", text))[1].splitlines()]
+        code, out = self.scan(("m1", text))
+        self.assertIn(code, (0, 1), out)
+        return out.splitlines()
 
     def test_it_finds_promises_in_english_and_in_the_second_language(self):
         for text in ("I'll send the corrected invoice tomorrow.", "We will look at it this week.", "You'll hear from us on Friday.", "We’ll let you know.",
@@ -237,19 +296,36 @@ class Scan(Base):
             self.assertEqual(len(rows), 1, text)
             self.assertTrue(rows[0].startswith("UNRECORDED m1#"), rows[0])
 
+    def test_it_finds_promises_with_a_no_that_is_not_a_negation(self):
+        for text in ("I will reply no later than Friday.", "We will reply not later than Friday.", "We'll not only send it but check it too.", "Ich werde Ihnen nicht später als Freitag antworten.",
+                     "No problem, I'll send it today.", "I'll send it, don't worry.", "We'll send it, not call you.", "I will certainly send it, cannot say when.", "I will reply without delay.", "I said I will send it.", "As I told you, we'll look at it."):
+            rows = self.hits(text)
+            self.assertEqual((len(rows), rows[0].startswith("UNRECORDED")), (1, True), text)
+
     def test_it_leaves_alone_what_is_not_a_promise_of_ours(self):
         for text in ("Thanks for your message.", "Will you send the photos?", "Do you think we will manage by Friday?", "We will not be able to do that.",
-                     "I won't be able to come.", "We'll never share your details.", "Wir werden das nicht tun.",
+                     "I won't be able to come.", "We'll never share your details.", "We will no longer offer that.", "Wir werden das nicht tun.",
                      "> I'll send it tomorrow.\nGot it, thanks.", 'You wrote: "we will send it on Friday". That is not what we agreed.',
-                     "Thanks.\nOn Mon, 1 Mar 2027, Anna wrote:\nI'll send the photos."):
+                     "Thanks.\nOn Mon, 1 Mar 2027, Anna wrote:\nI'll send the photos.", "Begin forwarded message:\nWe will deliver on Friday.",
+                     "The supplier wrote 'we will deliver on Friday'. Please wait.", "The supplier wrote \u2018we will deliver on Friday\u2019.", "Der Lieferant schrieb \u201awir werden am Freitag liefern\u2018.",
+                     "The subject line reads \"we will deliver on Friday\".", "The subject line reads 'we will deliver on Friday'.", "The subject line reads \u2018we will deliver on Friday\u2019.",
+                     "The subject line reads \u201cwe will deliver on Friday\u201d.", "Die Betreffzeile lautet \u201ewir werden am Freitag liefern\u201c.",
+                     "The supplier said we will deliver on Friday.", "Er sagte, wir werden am Freitag liefern."):
             self.assertEqual(self.hits(text), [], text)
+        self.assertEqual(len(self.hits("The supplier wrote 'we will deliver on Friday'. I will tell you when it arrives.")), 1, "only what is outside the quotation marks is ours")
 
-    def test_a_registered_message_is_not_reported_and_a_second_promise_in_it_is(self):
-        code, out = self.scan(("m1", "I'll send it."), ("m2", "I'll send it."), register=[line(where="m1", due="2027-03-30")])
-        self.assertEqual((code, [r.split("#")[0] for r in out.splitlines()]), (1, ["UNRECORDED m2"]))
-        text = "I'll send the invoice. We will look at the fault."
-        self.assertEqual(len(self.scan(("m1", text), register=[line(due="2027-03-30", where="m1")])[1].splitlines()), 2)
-        self.assertEqual(self.scan(("m1", text), register=[line(due="2027-03-30", where="m1"), line(id="PRM-0002", due="2027-03-30", where="m1")]), (0, ""))
+    def test_a_recorded_promise_covers_only_the_sentence_it_was_recorded_for(self):
+        text = "I will send the replacement. I will also send the receipt."
+        rows = self.scan(("m1", text))[1].splitlines()
+        self.assertEqual(len(rows), 2)
+        key = rows[0].split(":")[0].split()[1]
+        self.assertEqual(self.cli("add", self.reg, "--to", "customer", "--where", "m1", "--what", "Send the replacement", "--key", key, "--due", "2027-03-30")[0], 0)
+        code, out = self.cli("check", self.reg, "--sent", self.sent)
+        self.assertEqual((code, len(out.splitlines()), "receipt" in out), (1, 1, True), "the receipt promised in the next sentence is still listed")
+        self.assertEqual(self.cli("add", self.reg, "--to", "customer", "--where", "m1", "--what", "Send the receipt", "--key", out.split()[1].rstrip(":"), "--due", "2027-03-30")[0], 0)
+        self.assertEqual(self.cli("check", self.reg, "--sent", self.sent), (0, ""))
+        self.assertEqual(self.cli("add", self.reg, "--to", "customer", "--where", "m1", "--what", "x1", "--key", "not a key")[0], 2)
+        self.assertEqual(self.scan(("m1", text), register=[line(where="m1", due="2027-03-30")])[0], 1, "a promise recorded without the key covers no sentence")
 
     def test_a_reviewed_not_a_promise_silences_that_sentence_only_and_needs_a_reason(self):
         key = self.hits("I'll send it.")[0].split(":")[0].split()[1]
@@ -290,9 +366,10 @@ class Scan(Base):
     def test_the_business_can_extend_the_phrase_list_and_a_broken_one_is_refused(self):
         self.assertEqual(self.hits("Count on it."), [])
         custom = self.dir / "mine.json"
-        custom.write_text(json.dumps({"en": {"phrases": ["count on it"], "negations": ["not"]}}), encoding="utf-8")
+        custom.write_text(json.dumps({"en": {"phrases": ["count on it"], "negations": ["not"], "others": ["said"]}}), encoding="utf-8")
         self.assertEqual(len(self.scan(("m1", "Count on it."), extra=("--phrases", custom))[1].splitlines()), 1)
-        for bad in ("{", "[]", json.dumps({"en": {"phrases": [], "negations": ["a"]}}), json.dumps({"en": {"phrases": [7], "negations": ["not"]}}), json.dumps({"en": {"phrases": ["a"]}})):
+        for bad in ("{", "[]", json.dumps({"en": {"phrases": [], "negations": ["a"], "others": ["a"]}}), json.dumps({"en": {"phrases": [7], "negations": ["not"], "others": ["a"]}}),
+                    json.dumps({"en": {"phrases": ["a"], "negations": ["not"]}})):
             custom.write_text(bad, encoding="utf-8")
             self.assertEqual(self.scan(("m1", "I'll send it."), extra=("--phrases", custom))[0], 2, bad)
 
@@ -304,17 +381,18 @@ class Samples(Base):
     """Invented messages written by the author of the phrase list: they show the form of the result, not how it does on real messages."""
     PROMISES = ["I'll send the corrected invoice tomorrow.", "We will look at the fault this week.", "You'll hear from us by Friday.", "I will call you back after the meeting.",
                 "We'll let you know once the part arrives.", "I'll make sure the engineer has your number.", "We will follow up on Monday.", "I promise to reply today.",
-                "Let me get back to you on that.", "Ich werde Ihnen die Rechnung morgen schicken.", "Wir melden uns bis Freitag.", "Ich kümmere mich darum.", "Sie hören von uns."]
+                "Let me get back to you on that.", "I will reply no later than Friday.", "Ich werde Ihnen die Rechnung morgen schicken.", "Wir melden uns bis Freitag.", "Ich kümmere mich darum.", "Sie hören von uns."]
     MISSED = ["The invoice goes out tomorrow.", "Count on it.", "Estaré allí mañana.", "We won't charge you for the visit.", "Consider it done."]
     NOT_PROMISES = ["Thanks for your message.", "The invoice is attached.", "Will you send the photos?", "Shall we send it on Monday?", "We will not be able to do that.",
                     "I won't be able to come.", "We'll never share your details.", "Wir werden das nicht tun.", "> I'll send it tomorrow.", "Our opening hours are 9 to 5.",
                     "The engineer will be on site at 9 as agreed in the order.", "As we will see in the terms, delivery takes two days.", 'You said "we will send it on Friday".',
-                    "Guten Tag, vielen Dank für Ihre Nachricht.", "Please send the photos when you can.", "I understand this is frustrating.", "Do you think we will manage by Friday?"]
+                    "Guten Tag, vielen Dank für Ihre Nachricht.", "Please send the photos when you can.", "I understand this is frustrating.", "Do you think we will manage by Friday?",
+                    "The supplier wrote 'we will deliver on Friday'.", "The supplier said we will deliver on Friday.", "We will no longer offer that."]
 
     def test_the_numbers(self):
         phrases = C.load_phrases(PHRASES)
         hit = lambda t: bool(C.promises_in(t, phrases))
-        self.assertEqual(sum(map(hit, self.PROMISES)), 13)
+        self.assertEqual(sum(map(hit, self.PROMISES)), 14)
         self.assertEqual(sum(map(hit, self.MISSED)), 0)
         self.assertEqual([t for t in self.NOT_PROMISES if hit(t)], ["As we will see in the terms, delivery takes two days."])
 
@@ -335,6 +413,8 @@ class Safe(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             reg = Path(d) / "p.jsonl"
             run = lambda *a: subprocess.run([sys.executable, "-I", "-B", str(REAL), *map(str, a)], capture_output=True, text=True)
+            self.assertEqual(run("check", reg).returncode, 2)
+            self.assertEqual(run("start", reg).returncode, 0)
             self.assertEqual((run("check", reg).returncode, run("check", reg).stdout), (0, ""))
             self.assertEqual(run().returncode, 2)
             r = run("add", reg, "--to", "customer", "--where", "m1", "--what", "Send it", "--due", "2099-01-01")
@@ -352,13 +432,15 @@ class Recipe(unittest.TestCase):
         for p in FOLDER.rglob("*"):
             if p.is_file():
                 self.assertNotRegex(p.read_text(encoding="utf-8"), "[\u2013\u2014]", p.name)
-        self.assertLess(len(REAL.read_text(encoding="utf-8").splitlines()), 301)
-        self.assertLess(len(self.TEXT.splitlines()), 90)
+        self.assertLess(len(REAL.read_text(encoding="utf-8").splitlines()), 331)
+        self.assertLess(len(self.TEXT.splitlines()), 80)
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("never promises money", "money is not excluded"),
                            ("recorded when it is approved", "the approval rule is missing"),
                            ("Not used in a business yet", "the evidence line is missing"),
+                           ("in another person's name", "promising for others is not excluded"), ("accepted the handover", "the date after a handover is missing"),
+                           ("keeps the last number given", "the last number is not kept"), ("compares it with the message that made the promise", "who compares the evidence is missing"),
                            ("same author", "the limit of the samples is missing"), ("A phrase list misses some", "the limit of the scan is missing"),
                            ("before the old one passes", "the three answers are missing"), ("withdraw it openly", "withdrawing is missing"),
                            ("retention rule", "deletion is missing"), ("never used twice", "numbers must not be reused"), ("never a copy of a whole message", "copies are not excluded"),

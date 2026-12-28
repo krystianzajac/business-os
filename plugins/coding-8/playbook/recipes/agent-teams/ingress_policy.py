@@ -4,6 +4,9 @@
 Decides, before any model is called, whether a channel event may become an agent turn.
 Order: authenticate the event and check its source (surface, declared metadata, authorised sender and
 channel), then decide eligibility and retention, and only then allow anything visible in the channel. Before that point the only output is an operator log line.
+The caller authenticates: it verifies the platform's signature or token and sets "authenticated" to True only
+then. This module reads that flag; it checks no signature itself. A malformed event (not an object, or a
+field of the wrong type) is silent, never an exception.
 Standard library only; no network, no credentials.
 """
 from __future__ import annotations
@@ -48,10 +51,18 @@ def classify(event: dict) -> str:
     return kind if kind in KINDS else "noise"
 
 
+TEXT_FIELDS = ("surface", "kind", "sender", "channel")
+
+
 def decide(event: dict, policy: Policy) -> Disposition:
     """Typed disposition; silence is decided here, never by the model."""
+    if not isinstance(event, dict):
+        return Disposition("silent", "malformed event: not an object")
     if event.get("authenticated") is not True:
         return Disposition("silent", "unauthenticated event")
+    wrong = [k for k in TEXT_FIELDS if not isinstance(event.get(k), str)]
+    if wrong or not isinstance(event.get("metadata", {}), dict):
+        return Disposition("silent", f"malformed event: {', '.join(wrong) or 'metadata'} of the wrong type")
     surface, kind = event.get("surface"), classify(event)
     # The source is checked before anything else is decided, retention included.
     if surface not in policy.triggers:
@@ -69,7 +80,10 @@ def decide(event: dict, policy: Policy) -> Disposition:
 
 def handle(event: dict, policy: Policy, model, send, log) -> Disposition:
     """Run one event. `model(event)` answers; `send(text)` posts to the channel; `log(line)` is operator-only."""
-    d = decide(event, policy)
+    try:
+        d = decide(event, policy)
+    except Exception as e:  # noqa: BLE001 - a policy that cannot decide stays silent
+        d = Disposition("silent", f"could not decide: {type(e).__name__}")
     log(f"ingress {d.outcome}: {d.reason}")
     if d.outcome != "turn":
         return d

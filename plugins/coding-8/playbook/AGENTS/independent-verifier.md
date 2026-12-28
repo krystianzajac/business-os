@@ -37,7 +37,7 @@ Reuse that one checkout for later rounds and remove it at the task's last PASS/F
 
 ## Outputs
 
-Return `VERIFIED`, `FAILED` or `BLOCKED` with exact SHA/tree, commands, evidence, limitations and next minimal recheck.
+Return `VERIFIED`, `FAILED` or `BLOCKED` with exact SHA/tree, commands, evidence, limitations and next minimal recheck. Then commit the review record: once the review is finished, in addition to returning the verdict, commit one JSON file at `.playbook/reviews/verifier/<task>-<short SHA>.json` with `kind` `commit`, `verdict` `PASS` (or `FAIL`), `commit` the full reviewed SHA, `author`, `challenger` (yourself, not the author), `date` and `attacks` (each with its evidence: the commands or tests run and what happened). A `PASS` with no attacks is invalid, and the merge gate (`CONTROL/scripts/review_gate.py`) refuses it. Commit nothing else.
 
 **Durable findings:** persist notes only under `.playbook/reviews/verifier/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 
@@ -59,7 +59,7 @@ Reject missing tests, altered criteria, stale SHA and unproven side effects.
 
 **Scout brief coverage:** where the task has a scout brief, compare the frozen diff with it: a changed file outside its scope, an out-of-scope file touched, or a listed test not run is a finding the implementer must explain. This adds to the coverage check in `MASTER_PLAYBOOK.md` section 5, item 4; it does not replace it. Read the original task and the diff directly, never only the scout brief.
 
-**Reviews that find the gaps:** apply R1 to R3 and R6 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations for T1, the enforcing layer, the short recheck for a pure merge, and a second model family for the riskiest changes. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+**Reviews that find the gaps:** apply R1 to R3, R6, R7 and R10 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations for T1 with survivors listed, the enforcing layer, the short recheck for a pure merge, a second model family, and one label per finding. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17. For a change to a test that uses random input, made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none.
 
 Continue through repair rounds within one task and re-read durable state after compaction.
 

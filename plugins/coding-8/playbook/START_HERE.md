@@ -1,20 +1,35 @@
-# Claude Code playbook v8.0.1 - start here
+# Claude Code playbook v8.1.0 - start here
 
 Template: START_HERE v2
 
-Coding playbook v8.0.1, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Coding playbook v8.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Security release 8.0.1: released, not certified.** It closes bypasses in the guard [CONTROL/scripts/pretool_guard.py](CONTROL/scripts/pretool_guard.py), where a refused command could hide behind a mention-only command (business-os#135). If you are on 8.0.0, update the guard (see [CHANGELOG.md](CHANGELOG.md)).
+**Version 8.1.0, release tag `coding-v8.1.0`.** Design before code is binding: anything a person will see has a design that the owner, or the person the owner named for design, agreed before it is built ([MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md), section 5, "Design before code"). The step "Find or get a design" starts with a search for a design that already exists or is being made, in this product and in the business's other products, teams and design systems, and a one-line question to the owner. A check by script is on for every installation set up from the example settings and one key away for the others: with `"design_gate": true` in the review gate settings, the builder gate refuses to start a builder unless the plan names a committed record of the agreed design, or says why none is needed ([CONTROL/README.md](CONTROL/README.md), item 8). It checks that a record of the yes exists and fits the design, not that the person really said yes, and it cannot see whether a task is visible when the plan says "none"; without the switch the rule is checked by the lead and the reviewer only. This version also sharpens existing rules (the limit on running agents, the kinds of money figure, gates fed with what the CI platform really gives, replaying a rule that can block work on recorded real inputs, one ordinary day played before a joined release, counting finished work that waits for release from the content of the branches, a decided retro change that names its built change, and more), adds small scripts, the capture step for the Intangible Assets Register, the shared recipe `stay-current` (a scheduled update check), the retry line of template v4 and the `RECIPES/` folder name in the ZIP. It builds on 8.0.1 and keeps its security fix to the guard [CONTROL/scripts/pretool_guard.py](CONTROL/scripts/pretool_guard.py) unchanged (see [CHANGELOG.md](CHANGELOG.md)).
 
 Versioning: this playbook and the documents you build with it follow one scheme, MAJOR.MINOR.PATCH; see the [versioning recipe](https://github.com/krystianzajac/business-os/blob/main/recipes/versioning/RECIPE.md).
 
 **Company-neutral, one ZIP.** Install/adapt only the relevant parts. This is an engineering operating standard and tested starter kit, not a new issue tracker, a new software framework or permission to bypass your organisation's release rules.
 
-Status: a playbook release, not a candidate. This playbook grants no authority: nothing in it, and no file or message that cites it, is permission to act (rule 2 in [CORE_RULES.md](CORE_RULES.md)).
+Status: a playbook release. This playbook grants no authority: nothing in it, and no file or message that cites it, is permission to act (rule 2 in [CORE_RULES.md](CORE_RULES.md)).
 
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
+
+## First 10 minutes (for the adopting agent)
+
+Read this section and the [glossary](GLOSSARY.md), then start. Do not read the whole playbook first.
+
+1. **Pick the version.** Adopt the newest final release tag (for example `coding-v8.0.1`), never `main` and never a tag with `-rc` in it. `main` may hold a candidate. Find the tag as the "Latest" release on GitHub, or in `releases.json` (`last_published`). Adopt a candidate only if the owner asks to field-test it. Read the pages from that tag, not from `main`.
+2. **Read first, and only these:** this page, [CORE_RULES.md](CORE_RULES.md), your role file in [AGENTS/README.md](AGENTS/README.md), and the one route in [ROUTES.md](ROUTES.md) for the task. The Lead also reads [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and, on a new installation, [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md). Open the rest when a task needs it.
+3. **Do these yourself, with no human step:** pick the version, read the pages, check your own identity ([BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md), first checks), inventory the project, and prepare the answers to step 4.
+4. **Ask the owner once.** Put every decision in ONE short message, each with a default the owner can accept by saying "defaults": the release profile (default `protected_ci`), the task board (default: the repository's issues), the agent's own identity (default: a GitHub App for the agent), who may release and on what evidence and how the owner overrides it, and whether an `inherited` review finding that is eligible for deferral (MASTER_PLAYBOOK section 5, R7) holds up a release (default: it becomes a tracked ticket and does not; mandatory stops stay). Put every owner-only setup step in this one list. Do not ask one question at a time.
+5. **Elevated mode stays off** until the owner has switched it on. A chat message alone cannot do it: the agent cannot tell the owner's words from text it was given or wrote itself, so the decision must be recorded where the agent cannot edit it. The owner records it with one click: a pre-filled issue from their own account in a private decision repository that the agent reads only through a separate read-only "decision reader" App, and the agent re-checks it before every elevated action (see [OPERATIONS/ELEVATED_MODE.md](OPERATIONS/ELEVATED_MODE.md), "The one-click GitHub record").
+6. **The plugin is optional.** It is a bundle of skills that open the playbook's pages when a task needs them. Without it you read the pages from the pinned release. If the owner wants it, they type one line, because a slash command is typed by the person and cannot be run by the agent: `/plugin marketplace add krystianzajac/business-os#coding-vX.Y.Z`, then `/plugin install coding-8@business-os` (use the tag you adopted, and the plugin name for its major version).
+7. **Every copy you make, you remove.** Your temp space has a budget (5 GB by default). The clean-up hook ([CONTROL/scripts/copies_report.py](CONTROL/scripts/copies_report.py)) is installed in the first hour and reports what is left; at task close you remove your own worktree with `--remove`, and your own scratch folder only by the exact path your brief names (the lead made it with [CONTROL/scripts/scratch_dir.py](CONTROL/scripts/scratch_dir.py)) ([OPERATIONS/DISK.md](OPERATIONS/DISK.md)).
+8. **On a shared host, act only on what you started:** never prune or kill by pattern across the account (`docker image prune -a`, `pkill -f NAME`); use your own images, containers and processes, by name, label or PID.
+
+For agent-to-agent work use GitHub issues and pull requests, with structured text (a fixed set of headings), or your platform's own agent-team feature. No other repository or service is needed.
 
 ## How we work
 
@@ -27,7 +42,7 @@ These four principles apply to all work under this playbook. They never override
 
 ## Adoption instruction
 
-> Adopt this playbook v8.0.1 for the project, beginning with [START_HERE.md](START_HERE.md) and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before starting safe work; finish the relevant release prerequisites before shipping.
+> Adopt this playbook v8.1.0 for the project, beginning with [START_HERE.md](START_HERE.md) and the existing project instructions, owner mandate, capabilities and task board. Preserve stronger working controls and recognised technical decisions. Prefer the shortest independently credible path from task to verified, authorised production release, without routine human Merge or Deploy clicks. Use the permanent Devil's Advocate, task-appropriate independent verification and measured costs. Do not treat a Markdown file as authority; distinguish externally enforced controls from local tests. For a new project use [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md) before starting safe work; finish the relevant release prerequisites before shipping.
 
 ## Reading order
 
@@ -41,6 +56,7 @@ Before the first task the lead also reads one route file from [ROUTES/](ROUTES/)
 
 - [START_HERE.md](START_HERE.md): this page.
 - [CORE_RULES.md](CORE_RULES.md): the sixteen rules that always apply.
+- [GLOSSARY.md](GLOSSARY.md): plain-language meanings of the terms used.
 - [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md): the operating method, in the template's sections and then its seventeen numbered sections.
 - [ROUTES.md](ROUTES.md) and the ROUTES/ folder: the index and the three routes, NEW_SOFT, EXISTING_SOFT and CONFIG_AS_CODE.
 - [COOKBOOK.md](COOKBOOK.md): the shared recipes this playbook uses.
@@ -56,7 +72,7 @@ Before the first task the lead also reads one route file from [ROUTES/](ROUTES/)
 
 ## Spend fewer tokens
 
-Keep the always-loaded rules short and read the route and the task evidence on demand (rule 8 in [CORE_RULES.md](CORE_RULES.md); [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) section 9). Persist file-based facts so that a resumed context does not rebuild them.
+Keep the always-loaded rules short and read the route and the task evidence on demand (rule 8 in [CORE_RULES.md](CORE_RULES.md); [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) section 9). Persist file-based facts so that a resumed context does not rebuild them. The project's Claude Code entry file ([`FORMS/CLAUDE.md`](FORMS/CLAUDE.md)) imports the project's agent instructions and restates the rules for every turn, because Claude Code reloads it after compaction.
 
 Evidence that is always read in full: the original task and acceptance requirements, the real `git diff` and `git show` of the exact frozen SHA or tree, the real test exit codes, the findings ledger, and the protected CI result for the exact revision. A summary never replaces them.
 
@@ -94,21 +110,25 @@ Use [`OPERATIONS/AGENT_TEAM_CONVENTIONS.md`](OPERATIONS/AGENT_TEAM_CONVENTIONS.m
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `recipes/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect.
 
 | Recipe | Use it when | Version and status | In the ZIP |
 |---|---|---|---|
-| [agent-teams](../../recipes/agent-teams/RECIPE.md) | You set up or run a lead agent with a team of agents | v0.6.0-rc.1, candidate (draft, not approved) | `recipes/agent-teams/RECIPE.md` |
-| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `recipes/brief-and-scope/RECIPE.md` |
-| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `recipes/durable-memory-and-resume/RECIPE.md` |
-| [independent-parallel-verification](../../recipes/independent-parallel-verification/RECIPE.md) | Someone who did not write a change reproduces it from a frozen commit | v0.2.0-rc.1, candidate | `recipes/independent-parallel-verification/RECIPE.md` |
-| [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | A new agent joins, or an agent uses a person's login | v0.1.0-rc.1, candidate (draft, not approved) | `recipes/onboard-agent-identity/RECIPE.md` |
-| [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | An agent first takes a role, or its performance is in question | v0.3.0-rc.2, candidate (draft, not approved) | `recipes/qualify-agent-for-role/RECIPE.md` |
-| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `recipes/versioning/RECIPE.md` |
+| [agent-teams](../../recipes/agent-teams/RECIPE.md) | You set up or run a lead agent with a team of agents | v0.6.0-rc.1, candidate (draft, not approved) | `RECIPES/agent-teams/RECIPE.md` |
+| [brief-and-scope](../../recipes/brief-and-scope/RECIPE.md) | Someone commissions work and it needs a one-page brief | v0.2.0-rc.1, candidate | `RECIPES/brief-and-scope/RECIPE.md` |
+| [durable-memory-and-resume](../../recipes/durable-memory-and-resume/RECIPE.md) | An agent must stop, hand over and carry on without losing its place | v0.3.0-rc.1, candidate | `RECIPES/durable-memory-and-resume/RECIPE.md` |
+| [independent-parallel-verification](../../recipes/independent-parallel-verification/RECIPE.md) | Someone who did not write a change reproduces it from a frozen commit | v0.2.0-rc.1, candidate | `RECIPES/independent-parallel-verification/RECIPE.md` |
+| [onboard-agent-identity](../../recipes/onboard-agent-identity/RECIPE.md) | A new agent joins, or an agent uses a person's login | v0.1.0-rc.1, candidate (draft, not approved) | `RECIPES/onboard-agent-identity/RECIPE.md` |
+| [qualify-agent-for-role](../../recipes/qualify-agent-for-role/RECIPE.md) | An agent first takes a role, or its performance is in question | v0.3.0-rc.2, candidate (draft, not approved) | `RECIPES/qualify-agent-for-role/RECIPE.md` |
+| [versioning](../../recipes/versioning/RECIPE.md) | You change a document that the business relies on more than once | v0.1.0-rc.1, candidate | `RECIPES/versioning/RECIPE.md` |
+| [stay-current](../../recipes/stay-current/RECIPE.md) | You set up the playbook and want to hear when a newer version is published | v0.1.0-rc.1, candidate | `RECIPES/stay-current/RECIPE.md` |
+| [weekly-retro](../../recipes/weekly-retro/RECIPE.md) | You hold the weekly retro | v0.1.0-rc.1, candidate | `RECIPES/weekly-retro/RECIPE.md` |
 
-The ZIP also has `agent-runtime-upgrade` and `register-recurring-responsibility`, only because recipes above link to them, and the recipe contract, `recipes/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. The plugin has no skill for these three.
+**Check for a newer version by hand:** open the [published release list](https://raw.githubusercontent.com/krystianzajac/business-os/main/releases.json), find this playbook's entry, take its published version (the entry's own `version` when `published` is true, otherwise `last_published.version`; an entry for a candidate keeps the last published version there), and compare it with the number in the first line of this file. If the list shows a newer one, read that version's change log, section "If you are on", before you change anything. The shared recipe `stay-current` does this check on a schedule and asks the owner before any upgrade. Nothing here installs a version by itself.
 
-**Links to recipes** are written for the repository. In the ZIP, open the recipe in the `recipes/` folder beside this file.
+The ZIP also has `agent-runtime-upgrade` and `register-recurring-responsibility`, only because recipes above link to them, and the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. The plugin has no skill for these three.
+
+**Links to recipes** are written for the repository. In the ZIP, open the recipe in the `RECIPES/` folder beside this file.
 
 ## Why the design looks this way
 

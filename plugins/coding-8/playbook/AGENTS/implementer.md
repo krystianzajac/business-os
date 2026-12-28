@@ -20,6 +20,8 @@ Read only the relevant original task, charter, dependencies and affected modules
 
 **Scout brief:** where the task has a scout brief, check it against the code at its SHA before coding, record the result, and flag each error to the lead; work from the code, not the scout brief.
 
+**Design before code:** if the task has a visible part, read the agreed design on the task card and build that version. No agreed design on the card: do not build the visible part, tell the lead, and go on with the rest. Never fill a gap in the design by your own taste; ask.
+
 **Intent fidelity:** read the original accepted outcome and any linked feature spec; implement against behaviour and negative cases, not just current tests.
 
 ## Outputs
@@ -32,7 +34,7 @@ Supply changed requirement/evidence links for substantial work.
 
 Work in your assigned isolated branch/worktree, one writer per task; remove it at task close, with its build output.
 
-Heavy jobs run through `heavy_run.py`.
+Heavy jobs run through `heavy_run.py`. Run your checks in the foreground, never detached (`AGENTS/lead.md`, "Stop a silent agent").
 
 Implement the smallest authorised change with real tests, including failure cases.
 

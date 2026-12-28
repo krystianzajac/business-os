@@ -10,21 +10,21 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
 
-## Release candidates: Coding 8.1.0-rc.6, GTM 4.1.0-rc.2 and nine department playbooks 1.2.0-rc.2 (open for field testing, not released)
+## Coding 8.1.0, GTM 4.1.0 and nine department playbooks 1.2.0 (prepared, not yet published)
 
-| Package | Candidate | Released version it follows |
-|---|---|---|
-| Coding playbook | 8.1.0-rc.6 | 8.0.1 |
-| Universal GTM playbook | 4.1.0-rc.2 | 4.0.1 |
-| Nine department playbooks | 1.2.0-rc.2 | 1.1.1 |
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 8.1.0 | `coding-v8.1.0` | 8.0.1 |
+| Universal GTM playbook | 4.1.0 | `gtm-v4.1.0` | 4.0.1 |
+| Nine department playbooks | 1.2.0 | `<id>-v1.2.0` | 1.1.1 |
 
-Coding 8.1.0-rc.6 builds on the released 8.0.1 and keeps its pre-tool guard unchanged.
+Coding 8.1.0 builds on the released 8.0.1 and keeps its pre-tool guard unchanged.
 
 New and compatible, so a minor version each. A shared template for a private Intangible Assets Register and a capture step in each playbook's done step. A shared recipe, `copywriting`, for any text another person will read (text only, also loadable as an open skill; every department playbook but Coding points to it). A shared recipe, `stay-current`, for a scheduled check that a newer version exists. It is read-only: it ends at a proposal, compares both file lists of the package (the manifest and the bundled files in `SOURCE.txt`, `RECIPES/` included) and marks scripts high risk; installation is a separate procedure the owner authorises from a reviewed action list bound to the package's SHA-256. `releases.json` keeps the last published version of each package beside its candidate, in a `last_published` record, so an installation on a released version still finds its upgrade path while the next version is a candidate. The retry line of the agents page (template AGENTS/README v4): a warning nobody confirms goes to the next eligible recipient. In release ZIPs the shared recipes folder is `RECIPES/`. The recipe `brief-and-scope` links to `FORMS/`, not `TEMPLATES/`. GTM also adds the buyer lens (the recipe `buyer-lens-check`, contributed by JonGardeniaTech under CC BY-SA 4.0). Each change log entry has a section "What is risky in this upgrade": the parts that are text only and the scripts that changed, with their SHA-256.
 
 In the nine department playbooks, every duty in the urgent-warning sentence (danger to a person, suspected fraud or theft, a statutory or legal deadline, a security or cyber exposure, a legal hold, a payroll cut-off) now has a named usual recipient in "People and routes", and a new repository test (`tests/test_urgent_recipients.py`) fails when one is missing. This names who receives a warning and gives nobody new authority. The Customer experience and Operations Blueprint sheets follow their playbooks' changed rows. Their Blueprint files pin the playbook revision that holds those rows, and a test compares each sheet's routing rows with the playbook at that revision and fails where the history is not available. Naming a person for each new row is recommended, not required: if the business names nobody, the accountable owner of the team receives the warning, so an adopter of the published versions who changes nothing keeps working.
 
-Each is "release prepared" in `packages.json` and `releases.json` with its `-rc.N` version (`core/VERSIONING.md`, "Candidates"), so the release tooling builds and checks it. None is published, and no plugin is built for a candidate. `scripts/package_release.py` builds a candidate only with `--dry-run` (the candidate mode): its `SOURCE.txt` says it is a candidate and the output says DRY RUN. The release build, without it, refuses a candidate. In Coding's `CONTROL`, `test_digest.py` now counts an unexpected success as a failure, and `ci_poll.py` takes one lock per run id however the repository is written. Every archive's `SOURCE.txt` now carries `Package:` and `Version:` lines, so an installed candidate finds its final release: the update check compares whole versions, `8.1.0` newer than `8.1.0-rc.1`. The released 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs.
+Each is "release prepared" in `packages.json` and `releases.json` until its tag is published; `releases.json` will then record the release, and keeps the last published version of each package in `last_published` until then. The `coding-8` plugin is rebuilt for Coding 8.1.0. The earlier candidates 8.1.0-rc.1 to rc.6, 4.1.0-rc.1 and rc.2 and 1.2.0-rc.1 and rc.2 stay as their pre-release tags. In Coding's `CONTROL`, `test_digest.py` now counts an unexpected success as a failure, and `ci_poll.py` takes one lock per run id however the repository is written. Every archive's `SOURCE.txt` now carries `Package:` and `Version:` lines, so an installed candidate finds its final release: the update check compares whole versions, `8.1.0` newer than `8.1.0-rc.1`. The released 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs.
 
 ## Coding playbook v8.0.1 (security release; released 17 December 2026)
 

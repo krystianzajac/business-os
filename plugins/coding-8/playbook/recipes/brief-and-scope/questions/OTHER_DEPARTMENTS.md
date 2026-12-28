@@ -21,7 +21,7 @@ Ask after the core: O1, then the one line for the owning department. One extra q
 | IT and cybersecurity | Does it need new access, a new tool, or a supplier holding our data? | [Asset and SaaS register](../../../playbooks/it-cybersecurity/FORMS/ASSET_AND_SAAS_REGISTER.md) |
 | Quality | Is this fixing something that went wrong? | [CAPA and root cause](../../../playbooks/quality-management/FORMS/CAPA_AND_ROOT_CAUSE.md) |
 | Executive | Is there a decision someone has to make? | [Decision memo and log](../../../playbooks/executive-management/FORMS/DECISION_MEMO_AND_LOG.md) |
-| Go-to-market | Who should see this? | GTM goal or strategy brief in [`TEMPLATES/RECORDS.md`](../../../playbooks/gtm/TEMPLATES/RECORDS.md); the [campaign brief](../../../playbooks/gtm/TEMPLATES/CAMPAIGN_BRIEF.md) |
+| Go-to-market | Who should see this? | GTM goal or strategy brief in [`FORMS/RECORDS.md`](../../../playbooks/gtm/FORMS/RECORDS.md); the [campaign brief](../../../playbooks/gtm/FORMS/CAMPAIGN_BRIEF.md) |
 
 ## Adds to the brief
 

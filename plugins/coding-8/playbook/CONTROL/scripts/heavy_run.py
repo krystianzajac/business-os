@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
 """Run one heavy job at a time for this account, in order of arrival, in one private temporary folder.
 
-    heavy_run.py [--floor-gb N] [--ceiling-gb N] [--max-minutes N] [--wait-minutes N] -- COMMAND ...
+    heavy_run.py [--floor-gb N] [--ceiling-gb N] [--max-minutes N] [--wait-minutes N]
+                 [--priority normal|low] [--max-hold-minutes N] -- COMMAND ...
     heavy_run.py --hold | --stop --who NAME --why TEXT     nothing new starts; --stop also ends the running job
     heavy_run.py --release | --accept RUNID --who NAME | --reconcile RUNID --who NAME
 
 Every project of the account shares one queue: ~/.playbook-heavy, never a folder per project. Jobs start in the
-order they arrived; a later one never overtakes an earlier one. A job starts only above the free-memory floor
+order they arrived; a later one never overtakes an earlier one of its class. A job starts only above the free-memory floor
 (memory_share in limits.json); a reading that cannot be taken refuses. Waiting names the holder
 (PLAYBOOK_HEAVY_PROJECT, or the folder it was started in, and its process). A holder is stopped by its own runner at
 --max-minutes; a dead one gives up its place at once. A signal while waiting ends only the wait. One --wait-minutes
-covers the whole wait.
+covers the whole wait; a --wait-minutes above the account's limit (120 unless limits.json says otherwise) is capped, and the runner says so.
+--priority low is for work that can wait: a waiting normal job (the default) goes ahead of every waiting low one, whatever
+their arrival; within a class the order of arrival holds. Let waiting jobs finish and replace this script in every project
+of the account before anyone uses --priority low. A job that is already running is never stopped for a newer one.
+--max-hold-minutes N is an optional time limit on holding the lane, from the start of the job: at it the runner ends its
+own child's group (terminate, kill after one second), gives the lane back and exits 77. --max-minutes stays the account's
+limit (exit 75); the earlier of the two deadlines ends the job, and a tie goes to the account limit.
+Low tickets are kept in queue-low/, which an older runner never lists: a low job waits until the normal queue has no live
+ticket and no earlier low ticket is alive, and takes the lane lock in the same step. Without --priority and
+--max-hold-minutes, scheduling, limits and exit codes are unchanged; a capped --wait-minutes now prints a notice.
 It deletes one thing: its own folder, in the system temporary area and never in the home folder, at the end of its own live run. It signals one thing: the group of
 the child it started and has not reaped. A run without a recorded end is closed, folder kept, only when no process
 of it is alive (its child by number and start time, and its group); a live or unknown one refuses every later start.
@@ -23,10 +33,20 @@ It is best effort and never changes the exit code.
 The limits are separate, and a ceiling (10 GB unless set) is not a total: all retained folders together at a
 start; the live folder; the tool cache while a job runs; and 1 GiB for the cache at a start. They are weighed,
 not reserved, so together they can hold three ceilings and more. What the job locked stays and is named.
-A check that cannot be completed is unknown, and unknown never passes for no. Not in scope: an adversary of
+A check that cannot be completed is unknown, and unknown never passes for no. At the end of a job the process list that
+shows whether its group ended can answer slowly when a machine is busy: while none has answered it may take 15 seconds; a
+group seen alive then gets 2 more seconds to end; an incomplete, failed or unanswered list stays unknown. The time this
+check gives to its waits and sleeps is at most 2 + 15 + 2 = 19 seconds, counted from the end of the signals sent to the job (a
+second more before it, when it stops the job). It is a budget, not a guarantee: a stalled machine can take longer. A list that
+has not answered by then stays unknown; a complete answer is used, even when it is handled after the budget. Hold and stop keep working meanwhile. A signal that arrives before the runner decides its exit code, just
+before it writes the final record, is kept: the clean-up is finished and, when the group has ended and nothing is left over, the
+runner exits with 128 plus the signal number, unless the job's own code is 74, 75, 76 or 77, which is then kept. A later signal
+does not change the code. When the group is unknown or something is left over, a job's own failure code is kept: 74 and 76
+replace only a 0, so look at the message and the open record too. An unknown group always keeps its record
+open and its folder. Not in scope: an adversary of
 the same account, another account, anything written outside TMPDIR, a process that leaves the job's group.
-Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job left something; 75 refused, busy or
-stopped by a limit; 76 unknown.
+Exit: the job's own code; 128+n for a signal; 2 usage; 74 the job ended with 0 but left something; 75 refused, busy or
+stopped by a limit; 76 unknown, where the job's own code was 0 or is not known; 77 stopped at its own --max-hold-minutes.
 """
 import argparse
 import fcntl
@@ -45,13 +65,17 @@ import time
 # Provisional. limits.json in the store can set others; arguments only tighten.
 LIMITS = {'floor_gb': 60.0, 'floor_share': 0.15, 'ceiling_gb': 10.0, 'max_minutes': 120.0, 'wait_minutes': 120.0,
           'memory_share': 0.10}
-GB, CACHE_GB, LEFT, REFUSED, UNKNOWN = 1024 ** 3, 1.0, 74, 75, 76
+GB, CACHE_GB, LEFT, REFUSED, UNKNOWN, HELD = 1024 ** 3, 1.0, 74, 75, 76, 77
+# Names no job: what it waited for can have changed since the last look. The progress lines above it carry the detail.
+EXPIRED = 'BUSY: the wait expired before the turn of this job; the lines above say what it was waiting for'
 DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 DEPTH = 100
 NAME = re.compile(r'(run-[0-9a-f]{16})(\.json)?\Z')
 TICKET = re.compile(r'[0-9]{20}\Z')
 LEGACY = 'accepted, outcome unknown'                  # what a v6.11 --accept wrote: closed, with no process to check
 ONCE_LOOK = 1.0                                         # seconds for all the looks of one immediate attempt (--wait-minutes 0)
+SEEN_ALIVE = 2                                          # seconds a group seen alive is given to end, after it is seen
+LISTING = 15                                            # seconds one process list may take to answer, while none has
 GRACE = 120                                             # seconds past a holder's own time limit before it is called overdue
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 LOAD_MARGIN = float(os.cpu_count() or 1)                # end load more than this above the start is reported
@@ -294,16 +318,23 @@ class Store:
                     return False
 
     # ---- the queue: queue/NNNN, one ticket per waiting or running job, locked by it for as long as it lives
-    def enqueue(self, deadline=None):
-        """A ticket one higher than every ticket there. Locked before it gets its name, so no live ticket ever looks dead."""
+    def private_dir(self, name):
         try:
-            os.mkdir('queue', 0o700, dir_fd=self.fd)
+            os.mkdir(name, 0o700, dir_fd=self.fd)
         except FileExistsError:
             pass
-        self.queue = os.open('queue', DIR, dir_fd=self.fd)
-        info = os.fstat(self.queue)
+        fd = os.open(name, DIR, dir_fd=self.fd)
+        info = os.fstat(fd)
         if info.st_uid != os.geteuid() or info.st_mode & 0o077:
             raise End(REFUSED, 'the queue in the store is not private to this account')
+        return fd
+
+    def enqueue(self, deadline=None, low=False):
+        """A ticket one higher than every ticket there. Locked before it gets its name, so no live ticket ever looks dead.
+        A low ticket is in its own folder, queue-low/, which an older runner never lists: it cannot wait for it."""
+        self.low = low
+        self.normal = self.private_dir('queue')
+        self.queue = self.private_dir('queue-low') if low else self.normal
         self.counter = self.file('queue.lock')
         if not self.take(self.counter, left_of(deadline)):
             raise End(REFUSED, 'BUSY: the queue stayed locked until the wait limit; not starting')
@@ -341,27 +372,63 @@ class Store:
     def ahead(self, deadline=None):
         """The live tickets before this one, or None when the queue stayed locked until the deadline.
         A ticket nobody holds belonged to a process that died: it goes."""
-        live = []
         if not self.take(self.counter, left_of(deadline)):  # held for a listing only; numbers are never given out twice
             return None
         try:
-            for name in sorted(n for n in os.listdir(self.queue) if TICKET.match(n) and n < self.ticket):
-                try:
-                    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.queue)
-                except FileNotFoundError:
-                    continue
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                    os.unlink(name, dir_fd=self.queue)
-                except BlockingIOError:
-                    live.append(name)
-                except FileNotFoundError:
-                    pass                                # its job ended between the open and the lock, and took it away
-                finally:
-                    os.close(fd)
+            return self.live_tickets(self.queue, self.ticket)
         finally:
             fcntl.flock(self.counter, fcntl.LOCK_UN)
+
+    def live_tickets(self, folder, before=None):
+        """The live tickets in a folder (only those before `before`, when given); the dead ones go. The caller holds the
+        queue lock. Never blocks: a ticket is probed with a non-blocking shared lock."""
+        live = []
+        for name in sorted(n for n in os.listdir(folder) if TICKET.match(n) and (before is None or n < before)):
+            try:
+                fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+            except FileNotFoundError:
+                continue
+            try:
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                os.unlink(name, dir_fd=folder)
+            except BlockingIOError:
+                live.append(name)
+            except FileNotFoundError:
+                pass
+            finally:
+                os.close(fd)
         return live
+
+    def my_turn(self, deadline):
+        """Normal: every earlier ticket is gone, then the lane lock, as before. Low: the whole choice and the taking of
+        the lane lock happen under the queue lock, so no normal ticket can be registered between them. The queue lock is
+        held only for non-blocking steps (probes with LOCK_NB, and the lane lock with no wait), and nothing that holds
+        the lane lock ever waits for the queue lock, so no two processes can wait for each other."""
+        if not getattr(self, 'low', False):
+            return self.ahead(deadline) == [] and self.take(self.lock, 0)
+        self.words = None
+        if not self.take(self.counter, left_of(deadline)):
+            return False
+        try:
+            normal, earlier = self.live_tickets(self.normal), self.live_tickets(self.queue, self.ticket)
+            if not (normal or earlier) and self.take(self.lock, 0):
+                return True
+            try:
+                record = self.read('holder') or {}
+            except End:
+                record = {}
+            held = (record.get('ticket'), bool(record.get('low')))
+            queued = ([(n, False) for n in normal] + [(n, True) for n in earlier])
+            queued = [t for t in queued if t != held]       # the running job's own ticket is not a wait in the queue
+            if queued:
+                self.words = ('waiting in the queue behind %d normal and %d earlier low job(s); a normal job always goes first, '
+                              'so this low job can be overtaken until its wait limit' % (
+                                  sum(1 for t in queued if not t[1]), sum(1 for t in queued if t[1])))
+            else:
+                self.words = 'no job is queued ahead of this one; waiting for the running job, %s' % self.holder()
+            return False
+        finally:
+            fcntl.flock(self.counter, fcntl.LOCK_UN)
 
     def leave(self):
         if getattr(self, 'ticket_fd', None) is not None:
@@ -378,12 +445,13 @@ class Store:
         said = None
         while True:
             each()
-            if self.ahead(deadline) == [] and self.take(self.lock, 0):
+            if self.my_turn(deadline):
                 if once or time.monotonic() <= deadline:
                     return True
                 fcntl.flock(self.lock, fcntl.LOCK_UN)   # the turn came too late: its time was spent
                 return False
-            words = 'waiting for the running job, %s' % self.holder()
+            words = getattr(self, 'words', None) if getattr(self, 'low', False) else None
+            words = words or 'waiting for the running job, %s' % self.holder()
             if words != said:
                 say(words)
                 said = words
@@ -683,6 +751,27 @@ def group_lives(child, seconds):
     return 'yes' if any(r[1] == str(child) and not r[2].startswith('Z') for r in rows) else 'no'
 
 
+def group_ended(child):
+    """'yes', 'no' or 'unknown' for the group of the runner's child, within one outer deadline of SEEN_ALIVE + LISTING +
+    SEEN_ALIVE seconds counted from now: every wait and every sleep is cut to what is left of it. Two limits inside it: a list
+    that has not answered may take LISTING seconds; once a group is seen alive it has SEEN_ALIVE seconds to end."""
+    begin = time.monotonic()
+    deadline = begin + SEEN_ALIVE + LISTING + SEEN_ALIVE
+    end, seen, group = begin + SEEN_ALIVE, False, 'unknown'
+    while True:
+        now = time.monotonic()
+        limit = min(end, deadline) - now if seen else min(LISTING, deadline - now)
+        if limit <= 0:                                  # no look is started with no time left for it
+            return group
+        group = group_lives(child, limit)
+        now = time.monotonic()
+        if group == 'yes' and not seen:
+            end, seen = now + SEEN_ALIVE, True
+        if group == 'no' or now >= min(end, deadline):
+            return group
+        time.sleep(max(0.0, min(0.02, end - now, deadline - now)))
+
+
 def started_at(pid):
     """When the process began, as ps tells it, or None. Only compared with what ps tells later."""
     return ' '.join(output('/bin/ps', '-o', 'lstart=', '-p', str(pid), seconds=10).split()) or None
@@ -712,7 +801,7 @@ def inspect(record, seconds):
                    'unknown': 'whether its job (process %d) is alive is unknown' % child}[state]
 
 
-def run(store, command, floor, ceiling, minutes):
+def run(store, command, floor, ceiling, minutes, max_hold=None):
     """Holds the lock; no run is open. Returns the exit code."""
     caught, child, code, what, left, group = [], 0, REFUSED, '', '', 'no'
     old = {n: signal.signal(n, lambda number, _f: caught.append(number)) for n in SIGNALS}
@@ -755,14 +844,12 @@ def run(store, command, floor, ceiling, minutes):
             pass                                        # it ended already; its status says how
         finally:
             os.close(go[1])
-        watch(store, child, folder, cache, floor, ceiling, minutes, caught)
+        watch(store, child, folder, cache, floor, ceiling, minutes, caught, max_hold)
     except End as exc:
         code, what = exc.code, str(exc)
     except OSError as exc:
         code, what = UNKNOWN, 'could not run the job: %s' % exc
-    for n in SIGNALS:
-        signal.signal(n, signal.SIG_IGN)
-    if child:
+    if child:                                           # a signal from here on is kept in `caught`, never ignored: see the end
         for number, seconds in ((signal.SIGTERM, 1), (signal.SIGKILL, 0)):
             try:
                 os.killpg(child, number)
@@ -772,12 +859,7 @@ def run(store, command, floor, ceiling, minutes):
                 os.kill(child, number)                  # it had not yet made its group
             if what:
                 time.sleep(seconds)
-        end = time.monotonic() + 2
-        while True:
-            group = group_lives(child, max(0.05, end - time.monotonic()))
-            if group == 'no' or time.monotonic() >= end:
-                break
-            time.sleep(0.02)
+        group = group_ended(child)
         status = os.waitpid(child, 0)[1]
         if not what:
             code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else 128 + os.WTERMSIG(status)
@@ -817,6 +899,8 @@ def run(store, command, floor, ceiling, minutes):
     if left:
         code = code or (LEFT if group == 'no' else UNKNOWN)
         what += '%sLEFT OVER, look before you remove anything: %s. Why: %s' % (what and '. ', store.describe(name)[2], left)
+    if caught and not what and group == 'no' and code not in (LEFT, REFUSED, UNKNOWN, HELD):   # a signal kept through the clean-up is not lost
+        code, what = 128 + caught[0], 'a signal arrived after the job ended; the clean-up was finished first'
     if group == 'no':                                   # else the record stays open: the next start refuses, stop is unknown
         loads = {'load_start': record['load_start'], 'load_end': load_end, 'load_rose': rose, 'folder': path}
         store.write(name + '.json', dict(loads, closed=True, ended='confirmed', when=now(), code=code, child=child or None))
@@ -832,10 +916,12 @@ def run(store, command, floor, ceiling, minutes):
     return code
 
 
-def watch(store, child, folder, cache, floor, ceiling, minutes, caught):
+def watch(store, child, folder, cache, floor, ceiling, minutes, caught, max_hold=None):
     """Returns when the job has ended by itself."""
     queue = None if hasattr(os, 'waitid') else select.kqueue()
-    end, next_look, next_size = time.monotonic() + minutes * 60, 0.0, 0.0
+    began = time.monotonic()
+    end, next_look, next_size = began + minutes * 60, 0.0, 0.0
+    hold_end = None if max_hold is None else began + max_hold * 60
 
     def check():
         if caught:
@@ -844,7 +930,10 @@ def watch(store, child, folder, cache, floor, ceiling, minutes, caught):
             state, why = space_is_low(fd, floor)
             if state != 'no':
                 raise End(REFUSED if state == 'yes' else UNKNOWN, why + '; stopped')
-        if time.monotonic() >= end:
+        late = time.monotonic()                         # both limits are absolute: the earlier one is the one reported
+        if hold_end is not None and late >= hold_end and hold_end < end:      # a tie goes to the account limit
+            raise End(HELD, 'held the lane for its --max-hold-minutes (%g); its own job was stopped and the lane is free' % max_hold)
+        if late >= end:
             raise End(REFUSED, 'over its time limit; stopped')
 
     def weigh():                                        # unknown is an honest job's locked folder: the floor still counts
@@ -887,15 +976,17 @@ def main(argv=None, root=None):
         p.add_argument('--' + flag, action='store_true')
     for flag in ('who', 'why', 'accept', 'reconcile'):
         p.add_argument('--' + flag, default='')
-    for flag in ('floor-gb', 'ceiling-gb', 'max-minutes', 'wait-minutes'):
+    for flag in ('floor-gb', 'ceiling-gb', 'max-minutes', 'wait-minutes', 'max-hold-minutes'):
         p.add_argument('--' + flag, type=float)
+    p.add_argument('--priority', choices=('normal', 'low'), default=None)
     p.add_argument('command', nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
     command = a.command[1:] if a.command[:1] == ['--'] else a.command
-    given = [v for v in (a.floor_gb, a.ceiling_gb, a.max_minutes, a.wait_minutes) if v is not None]
+    given = [v for v in (a.floor_gb, a.ceiling_gb, a.max_minutes, a.wait_minutes, a.max_hold_minutes) if v is not None]
     if (a.hold + a.stop + a.release + bool(a.accept) + bool(a.reconcile) + bool(command) != 1
             or not all(math.isfinite(v) and v >= 0 for v in given)
-            or ((a.hold or a.stop or a.accept or a.reconcile) and not a.who.strip()) or ((a.hold or a.stop) and not a.why.strip())):
+            or ((a.hold or a.stop or a.accept or a.reconcile) and not a.who.strip()) or ((a.hold or a.stop) and not a.why.strip())
+            or a.max_hold_minutes == 0 or (not command and (a.priority or a.max_hold_minutes is not None))):
         p.error('one command, or one of --hold, --stop (with --who and --why), --release, --accept RUNID or --reconcile RUNID (with --who)')
     try:
         store = Store(root or os.path.join(home(), '.playbook-heavy'))
@@ -926,14 +1017,17 @@ def main(argv=None, root=None):
                 raise End(REFUSED, 'this is already inside a run; do not nest')
             old = {n: signal.signal(n, interrupted) for n in SIGNALS}
             budget = 60 * low('wait_minutes', a.wait_minutes)
+            if a.wait_minutes is not None and a.wait_minutes > limits['wait_minutes']:
+                say('--wait-minutes %g is capped at %g, the limit; it waits no longer' % (a.wait_minutes, limits['wait_minutes']))
             deadline = time.monotonic() + budget       # one monotonic clock for the whole wait
             try:                                        # a signal while queued ends the wait, and the ticket goes
-                store.enqueue(deadline)
+                store.enqueue(deadline, a.priority == 'low')
                 minutes, said = low('max_minutes', a.max_minutes), None
                 while True:
                     if not store.wait_turn(deadline, store.refuse_if_held, once=budget == 0):
-                        raise End(REFUSED, 'BUSY: ' + (said or 'another job is still running'))
-                    store.write('holder', {'project': project(), 'pid': os.getpid(), 'since': now(), 'started': time.time(), 'max_minutes': minutes})
+                        raise End(REFUSED, EXPIRED)
+                    store.write('holder', {'project': project(), 'pid': os.getpid(), 'since': now(), 'started': time.time(), 'max_minutes': minutes if a.max_hold_minutes is None else min(minutes, a.max_hold_minutes),
+                                         'ticket': store.ticket, 'low': a.priority == 'low'})
                     look_by = deadline if budget else time.monotonic() + ONCE_LOOK   # one immediate attempt still looks
                     waiting = store.admit(low('ceiling_gb', a.ceiling_gb), look_by, quiet=said is not None)
                     if waiting is None and budget and time.monotonic() > deadline:
@@ -945,11 +1039,12 @@ def main(argv=None, root=None):
                         say(waiting)
                         said = waiting
                     if time.monotonic() >= deadline:
-                        raise End(REFUSED, 'BUSY: ' + waiting)
+                        raise End(REFUSED, EXPIRED)
                     time.sleep(min(0.5, left_of(deadline)))
                 for n in SIGNALS:
                     signal.signal(n, old[n])
-                return run(store, command, (limits['floor_gb'], limits['floor_share'], a.floor_gb or 0), low('ceiling_gb', a.ceiling_gb), minutes)
+                return run(store, command, (limits['floor_gb'], limits['floor_share'], a.floor_gb or 0), low('ceiling_gb', a.ceiling_gb), minutes,
+                           **({} if a.max_hold_minutes is None else {'max_hold': a.max_hold_minutes}))
             finally:
                 for n in SIGNALS:
                     signal.signal(n, old[n])

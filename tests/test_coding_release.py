@@ -103,7 +103,8 @@ class EverySectionIsThere(Words):
         n = self.rc_number(current) or 1000
         earlier = "8.1.0-rc.%d" % (n - 1)
         self.assertTrue(self.stale_in("START_HERE.md", "Candidate 8.1.0-rc.999: open for field testing", current))
-        self.assertTrue(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.999, 26 December 2026", current))
+        # Under a candidate number any other candidate number is stale on every page; once the release stands, every candidate number is history, which the change log keeps.
+        self.assertEqual(self.stale_in("CHANGELOG.md", "Version v8.1.0-rc.999, 26 December 2026", current), self.rc_number(current) is not None)
         if n > 1:
             self.assertTrue(self.stale_in("START_HERE.md", "Candidate %s: open for field testing" % earlier, current))
             self.assertFalse(self.stale_in("CHANGELOG.md", "Version v%s, 25 December 2026" % earlier, current))

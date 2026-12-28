@@ -12,6 +12,8 @@ What problem matters, to whom and why now? Which real-world outcomes would prove
 
 Primary users, end-to-end use cases and constraints. What should happen for success, failure, invalid input, permission denial and recovery? Include only cases relevant to this product. What existing services or workflows must remain unchanged?
 
+**Design of what people see:** [who agrees designs: the owner, or the person the owner names; who makes them: the agent or a designer; the existing design system, if any; link to the agreed design]
+
 ## Product outcomes and acceptance
 
 | Outcome / stable ID if useful | Observable success and evidence | Negative/boundary behaviour | Impact/risk |

@@ -26,7 +26,7 @@ Capture handled and unhandled exceptions, crashes, background job failures and f
 
 Define per data class and service owner: assets covered (database, files, object storage, configuration, encryption keys, IaC and critical third-party exports), RPO, RTO, frequency, retention, legal holds, sovereignty, encryption, recovery credential custody and restoration owner. Backups must be outside the production agent's deletion authority and outside the same failure domain; immutability/retention lock for high-impact systems. Separate backup credentials, with write-only or limited scopes where possible. A replica, snapshot in the same compromised account or automated backup status is not proof of recoverability. Include recoverable application versions and secrets re-provisioning; no plaintext secrets in archives.
 
-Test isolated restoration using fresh credentials; measure actual RPO/RTO and data consistency, permission/tenant isolation, application function and integrity hashes; preserve a **dated restore proof**. Exercise poisoned/deleted data, compromised agent, unavailable primary provider and lost privileged credential. Alert on failed, stale, unexpectedly small or unverified backups. When deleting customer data, distinguish live deletion from expiry of backup copies: maintain suppression/tombstone safeguards during restore and a documented deletion/retention timetable consistent with legal obligations.
+Test isolated restoration using fresh credentials; measure actual RPO/RTO and data consistency, permission/tenant isolation, application function and integrity hashes; preserve a **dated restore proof**. Exercise poisoned/deleted data, compromised agent, unavailable primary provider and lost privileged credential. Alert on failed, stale, unexpectedly small or unverified backups. A backup job that skipped its real step (its configuration or access was missing) and ended green counts as failed: a monitor, and any report that a backup works, reads the file made, its age and its size from the store, not the job's colour. When deleting customer data, distinguish live deletion from expiry of backup copies: maintain suppression/tombstone safeguards during restore and a documented deletion/retention timetable consistent with legal obligations.
 
 ## 5. Minimum evidence before production
 
@@ -34,9 +34,17 @@ Test isolated restoration using fresh credentials; measure actual RPO/RTO and da
 - Test evidence for audit events, independent audit custody, traceable application error, delivered alert, backup isolation and successful restore with measured recovery.
 - Retention/redaction and vendor access/transfer inventory, including AI/agent logs and observability providers.
 - Independent source of evidence (provider control plane / protected CI / security destination), link in existing board or assurance map, with last-verified and next-test dates.
-- Runbook for failure of observability itself, incident response, key rotation, backup restoration and emergency agent revocation.
+- Runbook for failure of observability itself, incident response, key rotation, backup restoration and emergency agent revocation. The key-rotation runbook lists every consumer of the credential (the main app, each server-side relay, scheduled jobs), probes each one after the change and records a dated result for each; the rotation is not complete while any probe is missing or failed; see `BOOTSTRAP/SERVICE_ACCESS.md`.
 
 Do not allow automatic deployment to advance when the product's mandatory assurance is missing. **Reference probe:** `CONTROL/scripts/operational_assurance_probe.py` validates an evidence record, not external enforcement or whether the evidence is genuine. See `FORMS/OPERATIONAL_ASSURANCE_RECORD.json`.
+
+### Silent integration failures
+
+A relay or function can fail on every call while page-load checks stay green, so these checks are separate from uptime.
+
+- **Probe relay error rates:** the routine health check reads production relay or function logs daily (counts only) and reports the share of non-2xx answers per relay over the last 24 hours. A relay whose recent calls all failed raises a flag that reaches the owner's summary. Page-load uptime checks do not see this. Prove it by running the same collector and summary path against an isolated staging window, not production events: an all-failed window raises the alert, a mixed window reports the right rate, and an idle relay is listed as unproven.
+- **Treat silence as unknown:** a relay with no calls in the team's chosen period is reported as "unproven", listed apart from healthy ones, and given a synthetic send outside production. That send does not prove the production key, and the report says so. The team sets the period; 7 days is only a starting point.
+- **Pin what the provider manages:** record the versions and function hashes that a provider runs for you (runtime, managed library, deployed function). When one changes without a release of ours, run the hosted proof again for whatever depends on it.
 
 ## 6. Owner alerts use fixed wording
 
@@ -46,23 +54,34 @@ Prove it: put an instruction and a link into a task title, let the alert fire, a
 
 ## 7. Watchers that do not hide alerts
 
-To silence a known alert, split combined alerts first and drop only the exact known one. A filter that drops the whole line also drops the new alert beside it. Use only steps that pass each line on at once; some tools hold output back until a buffer fills. This filter does both:
+To silence a known alert, split combined alerts first and drop only the exact known one, and only until the expiry date written beside it. A filter that drops the whole line also drops the new alert beside it. Use only steps that pass each line on at once; some tools hold output back until a buffer fills. This filter does both:
 
 ```sh
 python3 -u -c 'import sys
-known = set(sys.argv[1:])
+import datetime
+def live(until):
+    try: return datetime.date.today() <= datetime.date.fromisoformat(until)
+    except ValueError: return False
+muted = {}
+for arg in sys.argv[1:]:
+    text, _, until = arg.rpartition("|")
+    muted[text] = until
 for line in iter(sys.stdin.readline, ""):
     for alert in line.split(";"):
-        if alert.strip() and alert.strip() not in known: print(alert.strip())' "disk low: cache"
+        a = alert.strip()
+        if a and not (a in muted and live(muted[a])): print(a)' "disk low: cache|2027-03-31"
 ```
 
-Prove it whenever the filter changes: while a known alert is active, plant a new one on the same line and see it arrive within one cycle.
+An entry is `alert text|YYYY-MM-DD`; keep its reason beside it in the list. An entry with no readable date mutes nothing. Prove it whenever the filter changes: while a known alert is active, plant a new one on the same line and see it arrive within one cycle; with the expiry date set to yesterday, see the known alert return too.
+
+Never mute a whole class of alert. Mute one item only, with a reason and an expiry date; it returns when the date passes. A routine health command never filters lines out: it prints a count for every flag type, zero included. A flag that is unchanged across checks is shown with its age and names its action, and "nothing changed" is not a report while an action flag is open. A monitor that retries retries only a 502, 503 or 504, states the number of attempts in its message and never overwrites its baseline; only a person changes the baseline.
 
 ## 8. Databases
 
 Section 4 covers backup and restore.
 
-- **Changes.** Every schema change is a reviewed migration in the repository, tried first on a copy with realistic size and invented data. Add, then move, then remove, in separate releases, so the previous release still runs. Record how long it locks and how to go back; a step that cannot be undone needs the owner and a fresh, restored backup.
+- **Changes.** Every schema change is a reviewed migration in the repository, tried first on a copy with realistic size and invented data. Add, then move, then remove, in separate releases, so the previous release still runs. Adding a row lock first lists every writer that changes several rows and gives them one lock order. Record how long it locks and how to go back; a step that cannot be undone needs the owner and a fresh, restored backup.
+- **A rule the server starts to enforce, or an answer it changes.** A constraint, trigger, row rule or validation that narrows what the server accepts is switched on only after the rollout note lists every consumer that counts or requires the thing it narrows (clients, jobs, reports, other servers) and names the first client version that really knows the rule, checked in that version's code or by running it. "Wait for version N" is written only once N has been checked. Test: the note holds the consumer list and that version; a test runs the oldest client still supported against the changed server and every step it needs still works; if it does not, the rule stays off. A cleaner status or error code is the same kind of change. Before it is made, the real client code of each shipped version still in use runs against a fake that gives the new answer, for a direct action and for one waiting in a queue; a table has one row for each version and one column for each answer, old and new, and says what the person is told and whether the client stops trying. "Retries without end" or "told nothing" in any cell rejects the change.
 - **Access.** The application, migrations, people and agents use separate accounts with least privilege. Agents read production only where the mandate says so. Personal access is named, time-limited and logged. Each database that holds personal data records who read or changed it; the probe is a read you make yourself and then find in the log.
 - **Health.** Watch and alert on free space, connections, slow queries, replication delay, failed backups and long locks. The owner sets the limits.
 - **Routine.** Monthly: unused access, growth against the scale plan, slow queries, version support. Findings go to the normal board.

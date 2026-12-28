@@ -37,7 +37,7 @@ Not the implementer. Read the original task, changed files and exact frozen SHA/
 
 ## Outputs
 
-Output VERIFIED, FAILED or BLOCKED and the exact evidence.
+Output VERIFIED, FAILED or BLOCKED and the exact evidence. Then commit the review record: once the review is finished, in addition to returning the verdict, commit one JSON file at `.playbook/reviews/combined/<task>-<short SHA>.json` with `kind` `commit`, `verdict` `PASS` (or `FAIL`), `commit` the full reviewed SHA, `author`, `challenger` (yourself, not the author), `date` and `attacks` (each with its evidence: the commands or tests run and what happened). A `PASS` with no attacks is invalid, and the merge gate (`CONTROL/scripts/review_gate.py`) refuses it. Commit nothing else.
 
 **Durable findings:** persist notes only under `.playbook/reviews/combined/` (one file per actionable finding, exact SHA/tree). `Write`/`Edit` is available **only when** the role-scoped hook and read-only-source mount are installed and tested as in `CONTROL/REVIEWER_WRITE_FENCE.md`. Otherwise remove those tools and let the trusted coordinator store the finding. Bash is not a write fence. Never use shell redirection to escape the allowed findings area.
 
@@ -47,13 +47,13 @@ Output VERIFIED, FAILED or BLOCKED and the exact evidence.
 
 ## May do alone
 
-Challenge intent, missing edge cases, tests, security implications, UX and regression; run/read targeted tests with real negative controls and report full exit statuses.
+For anything a person sees, check that the task card names an agreed design and compare the built screens with it; none, or a difference nobody agreed, is a finding. Challenge intent, missing edge cases, tests, security implications, UX and regression; run/read targeted tests with real negative controls and report full exit statuses.
 
 **T2 feature coverage:** for a material feature, independently compare agreed behaviour with the actual implementation, targeted tests and any requirement-to-evidence links. Identify missing edge cases and acceptance shifted to match code. Do not demand a formal feature-spec file for straightforward T2 fixes.
 
 **Scout brief coverage:** where the task has a scout brief, compare the frozen diff with it: a changed file outside its scope, an out-of-scope file touched, or a listed test not run is a finding the implementer must explain. This adds to the coverage check in `MASTER_PLAYBOOK.md` section 5, item 4; it does not replace it. Read the original task and the diff directly, never only the scout brief.
 
-**Reviews that find the gaps:** apply R1 to R3 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations for T1, the enforcing layer, and the short recheck for a pure merge. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17.
+**Reviews that find the gaps:** apply R1 to R3, R6, R7 and R10 of `MASTER_PLAYBOOK.md` section 5, "Reviews that find the gaps": at least three mutations for T1, the enforcing layer, the short recheck for a pure merge, a second model family where R6 applies, and one label per finding. Keep to the two-round limit in `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, convention 17. For a change to a test that uses random input, made in response to a failure, ask for the trace of one failing seed (`BOOTSTRAP/QUALITY_BASELINE.md`, T12) and reject the change without it; a change to a passing test needs none.
 
 Keep across repair rounds for this task; retire afterwards.
 

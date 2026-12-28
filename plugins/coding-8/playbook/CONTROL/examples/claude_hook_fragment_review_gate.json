@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 30,
+            "onFailure": "block",
+            "args": [
+              "-I",
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/review_gate.py",
+              "builder",
+              "--hook",
+              "--root",
+              "${CLAUDE_PROJECT_DIR}",
+              "--settings",
+              "${CLAUDE_PROJECT_DIR}/.claude/settings.review_gate.json",
+              "--state",
+              "${CLAUDE_PROJECT_DIR}/.claude/review_gate_agents.jsonl"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 30,
+            "args": [
+              "-I",
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/review_gate.py",
+              "builder",
+              "--record",
+              "--state",
+              "${CLAUDE_PROJECT_DIR}/.claude/review_gate_agents.jsonl"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

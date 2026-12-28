@@ -15,7 +15,7 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "8.1.0-rc.1",
+      "version": "8.1.0-rc.4",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/coding",
@@ -47,7 +47,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "23ae75a1896b147703db57adfac104b45da57e30afaa1e7f04b79e8d46c383b9"
+      "manifest_sha256": "a4b3014b358268262ab15e2269e4b876424112ab5aa5e8edcd153a03e4154c6b"
     },
     {
       "id": "gtm",
@@ -385,6 +385,18 @@
       "status": "candidate",
       "repo": "business-os",
       "path": "recipes/keep-every-promise",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "weekly-grooming",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/weekly-grooming",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

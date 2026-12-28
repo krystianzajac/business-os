@@ -14,17 +14,18 @@ def text(rel):
 class DesignBeforeCode(unittest.TestCase):
     def test_the_core_rule_that_is_always_read_says_it(self):
         rule = next(l for l in (PLAYBOOK / "CORE_RULES.md").read_text(encoding="utf-8").splitlines() if l.startswith("- **4.**"))
-        for words in ("**Design before code:**", "made by the agent or asked for", "has agreed before it is built", "only throwaway mock-ups"):
+        for words in ("**Design before code:**", "anything a person will see", "made or asked for", "agreed before it is built"):
             self.assertIn(words, rule)
 
     def test_the_method_says_what_who_when_and_what_needs_none(self):
         page = (PLAYBOOK / "MASTER_PLAYBOOK.md").read_text(encoding="utf-8")
         section = " ".join(page[page.index("### Design before code"):page.index("### Reviews that find the gaps")].split())
         for words in ("The agent makes one, or asks for one", "on a phone and on a computer", "empty, loading, failed, not allowed", "keyboard and a screen reader",
-                      "cannot agree it for them, and silence is not a yes", "Before the yes, no builder starts on the visible part", "never merged",
+                      "cannot agree it for them, and silence is not a yes", "Before the yes, no builder starts on the visible part", "never merged before the yes", "A pick for one part (step 6) is not yet the yes to the screen", "Only then may production work on the screen start", "An existing button does not make a new action agreed",
                       "An open design blocks only the part that needs it", "goes back to step 3 before it is built", "**No new design is needed**", "When in doubt, ask."):
             self.assertIn(words, section)
-        self.assertIn("A task with a visible part is ready only when its design is agreed", text("MASTER_PLAYBOOK.md"))
+        self.assertIn("The visible part of a task is ready only when its design is agreed", text("MASTER_PLAYBOOK.md"))
+        self.assertIn("a part that nobody sees and that does not depend on the design is ready on its own", text("MASTER_PLAYBOOK.md"))
 
     def test_every_place_where_work_starts_or_is_reviewed_carries_it(self):
         for rel, words in (

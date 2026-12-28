@@ -69,4 +69,4 @@ Two weeks of daily checks on a real register: every promise in ten delivered mes
 
 ## Evidence level
 
-SPECIFIED. Reported, unchecked: used by the authors on their own work, not yet in another business. The script's tests run offline on invented data. The scan's samples and its phrase list have the same author, so its hit rate on them shows nothing about real messages. It misses promises with no phrase, in other languages, worded as a negation, and made outside the written messages.
+SPECIFIED. Not used in a business yet. The script's tests run offline on invented data. The scan's samples and its phrase list have the same author, so its hit rate on them shows nothing about real messages. It misses promises with no phrase, in other languages, worded as a negation, and made outside the written messages.

@@ -33,23 +33,9 @@ Use it for a public website that should be found in search and in AI answers. No
 7. [agent] Carry forward each proposal still open, with its age in days.
 8. [agent, person decides] Hand the report to the owner. Any change to the site, any access and any contact with another site needs its own approval.
 
-## Example, invented
+## Example
 
-Example Ltd, report of 5 January 2027. Each of four questions was asked three times in each of two services: 24 asks.
-
-```json
-{"report_date":"2027-01-05","technical":{"source":"ai-ready-website report","date":"2027-01-03","missing_from_sitemap":["demo page"]},
-"question_set":{"version":2,"changed":[{"id":"q4","change":"added"}]},
-"services":{"asked":["Service A","Service B"],"not_asked":["Service C"]},"per_question":3,
-"results":[{"q":"q1","service":"Service A","appeared":1,"of":3},{"q":"q1","service":"Service B","appeared":0,"of":3},{"q":"q2","service":"Service A","appeared":0,"of":3},{"q":"q2","service":"Service B","appeared":0,"of":3},{"q":"q3","service":"Service A","appeared":2,"of":3},{"q":"q3","service":"Service B","appeared":0,"of":3},{"q":"q4","service":"Service A","appeared":0,"of":3},{"q":"q4","service":"Service B","appeared":0,"of":3}],
-"search_data":{"status":"no data","last_success":"2026-11-14","gap_days":52},
-"headline":"The site passes its technical checks, but Example Ltd appeared in 3 of 24 sampled answers.","good":"passes its technical checks","bad":"appeared in 3 of 24",
-"causes":"none claimed",
-"proposals":[{"what":"Add the demo page to the sitemap","owner":"web lead"},{"what":"Ask the owner to restore search data access","owner":"business owner"}],
-"open":[{"what":"Name the former company name on the about page","opened":"2026-11-03","age_days":63}]}
-```
-
-The search data gap is 52 days long and is not a zero. Question q4 is new, so it has no comparison.
+See the [filled-in example](templates/EXAMPLE_REPORT.md): the report as the owner sees it, for an invented business.
 
 ## Human touchpoints
 

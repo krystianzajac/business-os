@@ -4,7 +4,6 @@ Run: python3 -I -B -m unittest discover -s tests -p test_monthly_search_visibili
 """
 from __future__ import annotations
 
-import copy
 import datetime
 import json
 import re
@@ -14,74 +13,89 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "recipes" / "monthly-search-visibility-report"
 TEXT = (FOLDER / "RECIPE.md").read_text(encoding="utf-8")
-EXAMPLE = json.loads(re.search(r"```json\n(.*?)\n```", TEXT, re.S).group(1))
+EXAMPLE = (FOLDER / "templates" / "EXAMPLE_REPORT.md").read_text(encoding="utf-8")
 
 
 def days(a, b):
     return (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
 
 
-def problems(e):
-    """What is wrong with a filled-in example, as a list of words; empty when it keeps every rule."""
+def section(page, name):
+    found = re.search(r"^## %s.*?\n(.*?)(?=^## |\Z)" % re.escape(name), page, re.M | re.S)
+    return found.group(1) if found else ""
+
+
+def rows(text):
+    return [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("|") and not line.startswith("|---")][1:]
+
+
+def problems(page):
+    """What is wrong with the example page, as a list of words; empty when it keeps every rule. It reads the page as the owner gets it."""
     found = []
-    asked = e["services"]["asked"]
-    questions = sorted({r["q"] for r in e["results"]})
-    if len(asked) != len(set(asked)) or set(asked) & set(e["services"]["not_asked"]):
-        found.append("services")
-    if {r["service"] for r in e["results"]} != set(asked):
-        found.append("a result for a service that was not asked, or none for one that was")
-    if len(e["results"]) != len(questions) * len(asked):
-        found.append("every question must be asked of every service")
-    for r in e["results"]:
-        if r["of"] != e["per_question"] or e["per_question"] < 3:
-            found.append("each question is asked at least three times, alike")
-        if not 0 <= r["appeared"] <= r["of"]:
-            found.append("appeared out of range")
-    total, seen = sum(r["of"] for r in e["results"]), sum(r["appeared"] for r in e["results"])
-    if "%d of %d" % (seen, total) not in e["headline"] or "%d of %d" % (seen, total) != e["bad"].replace("appeared in ", ""):
+    date = re.search(r"^Report date: (\S+?)\.", page, re.M).group(1)
+    headline = re.search(r"^\*\*Headline: (.*)\*\*$", page, re.M).group(1)
+    grid = rows(section(page, "Did"))
+    cells = [re.fullmatch(r"(\d+) of (\d+)", c) for r in grid for c in r[1:]]
+    if not cells or None in cells:
+        found.append("every cell reads n of m")
+        return found
+    seen, total = sum(int(c.group(1)) for c in cells), sum(int(c.group(2)) for c in cells)
+    if any(int(c.group(1)) > int(c.group(2)) or int(c.group(2)) < 3 for c in cells):
+        found.append("each question is asked at least three times")
+    if "%d of %d" % (seen, total) not in headline:
         found.append("the headline counts do not add up")
-    if e["good"] not in e["headline"] or e["bad"] not in e["headline"]:
+    facts = section(page, "Facts")
+    sums = re.search(r"(\d+) questions x (\d+) services x (\d+) = (\d+) asks", facts)
+    if not sums or int(sums.group(4)) != total or int(sums.group(1)) * int(sums.group(2)) * int(sums.group(3)) != total or int(sums.group(1)) != len(grid) or int(sums.group(2)) != len(section(page, "Did").splitlines()[1].split("|")) - 3:
+        found.append("the number of asks does not match the table")
+    if not re.search(r"Not asked: \w", facts) or "AI services asked" not in facts:
+        found.append("which AI services were asked")
+    if not re.search(r"\bnot\b|missing|cannot|could not", headline) and not re.search(r"\bbut\b", headline):
         found.append("the headline must name the good and the bad")
-    if any(c["id"] not in questions for c in e["question_set"]["changed"]):
-        found.append("a changed question is not in the set")
-    d = e["search_data"]
-    if d["status"] == "no data" and (d["gap_days"] != days(d["last_success"], e["report_date"]) or d["last_success"] >= e["report_date"]):
+    gap = section(page, "What could not")
+    d = re.search(r"Search data: no data\. Last successful look: (\S+?)\. The gap is (\d+) days\.", gap)
+    if not d or int(d.group(2)) != days(d.group(1), date) or days(d.group(1), date) <= 0:
         found.append("the gap does not match the date of the last successful look")
-    if d["status"] != "no data" and not d.get("last_success"):
-        found.append("data without a date")
-    if len(e["proposals"]) > 5 or any(not p["owner"] for p in e["proposals"]):
+    if re.search(r"\b0 (visits|sign-ups|clicks)\b", page):
+        found.append("missing data written as zero")
+    proposals = rows(section(page, "Proposals"))
+    declared = re.search(r"^## Proposals \((\d+), at most 5\)", page, re.M)
+    if not declared or int(declared.group(1)) != len(proposals) or len(proposals) > 5 or any(not r[1] for r in proposals):
         found.append("at most five proposals, each with an owner")
-    for o in e["open"]:
-        if o["age_days"] != days(o["opened"], e["report_date"]):
+    for r in rows(section(page, "Still open")):
+        if r[2] != "%d days" % days(r[1], date):
             found.append("age of an open proposal")
-    if re.search(r"\b(because|due to|caused|so that)\b", e["headline"] + " ".join(p["what"] for p in e["proposals"])) or e["causes"] != "none claimed":
+    if re.search(r"\b(because|due to|caused|as a result of)\b", page):
         found.append("a cause is claimed")
-    if e["technical"]["source"] != "ai-ready-website report" or not e["technical"]["date"]:
-        found.append("the technical state comes from the ai-ready-website report, with its date")
+    if "ai-ready-website report of" not in facts or "not run again" not in facts:
+        found.append("the technical state comes from the ai-ready-website report")
+    if len(page.splitlines()) > 60:
+        found.append("longer than a screen and a half")
     return found
 
 
 class Recipe(unittest.TestCase):
     def test_the_example_keeps_every_rule(self):
         self.assertEqual(problems(EXAMPLE), [])
-        self.assertEqual(sum(r["of"] for r in EXAMPLE["results"]), 24)
-        self.assertEqual(sum(r["appeared"] for r in EXAMPLE["results"]), 3)
+        self.assertIn("3 of 24", EXAMPLE)
 
     def test_a_changed_example_is_refused(self):
-        def changed(edit):
-            e = copy.deepcopy(EXAMPLE)
-            edit(e)
-            return problems(e)
-        self.assertIn("each question is asked at least three times, alike", changed(lambda e: e["results"][0].update(of=1)))
-        self.assertIn("the headline counts do not add up", changed(lambda e: e["results"][0].update(appeared=0)))
-        self.assertIn("the headline must name the good and the bad", changed(lambda e: e.update(headline="Example Ltd appeared in 3 of 24 sampled answers.")))
-        self.assertIn("the gap does not match the date of the last successful look", changed(lambda e: e["search_data"].update(gap_days=0)))
-        self.assertIn("at most five proposals, each with an owner", changed(lambda e: e["proposals"].append({"what": "x", "owner": ""})))
-        self.assertIn("at most five proposals, each with an owner", changed(lambda e: e.update(proposals=e["proposals"] * 3)))
-        self.assertIn("age of an open proposal", changed(lambda e: e["open"][0].update(age_days=3)))
-        self.assertIn("a cause is claimed", changed(lambda e: e.update(causes="the new page layout")))
-        self.assertIn("every question must be asked of every service", changed(lambda e: e["results"].pop()))
-        self.assertIn("services", changed(lambda e: e["services"]["not_asked"].append("Service A")))
+        def changed(old, new):
+            self.assertEqual(EXAMPLE.count(old), 1, old)
+            return problems(EXAMPLE.replace(old, new))
+        self.assertIn("each question is asked at least three times", changed("| q1 | 1 of 3 | 0 of 3 |", "| q1 | 1 of 1 | 0 of 3 |"))
+        self.assertIn("every cell reads n of m", changed("| q1 | 1 of 3 | 0 of 3 |", "| q1 | yes | 0 of 3 |"))
+        self.assertIn("the headline counts do not add up", changed("| q3 | 2 of 3 |", "| q3 | 1 of 3 |"))
+        self.assertIn("the number of asks does not match the table", changed("= 24 asks", "= 25 asks"))
+        self.assertIn("the gap does not match the date of the last successful look", changed("The gap is 52 days", "The gap is 0 days"))
+        self.assertIn("the gap does not match the date of the last successful look", changed("2026-11-14", "2026-12-14"))
+        self.assertIn("the headline must name the good and the bad", changed("passes its technical checks, but Example Ltd appeared", "passes its technical checks and Example Ltd appeared"))
+        self.assertIn("at most five proposals, each with an owner", changed("| web lead |", "|  |"))
+        self.assertIn("at most five proposals, each with an owner", changed("## Proposals (2, at most 5)", "## Proposals (3, at most 5)"))
+        self.assertIn("age of an open proposal", changed("63 days", "30 days"))
+        self.assertIn("a cause is claimed", changed("This report does not say why the number is low.", "The number is low because of the new layout."))
+        self.assertIn("which AI services were asked", changed("Not asked: Service C.", ""))
+        self.assertIn("the technical state comes from the ai-ready-website report", changed("(not run again)", ""))
 
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("**Authority, here:** none from this recipe.", "authority is not denied"),
@@ -101,9 +115,10 @@ class Recipe(unittest.TestCase):
         self.assertIn("\n8. [agent, person decides] Hand the report", TEXT)
 
     def test_the_folder_is_text_only_and_small_and_without_long_dashes(self):
-        self.assertEqual(sorted(p.name for p in FOLDER.iterdir()), ["NOTICE.md", "RECIPE.md"])
-        for p in FOLDER.iterdir():
-            self.assertNotRegex(p.read_text(encoding="utf-8"), "[–—]", p.name)
+        files = sorted(p.relative_to(FOLDER).as_posix() for p in FOLDER.rglob("*") if p.is_file())
+        self.assertEqual(files, ["NOTICE.md", "RECIPE.md", "templates/EXAMPLE_REPORT.md"])
+        for name in files:
+            self.assertNotRegex((FOLDER / name).read_text(encoding="utf-8"), "[\\u2013\\u2014]", name)
         self.assertLess(len(TEXT.splitlines()), 80)
 
     def test_every_relative_link_resolves(self):

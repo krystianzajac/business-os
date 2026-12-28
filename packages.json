@@ -331,12 +331,36 @@
       ]
     },
     {
+      "id": "choose-screen-design-by-part",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/choose-screen-design-by-part",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "weekly-retro",
       "type": "recipe",
       "version": "0.1.0-rc.1",
       "status": "candidate",
       "repo": "business-os",
       "path": "recipes/weekly-retro",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "keep-every-promise",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/keep-every-promise",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

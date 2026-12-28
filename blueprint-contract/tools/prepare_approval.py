@@ -14,7 +14,7 @@ baselines and the fingerprints of the draft and of the review, the SHA-256 of ea
 It shows three more things that the decision depends on. First, every earlier attempt of the same action (same capability, target and content) and, apart,
 the similar ones (same target, other content), read from the service's own STATE folder, read only: the form has no call on the service and writes nothing
 there. Second, an amount or a count that the draft names in a field of its own (never read out of its text) beside the route's cap and what is left up to
-it. Third, for a route that names several duties, who has approved, who is still missing and that one approval alone is not enough; `--duty` says which duty
+it. Where the limits record states a running total for the route (`total`), the form also shows what is used in the period, this action and what is left, and gives no record for an action that would go over it (`--now` is for tests). Third, for a route that names several duties, who has approved, who is still missing and that one approval alone is not enough; `--duty` says which duty
 this record is for.
 
 A route whose draft relies on "the sources the draft cites" has a cited list for each item, made by the carrier's program (cited_sources.py), and `--cited-list` names it. The
@@ -38,6 +38,7 @@ damaged, or whose receipt chain does not verify gives no record).
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import re
@@ -89,11 +90,19 @@ def main(argv=None) -> int:
     for name in ("config", "state", "capability", "target", "draft", "review", "approver", "id", "expiry"):
         ap.add_argument("--" + name, required=True)
     ap.add_argument("--mandate")
+    ap.add_argument("--now", help="for tests")
     ap.add_argument("--cited-list", help="the ID of the item's list of cited sources, on a route that has one")
     ap.add_argument("--record", action="append", default=[], metavar="SLOT=ID", help="the record that stands in a slot of the route (such as figures) for this item")
     ap.add_argument("--duty", help="which duty of the route this approval is for (needed when the route names several)")
     ap.add_argument("--person-checked", action="append", default=[], metavar="SOURCE=REVISION")
     args = ap.parse_args(argv)
+    if args.now is not None:
+        try:
+            if not CA.TIME.fullmatch(args.now):
+                raise ValueError
+            datetime.datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            return fail(2, "REFUSED: --now is not a real time (YYYY-MM-DDTHH:MM:SSZ).")
     cfg = CA.configuration(Path(args.config))
     route = cfg["routes"].get(args.capability)
     if route is None or not route.get("draft") or not CA.TIME.fullmatch(args.expiry) or not CA.ID.fullmatch(args.id):
@@ -134,7 +143,7 @@ def main(argv=None) -> int:
         return fail(1, "NO RECORD. A saved file is damaged: its own sha256 does not match its text, or a field is missing.")
     fingerprint = hashlib.sha256(raw).hexdigest()
     review_fingerprint = hashlib.sha256(review_raw).hexdigest()
-    named = {k: draft[k] for k in ("amount", "count") if CA.whole(draft.get(k))}  # numbers that the draft names in fields of its own, never read from its text
+    named = {k: draft[k] for k in ("amount", "count") if (CA.amount_of(draft.get(k)) is not None if k == "amount" else CA.whole(draft.get(k)))}  # numbers that the draft names in fields of its own, never read from its text
     payload = {"draft_id": draft["id"], "draft_sha256": fingerprint, "draft": draft["content"], "review_id": review["id"], "review_sha256": review_fingerprint, **named,
                **({"cited_list": args.cited_list} if cited else {}), **({"records": named_records} if named_records else {})}
     action_hash = CA.action_hash(args.capability, args.target, CA.payload_digest(payload), route["route"], limits["revision"], epoch, args.expiry)
@@ -246,9 +255,14 @@ def main(argv=None) -> int:
             problems.append(f"an earlier attempt of this action was applied {what}: it is already done")
         elif a["state"] == "held":
             problems.append(f"an earlier attempt of this action is held, its outcome unknown {what}: first somebody must settle it (list_held, record_outcome)")
+    if route.get("once"):  # a route that allows one action for each target: an earlier one that is applied, or whose outcome is unknown, refuses a second, whatever its content
+        for a in history:
+            if a["kind"] == "claim" and a["target"] == args.target and a["capability"] == args.capability and a["state"] in ("applied", "held") and a not in same:
+                problems.append(f"this route allows one action for each target, and an earlier one stands ({'applied' if a['state'] == 'applied' else 'its outcome is unknown: first somebody must settle it'}, "
+                                f"receipt {safe(a['receipt'] or 'none')}): a second is refused, not only warned about")
     for kind in ("amount", "count"):
         if draft.get(kind) is not None and kind not in named:
-            problems.append(f"the draft's {kind} is not a whole number of zero or more")
+            problems.append(f"the draft's {kind} is not " + ("in the one spelling of an amount" if kind == "amount" else "a whole number of zero or more"))
     for kind in ("amount", "count"):  # the reviewer confirms each number the draft names against its text, and no other
         said = re.findall(rf"^{kind.capitalize()} checked: (.*\S)[ \t]*$", review["content"], re.M)
         if kind in named and said != [str(named[kind])]:
@@ -259,18 +273,36 @@ def main(argv=None) -> int:
     caps = limits["caps"].get(route["route"])
     caps = caps if isinstance(caps, dict) else {}
     for kind in sorted(set(named) | ({route["limits"]} if route["limits"] else set())):
-        cap, label, unit = caps.get(f"max_{kind}"), kind.capitalize(), caps.get("currency" if kind == "amount" else "unit")
+        label, unit = kind.capitalize(), caps.get("currency" if kind == "amount" else "unit")
+        size, cap, decimals, bad = CA.measure(kind, named.get(kind), caps) if kind in named else (None, None, 0, [])
         if kind not in named:
             problems.append(f"the route limits the {kind}, and the draft names no {kind} in a field of its own (its text is never read for one)")
-        if not CA.whole(cap):
-            problems.append(f"no cap for the {kind} on route {safe(route['route'])}: the limits record holds no whole number max_{kind}")
+        problems += [f"no cap for the {kind} on route {safe(route['route'])}: {b}" if "cap" in b else b for b in bad]
         if unit is not None and not (isinstance(unit, str) and unit.strip()):
             problems.append(f"the limits record names a {'currency' if kind == 'amount' else 'unit'} that is not text")
-        if kind in named and CA.whole(cap) and named[kind] > cap:
-            problems.append(f"the {kind} {named[kind]} is over the cap {cap}")
-        if kind in named and CA.whole(cap) and (unit is None or isinstance(unit, str)):
+        if kind in named and not bad and size > cap:
+            problems.append(f"the {kind} {named[kind]} is over the cap {cap}" + (" (a credit counts by its size)" if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""))
+        if kind in named and not bad and (unit is None or isinstance(unit, str)):
             tail = f" {safe(unit)}" if unit else ""
-            numbers.append(f"{label}: {named[kind]}{tail}, cap {cap}{tail}, {cap - named[kind]}{tail} left up to the cap.")
+            shown = (lambda x: CA.money(x, decimals)) if "decimals" in caps and kind == "amount" else str
+            credit = "credit of " if kind == "amount" and CA.amount_of(named[kind]) < 0 else ""
+            numbers.append(f"{label}: {credit}{shown(size) if credit else named[kind] if 'decimals' not in caps else shown(size)}{tail}, cap {shown(cap)}{tail}, {shown(cap - size)}{tail} left up to the cap" + (" (a credit counts by its size and frees no room)." if credit else "."))
+    spec, bad_total = CA.total_of(caps)  # a running total of the route's amounts in a period: what is used, this action, and what is left, read from the service's own history
+    problems += bad_total
+    if "total" in caps and route["limits"] != "amount":
+        problems.append("the limits record states a total for this route, and the route's configuration does not say limits amount: the service refuses such a route, so no record is made")
+    size, _, _, unmeasured = CA.measure("amount", named["amount"], caps) if "amount" in named else (None, None, 0, [])
+    if spec and "amount" in named and not unmeasured:
+        now_at = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        used, bad_used = CA.route_total(cfg["routes"], spec, now_at, route["route"], [
+            (f"the attempt at {a['at']} (receipt {safe(a['receipt'] or 'none')})", a, lambda a=a: a["state"]) for a in history if a["kind"] == "claim"])
+        problems += [f"the running total cannot be worked out: {b}" for b in bad_used[:3]]
+        if not bad_used:
+            u, t, c, left = (f"{x} {safe(spec['currency'])}" for x in CA.total_figures(spec, used, size))
+            if used + size > spec["cap"]:
+                problems.append(f"this action would take the {spec['period']}'s total over its cap: {u} used, this action {t}, cap {c}")
+            numbers.append(f"Total this {spec['period']} (calendar of {safe(spec['timezone'])}): {u} used of {c}; this action {t}; {left} left afterwards. "
+                           "This figure can change until the action runs: the service works the total out again when it acts, and decides then.")
     if problems:
         return fail(1, "NO RECORD. Nothing here can be approved:", *("- " + p for p in problems))
     record = {"id": args.id, "approver": args.approver, "prepared_by": preparer, "expiry": args.expiry,

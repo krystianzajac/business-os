@@ -13,21 +13,29 @@ a filter compares text with text. The operations:
   count           `source`; optional `where`, `must_include`, `unit`, `distinct` (a field: count the different devices, orders or cases, not the rows; the sheet says which)
   difference      `of`: [A, B], two earlier figures in one unit; optional `places`: A minus B
   share           `of`: [PART, WHOLE], two earlier figures in one unit; optional `places`: PART / WHOLE * 100 percent
-  age             `source`, `field`, `in` (seconds, minutes, hours or calendar-days); optional `where`, `must_include`, `scope` (row or record), `at`, `places`: the age of an instant at a time
-  deadline        `source`, `field`, `deadline`; optional `where`, `must_include`, `scope`: before, at or after, to the second
-  score           `source`, `weights` {field: weight}; optional `where`, `must_include`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
-  colour          `of`: [figures], `bands`: [{up_to, colour} ..., {colour}]: the worst band of its inputs, a boundary belonging to the better band
+  age             `source`, `field`, `in` (seconds, minutes, hours or calendar-days); optional `where`, `must_include`, `scope` (row or record), `places`: the age of an instant at the time of the sheet
+  deadline        `source`, `field`, `policy`; optional `where`, `must_include`, `scope`: before, at or after the deadline, to the second
+  score           `source`, `policy`; optional `where`, `must_include`, `unit`, `places`: the sum of weight times input over one row; an unknown input gives no score
+  colour          `of`: [figures], `policy`: the worst band of its inputs, a boundary belonging to the better band
   smallest-group  `of`: ONE earlier figure; optional `group_by`: the number of DIFFERENT people behind that figure, in the smallest group. It has no source and no filter of its own: it covers
                   exactly the rows that figure used (a figure made from others, the rows of all of them), and the sheet says "behind NAME". Which field stands for a person is stated by the
                   SOURCE (its `person_field`); `unknown` (suppressed) where a source names none or a row names no person
-  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net, tax or gross); optional `where`, `must_include`, `places`; for tax or gross `tax_rounding` (per-line or total)
-                  and one of `rate` (decimal text) or `rate_field`: the sum of quantity times price for each line, and the tax at a stated rate, rounded on each line or on the total
+  lines           `source`, `quantity`, `price` (fields), `unit`, `part` (net or tax); optional `where`, `must_include` (never places of its own: the SOURCE states them, as places, default 2); a tax has one
+                  of `policy` (a rate row, which also states the field of each line that holds its tax date, which must lie within the rate's validity, and the rounding, per-line or total) or `rate_field`
+                  with `tax_rounding` (per-line or total). Each line is rounded to the source's places as it stands on the invoice, and the net is the sum of those lines; the tax is rounded on each line
+                  or once on the net
+  gross           `of`: [figures], two or more, each a net or a tax of `lines`: the sum of their SHOWN values. It has no source, filter, rate or rounding of its own. Every net needs exactly one tax over
+                  exactly the same lines (source, quantity, price, filter and rows used), and every tax one net; a row in two pairs is refused (it would be counted twice); exempt lines have a tax at
+                  rate 0, which the business states. So the lines add up to the net and the net and the tax to the gross, credit notes included, and an invoice of several rates is several pairs
   date            `source`, `field` (a plain date YYYY-MM-DD), `add` (exactly one of days, weeks, months, years or working-days, a whole number, minus for before); optional `where`, `must_include`, `scope`:
-                  a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `weekend`
-                  (day names) and `holidays` (dates, possibly an empty list): there is no built-in list of public holidays. Which rule applies, whether days are clear days and when a notice counts as received are not this program's to decide.
+                  a date derived from a start date. Months and years need `end_of_month` (clamp: the last day of a shorter month; refuse: an error); working days need `policy` (a
+                  calendar: the weekend as day names and the holidays as dates, possibly an empty list): there is no built-in list of public holidays. Which rule applies, whether days are clear days and when a notice counts as received are not this program's to decide.
 A record is `sources/NAME.json` in CONTROL: a `revision` and `rows`, each row with an `id` that is unique. Numbers are exact decimals (a JSON number or plain decimal text,
 nothing else), rounded once at the end, half away from zero, to `places` (default 2). An instant is `YYYY-MM-DDTHH:MM:SSZ`, with a numeric offset, or `YYYY-MM-DD HH:MM:SS`
 read in the sheet's zone (an hour that does not exist, or that happens twice, is refused); a fraction of a second is refused.
+
+`policy` is `{source, row}`: what only the business decides (a tax rate, a deadline, a working calendar, colour bands, score weights) is never stated in the plan, which is refused if it does. It is a row of a
+source record with `type` (rate, instant, calendar, bands or weights), `value` and `confirmed_by`, except for an instant `valid_from` and `valid_to` (the last day; a rate states valid_from), and for bands the `unit` of the figures that they band; a rate is below 1 (0.20, not 20); an instant has an offset or the record states its `zone`, which must be the plan's; the sheet names the row, who confirmed it and the record's revision, so the route check covers it.
 
 `make` works every figure out and writes the figures sheet once, as `sources/ID.json`: per figure its name, value, unit, operation, source with its revision, the rows used AND
 the rows left out (with their IDs), and the time; with the item, the draft's fingerprint (`none` before there is a draft) and a revision that this program forms from the
@@ -73,14 +81,16 @@ ROWS = {"sum": ({"source", "field", "unit"}, {"where", "must_include", "places"}
         "min": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
         "max": ({"source", "field", "unit"}, {"where", "must_include", "places"}),
         "count": ({"source"}, {"where", "must_include", "unit", "distinct"}),
-        "age": ({"source", "field", "in"}, {"where", "scope", "at", "places", "must_include"}),
-        "deadline": ({"source", "field", "deadline"}, {"where", "scope", "must_include"}),
-        "score": ({"source", "weights"}, {"where", "places", "unit", "must_include"}),
-        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "places", "rate", "rate_field", "tax_rounding"}),
-        "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "weekend", "holidays"})}
+        "age": ({"source", "field", "in"}, {"where", "scope", "places", "must_include"}),
+        "deadline": ({"source", "field", "policy"}, {"where", "scope", "must_include"}),
+        "score": ({"source", "policy"}, {"where", "places", "unit", "must_include"}),
+        "lines": ({"source", "quantity", "price", "unit", "part"}, {"where", "must_include", "policy", "rate_field", "tax_rounding"}),
+        "date": ({"source", "field", "add"}, {"where", "scope", "must_include", "end_of_month", "policy"})}
 GROUPS = {"smallest-group": ({"of"}, {"group_by"})}  # protects one figure: it names it, and has no source and no filter of its own
-DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "colour": ({"of", "bands"}, set())}
+DERIVED = {"difference": ({"of"}, {"places"}), "share": ({"of"}, {"places"}), "gross": ({"of"}, set()), "colour": ({"of", "policy"}, set())}
 OPS = {**ROWS, **DERIVED, **GROUPS}
+POLICY = {"lines": "rate", "deadline": "instant", "date": "calendar", "score": "weights", "colour": "bands"}  # the type of the row that each operation takes its business value from
+MOVED = {"rate": "rate", "date_field": "rate", "deadline": "instant", "weekend": "calendar", "holidays": "calendar", "bands": "bands", "weights": "weights"}  # old plan keys: a value that the business decides
 
 
 class Refused(Exception):
@@ -161,6 +171,17 @@ def scaled_products(rows):
         parts.append((whole, scale))
     k = max((s for _, s in parts), default=0)
     return [i * 10 ** (k - s) for i, s in parts], k
+
+
+def rounded_whole(q, price, places):
+    """A line's amount, quantity times price rounded to `places` (half away from zero), worked out a second way: with whole numbers of the smallest unit and no Fraction arithmetic."""
+    (qi,), kq = scaled([q])
+    (pi,), kp = scaled([price])
+    n, k = qi * pi, kq + kp
+    if k <= places:
+        return Fraction(n * 10 ** (places - k), 10 ** places)
+    d = 10 ** (k - places)
+    return Fraction((abs(n) + d // 2) // d * (1 if n >= 0 else -1), 10 ** places)
 
 
 def agree(value: Fraction, integers, scale, what):
@@ -247,6 +268,10 @@ class Source:
                 self.problems.append(f"{name}: {key} is {value!r}, which is not a field name")
                 value = None
             setattr(self, key, value)
+        self.places = doc.get("places", 2)  # the decimal places of the amounts that a `lines` figure shows: one for the whole source, so that an invoice has one precision
+        if not (isinstance(self.places, int) and not isinstance(self.places, bool) and 0 <= self.places <= 12):
+            self.problems.append(f"{name}: places is a whole number from 0 to 12")
+            self.places = 2
         if self.currency_field is not None and self.currency_field == self.unit_field:
             self.problems.append(f"{name}: currency_field and unit_field both name the column {self.currency_field}; a column is the currency or another unit, never both")
         for place, row in enumerate(self.rows, 1):
@@ -255,7 +280,8 @@ class Source:
                 self.problems.append(f"{name}: row {place} has no id, or an id that is not one plain line (no '|', no '<<', no control character)")
             elif ident in seen:
                 self.problems.append(f"{name}: row {ident} appears twice")
-            seen.add(ident)
+            else:
+                seen.add(ident)
 
 
 def group_behind(fig, covers, exacts, now_text):
@@ -371,7 +397,7 @@ def select(src: Source, fig):
             elif have != cond["equals"]:
                 keep = False
         (used if keep else left).append(row)
-    ids = {r.get("id") for r in src.rows}
+    ids = {r["id"] for r in src.rows if isinstance(r.get("id"), str)}
     problems += [f"{src.name}: row {m} is missing, and it must be there" for m in fig.get("must_include", []) if m not in ids]
     if problems:
         raise Refused(*problems[:6])
@@ -407,7 +433,8 @@ def check_plan(spec) -> list:
             continue
         need, may = OPS[op]
         for key in sorted(set(fig) - need - may - {"name", "op"}):
-            out.append(f"{who}: {op} has no key {key!r}")
+            out.append(f"{who}: {key} is a value that the business decides, so a plan cannot state it: put it in a row of a source record (type {MOVED[key]}, with value and confirmed_by) and name the row with policy {{source, row}}"
+                       if key in MOVED else f"{who}: the places of an invoice are stated by its source, beside its currency_field, so that every figure of one invoice has the same: a plan cannot state them" if key == "places" and op == "lines" else f"{who}: an age is always taken at the time of the sheet, so a plan cannot state `at`" if key == "at" and op == "age" else f"{who}: {op} has no key {key!r}")
         for key in sorted(need - set(fig)):
             out.append(f"{who}: {op} needs the key {key!r}")
         places = fig.get("places", 0)
@@ -423,12 +450,13 @@ def check_plan(spec) -> list:
             out.append(f"{who}: must_include is a list of row IDs")
         if "scope" in fig and (fig["scope"] not in ("row", "record") or (fig["scope"] == "record" and "where" in fig)):
             out.append(f"{who}: scope is row, or record without a where")
-        if op == "age" and fig.get("in") not in AGE_UNITS:
+        if op == "age" and not (isinstance(fig.get("in"), str) and fig["in"] in AGE_UNITS):
             out.append(f"{who}: 'in' is one of {', '.join(AGE_UNITS)}")
         if op == "age" and "places" in fig and fig.get("in") in ("seconds", "calendar-days"):
             out.append(f"{who}: places does not apply to an age in {fig['in']}")
-        if op == "score" and not (isinstance(fig.get("weights"), dict) and fig["weights"] and all(plain(k) and exact(v) is not None and isinstance(v, str) for k, v in fig["weights"].items())):
-            out.append(f"{who}: weights are {{field: decimal text}}")
+        ref = fig.get("policy")
+        if "policy" in fig and not (isinstance(ref, dict) and set(ref) == {"source", "row"} and isinstance(ref["source"], str) and CA.NAME.fullmatch(ref["source"]) and plain(ref["row"])):
+            out.append(f"{who}: policy is {{source, row}}: a row of a source record")
         if op in ("difference", "share") and not (isinstance(fig.get("of"), list) and len(fig["of"]) == 2 and all(isinstance(x, str) for x in fig["of"])):
             out.append(f"{who}: of names two figures")
         if op == "date":
@@ -437,6 +465,8 @@ def check_plan(spec) -> list:
             out += lines_problems(who, fig)
         if op == "colour":
             out += colour_problems(who, fig)
+        if op == "gross" and not (isinstance(fig.get("of"), list) and len(fig["of"]) >= 2 and all(isinstance(x, str) for x in fig["of"]) and len(set(fig["of"])) == len(fig["of"])):
+            out.append(f"{who}: of names the net and the tax figures of the invoice, two or more, each once")
         if op in ("count", "score") and isinstance(fig.get("unit"), str) and fig["unit"] not in PLAIN_UNITS:
             out.append(f"{who}: the unit of a {op} is one of the plain units ({', '.join(PLAIN_UNITS)}), not {fig['unit']!r}")
         if op == "smallest-group" and "of" in fig:
@@ -463,33 +493,42 @@ def date_problems(who, fig):
     if unit == "working-days":
         if add[unit] == 0:
             out.append(f"{who}: add working-days needs a number other than zero")
-        week, holidays = fig.get("weekend"), fig.get("holidays")
-        if not (isinstance(week, list) and all(d in DAYS for d in week) and len(set(week)) == len(week) and len(week) < 7):
-            out.append(f"{who}: weekend is a list of day names (the working week stays non-empty), for working days")
-        if not (isinstance(holidays, list) and all(isinstance(h, str) and PLAIN_DATE.fullmatch(h) and valid_date(h) for h in holidays)):
-            out.append(f"{who}: holidays is a list of dates YYYY-MM-DD, empty if there are none: there is no built-in list, for working days")
-    elif "weekend" in fig or "holidays" in fig:
-        out.append(f"{who}: weekend and holidays apply to working days only")
+        if "policy" not in fig:
+            out.append(f"{who}: working days need policy, a row of type calendar with the weekend and the holidays: there is no built-in list")
+    elif "policy" in fig:
+        out.append(f"{who}: policy applies to working days only")
     return out
 
 
 def lines_problems(who, fig):
     out = []
-    if fig.get("part") not in ("net", "tax", "gross"):
-        out.append(f"{who}: part is net, tax or gross")
-    taxed = fig.get("part") in ("tax", "gross")
-    if taxed and fig.get("tax_rounding") not in ("per-line", "total"):
-        out.append(f"{who}: tax and gross need tax_rounding, per-line or total")
-    if not taxed and ("tax_rounding" in fig or "rate" in fig or "rate_field" in fig):
-        out.append(f"{who}: tax_rounding and the rate apply to tax and gross only (the rate is not for the net)")
-    if taxed and (("rate" in fig) == ("rate_field" in fig)):
-        out.append(f"{who}: tax and gross need exactly one of rate and rate_field")
-    if "rate" in fig and (not isinstance(fig["rate"], str) or exact(fig["rate"]) is None):
-        out.append(f"{who}: rate is decimal text")
+    if fig.get("part") == "gross":
+        out.append(f"{who}: the gross is its own figure now: op gross, of: the net and the tax figures of the invoice, each net with exactly one tax over the same lines (a rate of 0 for exempt lines)")
+    elif fig.get("part") not in ("net", "tax"):
+        out.append(f"{who}: part is net or tax")
+    taxed = fig.get("part") == "tax"
+    if taxed and "rate_field" in fig and fig.get("tax_rounding") not in ("per-line", "total"):
+        out.append(f"{who}: a rate in each row needs tax_rounding, per-line or total")
+    if "policy" in fig and "tax_rounding" in fig:
+        out.append(f"{who}: tax_rounding is a rule that the business decides, so a plan cannot state it with policy: put it in the rate row (rounding, per-line or total)")
+    if not taxed and ("tax_rounding" in fig or "policy" in fig or "rate_field" in fig):
+        out.append(f"{who}: tax_rounding and the rate apply to tax only (the rate is not for the net)")
+    if taxed and (("policy" in fig) == ("rate_field" in fig)):
+        out.append(f"{who}: tax needs exactly one of policy (a row of type rate) and rate_field")
     for key in ("quantity", "price", "rate_field"):
         if key in fig and not plain(fig[key]):
             out.append(f"{who}: {key} is the name of a field")
     return out
+
+
+def rate_ok(v):
+    return isinstance(v, str) and exact(v) is not None
+
+
+def calendar_ok(v):
+    week, holidays = (v.get("weekend"), v.get("holidays")) if isinstance(v, dict) and set(v) == {"weekend", "holidays"} else (None, None)
+    return (isinstance(week, list) and all(d in DAYS for d in week) and len(set(week)) == len(week) and len(week) < 7
+            and isinstance(holidays, list) and all(isinstance(h, str) and PLAIN_DATE.fullmatch(h) and valid_date(h) for h in holidays))
 
 
 def valid_date(text):
@@ -501,15 +540,88 @@ def valid_date(text):
 
 
 def colour_problems(who, fig):
-    bands, of = fig.get("bands"), fig.get("of")
-    if not (isinstance(of, list) and of and all(isinstance(x, str) for x in of)):
-        return [f"{who}: of names at least one figure"]
+    of = fig.get("of")
+    return [] if isinstance(of, list) and of and all(isinstance(x, str) for x in of) else [f"{who}: of names at least one figure"]
+
+
+def bands_ok(bands):
     if not (isinstance(bands, list) and len(bands) >= 2 and all(isinstance(b, dict) for b in bands)):
-        return [f"{who}: bands are a list of at least two, {{up_to, colour}} and a last {{colour}}"]
+        return False
     last, limits = bands[-1], [b.get("up_to") for b in bands[:-1]]
-    ok = (all(set(b) == {"up_to", "colour"} for b in bands[:-1]) and set(last) == {"colour"} and all(isinstance(b["colour"], str) and WORD.fullmatch(b["colour"]) for b in bands)
-          and all(isinstance(x, str) and exact(x) is not None for x in limits) and all(exact(a) < exact(b) for a, b in zip(limits, limits[1:])))
-    return [] if ok else [f"{who}: bands must rise strictly by up_to and end with one band that has no up_to"]
+    return (all(set(b) == {"up_to", "colour"} for b in bands[:-1]) and set(last) == {"colour"} and all(isinstance(b["colour"], str) and WORD.fullmatch(b["colour"]) for b in bands)
+            and all(isinstance(x, str) and exact(x) is not None for x in limits) and all(exact(a) < exact(b) for a, b in zip(limits, limits[1:])))
+
+
+def rate_in_bounds(x):
+    """One rule for every rate that a line is taxed at, the business's and the one in each row: from 0 up to but not including 1 (20 percent is 0.20)."""
+    return 0 <= x < 1
+
+
+VALUE_OK = {"rate": rate_ok, "weights": lambda v: isinstance(v, dict) and bool(v) and all(plain(k) and rate_ok(w) for k, w in v.items()), "calendar": calendar_ok, "bands": bands_ok, "instant": lambda v: isinstance(v, str) and INSTANT.fullmatch(v) is not None}
+
+
+def day_of(text):
+    """The date of a plain date as text, else None."""
+    return datetime.date.fromisoformat(text) if isinstance(text, str) and PLAIN_DATE.fullmatch(text) and valid_date(text) else None
+
+
+def inside(span, day):
+    return (span[0] is None or span[0] <= day) and (span[1] is None or day <= span[1])
+
+
+ROW_KEYS = {"id", "type", "value", "confirmed_by", "note"}  # what every row of the business may have; `note` is for people
+TYPE_KEYS = {"rate": {"valid_from", "valid_to", "date_field", "rounding"}, "instant": set(), "calendar": {"valid_from", "valid_to"}, "bands": {"unit", "valid_from", "valid_to"}, "weights": {"valid_from", "valid_to"}}
+
+
+def policy_of(fig, sources, zone, now, units=()):
+    """(the value, how the sheet shows it, the record as {name, revision}): the business's value that this figure rests on, from the row of the record that the plan names. The row must
+    be of the type that the operation needs, say who confirmed it, and hold a value of that type: a rate from 0 up to but not including 1, an instant that has an
+    offset or Z, or else the record states its zone, and bands in the unit of every figure that they band. A record that states another zone than the plan is refused. Only the fields of its type are allowed. A row other than an instant may state valid_from and valid_to (the last day), and a rate must state valid_from: bands and
+    weights must be valid on the day of the sheet. Returns the span as the last item, for the checks that run on the rows or days of a figure."""
+    ref, kind = fig["policy"], POLICY[fig["op"]]
+    src = sources(ref["source"])
+    row = next((r for r in src.rows if r.get("id") == ref["row"]), None)
+    problems = list(src.problems)
+    if "zone" in src.doc and src.doc["zone"] != zone.key:
+        problems.append(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
+    if row is None:
+        problems.append(f"{src.name}: no row {ref['row']!r}, which the plan names as the {kind} of {fig['name']}")
+    elif row.get("type") != kind:
+        problems.append(f"{src.name}: row {ref['row']} is of type {row.get('type')!r}, and {fig['name']} needs a row of type {kind}")
+    elif not CA.line_text(row.get("confirmed_by")):
+        problems.append(f"{src.name}: row {ref['row']} does not say, in one plain line, who confirmed it (confirmed_by)")
+    elif set(row) - ROW_KEYS - TYPE_KEYS[kind]:
+        problems.append(f"{src.name}: row {ref['row']} has {', '.join(sorted(set(row) - ROW_KEYS - TYPE_KEYS[kind]))}, which a row of type {kind} does not use: it is refused, never ignored")
+    elif "unit" in row and not CA.line_text(row["unit"]):
+        problems.append(f"{src.name}: row {ref['row']}: its unit is one plain line of text")
+    elif not VALUE_OK[kind](row.get("value")):
+        problems.append(f"{src.name}: the value of row {ref['row']} is not a valid {kind}")
+    elif kind == "rate" and not rate_in_bounds(exact(row["value"])):
+        problems.append(f"{src.name}: row {ref['row']}: a rate is from 0 up to but not including 1 (20 percent is 0.20), and this is {row['value']}")
+    elif kind == "instant" and not (INSTANT.fullmatch(row["value"]).group(7) or "zone" in src.doc):
+        problems.append(f"{src.name}: the value of row {ref['row']} has no offset and the record states no zone, so the business has not said which zone it is in: give an offset or Z, or a zone in the record")
+    elif kind == "rate" and not (CA.line_text(row.get("date_field")) and row.get("rounding") in ("per-line", "total")):
+        problems.append(f"{src.name}: row {ref['row']} states no date_field (the field of each line that holds its tax date) or no rounding (per-line or total)")
+    elif any(k in row and day_of(row[k]) is None for k in ("valid_from", "valid_to")) or (kind == "rate" and "valid_from" not in row):
+        problems.append(f"{src.name}: row {ref['row']}: valid_from and valid_to are plain dates YYYY-MM-DD (valid_to the last day), and a rate states valid_from")
+    elif span_of(row)[0] and span_of(row)[1] and span_of(row)[0] > span_of(row)[1]:
+        problems.append(f"{src.name}: row {ref['row']} is valid {valid_text(span_of(row))}, which ends before it begins")
+    elif kind in ("bands", "weights") and not inside(span_of(row), now.astimezone(zone).date()):
+        problems.append(f"{src.name}: row {ref['row']} is valid {valid_text(span_of(row))}, and the sheet is made on {now.astimezone(zone).date()}")
+    elif kind == "bands" and {row.get("unit")} != set(units):
+        problems.append(f"{src.name}: row {ref['row']} bands in the unit {row.get('unit')!r}, but {fig['name']} bands figures in {', '.join(sorted(set(units)))}")
+    if problems:
+        raise Refused(*problems[:6])
+    return row["value"], f"row {ref['row']} of {src.name}, confirmed by {row['confirmed_by']}" + (f", valid {valid_text(span_of(row))}" if span_of(row) != (None, None) else ""), \
+        {"name": src.name, "revision": src.revision}, span_of(row), row
+
+
+def span_of(row):
+    return day_of(row.get("valid_from")), day_of(row.get("valid_to"))
+
+
+def valid_text(span):
+    return " ".join(f"{word} {day}" for word, day in zip(("from", "to"), span) if day)
 
 
 # ------------------------------------------------------------------ one figure
@@ -551,7 +663,41 @@ def one_row(fig, used, src):
     return used[0]
 
 
-def work(fig, sources, done, exacts, covers, zone, now, now_text):
+def invoice(fig, done, exacts, covers, meta, now_text):
+    """The gross: the sum of the SHOWN values of the nets and taxes that it names. Every net must have exactly one tax over exactly the same lines (source, quantity, price, filter and rows
+    used), and every tax exactly one net; no row may be in two pairs, or it would be counted twice. Raises Refused naming the figures."""
+    name, names = fig["name"], fig["of"]
+    problems = [f"{n} is not a net or a tax figure of `lines`" for n in names if n not in meta]
+    if problems:
+        raise Refused(*problems)
+    pairs = {}
+    for n in names:
+        pairs.setdefault(meta[n]["key"], {}).setdefault(meta[n]["part"], []).append(n)
+    for parts in pairs.values():
+        for part, other in (("net", "tax"), ("tax", "net")):
+            for n in parts.get(part, []):
+                if len(parts.get(part, [])) != 1 or len(parts.get(other, [])) != 1:
+                    raise Refused(f"{n} is a {part} that has not exactly one {other} over exactly the same lines (source, quantity, price, filter and rows used): the gross would count something twice or not at all")
+    taken = {}
+    for number, parts in enumerate(pairs.values()):
+        first = parts["net"][0]
+        for row in meta[first]["rows"]:
+            if taken.setdefault(row, (number, first))[0] != number:
+                raise Refused(f"{meta[first]['source']}: row {row[1]} is in two pairs, {taken[row][1]} and {first}: the gross would count it twice")
+    units = sorted({done[n]["unit"] for n in names})
+    if len(units) != 1:
+        raise Refused(f"the figures {', '.join(names)} are in {' and '.join(units)}: a gross is in one unit, so each currency has a gross of its own")
+    places = max(meta[n]["places"] for n in names)
+    value = total([exacts[n] for n in names], name)  # a net and a tax are kept exactly as they are shown, already rounded
+    cover = covers[name] = merged([covers.get(n, []) for n in names])
+    several = len(cover) > 1
+    used = [{"id": f"{s.name}:{r['id']}" if several else r["id"]} for s, u, _ in cover for r in u]
+    left = [{"id": f"{s.name}:{r['id']}" if several else r["id"]} for s, _, l in cover for r in l]
+    text = f"gross: the sum of the shown values of {', '.join(names)}, each net with its tax over the same lines, to {places} places"
+    return entry(name, show(exacts, name, value, places), done[names[0]]["unit"], text, sources_of([done[n] for n in names]), None, used, left, now_text)
+
+
+def work(fig, sources, done, exacts, covers, meta, zone, now, now_text):
     """One figure's entry. Raises Refused naming the row or the plan's fault."""
     op, name = fig["op"], fig["name"]
     unit = fig.get("unit")
@@ -561,15 +707,18 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         ref = ", ".join(fig["of"])
         covers[name] = merged([covers.get(n, []) for n in fig["of"]])  # a figure made from others rests on the rows of all of them
         numbers = [exacts.get(n) for n in fig["of"]]  # the exact values, never the rounded text that the sheet shows
+        if op == "gross":
+            return invoice(fig, done, exacts, covers, meta, now_text)
         if op == "colour":
-            limits = [exact(b["up_to"]) for b in fig["bands"][:-1]]
+            bands, note, held, _, _ = policy_of(fig, sources, zone, now, [done[n]["unit"] for n in fig["of"]])
+            limits = [exact(b["up_to"]) for b in bands[:-1]]
             worst = 0
             for n, v in zip(fig["of"], numbers):
                 if v is None:
                     raise Refused(f"{n} is {done[n]['value']!r}, which is not a number to put into a band")
                 worst = max(worst, next((i for i, lim in enumerate(limits) if v <= lim), len(limits)))
-            bands = ", ".join(f"up to {b['up_to']} {b['colour']}" for b in fig["bands"][:-1]) + f", else {fig['bands'][-1]['colour']}"
-            return entry(name, fig["bands"][worst]["colour"], "colour", f"colour: worst of {ref} by bands {bands}", sources_of(parts), None, [], [], now_text)
+            text = ", ".join(f"up to {b['up_to']} {b['colour']}" for b in bands[:-1]) + f", else {bands[-1]['colour']}"
+            return entry(name, bands[worst]["colour"], "colour", f"colour: worst of {ref} by bands {text} ({note})", [*sources_of(parts), held], None, [], [], now_text)
         if None in numbers or parts[0]["unit"] != parts[1]["unit"]:
             raise Refused(f"{ref}: both must be numbers in one unit, and are {parts[0]['unit']!r} ({parts[0]['value']}) and {parts[1]['unit']!r} ({parts[1]['value']})")
         a, b = numbers
@@ -587,6 +736,9 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
     if op in ("age", "deadline", "date") and "zone" in src.doc and src.doc["zone"] != zone.key:
         raise Refused(f"record {src.name}: it states the time zone {src.doc['zone']!r}, and the plan reads its times in {zone.key}")
     used, left = select(src, fig)
+    value, note, held, span, prow = policy_of(fig, sources, zone, now) if "policy" in fig else (None,) * 5
+    date_field, rounding = (prow["date_field"], prow["rounding"]) if op == "lines" and prow else (None, fig.get("tax_rounding"))  # from the business's row, or from the plan where each row has its own rate
+    refs = [{"name": src.name, "revision": src.revision}] + ([held] if held else [])  # the record and the business's rule that the figure rests on, each with its revision
     record = fig.get("scope") == "record"
     what = f"{src.name}{where_text(fig)}"
     if op == "count":
@@ -610,23 +762,34 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         for row in used:
             try:
                 q, price = number_of(src.name, row, fig["quantity"], "quantity"), number_of(src.name, row, fig["price"], "price")
-                rate = exact(fig["rate"]) if "rate" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Fraction(0)
+                rate = exact(value) if "policy" in fig else number_of(src.name, row, fig["rate_field"], "rate") if "rate_field" in fig else Fraction(0)
                 if field:
                     row_unit(src, row, field, unit)
+                if not rate_in_bounds(rate):
+                    raise Refused(f"{src.name}: row {label(src.name, row)}: the rate {row.get(fig.get('rate_field'), value)} is not from 0 up to but not including 1 (20 percent is 0.20)")
+                if "policy" in fig:  # the date that decides comes from the line, and the business's rate must be valid on it
+                    taxed_on = day_of(row.get(date_field))
+                    if taxed_on is None:
+                        raise Refused(f"{src.name}: row {label(src.name, row)}: {date_field} is {row.get(date_field)!r}, which is not a plain date YYYY-MM-DD, the tax date")
+                    if not inside(span, taxed_on):
+                        raise Refused(f"{src.name}: row {label(src.name, row)}: {date_field} {taxed_on} is outside the rate, which is valid {valid_text(span)}")
                 rows_.append((q, price, rate))
             except Refused as exc:
                 problems += exc.messages
         if problems:
             raise Refused(*problems[:6])
-        net = sum((q * price for q, price, _ in rows_), Fraction(0))
-        ints, k = scaled_products([(q, price) for q, price, _ in rows_])  # the second way: whole numbers of the smallest unit
-        agree(net, ints, k, name)
+        places = src.places  # one precision for every figure over this source
+        shown = [rounded(q * price, places) for q, price, _ in rows_]  # each line as it stands on the invoice, so that the lines add up to the net and the net and the tax to the gross
+        if shown != [rounded_whole(q, price, places) for q, price, _ in rows_]:  # each line again from its own quantity and price in whole numbers, before anything is added
+            raise Unreadable(f"the two ways of working out the lines of {name} disagree; nothing was written")
+        net = total(shown, name)  # exact, and added a second way in whole numbers of the smallest unit
         if fig["part"] != "net":
-            line_tax = [q * price * rate for q, price, rate in rows_]
-            tax = sum((rounded(x, places) for x in line_tax), Fraction(0)) if fig["tax_rounding"] == "per-line" else sum(line_tax, Fraction(0))
-        value_ = net if fig["part"] == "net" else tax if fig["part"] == "tax" else net + tax  # gross: one rounding, of the exact total
-        how = "" if fig["part"] == "net" else f", tax at {fig['rate'] if 'rate' in fig else 'the rate in ' + fig['rate_field']} rounded {fig['tax_rounding']}"
-        return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", src.name, src.revision, used, left, now_text)
+            tax = total([rounded(x * rate, places) for x, (_, _, rate) in zip(shown, rows_)], name) if rounding == "per-line" else rounded(sum((x * rate for x, (_, _, rate) in zip(shown, rows_)), Fraction(0)), places)
+        value_ = net if fig["part"] == "net" else tax
+        meta[name] = {"part": fig["part"], "source": src.name, "places": places, "rows": {(src.name, r["id"]) for r in used},  # what the gross needs to know to pair a net with its tax
+                      "key": (src.name, fig["quantity"], fig["price"], json.dumps(fig.get("where", []), sort_keys=True), tuple(sorted(r["id"] for r in used)))}
+        how = ("" if fig["part"] == "net" else f", tax at {value + ' (' + note + ')' if 'policy' in fig else 'the rate in ' + fig['rate_field']} rounded {rounding}" + (f", rate validity checked against the date in {date_field}" if "policy" in fig else "")) + f", to {places} places"
+        return entry(name, show(exacts, name, value_, places), unit, f"lines: {fig['part']} of {fig['quantity']} x {fig['price']} in {what}{how}", refs, None, used, left, now_text)
     if op in ("sum", "min", "max"):
         if op != "sum" and not used:
             raise Refused(f"no rows match, so there is no {op} ({what})")
@@ -654,7 +817,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         row = one_row(fig, used, src)
         covers[name] = [(src, used, left)]
         pairs, text = [], []
-        for field, weight in fig["weights"].items():
+        for field, weight in value.items():
             if field not in row or exact(row[field]) is None:
                 raise Refused(f"{src.name}: row {label(src.name, row)}: {field} is {row.get(field, 'missing')!r}: an unknown input gives no score, and is not zero")
             pairs.append((exact(weight), exact(row[field])))
@@ -662,7 +825,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         result = sum((w * x for w, x in pairs), Fraction(0))
         ints, k = scaled_products(pairs)
         agree(result, ints, k, name)
-        return entry(name, show(exacts, name, result, places), unit or "points", f"weighted score of {what}: " + " + ".join(text), src.name, src.revision, used, left, now_text)
+        return entry(name, show(exacts, name, result, places), unit or "points", f"weighted score of {what}: " + " + ".join(text) + f" ({note})", refs, None, used, left, now_text)
     if op == "date":
         row = one_row(fig, used, src) if fig.get("scope") != "record" else None
         if row is not None:
@@ -687,8 +850,8 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
                     raise Refused(f"{owner}: {year:04d}-{month:02d}-{start.day:02d} does not exist, and the plan says refuse")
                 end = datetime.date(year, month, min(start.day, last))
             else:
-                off = {DAYS.index(d) for d in fig["weekend"]}
-                holidays = {datetime.date.fromisoformat(h) for h in fig["holidays"]}
+                off = {DAYS.index(d) for d in value["weekend"]}
+                holidays = {datetime.date.fromisoformat(h) for h in value["holidays"]}
                 step, end, todo = (1 if amount > 0 else -1), start, abs(amount)
                 while todo:
                     end += datetime.timedelta(days=step)
@@ -696,13 +859,15 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
                         todo -= 1
         except OverflowError:
             raise Refused(f"{owner}: the date is out of range") from None
+        if held and not (inside(span, min(start, end)) and inside(span, max(start, end))):
+            raise Refused(f"{owner}: the days from {min(start, end)} to {max(start, end)} are not all within the calendar, which is valid {valid_text(span)}")
         sign = "plus" if amount > 0 else "minus"
         rule = ", end of month: " + fig["end_of_month"] if unit_name in ("months", "years") else ""
         if unit_name == "working-days":
-            rule = ", non-working: " + " and ".join([", ".join(fig["weekend"])] + ([", ".join(fig["holidays"])] if fig["holidays"] else []))
+            rule = ", non-working: " + " and ".join([", ".join(value["weekend"])] + ([", ".join(value["holidays"])] if value["holidays"] else [])) + f" ({note})"
         where_part = where_text(fig).strip()
         start_at = f"row {label(src.name, row)}" + (", " + where_part if where_part else "") if row is not None else "record"
-        return entry(name, end.isoformat(), "date", f"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign} {abs(amount)} {unit_name.replace('-', ' ')}{rule}", src.name, src.revision, used if row is not None else [], left, now_text)
+        return entry(name, end.isoformat(), "date", f"date: {src.name}.{fig['field']} = {have} ({start_at}), {sign} {abs(amount)} {unit_name.replace('-', ' ')}{rule}", refs, None, used if row is not None else [], left, now_text)
     # age and deadline: one instant, from one row or from the record itself
     if record:
         have, used, left = src.doc.get(fig["field"]), [], []
@@ -713,21 +878,22 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
         have, owner = row.get(fig["field"], None), f"{src.name}: row {label(src.name, row)}"
     if fig["field"] not in (src.doc if record else row):
         raise Refused(f"{owner}: no field {fig['field']!r}")
+    if isinstance(have, str) and INSTANT.fullmatch(have) and not (INSTANT.fullmatch(have).group(7) or "zone" in src.doc):
+        raise Refused(f"{owner}: {fig['field']} {have!r} has no offset and the record states no zone, so the business has not said which zone it is in: give an offset or Z, or a zone in the record")
     stamp = instant(have, zone, f"{owner}: {fig['field']}")
     if op == "deadline":
-        limit = instant(fig["deadline"], zone, f"{name}: deadline")
+        limit = instant(value, zone, f"{name}: deadline")
         verdict = "before" if stamp < limit else "at" if stamp == limit else "after"
-        return entry(name, verdict, "verdict", f"{fig['field']} in {what} against the deadline {fig['deadline']} ({zone.key})", src.name, src.revision, used, left, now_text)
-    at = instant(fig["at"], zone, f"{name}: at") if "at" in fig else now
-    if at < stamp:
-        raise Refused(f"{owner}: {fig['field']} {have} is after the time {at.strftime('%Y-%m-%dT%H:%M:%SZ')} that the age is taken at")
+        return entry(name, verdict, "verdict", f"{fig['field']} in {what} against the deadline {value} ({zone.key}; {note})", refs, None, used, left, now_text)
+    if now < stamp:
+        raise Refused(f"{owner}: {fig['field']} {have} is after the time {now_text} that the age is taken at")
     unit_name = fig["in"]
     if unit_name == "calendar-days":
-        days = (at.astimezone(zone).date() - stamp.astimezone(zone).date()).days
+        days = (now.astimezone(zone).date() - stamp.astimezone(zone).date()).days
         exacts[name] = Fraction(days)
         value = str(days)
     else:
-        delta = at - stamp
+        delta = now - stamp
         seconds = delta.days * 86400 + delta.seconds
         scale = AGE_UNITS[unit_name]
         if scale == 1:
@@ -735,7 +901,7 @@ def work(fig, sources, done, exacts, covers, zone, now, now_text):
             value = str(seconds)
         else:
             value = show(exacts, name, Fraction(seconds, scale), places)  # minutes and hours are not finite decimals: kept as the exact fraction
-    return entry(name, value, unit_name, f"age in {unit_name} of {fig['field']} in {what} at {fig.get('at', now_text)} ({zone.key})", src.name, src.revision, used, left, now_text)
+    return entry(name, value, unit_name, f"age in {unit_name} of {fig['field']} in {what} at {now_text} ({zone.key})", src.name, src.revision, used, left, now_text)
 
 
 def _share(a, b):
@@ -753,12 +919,12 @@ def compute(spec, control: Path, now_text):
         if name not in cache:
             cache[name] = Source(control, name)
         return cache[name]
-    done, exacts, covers, entries, problems = {}, {}, {}, [], []
+    done, exacts, covers, meta, entries, problems = {}, {}, {}, {}, [], []
     for fig in spec["figures"]:
         try:
             if any(n not in done for n in ([fig["of"]] if isinstance(fig.get("of"), str) else fig.get("of", []))):
                 raise Refused("it works from a figure that could not be worked out")
-            done[fig["name"]] = work(fig, sources, done, exacts, covers, zone, now, now_text)
+            done[fig["name"]] = work(fig, sources, done, exacts, covers, meta, zone, now, now_text)
             entries.append(done[fig["name"]])
         except Refused as exc:
             problems += [f"figure {fig['name']}: {m}" for m in exc.messages]
@@ -922,7 +1088,7 @@ def check(args) -> int:
             for source in dict.fromkeys([*was, *now_]):
                 if was.get(source) != now_.get(source):
                     problems.append(f"figure {old['name']}: the source {source} was at revision {was.get(source)} and is now at {now_.get(source)}")
-            for key in ("value", "unit", "rows_used", "rows_left_out", "left_out"):
+            for key in sorted(old.keys() - {"time", "sources"}):  # everything that a fresh sheet says, so that a new key cannot be forgotten; the sources are named above
                 if old[key] != new[key]:
                     problems.append(f"figure {old['name']}: {key} was {old[key]} and is now {new[key]}")
         if args.draft:

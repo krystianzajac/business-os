@@ -280,6 +280,31 @@ class TheRehearsalAndTheOtherPartsAgree(unittest.TestCase):
         text = (ROOT / "blueprint-contract" / "examples" / "test-mode" / "REHEARSAL.md").read_text(encoding="utf-8")
         self.assertIn("test_figures_rehearsal.py", text)
 
+class WhatAgentsAreToldAboutAmounts(unittest.TestCase):
+    """The delivered start texts say what the tools take: an amount is decimal text with a minus sign for a credit, in one spelling; a count is a whole number."""
+
+    def texts(self):
+        return {f: f.read_text(encoding="utf-8") for f in DEPARTMENTS.glob("**/*") if f.suffix in (".md", ".json") and f.parent != DEPARTMENTS}
+
+    def test_every_drafters_text_and_every_reviewers_text_gives_the_spelling_with_a_credit_note_example(self):
+        drafters = {f: t for f, t in self.texts().items() if "If the draft asks for an amount or a count" in t}
+        reviewers = {f: t for f, t in self.texts().items() if "Amount checked: N" in t}
+        self.assertGreaterEqual(len(drafters), 11)
+        self.assertGreaterEqual(len(reviewers), 10)
+        for f, t in drafters.items():
+            for word in ("decimal text", "`-36.60`", "minus sign", "A `count` is a whole number"):
+                self.assertIn(word, t, f.name)
+            self.assertNotIn("name it as a whole number in a field", t, f.name)
+        for f, t in reviewers.items():
+            self.assertIn("`Amount checked: -36.60`", t, f.name)
+            self.assertNotIn("the whole number as the field has it", t, f.name)
+
+    def test_the_connector_reference_does_not_say_digits_only_for_an_amount(self):
+        reference = (ROOT / "blueprint-contract" / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("optionally a whole `amount`", reference)
+        self.assertIn("an `amount` is decimal text in one spelling", reference)
+
+
 
 if __name__ == "__main__":
     unittest.main()

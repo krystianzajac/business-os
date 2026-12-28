@@ -14,7 +14,7 @@ def text(rel):
 class DesignBeforeCode(unittest.TestCase):
     def test_the_core_rule_that_is_always_read_says_it(self):
         rule = next(l for l in (PLAYBOOK / "CORE_RULES.md").read_text(encoding="utf-8").splitlines() if l.startswith("- **4.**"))
-        for words in ("**Design before code:**", "made by the agent or asked for", "has agreed before it is built", "only throwaway mock-ups"):
+        for words in ("**Design before code:**", "anything a person will see", "made or asked for", "agreed before it is built"):
             self.assertIn(words, rule)
 
     def test_the_method_says_what_who_when_and_what_needs_none(self):

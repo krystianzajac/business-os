@@ -1,0 +1,25 @@
+{
+ "kind": "decision",
+ "decision": "approve-payment",
+ "prepared_by": "person-a",
+ "minutes_waited": 20,
+ "content": "payment-run-7-total-1500",
+ "answers": [
+  {
+   "person": "person-b",
+   "role": "payment-checker",
+   "answer": "yes",
+   "table_revision": 1,
+   "content": "payment-run-7-total-1200",
+   "given_at": "record_owner"
+  },
+  {
+   "person": "person-c",
+   "role": "payment-maker",
+   "answer": "yes",
+   "table_revision": 1,
+   "content": "payment-run-7-total-1200",
+   "given_at": "record_owner"
+  }
+ ]
+}

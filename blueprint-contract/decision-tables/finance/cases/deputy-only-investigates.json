@@ -1,0 +1,17 @@
+{
+ "kind": "decision",
+ "decision": "review-payee-change",
+ "prepared_by": "person-a",
+ "minutes_waited": 240,
+ "content": "payee-change-12",
+ "answers": [
+  {
+   "person": "person-d",
+   "role": "finance-deputy",
+   "answer": "yes",
+   "table_revision": 1,
+   "content": "payee-change-12",
+   "given_at": "record_owner"
+  }
+ ]
+}

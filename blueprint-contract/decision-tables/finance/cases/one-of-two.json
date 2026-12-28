@@ -1,2 +1,17 @@
-{"kind": "decision", "decision": "approve-payment", "prepared_by": "person-a", "minutes_waited": 10,
- "answers": [{"person": "person-b", "role": "payment-checker", "answer": "yes"}]}
+{
+ "kind": "decision",
+ "decision": "approve-payment",
+ "prepared_by": "person-a",
+ "minutes_waited": 10,
+ "answers": [
+  {
+   "person": "person-b",
+   "role": "payment-checker",
+   "answer": "yes",
+   "table_revision": 1,
+   "content": "payment-run-7-total-1200",
+   "given_at": "record_owner"
+  }
+ ],
+ "content": "payment-run-7-total-1200"
+}

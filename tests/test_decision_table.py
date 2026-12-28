@@ -185,6 +185,62 @@ class Refusals(unittest.TestCase):
     def test_a_decision_is_given_once(self):
         self.refused(lambda t: t["decisions"].append(copy.deepcopy(t["decisions"][0])), "decision 'approve-payment' is given twice")
 
+    # consequence of silence, where to answer, what a deputy may do, how long a level lasts
+    def test_what_happens_if_nobody_acts_is_said_from_the_closed_list(self):
+        self.refused(lambda t: decision(t, "approve-payment").pop("if_nobody_acts"), "decisions[0] is missing 'if_nobody_acts'")
+        self.refused(lambda t: decision(t, "approve-payment").update(if_nobody_acts="fine"), "if_nobody_acts 'fine' is not one of")
+
+    def test_what_a_decision_is_about_comes_from_the_closed_list(self):
+        self.refused(lambda t: decision(t, "approve-payment").update(about="everything"), "about 'everything' is not one of")
+
+    def test_money_access_contract_or_irreversible_is_answered_at_the_record_owner(self):
+        for about in ("money", "access", "contract"):
+            with self.subTest(about=about):
+                self.refused(lambda t, a=about: decision(t, "approve-payment").update(about=a, answer_at="anywhere", reversible=True, risk="ROUTINE_BOUNDED"),
+                             "answer_at must be 'record_owner'")
+        self.refused(lambda t: decision(t, "approve-payment").update(about="other", answer_at="anywhere"), "answer_at must be 'record_owner'")
+        self.refused(lambda t: decision(t, "approve-payment").update(answer_at="in_chat"), "answer_at 'in_chat' is not one of")
+
+    def test_a_reversible_decision_about_something_else_may_be_answered_anywhere(self):
+        def change(t):
+            decision(t, "approve-payment").update(about="other", answer_at="anywhere", reversible=True, risk="ROUTINE_BOUNDED")
+            t["max_level"] = "ask"
+        self.assertEqual(DT.problems_of(table(change)), [])
+
+    def test_a_deputy_may_decide_or_investigate_exactly_when_there_is_a_deputy(self):
+        self.refused(lambda t: decision(t, "review-payee-change").pop("deputy_may"), "deputy_may is given exactly when a deputy_role is given")
+        self.refused(lambda t: decision(t, "approve-payment").update(deputy_may="decide"), "deputy_may is given exactly when a deputy_role is given")
+        self.refused(lambda t: decision(t, "review-payee-change").update(deputy_may="approve"), "deputy_may 'approve' is not one of")
+        def decide_alone(t):
+            d = decision(t, "review-payee-change")
+            d.update(deputy_may="decide")
+            d.pop("then_decides"), d.pop("then_after_minutes")
+        self.assertEqual(DT.problems_of(table(decide_alone)), [])
+
+    def test_a_deputy_who_may_only_investigate_names_who_decides_then_and_when(self):
+        self.refused(lambda t: decision(t, "review-payee-change").pop("then_decides"), "needs then_decides and then_after_minutes")
+        self.refused(lambda t: decision(t, "review-payee-change").pop("then_after_minutes"), "needs then_decides and then_after_minutes")
+        self.refused(lambda t: decision(t, "review-payee-change").update(then_after_minutes=240), "later than no_answer_after_minutes")
+        self.refused(lambda t: decision(t, "review-payee-change").update(then_after_minutes="later"), "then_after_minutes must be a whole number of minutes")
+
+    def test_who_decides_then_is_a_declared_person_who_is_neither_the_deputy_nor_a_decider(self):
+        self.refused(lambda t: decision(t, "review-payee-change").update(then_decides="operator"), "is an agent")
+        self.refused(lambda t: decision(t, "review-payee-change").update(then_decides="the-board"), "is not a declared role")
+        self.refused(lambda t: decision(t, "review-payee-change").update(then_decides="finance-deputy"), "is the deputy, who may only investigate")
+        self.refused(lambda t: decision(t, "review-payee-change").update(then_decides="finance-owner"), "is already a decider")
+
+    def test_then_decides_is_given_only_for_a_deputy_who_may_only_investigate(self):
+        self.refused(lambda t: decision(t, "review-payee-change").update(deputy_may="decide"), "given only when the deputy may only investigate")
+        self.refused(lambda t: decision(t, "approve-payment").update(then_decides="finance-owner", then_after_minutes=900), "given only when the deputy may only investigate")
+
+    def test_a_level_above_prepare_has_an_end_date(self):
+        self.refused(lambda t: t.pop("level_until"), "a level above 'prepare' ('ask') needs an end date")
+
+    def test_the_end_date_is_a_real_day_in_one_spelling(self):
+        for bad in ("2031-02-30", "31/12/2031", "2031-12-31T00:00", "20311231", "2031-1-5", 20311231, "", None):
+            with self.subTest(bad=bad):
+                self.refused(lambda t, b=bad: t.update(level_until=b), "level_until must be a date written as YYYY-MM-DD")
+
     # limits
     def test_a_limit_has_a_number_a_unit_and_a_period(self):
         self.refused(lambda t: t["limits"][0].update(number=True), "limits[0].number must be a whole number for a count")
@@ -400,8 +456,9 @@ class TheExample(unittest.TestCase):
 
     def test_no_answer_by_the_time_declines_and_is_never_yes(self):
         code, r = self.run_case("no-answer.json")
-        self.assertEqual((r["verdict"], r["then"]), ("no_answer", "decline"))
+        self.assertEqual((r["verdict"], r["then"]), ("no_answer", "stay_open"))
         self.assertNotEqual(r["verdict"], "met")
+        self.assertEqual(decision(BASE, "approve-payment")["on_no_answer"], "stay_open")
 
     def test_two_approvals_from_two_other_people_meet_the_table_and_grant_nothing(self):
         code, r = self.run_case("two-approvals.json")
@@ -417,13 +474,15 @@ class TheExample(unittest.TestCase):
         self.assertEqual((r["verdict"], code), ("wait", 0))
         self.assertIn("the provider of the replacement_model is not approved for 'confidential'", r["reasons"][0])
 
-    def decide(self, **kw):
-        c = {"kind": "decision", "decision": "approve-payment", "prepared_by": "p0", "minutes_waited": 1, "answers": []}
+    def decide(self, t=None, **kw):
+        c = {"kind": "decision", "decision": "approve-payment", "prepared_by": "p0", "minutes_waited": 1, "content": "c1", "answers": []}
         c.update(kw)
-        return DT.judge_decision(table(), c)
+        return DT.judge_decision(t or table(), c)
 
-    def yes(self, person, role="payment-checker"):
-        return {"person": person, "role": role, "answer": "yes"}
+    def yes(self, person, role="payment-checker", answer="yes", **kw):
+        a = {"person": person, "role": role, "answer": answer, "table_revision": 1, "content": "c1", "given_at": "record_owner"}
+        a.update(kw)
+        return a
 
     def test_the_same_person_counts_once(self):
         r = self.decide(answers=[self.yes("p1"), self.yes("p1", "payment-maker")])
@@ -444,27 +503,135 @@ class TheExample(unittest.TestCase):
         self.assertEqual(sum("may not decide this" in x for x in r["reasons"]), 2)
 
     def test_a_valid_no_stands(self):
-        r = self.decide(answers=[self.yes("p1"), self.yes("p2"), {"person": "p3", "role": "payment-maker", "answer": "no"}])
+        r = self.decide(answers=[self.yes("p1"), self.yes("p2"), self.yes("p3", "payment-maker", "no")])
         self.assertEqual(r["verdict"], "declined")
 
     def test_something_other_than_yes_or_no_is_no_answer(self):
-        r = self.decide(answers=[{"person": "p1", "role": "payment-checker", "answer": "probably"}])
+        r = self.decide(answers=[self.yes("p1", answer="probably")])
         self.assertEqual(r["verdict"], "refused")
 
+    def deputy_case(self, **kw):
+        c = {"kind": "decision", "decision": "review-payee-change", "prepared_by": "p0", "minutes_waited": 240, "content": "c1",
+             "answers": [self.yes("p9", "finance-deputy")]}
+        c.update(kw)
+        return c
+
     def test_the_deputy_is_asked_only_after_the_time(self):
-        c = {"kind": "decision", "decision": "review-payee-change", "prepared_by": "p0", "answers": [{"person": "p9", "role": "finance-deputy", "answer": "yes"}]}
-        early = DT.judge_decision(table(), dict(c, minutes_waited=239))
-        late = DT.judge_decision(table(), dict(c, minutes_waited=240))
+        early = DT.judge_decision(table(), self.deputy_case(minutes_waited=239))
         self.assertEqual(early["verdict"], "refused")
-        self.assertEqual(late["verdict"], "met")
-        none = DT.judge_decision(table(), dict(c, minutes_waited=240, answers=[]))
+        self.assertIn("refused answer: the role 'finance-deputy' may not decide this", early["reasons"])
+        none = DT.judge_decision(table(), self.deputy_case(answers=[]))
         self.assertEqual((none["verdict"], none["then"]), ("no_answer", "deputy"))
         self.assertIn("still no answer stays open", none["reasons"][-1])
 
+    def test_a_deputy_who_may_only_investigate_never_counts_as_an_approval(self):
+        r = DT.judge_decision(table(), self.deputy_case())
+        self.assertNotEqual(r["verdict"], "met")
+        self.assertIn("not an approval: the deputy role 'finance-deputy' may only investigate", r["reasons"])
+        self.assertTrue(any("0 of 1 approvals" in x for x in r["reasons"]))
+
+    def test_a_deputy_who_may_decide_counts_and_passes_every_exclusion_of_a_decider(self):
+        def decide_alone(t):
+            d = decision(t, "review-payee-change")
+            d.update(deputy_may="decide")
+            d.pop("then_decides"), d.pop("then_after_minutes")
+        t = table(decide_alone)
+        self.assertEqual(DT.judge_decision(t, self.deputy_case())["verdict"], "met")
+        r = DT.judge_decision(t, self.deputy_case(subject="p9"))
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("refused answer: 'p9' is excluded as the subject", r["reasons"])
+        r = DT.judge_decision(t, self.deputy_case(prepared_by="p9"))
+        self.assertIn("refused answer: 'p9' is excluded as the preparer", r["reasons"])
+
     def test_the_subject_never_decides_their_own_matter(self):
-        c = {"kind": "decision", "decision": "review-payee-change", "prepared_by": "p0", "subject": "p1", "minutes_waited": 1,
-             "answers": [{"person": "p1", "role": "finance-owner", "answer": "yes"}]}
+        c = self.deputy_case(subject="p1", minutes_waited=1, answers=[self.yes("p1", "finance-owner")])
         self.assertEqual(DT.judge_decision(table(), c)["verdict"], "refused")
+
+    def test_the_one_asked_then_decides_after_the_time_and_without_them_it_stays_open(self):
+        c = self.deputy_case(minutes_waited=719, answers=[self.yes("p8", "exception-reviewer")])
+        early = DT.judge_decision(table(), c)
+        self.assertEqual(early["verdict"], "refused")
+        self.assertIn("refused answer: the role 'exception-reviewer' may not decide this", early["reasons"])
+        met = DT.judge_decision(table(), dict(c, minutes_waited=720))
+        self.assertEqual(met["verdict"], "met")
+        none = DT.judge_decision(table(), dict(c, minutes_waited=720, answers=[]))
+        self.assertEqual((none["verdict"], none["then"]), ("no_answer", "deputy"))
+        self.assertIn("the role 'exception-reviewer' is asked as well; it stays open without their answer; never yes", none["reasons"][-1])
+
+    def test_the_one_asked_then_passes_every_exclusion(self):
+        c = self.deputy_case(minutes_waited=720, subject="p8", answers=[self.yes("p8", "exception-reviewer")])
+        r = DT.judge_decision(table(), c)
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("refused answer: 'p8' is excluded as the subject", r["reasons"])
+
+    def test_an_answer_counts_only_where_the_record_owner_gives_it(self):
+        r = self.decide(answers=[self.yes("p1"), self.yes("p2", given_at="anywhere")])
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("refused answer: this decision counts only when answered in the record owner's own record, not in a message", r["reasons"])
+        self.assertEqual(self.decide(answers=[self.yes("p1"), self.yes("p2")])["verdict"], "met")
+
+    def test_two_approvals_for_one_content_do_not_release_another(self):
+        r = self.decide(content="c2", answers=[self.yes("p1"), self.yes("p2")])
+        self.assertEqual(r["verdict"], "refused")
+        self.assertEqual(sum("other content than the one in front of it" in x for x in r["reasons"]), 2)
+
+    def test_approvals_given_before_the_table_changed_do_not_count(self):
+        r = self.decide(table(lambda t: t.update(revision=2)), answers=[self.yes("p1"), self.yes("p2")])
+        self.assertEqual(r["verdict"], "refused")
+        self.assertIn("refused answer: it was given for revision 1 of the table, which is now revision 2", r["reasons"])
+        self.assertEqual(self.decide(table(lambda t: t.update(revision=2)), answers=[self.yes("p1", table_revision=2), self.yes("p2", table_revision=2)])["verdict"], "met")
+
+    def test_an_answer_that_names_neither_revision_nor_content_counts_for_nothing(self):
+        a = self.yes("p1")
+        a.pop("table_revision")
+        b = self.yes("p2")
+        b.pop("content")
+        r = self.decide(answers=[a, b])
+        self.assertEqual(sum("names the table revision and the content" in x for x in r["reasons"]), 2)
+        self.assertEqual(r["verdict"], "refused")
+
+    def test_the_command_refuses_approvals_for_other_content_and_for_an_older_table(self):
+        code, r = self.run_case("approvals-for-other-content.json")
+        self.assertEqual((code, r["verdict"]), (1, "refused"))
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "t.json"
+            f.write_text(json.dumps(table(lambda t: t.update(revision=2))), encoding="utf-8")
+            code, r = self.run_case("two-approvals.json", f)
+            self.assertEqual((code, r["verdict"]), (1, "refused"))
+            self.assertIn("revision 1 of the table, which is now revision 2", " ".join(r["reasons"]))
+
+    def test_an_expired_level_falls_to_prepare_and_is_never_continued(self):
+        code, r = self.run_case("level-expired.json")
+        self.assertEqual((code, r["verdict"], r["level"], r["carries_on"]), (0, "lowered", "prepare", "finance-owner"))
+        self.assertIn("never continued silently", r["reasons"][0])
+
+    def judge_level(self, **kw):
+        c = {"kind": "level", "level": "ask", "level_until": "2030-06-30", "today": "2030-06-30"}
+        c.update(kw)
+        return DT.judge_level(table(), c)
+
+    def test_a_level_lasts_to_its_end_date_and_not_a_day_longer(self):
+        self.assertEqual(self.judge_level()["level"], "ask")
+        self.assertEqual(self.judge_level(today="2030-06-29")["level"], "ask")
+        self.assertEqual(self.judge_level(today="2030-07-01")["level"], "prepare")
+
+    def test_an_unreadable_end_date_or_today_falls_to_prepare(self):
+        for kw in ({"level_until": "soon"}, {"level_until": None}, {"today": "yesterday"}, {"today": None}, {"level_until": "2030-02-30"}):
+            with self.subTest(kw=kw):
+                r = self.judge_level(**kw)
+                self.assertEqual((r["verdict"], r["level"]), ("lowered", "prepare"))
+                self.assertIn("cannot be read", r["reasons"][0])
+
+    def test_a_level_at_or_below_prepare_needs_no_date(self):
+        for level in ("off", "prepare"):
+            self.assertEqual(self.judge_level(level=level, level_until=None)["level"], level)
+
+    def test_the_open_questions_are_sorted_by_what_happens_if_nobody_acts(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(TOOL), "show", str(EXAMPLE)], capture_output=True, text=True)
+        self.assertLess(r.stdout.index("if nobody acts: harm"), r.stdout.index("if nobody acts: money"))
+        t = table(lambda t: (decision(t, "approve-payment").update(if_nobody_acts="none"), decision(t, "review-payee-change").update(if_nobody_acts="delay")))
+        order = [d["id"] for d in sorted(t["decisions"], key=lambda x: DT.NOBODY_ACTS.index(x["if_nobody_acts"]))]
+        self.assertEqual(order, ["review-payee-change", "approve-payment"])
 
     def test_not_known_lowers_or_keeps_and_shows_never_passes_quietly(self):
         r = DT.judge_lowering(table(), {"condition": "source_unreadable", "current_level": "ask", "state": "not_known"})
@@ -523,7 +690,7 @@ class TheExample(unittest.TestCase):
         out = r.stdout
         for text in ("Starts at: off.", "grants nothing", "the tool says which", "A person's approval of a case does not count as a checked case",
                      "only a recommendation to the owner", "(never yes)", "if the source gives no answer: lower it", "keep it and show it",
-                     "carries on by hand; work under way: hold", "need both: the agent's access and the provider's approval", "never in this file"):
+                     "carries on by hand; work under way: hold", "who may only investigate; after 720 min ask exception-reviewer", "answered in the record owner's own record", "and not beyond 2031-12-31", "need both: the agent's access and the provider's approval", "never in this file"):
             self.assertIn(text, out)
         self.assertLessEqual(len(out.splitlines()), 60, "the table should read as one page")
 

@@ -16,7 +16,7 @@ import unicodedata
 
 KINDS = ("model", "fallback", "credential", "credit", "quota", "backup", "job", "memory", "channel", "monitor", "cost")
 FIELDS = ("name", "kind", "owner", "check", "max_age_hours", "last_good", "last_fired", "action")
-SKEW = datetime.timedelta(minutes=5)
+SKEW = datetime.timedelta(minutes=5)  # two clocks may differ this much; a time further ahead is reported
 
 
 class Refused(Exception):
@@ -70,8 +70,8 @@ def read(path):
         text = raw.decode("utf-8")
     except FileNotFoundError:
         raise Refused("no list at %s" % path)
-    except UnicodeDecodeError:
-        raise Refused("list line 1: not UTF-8 text")
+    except UnicodeDecodeError as e:
+        raise Refused("list line %d: not UTF-8 text" % (raw.count(b"\n", 0, e.start) + 1))
     if not text.endswith("\n"):
         raise Refused("list line %d: cut off, there is no end of line" % (text.count("\n") + 1))
     rows, names = [], set()
@@ -88,7 +88,7 @@ def read(path):
     return rows
 
 def problems(rows, t):
-    out, gaps, old, unproven = [], 0, 0, 0
+    out, gaps, old, unproven, clock = [], 0, 0, 0, 0
     for r in rows:
         who = "%s (%s), owner %s" % (clean(r["name"], 60), r["kind"], clean(r["owner"], 40))
         good, fired = stamp(r["last_good"]), stamp(r["last_fired"])
@@ -96,9 +96,11 @@ def problems(rows, t):
             gaps += 1
             out.append("GAP %s: no check. Then: %s" % (who, clean(r["action"])))
             continue
-        if (good and good > t + SKEW) or (fired and fired > t + SKEW):
-            out.append("CLOCK %s: a time is in the future, so the clock or the list is wrong" % who)
-        elif not good or t - good > datetime.timedelta(hours=r["max_age_hours"]):
+        for field, when in (("last_good", good), ("last_fired", fired)):  # each time is judged by itself: a wrong one never hides the other
+            if when and when > t + SKEW:
+                clock += 1
+                out.append("CLOCK %s: %s is in the future, so the clock or the list is wrong. Then: %s" % (who, field, clean(r["action"])))
+        if not good or t - good > datetime.timedelta(hours=r["max_age_hours"]):
             old += 1
             age = "no good result recorded" if not good else "last good result %d hours ago" % int((t - good).total_seconds() // 3600)
             out.append("OLD %s: %s, too old after %d hours. Then: %s" % (who, age, r["max_age_hours"], clean(r["action"])))
@@ -106,7 +108,7 @@ def problems(rows, t):
             unproven += 1
             out.append("UNPROVEN %s: its check was never seen to fire; break the thing on purpose in a safe place and see who hears" % who)
     if out:
-        out.append("ROWS %d, GAPS %d, OLD %d, UNPROVEN %d" % (len(rows), gaps, old, unproven))
+        out.append("ROWS %d, GAPS %d, OLD %d, UNPROVEN %d, CLOCK %d" % (len(rows), gaps, old, unproven, clock))
     return out
 
 def main(argv):

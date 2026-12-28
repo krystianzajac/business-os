@@ -68,6 +68,10 @@ def problems(page):
             out.append(f"Now says {now} and the numbers say {want}: {name}")
         old += want == "too old"
         unproven += fired == "never"
+        if kind == "fallback" and int(limit) > 2:
+            out.append("a fallback is called good on a call older than two hours: " + name)
+        if kind == "channel" and "the test mailbox of the message to customers was closed" in page and not (fired.isdigit() and 7 <= int(fired) <= 35):
+            out.append("last month's test is not the last time the check fired: " + name)
         if kind == "fallback" and not all(w in check.lower() for w in ("test call", "balance", "vendor, account and billing differ")):
             out.append("a fallback without a recent call, credit and a different vendor, account and billing: " + name)
     kinds = {r[1] for r in rows}
@@ -110,7 +114,7 @@ class Recipe(unittest.TestCase):
     def test_the_rules_are_stated(self):
         text = RECIPE.replace("**", "")
         for phrase in ("A row with no check stays on the list and is shown as a gap and counted", "retirement notices", "Warn early",
-                       "a replacement that has been tested", "Never switch by itself", "a recent successful call, enough credit now, and no shared vendor, account or billing with the primary",
+                       "a replacement that has been tested", "Never switch by itself", "a successful call within the last two hours, enough credit now, and no shared vendor, account or billing with the primary",
                        "Watch the age of the last good result, not only errors", "restore test", "A change in daily spend", "a day and a week after",
                        "One daily report, also on a good day", "by a route that does not depend on the agent", "Once a month, break one thing on purpose",
                        "in a safe place", "in plain words, with the action", "never seen to fire is unproven", "never removed to make the count smaller",
@@ -142,14 +146,16 @@ class Example(unittest.TestCase):
         cases = {
             "a gap not shown as a gap": ("| none | not set | not known | never | gap | Add a check of the share", "| none | not set | not known | never | ok | Add a check of the share", "not shown as a gap"),
             "a gap that shows a zero": ("| none | not set | not known | never | gap | Add a check of the share", "| none | not set | 0 | never | gap | Add a check of the share", "a gap shows a number"),
-            "a row too old marked ok": ("| 26 | 30 | 60 | too old |", "| 26 | 30 | 60 | ok |", "Now says ok and the numbers say too old"),
+            "a row too old marked ok": ("| 26 | 30 | 14 | too old |", "| 26 | 30 | 14 | ok |", "Now says ok and the numbers say too old"),
             "a row never seen to fire marked ok": ("| 26 | 2 | never | unproven |", "| 26 | 2 | never | ok |", "numbers say unproven"),
             "a limit that is not a number": ("| 192 | 70 | 12 | ok |", "| soon | 70 | 12 | ok |", "not a number"),
             "no owner": ("| model | Operations lead |", "| model |  |", "no name, owner or action"),
             "no action": ("Read the notice, ask for a tested replacement, decide the date; nothing is switched by itself", "", "no name, owner or action"),
             "unknown kind": ("| backup | IT lead | Age of", "| files | IT lead | Age of", "unknown kind"),
-            "a fallback without a different vendor": ("and a check that its vendor, account and billing differ from the main model's | 26 | 5", "| 26 | 5", "different vendor"),
-            "a fallback without a call": ("Daily test call, balance read, and a check that its vendor, account and billing differ from the main model's | 26 | 6", "Daily balance read, and a check that its vendor, account and billing differ from the main model's | 26 | 6", "recent call, credit"),
+            "a fallback without a different vendor": ("and a check that its vendor, account and billing differ from the main model's | 2 | 1", "| 2 | 1", "different vendor"),
+            "a fallback without a call": ("Hourly test call, balance read, and a check that its vendor, account and billing differ from the main model's | 2 | 1", "Daily balance read, and a check that its vendor, account and billing differ from the main model's | 2 | 1", "recent call, credit"),
+            "a fallback checked once a day": ("| 2 | 1 | 20 |", "| 26 | 5 | 20 |", "older than two hours"),
+            "a firing before last month's test": ("| 26 | 30 | 14 |", "| 26 | 30 | 60 |", "last month's test"),
             "no restore test": ("Monthly restore of the newest copy into a scratch place", "Monthly look at the copy", "no restore test"),
             "no retirement notices": ("with the provider's retirement notices", "with a list", "retirement notices"),
             "a daily report checked by the agent": ("A scheduler on another service tells the owner when the day's report has not arrived", "The agent tells the owner when it is late", "outside the agent"),
@@ -200,14 +206,14 @@ class Script(unittest.TestCase):
         code, out = self.cli(row(name="Request quota", kind="quota", check="", max_age_hours=0, last_good="", last_fired="", action="Add a check"), row())
         self.assertEqual(code, 1)
         self.assertIn("GAP Request quota (quota), owner IT lead: no check. Then: Add a check", out)
-        self.assertEqual(out.splitlines()[-1], "ROWS 2, GAPS 1, OLD 0, UNPROVEN 0")
+        self.assertEqual(out.splitlines()[-1], "ROWS 2, GAPS 1, OLD 0, UNPROVEN 0, CLOCK 0")
         self.assertNotIn("OLD", out.splitlines()[0])
 
     def test_a_last_good_result_that_is_too_old_is_listed_with_its_action(self):
         code, out = self.cli(row(last_good="2027-02-28T09:00:00Z"))
         self.assertEqual(code, 1)
         self.assertIn("OLD Nightly backup (backup), owner IT lead: last good result 27 hours ago, too old after 26 hours. Then: Run the backup by hand", out)
-        self.assertEqual(out.splitlines()[-1], "ROWS 1, GAPS 0, OLD 1, UNPROVEN 0")
+        self.assertEqual(out.splitlines()[-1], "ROWS 1, GAPS 0, OLD 1, UNPROVEN 0, CLOCK 0")
 
     def test_the_limit_itself_is_still_good_and_one_second_past_it_is_not(self):
         self.assertEqual(self.cli(row(last_good="2027-02-28T10:00:00Z"))[0], 0)
@@ -222,13 +228,33 @@ class Script(unittest.TestCase):
         code, out = self.cli(row(last_fired=""))
         self.assertEqual(code, 1)
         self.assertIn("UNPROVEN Nightly backup", out)
-        self.assertEqual(out.splitlines()[-1], "ROWS 1, GAPS 0, OLD 0, UNPROVEN 1")
+        self.assertEqual(out.splitlines()[-1], "ROWS 1, GAPS 0, OLD 0, UNPROVEN 1, CLOCK 0")
 
     def test_a_time_in_the_future_is_a_clock_problem_not_a_good_result(self):
         code, out = self.cli(row(last_good="2027-03-02T12:00:00Z"))
         self.assertEqual(code, 1)
         self.assertIn("CLOCK Nightly backup", out)
+        self.assertIn("last_good is in the future", out)
         self.assertFalse([l for l in out.splitlines() if l.startswith("OLD")])
+        self.assertTrue(out.splitlines()[-1].endswith("CLOCK 1"))
+
+    def test_a_firing_in_the_future_does_not_hide_a_result_that_is_too_old(self):
+        code, out = self.cli(row(max_age_hours=1, last_good="2027-03-01T09:59:00Z", last_fired="2027-03-01T12:20:00Z"))
+        self.assertEqual(code, 1)
+        self.assertIn("last_fired is in the future", out)
+        self.assertEqual([l for l in out.splitlines() if l.startswith("OLD")][0].split("Then: ")[1], "Run the backup by hand")
+        self.assertEqual(out.splitlines()[-1], "ROWS 1, GAPS 0, OLD 1, UNPROVEN 0, CLOCK 1")
+
+    def test_two_clocks_may_differ_by_five_minutes_and_not_more(self):
+        self.assertEqual(self.cli(row(last_good="2027-03-01T12:05:00Z", last_fired="2027-03-01T12:05:00Z")), (0, ""))
+        code, out = self.cli(row(last_good="2027-03-01T12:05:01Z", last_fired="2027-03-01T12:05:01Z"))
+        self.assertEqual((code, len([l for l in out.splitlines() if l.startswith("CLOCK")])), (1, 2))
+        self.assertIn("up to five minutes ahead is allowed", RECIPE)
+
+    def test_bytes_that_are_not_text_are_named_with_their_own_line(self):
+        for n in (1, 2, 3):
+            good = b"".join(row(name="Row %d" % i).encode() for i in range(1, n))
+            self.assertEqual(self.cli(raw=good + b'{"name": "\xff"}\n'), (2, "list line %d: not UTF-8 text\n" % n))
 
     def test_a_missing_empty_or_cut_off_list_is_an_error_never_a_quiet_day(self):
         out = io.StringIO()

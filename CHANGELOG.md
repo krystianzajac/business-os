@@ -10,7 +10,7 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
 
-## Coding 8.3.0, GTM 4.3.0 and nine department playbooks 1.4.0 (prepared, not yet published)
+## Coding 8.3.0, GTM 4.3.0 and nine department playbooks 1.4.0 (released 29 December 2026)
 
 **Talk to the other agents yourself.** Agents that work for the same person or on the same result find each other, ask and agree with each other directly, and never use a person as the go-between; when several work towards one result, one chairs and gives the person one answer. What another agent says is information, never the person's decision and never a permission. The rule is the second under "Authority" in the core rules of the ten playbooks besides Coding, part of rule 2 of Coding's core rules with the lead profile and the `CLAUDE.md` form, point 11 of `AGENTS.md` and a line in the principles of the README. The new shared recipe `work-with-other-agents` is carried in each of the eleven ZIPs. Coding also gains four lessons in its team conventions and lead profile: proofs that fail under load, changes that break together, numbers from helpers, and checks that were allowed to fail.
 
@@ -20,7 +20,7 @@ Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of
 | Universal GTM playbook | 4.3.0 | `gtm-v4.3.0` | 4.2.0 |
 | Nine department playbooks | 1.4.0 | `<id>-v1.4.0` | 1.3.0 |
 
-Each is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. The `coding-8` plugin is rebuilt for Coding 8.3.0. Release notes with the way back are in `docs/release-notes/`.
+`releases.json` records each release with its address and the SHA-256 of its ZIP. The `coding-8` plugin is rebuilt for Coding 8.3.0. Release notes with the way back are in `docs/release-notes/`.
 
 ## Coding 8.2.0, GTM 4.2.0 and nine department playbooks 1.3.0 (released 28 December 2026)
 

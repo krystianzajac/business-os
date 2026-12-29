@@ -46,7 +46,7 @@ FOR_CORE_WORDS = ("**%s:**" % FOR_HEAD, "every message meant for a person; nothi
 FOR_FORM = "- Owner messages start `FOR YOU:`."
 FOR_SET_UP_WORDS = ("Start every message meant for me with FOR YOU: and say first what it means for me, with one ask at most. Never mark anything else.",
                     "One real result was sent with `FOR YOU:`, and the person found it at once among the rest.")
-FOR_TEAM_WORDS = ("the lead's messages to the owner start with `FOR YOU:`", "A helper's message never carries the mark.")
+FOR_TEAM_WORDS = ("every message meant for the owner starts with `FOR YOU:`", "whoever writes it", "a reviewer or helper who goes to the owner directly with a serious concern", "A message to another agent never carries the mark.")
 TEAM = ROOT / "recipes" / "agent-teams" / "RECIPE.md"
 
 

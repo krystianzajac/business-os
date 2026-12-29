@@ -4,7 +4,9 @@ Made by `scripts/build_plugin.py` from `playbooks/coding` in https://github.com/
 
 Licences: `playbook/LICENSING.md`. In a page of the playbook, a link to `../../recipes/` means `playbook/RECIPES/` here. Links to other files that are not in this folder open in the repository.
 
-These recipes are draft-only: `RECIPES/agent-teams/RECIPE.md`, `RECIPES/brief-and-scope/RECIPE.md`, `RECIPES/durable-memory-and-resume/RECIPE.md`, `RECIPES/independent-parallel-verification/RECIPE.md`, `RECIPES/onboard-agent-identity/RECIPE.md`, `RECIPES/one-list-of-decisions/RECIPE.md`, `RECIPES/one-task-list/RECIPE.md`, `RECIPES/qualify-agent-for-role/RECIPE.md`, `RECIPES/stay-current/RECIPE.md`, `RECIPES/versioning/RECIPE.md`, `RECIPES/weekly-retro/RECIPE.md`, `RECIPES/work-with-other-agents/RECIPE.md`. An agent that follows one will prepare and show, and stop before any effect.
+These recipes are draft-only: `RECIPES/agent-teams/RECIPE.md`, `RECIPES/brief-and-scope/RECIPE.md`, `RECIPES/durable-memory-and-resume/RECIPE.md`, `RECIPES/independent-parallel-verification/RECIPE.md`, `RECIPES/onboard-agent-identity/RECIPE.md`, `RECIPES/qualify-agent-for-role/RECIPE.md`, `RECIPES/stay-current/RECIPE.md`, `RECIPES/versioning/RECIPE.md`, `RECIPES/weekly-retro/RECIPE.md`. An agent that follows one will prepare and show, and stop before any effect.
+
+These recipes are draft-only: `RECIPES/one-list-of-decisions/RECIPE.md`, `RECIPES/one-task-list/RECIPE.md`, `RECIPES/work-with-other-agents/RECIPE.md`. An agent that follows one will follow its first step, which says what stops and what goes on.
 
 For an agent without plugins, copy this whole folder into your project and add this line to the file your agent reads first, usually `AGENTS.md`:
 

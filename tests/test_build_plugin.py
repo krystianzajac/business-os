@@ -5,6 +5,7 @@ Run: python3 -I -B -m unittest discover -s tests -p test_build_plugin.py   (from
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_plugin  # noqa: E402  (after the path is set)
 RECIPE = "# Recipe: %s (v0.1.0-rc.1)\n\n| Field | Value |\n|---|---|\n| ID, revision, status | `%s`, v0.1.0-rc.1, candidate |\n| Checked by | missing |\n| Status | %s |\n\nSee the [contract](../recipe-contract/CONTRACT.md).%s\n"
 
 
@@ -172,6 +175,27 @@ class Builder(unittest.TestCase):
         self.put("recipes/plan-work/RECIPE.md", RECIPE % ("plan", "plan-work", "checked", ""))
         self.build()
         self.assertNotIn("stop before any effect", self.skill("demo-plan").read_text())
+
+    def test_a_teamwork_recipe_sends_the_reader_to_its_own_first_step(self):
+        body = RECIPE % ("plan", "plan-work", "draft-only", "")
+        self.put("recipes/plan-work/RECIPE.md", body + "\n" + build_plugin.validate.TEAM_FIRST_STEP + "\n")
+        self.build()
+        for p in (self.skill("demo-plan"), self.repo / "plugins/demo-7/README.md"):
+            self.assertIn(build_plugin.TEAM_DRAFT, p.read_text())
+        self.assertNotIn("stop before any effect", self.skill("demo-plan").read_text())
+        self.assertIn("never changes that status", self.skill("demo-plan").read_text())
+
+    def test_every_published_skill_says_what_the_first_step_of_its_recipe_says(self):
+        seen = set()
+        for page in sorted((ROOT / "plugins/coding-8").glob("skills/*/SKILL.md")):
+            for line in re.findall(r"(?m)^\*\*Draft-only:\*\*.*$", page.read_text(encoding="utf-8")):
+                for name in re.findall(r"`RECIPES/([a-z0-9-]+)/RECIPE\.md`", line):
+                    with self.subTest(skill=page.parent.name, recipe=name):
+                        team = build_plugin.validate.TEAM_FIRST_STEP in (ROOT / "recipes" / name / "RECIPE.md").read_text(encoding="utf-8")
+                        self.assertIn(build_plugin.TEAM_DRAFT if team else build_plugin.DRAFT, line)
+                        self.assertNotIn(build_plugin.DRAFT if team else build_plugin.TEAM_DRAFT, line)
+                        seen.add(name)
+        self.assertLessEqual(build_plugin.validate.TEAMWORK, seen)
 
     def test_every_declared_recipe_needs_a_skill(self):
         self.release(recipes=["hand-over", "plan-work"])

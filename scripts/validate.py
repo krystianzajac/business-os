@@ -205,9 +205,10 @@ FIRST_STEP = "**First step: if Status says draft-only, prepare and show, and sto
 # the asking itself. They have their own first step, word for word, and no other recipe may use it.
 TEAMWORK = {"work-with-other-agents", "one-task-list", "one-list-of-decisions"}
 TEAM_FIRST_STEP = (
-    "**First step: read Status. Draft-only stops what leaves the business, spends money, changes a permission or cannot be "
-    "undone: prepare that and show it. It does not stop you from asking another agent, reporting to the person you work for, "
-    "or doing the work you were given.**"
+    "**First step: read Status. Draft-only stops what leaves the business, spends money, changes a permission, cannot be "
+    "undone, or shows anybody what they may not know: prepare that and show it. It does not stop you from asking another "
+    "agent, reporting to the person you work for, or doing work you are already authorised to do, as long as everybody it "
+    "reaches may know it. All other controls of the recipe contract stay.**"
 )
 
 # The merge rule, word for word, in these two recipes and nowhere else. It grants nothing.

@@ -55,7 +55,7 @@ Before the first task the lead also reads one route file from [ROUTES/](ROUTES/)
 ## What is in this package
 
 - [START_HERE.md](START_HERE.md): this page.
-- [CORE_RULES.md](CORE_RULES.md): the sixteen rules that always apply.
+- [CORE_RULES.md](CORE_RULES.md): the seventeen rules that always apply.
 - [GLOSSARY.md](GLOSSARY.md): plain-language meanings of the terms used.
 - [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md): the operating method, in the template's sections and then its seventeen numbered sections.
 - [ROUTES.md](ROUTES.md) and the ROUTES/ folder: the index and the three routes, NEW_SOFT, EXISTING_SOFT and CONFIG_AS_CODE.
@@ -110,7 +110,7 @@ Use [`OPERATIONS/AGENT_TEAM_CONVENTIONS.md`](OPERATIONS/AGENT_TEAM_CONVENTIONS.m
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect, as the first step of each recipe says.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect. Three recipes, `work-with-other-agents`, `one-task-list` and `one-list-of-decisions`, say in their own first step what this stops and what goes on, such as asking another agent; there, that first step counts.
 
 | Recipe | Use it when | Version and status | In the ZIP |
 |---|---|---|---|

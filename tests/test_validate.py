@@ -469,7 +469,7 @@ class RecipeControls(unittest.TestCase):
         self.assertEqual(validate.check_recipe(loose, teamwork=True), [])
         self.assertNotEqual(validate.check_recipe(loose), [], "no other recipe may use it")
         self.assertNotEqual(validate.check_recipe(strict, teamwork=True), [], "the three may not fall back to the old one")
-        for part in ("what leaves the business, ", "spends money, ", "changes a permission or ", "cannot be undone", "prepare that and show it"):
+        for part in ("what leaves the business, ", "spends money, ", "changes a permission, ", "cannot be undone, ", "or shows anybody what they may not know", "prepare that and show it", "you are already authorised to do", ", as long as everybody it reaches may know it", " All other controls of the recipe contract stay."):
             with self.subTest(part):
                 self.assertIn(part, validate.TEAM_FIRST_STEP)
                 self.assertNotEqual(validate.check_recipe(loose.replace(part, "", 1), teamwork=True), [])

@@ -33,6 +33,28 @@ Use when setting up how a business or function measures itself, and on each revi
 7. [agent] Track those decisions to closure and show their state in the next pack.
 8. [agent, person decides] At least once a year, propose dropping KPIs nobody acts on and changing definitions that drifted. Owners decide; a changed definition starts a new series and is labelled.
 
+## Four figures for each workflow
+
+Show these four for each workflow, always together, each with its number of cases. A figure without its number of cases is not shown.
+
+| Figure | What is counted |
+|---|---|
+| Finished correctly | Cases whose result a record or a check shows to be right, of all cases started, with both numbers. Failed and unfinished cases stay in the count |
+| Human effort | Minutes of all people on those cases: doing, checking, answering, correcting and fixing |
+| Errors found later | Errors found after a case was counted as finished, each with the date it was found. A later error corrects the earlier figure: the case leaves "finished correctly", and the new figure says when it was counted |
+| Cost | AI, tools and people for those cases. If any part has no source, the cost is "not known", never 0 |
+
+**Compared with the work before AI:** count the same four in the same way, on the same kind of cases, over a stated period before the agent started. What no record gives is "not known". Show both periods and both numbers of cases side by side; a few cases show a difference, not a trend.
+
+**Example, invented.** Example Ltd answers requests for a quote. A person's hour costs GBP 30, from payroll. On 24 March 2027 a wrong price is found in one answer of the week of 8 March. It was counted as correct, so that week is counted again, with 15 minutes to fix it.
+
+| Figure | Before AI, week of 1 March, counted 12 March | With AI, week of 8 March, counted 19 March | Week of 8 March, counted again 24 March |
+|---|---|---|---|
+| Finished correctly | 17 of 20 started | 19 of 20 started | 18 of 20 started |
+| Human effort | 300 minutes, 20 cases | 120 minutes, 20 cases | 135 minutes, 20 cases |
+| Errors found later | 1, found 5 March, 20 cases | none found yet, 20 cases | 1, found 24 March, 20 cases |
+| Cost | not known (no source for tools), 20 cases | GBP 72.00 (AI 4.00, tools 8.00, people 60.00), 20 cases | GBP 79.50 (AI 4.00, tools 8.00, people 67.50), 20 cases |
+
 ## Human touchpoints
 
 KPI owners approve definitions, sources and targets. The business owner chairs the review and approves decisions. Nobody changes a definition or target without its owner.

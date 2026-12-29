@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from caught import not_proved
+from caught import does_not_start, not_proved
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL = ROOT / "recipes" / "know-what-nobody-is-watching" / "scripts" / "watched.py"
@@ -72,6 +72,7 @@ class Safeguards(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as d:
                     copy = Path(d) / "watched.py"
                     copy.write_text(changed, encoding="utf-8")
+                    self.assertEqual(does_not_start(copy), "", test)
                     run = run_test(copy, test)
                     said = run.stdout + run.stderr
                     self.assertEqual(not_proved(run.returncode, said), "", "with the check taken out, " + test + ":\n" + said)

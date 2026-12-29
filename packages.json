@@ -111,7 +111,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "58681629c493bd120c0c78224ab662a939ab4faa82fe6be64e06f6a4fde6a060"
+      "manifest_sha256": "ac409e974ee35d79aabe2c73b751ae76b220ff384410bc0048d93d9b742d71f5"
     },
     {
       "id": "design-kit",
@@ -729,7 +729,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "67584a2d87082108459959a3c222673ca10d7d1cce4c56ba61c9d5ef968c3168",
+      "manifest_sha256": "307021b747e406408d18e3f511c6cdbf5c529a5ee244b95a84c072420d4fd484",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -794,7 +794,7 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "d55195803ee435514686768910268b6723195f29c75f3a9eaf1082604e19d700",
+      "manifest_sha256": "d07a0a799b10d5a80e0f50f8776cd7355d3103ca2d8e1dbee7f66c03c3a06b7e",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",

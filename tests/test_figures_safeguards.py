@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from caught import not_proved
+from caught import does_not_start, not_proved
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "blueprint-contract" / "tools"
@@ -298,7 +298,9 @@ class Safeguards(unittest.TestCase):
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
-                done = run_test(self.copy_with(old, new, n, *module), file, name)
+                copy = self.copy_with(old, new, n, *module)
+                self.assertEqual(does_not_start(copy / "figures.py"), "", check)
+                done = run_test(copy, file, name)
                 said = done.stdout + done.stderr
                 self.assertEqual(not_proved(done.returncode, said), "", f"with the check '{check}' taken out, {name}:\n{said}")
 

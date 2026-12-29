@@ -1,7 +1,11 @@
 """When does a test that a safeguard was taken from count as "the fault is caught"? One rule for every file with weakened copies."""
 import re
+import subprocess
+import sys
 
-DID_NOT_START = re.compile(r"\b(?:ImportError|ModuleNotFoundError|SyntaxError|IndentationError|TabError|NameError|UnboundLocalError)\b|(?:command not found|syntax error near|unbound variable)")
+# No word boundary in front: a test quotes a child's traceback with escaped line ends, and "\\nModuleNotFoundError" has none.
+DID_NOT_WORK = re.compile(r"Traceback \(most recent call last\)(?:(?!Traceback).)*?(ImportError|ModuleNotFoundError|SyntaxError|IndentationError|TabError|NameError|UnboundLocalError)\b"
+                          r"|(ImportError|ModuleNotFoundError|SyntaxError|IndentationError|TabError|NameError|UnboundLocalError): |(command not found|syntax error near|unbound variable)", re.S)
 
 
 def not_proved(returncode, said):
@@ -13,5 +17,12 @@ def not_proved(returncode, said):
         return "the test did not run"
     if not re.search(r"FAILED \(failures=[0-9]+\)", said):
         return "the test failed by an error, not by its own assertion"
-    broken = DID_NOT_START.search(said)
-    return f"the weakened copy does not work ({broken.group(0)})" if broken else ""
+    broken = DID_NOT_WORK.search(said)
+    return f"the weakened copy does not work ({next(g for g in broken.groups() if g)})" if broken else ""
+
+
+def does_not_start(program):
+    """Why the weakened copy cannot even start, or an empty string: every program here answers --help with its usage. Asked before its test, so that it does not depend on what the test prints."""
+    run = subprocess.run([sys.executable, "-I", "-B", str(program), "--help"], capture_output=True, text=True, timeout=60)
+    said = run.stdout + run.stderr
+    return "" if "usage" in said.lower() and "Traceback" not in said else f"the weakened copy does not start: {said.strip()[-300:]}"

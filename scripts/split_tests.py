@@ -35,7 +35,8 @@ PATTERN = "test*.py"
 # The seconds that the slowest files take on the hosted runner, rounded; every other file weighs 1 (most take one or two seconds).
 # Out-of-date numbers do no harm to the result, but they pile slow files into one part until it reaches its time limit.
 SLOW = {
-    "tests/test_validate.py": 326,
+    "tests/test_validate.py": 220,
+    "tests/test_validate_packages.py": 60,
     "tests/test_finance_rehearsal.py": 228,
     "tests/test_checked_actions.py": 171,
     "tests/test_figures_safeguards.py": 170,
@@ -50,6 +51,7 @@ SLOW = {
     "tests/test_shared_memory.py": 23,
     "tests/test_department_packages.py": 21,
     "tests/test_invoice_rehearsal.py": 20,
+    "tests/test_agent_github_app_auth.py": 300,
     "tests/test_check_versions.py": 17,
     "tests/test_operations_blueprints.py": 16,
 }

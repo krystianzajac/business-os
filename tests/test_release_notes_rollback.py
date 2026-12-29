@@ -84,6 +84,14 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
     def entries(self):
         return {e["id"]: e for e in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]}
 
+    def release_before(self, entry, tag):
+        """The facts of the release before: the registry holds them until the new one is published; afterwards they are in the registry at the new one's own tag."""
+        if entry.get("published") is True:
+            shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{tag}:releases.json"], capture_output=True, text=True)
+            self.assertEqual(shown.returncode, 0, f"{tag}: fetch every tag ({shown.stderr.strip()})")
+            entry, = [e for e in json.loads(shown.stdout)["packages"] if e["id"] == entry["id"]]
+        return entry["last_published"]
+
     def test_a_note_for_each_of_the_eleven_with_the_way_back_to_the_release_before(self):
         for releases, _ in NEW_IN:
             self.way_back(releases)
@@ -97,8 +105,8 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
                 self.assertIn(version, text.splitlines()[0])
                 self.assertEqual(re.findall(r"(?m)^## (.+)$", text), ["What is new", "What changed in scripts and example files", "How to go back"])
                 back = text.split("## How to go back\n", 1)[1]
-                if releases is NEWEST_RELEASES:                  # the registry still holds the release before the current one
-                    last = entries[pid]["last_published"]
+                if releases is NEWEST_RELEASES:
+                    last = self.release_before(entries[pid], f"{pid}-v{version}")
                     self.assertEqual(last["version"], earlier)
                     needles = (last["asset"]["name"], last["asset"]["sha256"], last["release_url"], f"Go back to {earlier}")
                 else:                                             # an older note: the same facts in the form the note gives them

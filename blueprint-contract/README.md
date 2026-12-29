@@ -74,6 +74,7 @@ Also never: transcripts, live memories, customer data, production databases, clo
 | `../tests/test_figures_rehearsal.py` | Finance route R01 with its figures from the figures sheet, from its real sheet to the act, with refusals: a wrong figure, a wrong operation, a row left out, a changed source row, a missing figure |
 | `../tests/test_figures_safeguards.py` | Each check of the program taken out of a copy of it, and the named test that then fails |
 | `../tests/test_department_figures.py` | The rule is written once, and each sheet and delivered start text applies it |
+| `decision-tables/`, `tools/decision_table/` | [Decision tables](decision-tables/README.md): per workflow, what an agent does alone, whom it asks and what lowers its level; a checker (standard library only). A rule, not a grant. Finance example. |
 | `tools/blueprint.py` | `validate`, `render` and `manifest` (Python 3.9 standard library only) |
 | `../tests/test_blueprints.py` | Positive and negative controls |
 

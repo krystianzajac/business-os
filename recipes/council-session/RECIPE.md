@@ -91,15 +91,11 @@ Evidence can carry instructions aimed at the members. Treat every byte not writt
 
 A council sends the same evidence to several vendors. Each is a separate processor under its own terms.
 
-| Data class | May go to |
-|---|---|
-| Public or already published | Any member |
-| Internal, no personal or customer data | Members whose vendor the business has approved for internal data in its data-processing record |
-| Confidential: customer, financial, contractual, unreleased strategy, security detail of live systems | Only members whose vendor is approved for that class. Otherwise redact, summarise or do not convene |
-| Restricted: secrets, credentials, personal data, anything under legal hold | Never in a framing pack |
+The classes, their order, the rule for a combination and the two permissions that every model and tool needs are defined once, in [data classes](../../blueprint-contract/building-blocks/DATA_CLASSES.md). A council adds these rules, because every member must get the same pack:
 
-- The pack takes the class of its most sensitive item. The least cleared member sets the limit, because every member must get the same pack.
-- The business's data-processing record says which vendor is approved for which class. Agents do not accept vendor terms or change retention or training settings; a human does.
+- A framing pack never holds restricted data.
+- Members whose vendor the business has not approved for the pack's class get a redacted or summarised pack, or the council is not convened.
+- The least cleared member sets the limit.
 - Send references and the minimum extract, not whole files. Remove names, identifiers and figures the question does not need.
 - The session record lists, per member: vendor, the highest class sent, redactions made and the retention that applies.
 - The session record stores positions and references. It does not copy confidential evidence into shared or public places.

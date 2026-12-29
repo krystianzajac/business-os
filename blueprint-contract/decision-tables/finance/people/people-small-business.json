@@ -1,0 +1,22 @@
+{
+  "roles": {
+    "finance-owner": [
+      "person-a"
+    ],
+    "finance-deputy": [
+      "person-a"
+    ],
+    "exception-reviewer": [
+      "person-a"
+    ],
+    "payment-maker": [
+      "person-a"
+    ],
+    "payment-checker": [
+      "person-a"
+    ]
+  },
+  "agent_side": [
+    "person-a"
+  ]
+}

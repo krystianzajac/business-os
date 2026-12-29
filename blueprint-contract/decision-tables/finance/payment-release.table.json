@@ -1,0 +1,215 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "finance.payment-release",
+  "revision": 1,
+  "title": {
+    "en": "Pay approved supplier invoices: prepared by an agent, released by people",
+    "pl": "Płatność zatwierdzonych faktur dostawców: przygotowuje agent, zwalniają ludzie"
+  },
+  "level": "off",
+  "max_level": "ask",
+  "level_days_max": 90,
+  "level_owner": "finance-owner",
+  "roles": [
+    {
+      "id": "operator",
+      "kind": "agent"
+    },
+    {
+      "id": "reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "finance-owner",
+      "kind": "person"
+    },
+    {
+      "id": "finance-deputy",
+      "kind": "person"
+    },
+    {
+      "id": "exception-reviewer",
+      "kind": "person"
+    },
+    {
+      "id": "payment-maker",
+      "kind": "person"
+    },
+    {
+      "id": "payment-checker",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "confidential",
+    "parts": [
+      {
+        "part": "supplier-records",
+        "class": "confidential"
+      },
+      {
+        "part": "bank-feed",
+        "class": "confidential"
+      },
+      {
+        "part": "payment-proposal",
+        "class": "confidential"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [
+    {
+      "number": 20,
+      "unit": "count",
+      "period": "day"
+    }
+  ],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "ask",
+      "decision": "approve-payment"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "review-payee-change"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "approve-payment",
+      "title": {
+        "en": "Approve the prepared payment and release it",
+        "pl": "Zatwierdź przygotowaną płatność i ją zwolnij"
+      },
+      "record_kind": "finance.payment-run",
+      "decision_about": [
+        "money",
+        "irreversible"
+      ],
+      "deciders": [
+        "payment-maker",
+        "payment-checker"
+      ],
+      "approvals_required": 2,
+      "excluded": [
+        "preparer",
+        "requester",
+        "subject",
+        "earlier_decider",
+        "agent_side"
+      ],
+      "no_answer_after_minutes": 480,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "money",
+      "risk": "CONSEQUENTIAL",
+      "reversible": false
+    },
+    {
+      "id": "review-payee-change",
+      "title": {
+        "en": "Decide how to treat a new payee or a change of bank details",
+        "pl": "Zdecyduj, co zrobić z nowym odbiorcą lub zmianą danych bankowych"
+      },
+      "record_kind": "finance.payee",
+      "decision_about": [
+        "money",
+        "irreversible"
+      ],
+      "deciders": [
+        "finance-owner"
+      ],
+      "approvals_required": 1,
+      "excluded": [
+        "preparer",
+        "requester",
+        "subject"
+      ],
+      "deputy_role": "finance-deputy",
+      "deputy_may": "investigate",
+      "then_decides": "exception-reviewer",
+      "then_after_minutes": 720,
+      "no_answer_after_minutes": 240,
+      "on_no_answer": "deputy",
+      "clock": "working",
+      "if_nobody_acts": "harm",
+      "risk": "CONSEQUENTIAL",
+      "reversible": false
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "limit_passed",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "duplicate_effect",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "evidence_too_old",
+      "number": 1,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "keep_and_show"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "finance-owner",
+    "work_under_way": "hold"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares eighteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.1.0, GTM 4.1.0 and the nine department playbooks 1.2.0 are prepared for release: status release prepared here and in releases.json until their tags are published; their released versions 8.0.1, 4.0.1 and 1.1.1 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares eighteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. Coding 8.2.0, GTM 4.2.0 and the nine department playbooks 1.3.0 are prepared for release: status release prepared here and in releases.json until their tags are published; their released versions 8.1.0, 4.1.0 and 1.2.0 stay as their tags and ZIPs. Each requires the common architecture v0.2 candidate at the revision and reviewed SHA-256 in its common_contract field; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -15,8 +15,8 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "8.1.0",
-      "status": "released",
+      "version": "8.2.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -27,6 +27,7 @@
         "durable-memory-and-resume",
         "independent-parallel-verification",
         "onboard-agent-identity",
+        "one-list-of-decisions",
         "qualify-agent-for-role",
         "versioning",
         "stay-current",
@@ -47,13 +48,13 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "ebb850d878a802d17bd41855d29337c77d828f5d11463a07e59cf682c1fbe97b"
+      "manifest_sha256": "96ded59339fb63c6fe2ff1202773defc46213dc26e337e78729d20506b0a916a"
     },
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "4.1.0",
-      "status": "released",
+      "version": "4.2.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -69,6 +70,7 @@
         "durable-memory-and-resume",
         "edit-cms-draft-safely",
         "kpi-dashboard-and-review",
+        "one-list-of-decisions",
         "public-review-monitoring-and-reply",
         "register-recurring-responsibility",
         "render-brand-graphics-from-html",
@@ -106,7 +108,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "cff766cefda35032b0341ed2d156bc165b7fdbce292a2eee5f679726c9abbcf8"
+      "manifest_sha256": "898ca3979fdf1e4b9c6d0f73e85fbc254f849cb9dc4b4af455e19560b7ca1cbf"
     },
     {
       "id": "design-kit",
@@ -440,6 +442,18 @@
       ]
     },
     {
+      "id": "one-list-of-decisions",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/one-list-of-decisions",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "stay-current",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -682,13 +696,13 @@
     {
       "id": "customer-experience",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "37f0586df2fe922c83587ba59bd3b8745e44948801aaaad213a4ce14130fc1c8",
+      "manifest_sha256": "04f6a0da5adf6b2af1a888ba1de69f3368bb90d552319b5b243504c399a94497",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -702,6 +716,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "public-review-monitoring-and-reply",
         "shared-enquiry-triage",
         "stay-current",
@@ -712,13 +727,13 @@
     {
       "id": "executive-management",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "b9de2f00c73cf46a2bd1e7b851dd5afb975e1664c162d5cde6e18c7748a1027e",
+      "manifest_sha256": "666d944e59cbe9d52672d484b9050c2f1e873cbd2be2693cc0f414359df3acbd",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -734,6 +749,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-retro"
@@ -742,13 +758,13 @@
     {
       "id": "finance",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "0973fd67808df8c9c8351d492a04c5b36a294fd5ce20bce9f88c002c77e1f931",
+      "manifest_sha256": "e101f91324b04e57f8d2242ac099c85b3d0ed263dd67c49821189f8ef33d7925",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -757,6 +773,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "label-financial-figures",
+        "one-list-of-decisions",
         "register-recurring-responsibility",
         "screen-and-enrich-contact-list",
         "stay-current",
@@ -775,13 +792,13 @@
     {
       "id": "it-cybersecurity",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "05eb24103cad5c640aaa7e1976ed69713d04269d580565005884f2721083c0fa",
+      "manifest_sha256": "40c518386082081a83729babc4213aba941df34c676561ea954c183197c75523",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -789,6 +806,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
+        "one-list-of-decisions",
         "qualify-agent-for-role",
         "stay-current",
         "versioning",
@@ -805,18 +823,19 @@
     {
       "id": "legal-compliance",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "43d467e5e68ec57afa75296b1aad99e3f8efa4c86cf4fff5919ba575cf04bad8",
+      "manifest_sha256": "e2620c7a5292ccd8a0ba6cecee258490464922701a2ea2d7371f808931f50271",
       "requires": [],
       "recipes": [
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "trade-secret-capture",
         "versioning",
@@ -833,13 +852,13 @@
     {
       "id": "operations",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "d8f9b6d43557691e846d3e2e1d5614c80410267332cda794caa406a3a7e1654d",
+      "manifest_sha256": "d1a1321a2e5cb63c2339cd44a7f0ef814cbb1e03fa5776a78368c37bf4ea9c0f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -852,6 +871,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-retro"
@@ -860,13 +880,13 @@
     {
       "id": "people-culture",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "4c1672e8fffcce534bed1cee642ed5c6eec6701acf2f9351692ecb6405d931aa",
+      "manifest_sha256": "c8805b1af5a1c4469036d3d5d13fbd2ed8b4486efddb633a8df09976842153e9",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -880,6 +900,7 @@
         "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
+        "one-list-of-decisions",
         "qualify-agent-for-role",
         "stay-current",
         "versioning",
@@ -889,13 +910,13 @@
     {
       "id": "project-management",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "bea8b6aacedda0372658d139a285bff950e1369bdf495560f8f017400f71972c",
+      "manifest_sha256": "12fe3dca2bf9655f8ba8653a11873fc31d2a711be374d4c99b7840a5054218d3",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -908,6 +929,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-grooming",
@@ -917,13 +939,13 @@
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.2.0",
-      "status": "released",
+      "version": "1.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "6673e06712d77a1c8291d085f725ed3125bcb0d1c4840681d14800df63ee641d",
+      "manifest_sha256": "5f11e517aa15aaf7b76551b4ffd7e50ad0bc852b9821f0beff55cfca7b27384f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -936,6 +958,7 @@
         "brief-and-scope",
         "copywriting",
         "durable-memory-and-resume",
+        "one-list-of-decisions",
         "stay-current",
         "versioning",
         "weekly-retro"

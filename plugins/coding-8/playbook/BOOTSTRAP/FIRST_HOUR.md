@@ -47,6 +47,7 @@ If the identity cannot be established, or it is the owner's personal account, ho
 - [ ] If the agent tool has no hook that can block: the session is recorded as **not qualified** and works in restricted mode (`SECURITY/CONTINUOUS_SECURITY.md`)
 - [ ] Confirm existing spend limits and avoid unapproved paid resources
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] Choose the first reversible, testable, in-mandate task and start; stage missing prerequisites separately
 
 ## Before any route leaves SHADOW

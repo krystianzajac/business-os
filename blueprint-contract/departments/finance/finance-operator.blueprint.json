@@ -28,6 +28,7 @@
         "bank-feed.read",
         "board.read",
         "budget.read",
+    "case-status.read",
         "contracts.read",
         "crm.read",
         "documents.read",

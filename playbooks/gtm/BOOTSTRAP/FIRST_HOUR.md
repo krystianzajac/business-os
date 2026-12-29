@@ -25,6 +25,7 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 - [ ] The carrier knows the duties of the route: to pass on every urgent warning first and at once, then the review and the main draft; to pass on a confidential "Stopped: a matter for the independent person." notice to the independent person and nothing else; and to hold that item until the business says how it goes on
 - [ ] The independent person has accepted the duty to open the confidential deposit every working day
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] The first safe piece of work is chosen: usually the baseline report of the funnel and the one bottleneck with a measurable goal
 
 ## Before any route leaves SHADOW

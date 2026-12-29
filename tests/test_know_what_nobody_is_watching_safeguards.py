@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from caught import does_not_start, not_proved
+
 ROOT = Path(__file__).resolve().parent.parent
 REAL = ROOT / "recipes" / "know-what-nobody-is-watching" / "scripts" / "watched.py"
 TESTS = ROOT / "tests" / "test_know_what_nobody_is_watching.py"
@@ -44,7 +46,21 @@ SAFEGUARDS = [
 ]
 
 
+def run_test(script, test):
+    """One named test on the given copy of the script. A fault in the copy must show as a failed assertion: an error that stops the run is not a caught fault."""
+    return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(ROOT / "tests"), "-p", "test_know_what_nobody_is_watching.py", "-k", test],
+                          capture_output=True, text=True, env=dict(os.environ, WATCHED_SCRIPT=str(script)), timeout=300)
+
+
 class Safeguards(unittest.TestCase):
+    def test_each_named_test_passes_on_the_unchanged_script(self):
+        for test in sorted({row[3] for row in SAFEGUARDS}):
+            with self.subTest(test=test):
+                run = run_test(REAL, test)
+                said = run.stdout + run.stderr
+                self.assertEqual(run.returncode, 0, said)
+                self.assertIn("Ran 1 test", said)
+
     def test_each_check_is_needed_by_the_test_that_names_it(self):
         text = REAL.read_text(encoding="utf-8")
         for name, old, new, test in SAFEGUARDS:
@@ -56,10 +72,10 @@ class Safeguards(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as d:
                     copy = Path(d) / "watched.py"
                     copy.write_text(changed, encoding="utf-8")
-                    run = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(ROOT / "tests"), "-p", "test_know_what_nobody_is_watching.py", "-k", test],
-                                         capture_output=True, text=True, env=dict(os.environ, WATCHED_SCRIPT=str(copy)))
-                    self.assertNotEqual(run.returncode, 0, "with the check taken out, " + test + " still passes")
-                    self.assertNotIn("Ran 0 tests", run.stderr)
+                    self.assertEqual(does_not_start(copy), "", test)
+                    run = run_test(copy, test)
+                    said = run.stdout + run.stderr
+                    self.assertEqual(not_proved(run.returncode, said), "", "with the check taken out, " + test + ":\n" + said)
 
     def test_a_copy_that_is_not_valid_python_does_not_count(self):
         with self.assertRaises(SyntaxError):

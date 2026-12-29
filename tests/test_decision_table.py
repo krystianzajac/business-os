@@ -54,9 +54,17 @@ def written(d, name, obj):
     return f
 
 
+def ran(call, *args):
+    """What the program answers. A crash is a failed assertion, so that a test shows which rule is missing and not an error that could come from anywhere."""
+    try:
+        return call(*args)
+    except Exception as exc:
+        raise AssertionError(f"the program stopped with {type(exc).__name__}: {exc}") from None
+
+
 class Refusals(unittest.TestCase):
     def refused(self, change, text, base=BASE):
-        found = DT.problems_of(table(change, base))
+        found = ran(DT.problems_of, table(change, base))
         self.assertTrue(any(text in p for p in found), f"expected a refusal saying {text!r}, got {found}")
 
     def test_the_examples_pass(self):
@@ -658,11 +666,11 @@ class WhatANewRevisionMayChange(unittest.TestCase):
     """A new revision may be stricter or equal. Looser, and anything that cannot be ordered, is listed for the level owner."""
 
     def listed(self, change, text):
-        lines = DT.reviews_needed(table(), table(change))
+        lines = ran(DT.reviews_needed, table(), table(change))
         self.assertTrue(any(text in x and x.startswith("needs a review by the level owner: ") for x in lines), f"expected {text!r} in {lines}")
 
     def passes(self, change, base=None):
-        self.assertEqual(DT.reviews_needed(base or table(), table(change)), [])
+        self.assertEqual(ran(DT.reviews_needed, base or table(), table(change)), [])
 
     def test_an_equal_revision_lists_nothing(self):
         self.assertEqual(DT.reviews_needed(table(), table()), [])
@@ -723,7 +731,7 @@ class WhatANewRevisionMayChange(unittest.TestCase):
         old = table(amount())
         for kw in ({"currency": "EUR"}, {"period": "month"}):
             with self.subTest(kw=kw):
-                self.assertTrue(any("no limit of the same unit, currency and period" in x for x in DT.reviews_needed(old, table(amount(**kw)))))
+                self.assertTrue(any("no limit of the same unit, currency and period" in x for x in ran(DT.reviews_needed, old, table(amount(**kw)))))
         self.listed(lambda t: t["limits"].__setitem__(0, {"number": 20, "unit": "count", "period": "month"}), "limits[count per day]")
         self.listed(lambda t: t["limits"].clear(), "no limit of the same unit, currency and period")
         self.passes(lambda t: t["limits"].append({"number": 3, "unit": "count", "period": "each"}))
@@ -906,13 +914,13 @@ class Decisions(unittest.TestCase):
         c = {"kind": "decision", "decision": "approve-payment", "prepared_by": [], "prepared_by_agent": True, "agent_side": ["p-owner"], "requested_by": "p-ask",
              "subject": "nobody", "earlier_deciders": [], "minutes_waited": 1, "content": "c1", "answers": []}
         c.update(kw)
-        return DT.judge_decision(t or table(), c)
+        return ran(DT.judge_decision, t or table(), c)
 
     def payee(self, t=None, **kw):
         c = {"kind": "decision", "decision": "review-payee-change", "prepared_by": [], "prepared_by_agent": True, "requested_by": "p-ask",
              "subject": "nobody", "minutes_waited": 10, "content": "c1", "answers": []}
         c.update(kw)
-        return DT.judge_decision(t or table(), c)
+        return ran(DT.judge_decision, t or table(), c)
 
     def yes(self, person, role="payment-checker", answer="yes", **kw):
         a = {"person": person, "role": role, "answer": answer, "table_revision": 1, "content": "c1", "given_at": "record_owner"}
@@ -1107,7 +1115,7 @@ class Decisions(unittest.TestCase):
     # silence, deputies and the clock
     def test_no_answer_by_the_time_keeps_the_money_on_hold_and_is_never_yes(self):
         r = self.pay(minutes_waited=480, answers=[self.yes("p1")])
-        self.assertEqual((r["verdict"], r["then"]), ("no_answer", "stay_open"))
+        self.assertEqual((r["verdict"], r.get("then")), ("no_answer", "stay_open"))
         self.assertEqual(decision(BASE, "approve-payment")["on_no_answer"], "stay_open")
 
     def test_a_working_clock_counts_working_minutes_where_they_are_known_and_calendar_ones_where_not(self):
@@ -1205,7 +1213,7 @@ class Decisions(unittest.TestCase):
 
     def test_no_answer_to_a_quote_stays_open(self):
         r = self.quote(minutes_waited=0, working_minutes_waited=480)
-        self.assertEqual((r["verdict"], r["then"]), ("no_answer", "stay_open"))
+        self.assertEqual((r["verdict"], r.get("then")), ("no_answer", "stay_open"))
 
     def test_the_quote_example_has_no_approval_step_for_the_quote_itself(self):
         self.assertEqual([d["id"] for d in QUOTE_BASE["decisions"]], ["send-quote"])
@@ -1227,7 +1235,7 @@ class Decisions(unittest.TestCase):
     def level(self, **kw):
         c = {"kind": "level", "level": "ask", "level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-06-30"}
         c.update(kw)
-        return DT.judge_level(table(), c)
+        return ran(DT.judge_level, table(), c)
 
     def test_a_level_lasts_to_its_end_date_and_that_day_still_counts(self):
         self.assertEqual(self.level()["level"], "ask")
@@ -1277,12 +1285,12 @@ class Decisions(unittest.TestCase):
                    {"level_until": "2030-02-30"}):
             with self.subTest(kw=kw):
                 r = self.level(**kw)
-                self.assertEqual((r["verdict"], r["level"], r["carries_on"]), ("lowered", "prepare", "finance-owner"))
+                self.assertEqual((r["verdict"], r["level"], r.get("carries_on")), ("lowered", "prepare", "finance-owner"))
                 self.assertIn("cannot be read", r["reasons"][0])
 
     def test_a_level_case_without_any_date_falls_to_prepare(self):
-        r = DT.judge_level(table(), {"kind": "level", "level": "ask"})
-        self.assertEqual((r["verdict"], r["level"], r["carries_on"]), ("lowered", "prepare", "finance-owner"))
+        r = ran(DT.judge_level, table(), {"kind": "level", "level": "ask"})
+        self.assertEqual((r["verdict"], r["level"], r.get("carries_on")), ("lowered", "prepare", "finance-owner"))
         self.assertIn("cannot be read", r["reasons"][0])
 
     def test_a_level_at_or_below_prepare_needs_no_date(self):

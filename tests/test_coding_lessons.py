@@ -1,4 +1,4 @@
-"""Four lessons stand in the Coding pages that the lead and the team read: each with its decisive words, and a copy without them fails.
+"""The lessons stand in the Coding pages that the lead and the team read: each with its decisive words, and a copy without them fails.
 
 Run: python3 -I -B -m unittest discover -s tests -p test_coding_lessons.py
 """
@@ -14,6 +14,8 @@ LESSONS = {
          "include every program that uses the same words or fields"),
         ("The next step of a script never uses the result of a check that was allowed to fail", "(`|| true` behind a check hides a crash)",
          "confirms first that the check has run and that its result is new"),
+        ("A test that takes a safeguard out proves something only if the unchanged copy passes the same test", "the changed copy fails by the named assertion",
+         "an import error is not a caught fault"),
     ),
     "AGENTS/lead.md": (("A number from a helper is a claim until somebody has measured it",),),
 }

@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from caught import does_not_start, not_proved
+
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "blueprint-contract" / "tools"
 TESTS = ROOT / "tests"
@@ -34,7 +36,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
      "test_a_row_that_must_be_there_and_is_not_is_an_error_naming_it"),
     ("a row that cannot be decided by the filter", "            if have is None:\n                problems.append", "            if False:\n                problems.append", F,
      "test_a_row_without_the_field_of_the_filter_cannot_be_decided_and_is_named"),
-    ("the half goes away from zero", "rounding=ROUND_HALF_UP)", "rounding=ROUND_HALF_EVEN)", F, "test_the_half_goes_away_from_zero_not_to_the_even_neighbour"),
+    ("the half goes away from zero", "rounding=ROUND_HALF_UP)", "rounding='ROUND_HALF_EVEN')", F, "test_the_half_goes_away_from_zero_not_to_the_even_neighbour"),
     ("a sheet is never overwritten", 'CA.create(control / "sources" / f"{args.id}.json", doc)', '(control / "sources" / f"{args.id}.json").write_text(CA.canon(doc))', F,
      "test_a_sheet_is_never_overwritten"),
     ("the ID is figures or figures and a name", "if not SHEET_ID.fullmatch(args.id) or not CA.line_text(args.item)", "if not CA.line_text(args.item)", F,
@@ -158,7 +160,7 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
     ('a plan that states tax_rounding is told what to write instead', 'if key == "tax_rounding" and op == "lines"', 'if False', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
     ('the rounding row is per-line or total', '"rounding": lambda v: v in ("per-line", "total")}', '"rounding": lambda v: True}', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
     ('the rounding row is valid on the day of the sheet', 'kind in ("bands", "weights", "rounding") and not inside', 'kind in ("bands", "weights") and not inside', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
-    ('the rounding is the business row, not a default', 'if op == "lines" and "rounding_policy" in fig:', 'if False:', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
+    ('the rounding is the business row, not a default', '        rounding = rvalue\n', '        rounding = "per-line"\n', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
     ('the sheet rests on the rounding row record', 'if op == "lines" and "rounding_policy" in fig and rheld not in refs:', 'if False:', F, 'test_the_rounding_of_a_rate_in_each_row_is_a_confirmed_row_of_the_business_and_not_the_plan'),
     ('lines at one rate rounded on the total stand in one tax figure', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if False:', F, 'test_lines_at_one_rate_rounded_on_the_total_stand_in_one_tax_figure_of_a_gross'),
     ('lines at one rate rounded on the total stand in one tax figure, also when the plan mixes rates', 'if shared and "total" in (meta[a]["rounding"], meta[b]["rounding"]):', 'if False:', F, 'test_a_split_that_mixes_rates_or_roundings_for_one_rate_is_refused'),
@@ -249,6 +251,28 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
 ]
 
 
+# These checks refuse an input on which the program would crash. The crash is what they prevent, so it is the proof, but only this one (see caught.py).
+CRASH = {
+    'a date out of range is refused': 'OverflowError',
+    'a rate row states the date field and the rounding': 'TypeError',
+    'a row id that is not text cannot stop the program': 'TypeError',
+    'a start date is a plain date': 'TypeError',
+    'an unknown input gives no score': 'TypeError',
+    'every figure of a total has the places it needs': 'ValueError',
+    'no share of zero': 'ZeroDivisionError',
+    'only a plain decimal is a number': 'InvalidOperation',
+    "the draft's lines are well formed": 'IndexError',
+    'the plan names a row and nothing else': 'TypeError',
+    'the row must be there': 'AttributeError',
+    "the source's places are a whole number from 0 to 12": 'TypeError',
+    'the tax date of a line is a plain date': 'TypeError',
+    'the unit of a policy row is one plain line': 'TypeError',
+    'the unit of an age is text': 'TypeError',
+    'the value must be of its type': 'TypeError',
+    'working days need a calendar from the business': 'TypeError',
+}
+
+
 def run_test(copy: Path, file: str, name: str) -> subprocess.CompletedProcess:
     env = {"PATH": "/usr/bin:/bin", "FIGURES_TOOL": str(copy / "figures.py"), "CHECKED_ACTIONS_TOOL": str(copy / "checked_actions.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
     return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", file, "-k", name], capture_output=True, text=True, env=env, timeout=600,
@@ -260,6 +284,7 @@ class Safeguards(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="safeguards-")).resolve()
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+        shutil.copytree(TOOLS.parent / "schema", cls.tmp / "schema")  # the tools read ../schema: a copy without it makes the rehearsal fail before any test ran
         cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF, CON)}
 
     def copy_with(self, old, new, n, module="figures.py"):
@@ -286,15 +311,23 @@ class Safeguards(unittest.TestCase):
             with self.subTest(check=check):
                 found = [x for x in (TESTS / file).read_text(encoding="utf-8").splitlines() if f"def {name}(" in x]
                 self.assertEqual(len(found), 1, f"{file} has no test {name}")
-        done = run_test(TOOLS, F, "test_a_doubled_row_is_an_error_naming_it")  # the real program passes a named test, so a failure below is the missing check
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for file, name in sorted({(row[3], row[4]) for row in SAFEGUARDS}):  # the real program passes every named test, so a failure below is the missing check
+            with self.subTest(test=name):
+                done = run_test(TOOLS, file, name)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Ran 1 test", done.stdout + done.stderr)
+
+    def test_every_named_crash_belongs_to_a_row(self):
+        self.assertEqual(set(CRASH) - {row[0] for row in SAFEGUARDS}, set())
 
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
-                done = run_test(self.copy_with(old, new, n, *module), file, name)
-                self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
-                self.assertIn("FAIL", done.stdout + done.stderr)
+                copy = self.copy_with(old, new, n, *module)
+                self.assertEqual(does_not_start(copy / "figures.py"), "", check)
+                done = run_test(copy, file, name)
+                said = done.stdout + done.stderr
+                self.assertEqual(not_proved(done.returncode, said, CRASH.get(check)), "", f"with the check '{check}' taken out, {name}:\n{said}")
 
 
 if __name__ == "__main__":

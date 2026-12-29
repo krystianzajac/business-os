@@ -40,6 +40,7 @@ Use this when installing the package, or when a business with operations already
 - [ ] Exceptions listed: overdue orders, unacknowledged POs, unmatched receipts or invoices, stale counts
 - [ ] One exception queue presented to the owner, most urgent first
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] First safe work chosen: usually the SHADOW ATP check on today's orders and the exception sweep
 
 ## Before any route leaves SHADOW

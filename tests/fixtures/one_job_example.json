@@ -113,6 +113,16 @@
      "agent": "Agent Dispatch",
      "department": "dispatch",
      "source": "page"
+    },
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "case-status.read"
+    },
+    {
+     "agent": "Agent Dispatch",
+     "department": "dispatch",
+     "source": "contact-policy"
     }
    ],
    "sender": "Agent Dispatch"
@@ -200,7 +210,7 @@
     },
     {
      "file": "playbooks/finance/FORMS/CREDIT_CONTROL_AND_DUNNING.md",
-     "contains": "for a customer with an open complaint or dispute about the amount chased"
+     "contains": "An open complaint or billing dispute holds discretionary reminders and marketing."
     }
    ],
    "person_asked": false,
@@ -224,6 +234,11 @@
      "agent": "Agent Dispatch",
      "department": "dispatch",
      "source": "page"
+    },
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "case-status.read"
     }
    ],
    "opens_page": true,
@@ -236,7 +251,13 @@
      "sent": 0,
      "essential_notice": false
     }
-   ]
+   ],
+   "complaint_rule": {
+    "rule": "H2",
+    "asked_by": "Agent Accounts",
+    "judged_by": "Agent Support",
+    "passed_on": "no"
+   }
   },
   {
    "id": "scene-5",
@@ -504,7 +525,11 @@
    "agent": "Agent Dispatch",
    "capability": "mail.send",
    "own_identity": true,
-   "own_blueprint": "needed, not yet written"
+   "own_blueprint": "needed, not yet written",
+   "reads": [
+    "page",
+    "contact-policy"
+   ]
   }
  ],
  "handoffs": [],

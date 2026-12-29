@@ -16,6 +16,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # started by its path under -I, the folder is not on the path
+from caught import not_proved  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "recipes" / "onboard-codex-agent"
 REAL = FOLDER / "bin" / "codex-run"
@@ -442,9 +445,7 @@ class Safeguards(unittest.TestCase):
                     copy.write_text(real.replace(rule, instead), encoding="utf-8")
                     self.assertEqual(subprocess.run(["bash", "-n", str(copy)], capture_output=True).returncode, 0, "the weakened copy is not valid shell")
                     code, said = self.one_test(test, copy)
-                    self.assertIn("Ran 1 test", said, f"{test} did not run")
-                    self.assertNotEqual(code, 0, f"{test} still passes with the rule taken out: {rule}")
-                    self.assertRegex(said, r"FAILED \(failures=[0-9]+\)", f"{test} must fail by its own assertion, not by an error: {rule}\n{said}")
+                    self.assertEqual(not_proved(code, said), "", f"{test}, with the rule taken out: {rule}\n{said}")
 
 
 class Files(unittest.TestCase):

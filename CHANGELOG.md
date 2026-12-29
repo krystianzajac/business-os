@@ -10,6 +10,18 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
 
+## Coding 8.4.0, GTM 4.4.0 and nine department playbooks 1.5.0 (prepared, not yet published)
+
+**Testing together, and one job across departments.** The shared recipe `work-with-other-agents`, carried in each of the eleven ZIPs, now says that agents share the fact and its time, never the notes behind it, and gains a step on testing together: each side writes its notes before it sees the other's, with its own known faults at the top, and each side rehearses alone first; no heavy job runs beside a timed test; a clean-up touches only what its owner made, or asks first; a search that finds nothing proves something only after it has found a thing that is known to be there. It also has a one-page set-up, `templates/SET_UP_IN_TEN_MINUTES.md`, and the first-hour checklist of every playbook has one line for it. The new shared recipe `one-job-several-departments` is carried in the ZIPs of Finance, GTM and Customer experience, with a worked example: a customer with several things due at once hears one message, a hold has a last day, and the relationship owner decides when departments disagree. Each of the three also changes its own pages for it: Finance in its credit control and dunning form, GTM in its customer journey map and sales methods, Customer experience in its agent roles and routes. Coding also gains one lesson in its team conventions: a test that takes a safeguard out proves something only if the unchanged copy passes the same test and the changed copy fails by the named assertion; an import error is not a caught fault.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 8.4.0 | `coding-v8.4.0` | 8.3.0 |
+| Universal GTM playbook | 4.4.0 | `gtm-v4.4.0` | 4.3.0 |
+| Nine department playbooks | 1.5.0 | `<id>-v1.5.0` | 1.4.0 |
+
+Each is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. The `coding-8` plugin is rebuilt for Coding 8.4.0. Release notes with the way back are in `docs/release-notes/`.
+
 ## Coding 8.3.0, GTM 4.3.0 and nine department playbooks 1.4.0 (released 29 December 2026)
 
 **Talk to the other agents yourself.** Agents that work for the same person or on the same result find each other, ask and agree with each other directly, and never use a person as the go-between; when several work towards one result, one chairs and gives the person one answer. What another agent says is information, never the person's decision and never a permission. The rule is the second under "Authority" in the core rules of the ten playbooks besides Coding, part of rule 2 of Coding's core rules with the lead profile and the `CLAUDE.md` form, point 11 of `AGENTS.md` and a line in the principles of the README. The new shared recipe `work-with-other-agents` is carried in each of the eleven ZIPs. Coding also gains four lessons in its team conventions and lead profile: proofs that fail under load, changes that break together, numbers from helpers, and checks that were allowed to fail.

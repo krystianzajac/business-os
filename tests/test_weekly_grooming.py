@@ -5,20 +5,27 @@ text and must be refused. This shows the example obeys the rules, not that a pag
 Run: python3 -I -B -m unittest discover -s tests -p test_weekly_grooming.py
 """
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import validate  # noqa: E402
+sys.path.insert(0, str(ROOT / "tests"))
+from caught import not_proved  # noqa: E402
 
-FOLDER = ROOT / "recipes" / "weekly-grooming"
+SHIPPED = ROOT / "recipes" / "weekly-grooming"
+FOLDER = Path(os.environ.get("GROOMING_COPY", SHIPPED))
 RECIPE = (FOLDER / "RECIPE.md").read_text(encoding="utf-8")
 EXAMPLE = (FOLDER / "templates" / "EXAMPLE_PAGE.md").read_text(encoding="utf-8")
 FIELDS = ("Why here", "For", "Costs or blocks", "Recommendation", "Smallest next step", "Your answer")
-CHOICES = ("next", "later", "drop")
+CHOICES = ("next", "later", "drop", "leave open")
 ORDER = ("unanswered", "promised", "later three times", "over the limit", "new")
 MONTHS = r"january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
 ID = r"R-\d+"
@@ -58,10 +65,10 @@ def problems(page):
             if f not in got:
                 out.append(f"item {n} has no '{f}'")
         rec = got.get("Recommendation", "")
-        if rec.split(" ")[0].strip(",.").lower() not in CHOICES or "because" not in rec:
-            out.append(f"item {n} recommendation is not next, later or drop with a reason")
-        if "(reason)" not in got.get("Your answer", ""):
-            out.append(f"item {n} does not ask for a reason for drop")
+        if not rec.lower().startswith(CHOICES) or "because" not in rec:
+            out.append(f"item {n} recommendation is not one of the four choices with a reason")
+        if got.get("Your answer", "") != "next / later / drop (reason) / leave open":
+            out.append(f"item {n} does not offer the four choices, with a reason for drop")
         if "send" in item.lower() and "after you approve" not in item and "before you approve" not in item and "sent only" not in item:
             out.append(f"item {n} sends something without the owner's approval")
         why = got.get("Why here", "").lower()
@@ -151,12 +158,60 @@ class Recipe(unittest.TestCase):
             self.assertNotRegex(text, r"#\d+|issue \d")
 
 
+class FourWords(unittest.TestCase):
+    def test_the_four_choices_are_offered(self):
+        self.assertIn("next, later, drop (with a reason in half a sentence) or leave open.", RECIPE)
+        self.assertIn("recommendation (next, later, drop or leave open, with the reason)", RECIPE)
+
+    def test_leave_open_is_a_choice_and_not_looked_at_is_not(self):
+        self.assertIn("Leave open is a choice: the owner has looked and decides to leave the item as it is; it does not count as unanswered", RECIPE)
+        self.assertIn("No answer is not that choice: the item was not looked at", RECIPE)
+
+    def test_a_drop_with_a_promise_or_money_first_asks_who_is_told(self):
+        self.assertIn("Before a drop of an item that holds a promise or money is written, the agent asks who will be told.", RECIPE)
+        self.assertIn("Before I write a drop of an item that holds a promise or money, I ask who will be told.", EXAMPLE)
+
+    def test_a_yes_has_a_scope_and_an_end(self):
+        self.assertIn("A yes has a scope and an end date: a next covers what the page names", RECIPE)
+        self.assertIn("holds until the end the owner has set; beyond either, the agent asks again.", RECIPE)
+        self.assertRegex(EXAMPLE, r"A next covers the smallest next step shown and, as you set it, holds for two pages, up to and including page \d{4}-W\d\d-\d+\.")
+
+    def test_no_page_still_lists_other_choices(self):
+        old = re.compile(r"(?i)do, later, (merge|drop)|later, merge|merge or drop|next, later,? or drop|next / later / drop(?! \(reason\) / leave open)")
+        for folder in ("playbooks", "candidates", "blueprint-contract", "recipes"):
+            for path in (ROOT / folder).rglob("*"):
+                if path.suffix in (".md", ".json") and path.name not in ("CHANGELOG.md", "REVIEW.md", "VALIDATION.md"):
+                    self.assertNotRegex(path.read_text(encoding="utf-8"), old, str(path))
+
+
+ROWS = (  # (what is taken out, file, text, what stands there instead, the test that must fail)
+    ("the fourth choice", "RECIPE.md", " or leave open. A recommendation", ". A recommendation", "FourWords.test_the_four_choices_are_offered"),
+    ("leave open is a choice", "RECIPE.md", "Leave open is a choice", "Leave open is no answer", "FourWords.test_leave_open_is_a_choice_and_not_looked_at_is_not"),
+    ("not looked at", "RECIPE.md", "No answer is not that choice", "No answer is that choice", "FourWords.test_leave_open_is_a_choice_and_not_looked_at_is_not"),
+    ("who is told", "RECIPE.md", "Before a drop of an item that holds a promise or money is written, the agent asks who will be told. ", "", "FourWords.test_a_drop_with_a_promise_or_money_first_asks_who_is_told"),
+    ("the scope and end of a yes", "RECIPE.md", "A yes has a scope and an end date", "A yes stands", "FourWords.test_a_yes_has_a_scope_and_an_end"),
+)
+
+
+class Removed(unittest.TestCase):
+    def test_each_rule_taken_out_fails_by_its_own_assertion(self):
+        for name, rel, old, new, test in ROWS:
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                copy = Path(folder) / "weekly-grooming"
+                shutil.copytree(SHIPPED, copy)
+                text = (copy / rel).read_text(encoding="utf-8")
+                self.assertEqual(text.count(old), 1)
+                (copy / rel).write_text(text.replace(old, new), encoding="utf-8")
+                run = subprocess.run([sys.executable, "-I", "-B", __file__, test], capture_output=True, text=True, env=dict(os.environ, GROOMING_COPY=str(copy)), timeout=120)
+                self.assertEqual(not_proved(run.returncode, run.stdout + run.stderr), "", run.stdout + run.stderr)
+
+
 class Example(unittest.TestCase):
     def test_the_example_keeps_its_own_limits(self):
         self.assertEqual(problems(EXAMPLE), [])
 
     def test_each_limit_is_refused_when_broken(self):
-        item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason)\n\n"
+        item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason) / leave open\n\n"
         more = "".join(item.format(n=n) for n in (5, 6, 7, 8))
         cases = {
             "eight items": ("## Decisions beyond", more + "## Decisions beyond"),
@@ -164,7 +219,7 @@ class Example(unittest.TestCase):
             "no next step": ("- Smallest next step: draft the request for a quote; it is sent only after you approve it, and nothing is ordered without you.\n", ""),
             "no choice": ("Recommendation: drop, because", "Recommendation: keep, because"),
             "later three times and not dropped": ("Recommendation: drop, because", "Recommendation: later, because"),
-            "no reason asked for drop": ("- Your answer: next / later / drop (reason)\n\n### 4.", "- Your answer: next / later / drop\n\n### 4."),
+            "no reason asked for drop": ("- Your answer: next / later / drop (reason) / leave open\n\n### 4.", "- Your answer: next / later / drop / leave open\n\n### 4."),
             "sent without approval": ("it is sent only after you approve it.\n- Your answer", "it is sent.\n- Your answer"),
             "an estimate without its basis": ("about 2 days, from the last two painting jobs (R-1 and R-2)", "about 2 days"),
             "wrong order": ("- Why here: unanswered since page 2027-W08-1.", "- Why here: new, in the order it arrived."),
@@ -187,7 +242,7 @@ class Example(unittest.TestCase):
                 self.assertTrue(problems(EXAMPLE.replace(old, new, 1)), name)
 
     def test_a_list_of_seven_is_allowed(self):
-        item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason)\n\n"
+        item = "### {n}. R-{n}0 Extra\n- Why here: new, in the order it arrived.\n- For: x.\n- Costs or blocks: y.\n- Recommendation: later, because z.\n- Smallest next step: w.\n- Your answer: next / later / drop (reason) / leave open\n\n"
         page = EXAMPLE.replace("## Decisions beyond", item.format(n=5) + item.format(n=6) + item.format(n=7) + "## Decisions beyond")
         page = page.replace("4 here", "7 here").replace("37 in total", "40 in total")
         self.assertEqual(problems(page), [])

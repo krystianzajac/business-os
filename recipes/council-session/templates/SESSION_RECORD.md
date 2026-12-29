@@ -5,6 +5,7 @@ Advice only. The decision field is filled only from the decision owner's authent
 ## Session
 
 - Session ID (envelope `correlation_id`): [ ]
+- Use: ADVISE or CHECK. For CHECK: the document, its version and SHA-256, and what counts as a fault: [ ]
 - Status: framing, collecting, challenging, recommended, decided or cancelled: [ ]
 - Convening criterion met, or reason declined: [ ]
 - Decision memo reference and risk class: [ ]
@@ -21,7 +22,7 @@ Advice only. The decision field is filled only from the decision owner's authent
 - Single view recorded before the session (the existing recommendation, if any): [ ]
 - Confirmed by the decision owner on: [ ]
 
-## Roster and independence
+## Roster and label
 
 | Role | Principal ID | Vendor and model (from the directory) | Highest data class sent | Redactions | Retention that applies |
 |---|---|---|---|---|---|
@@ -32,10 +33,10 @@ Advice only. The decision field is filled only from the decision owner's authent
 | Rapporteur | | | | | |
 
 - Distinct member principals: yes or no: [ ]
-- Distinct member vendors: yes or no: [ ]
+- Label: different vendors, different models or same model: [ ]
 - No member wrote the proposal or saw another view before sealing: yes or no: [ ]
 - Challenger differs from every member: yes or no: [ ]
-- Independence result: pass or fail, with reason: [ ]
+- Separation result: pass or fail, with reason: [ ]
 - If fail: output labelled single-view advice, or session stopped: [ ]
 
 ## Positions (one block per member)
@@ -51,6 +52,12 @@ Advice only. The decision field is filled only from the decision owner's authent
 - What would change its mind: [ ]
 - Absent or late: [ ]
 - Released to others at (after all sealed): [ ]
+
+## Findings (CHECK only, one row each)
+
+| Place | Severity | Finding | Raised by | Disputed by, and why | Owner's answer |
+|---|---|---|---|---|---|
+| | | | | | |
 
 ## Challenges (one row per objection)
 

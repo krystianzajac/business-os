@@ -11,7 +11,7 @@ Product management owns the decisions about whose problem to solve, which outcom
 | Role | Owns | Cannot do |
 |---|---|---|
 | Product owner (a person) | What is reserved in rule 4 of [CORE_RULES.md](CORE_RULES.md): strategy, stopping a product, price, spend, a promise to a customer | Be replaced by an agent decision or by silence |
-| Product Lead (agent) | Goals, customer problems, the one idea list, bets, the roadmap, recommendations and the weekly review | Start work on an idea the owner has not marked do, or approve its own work |
+| Product Lead (agent) | Goals, customer problems, the one idea list, bets, the roadmap, recommendations and the weekly review | Start work on an idea the owner has not marked next, or approve its own work |
 | Practitioner (agent) | Evidence and drafts: interviews, tests, data, the design brief and the forms | Contact anyone without the relationship owner's permission, or sign off its own design |
 | Verifier (agent) | Checks the frozen revision: counts, scores recalculated, evidence found at its source | Write or change what it checks, or approve it |
 | Design sign-off (a person the owner names) | Accepts a design for build | Sign off a design they drew |
@@ -25,7 +25,7 @@ Local classes are always written by name and map to the common classes. Risk is 
 
 | Local class | Common class | Example and who decides |
 |---|---|---|
-| ANALYSIS | INTERNAL_LOW | Reading the owner's own records, drafting a form, scoring an idea marked do. The Lead |
+| ANALYSIS | INTERNAL_LOW | Reading the owner's own records, drafting a form, scoring an idea marked next. The Lead |
 | REPEAT | ROUTINE_BOUNDED | A weekly review or a cohort check already run and checked in shadow. The Lead, inside the owner's limits |
 | NEW_BET | NEW_OR_CHANGED | A first test with real customers, a new survey, a new kind of experiment. The owner approves the exact plan |
 | OWNER_DECISION | CONSEQUENTIAL | A change of strategy, stopping a product, price, spend, a customer promise, sensitive data, safety, a launch. The owner, with the qualified owner for law, safety or money |
@@ -53,7 +53,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 
 | Loop | Trigger | What it checks | Result and who gets it | Automated, or NOT AUTOMATED and who starts it |
 |---|---|---|---|---|
-| Weekly idea review | Weekly, on the day the owner sets | New ideas are merged and shown with cost, value and what each would displace | A short list to the owner, who marks each do, later, merge or drop; every asker is told | NOT AUTOMATED; the Lead starts it |
+| Weekly idea review | Weekly, on the day the owner sets | New ideas are merged and shown with cost, value and what each would displace | A short list to the owner, who marks each next, later, drop or leave open; every asker is told | NOT AUTOMATED; the Lead starts it |
 | Stop-date check | The stop date of each running bet | The frozen stop rule against the actual result | Recommendation to continue, change or stop, to the owner. A missed date is reported to the owner at once | NOT AUTOMATED; the Lead starts it |
 | Monthly product review | Monthly, and at each cohort's maturity date | Each product's outcome, adoption, harm and cost against the goal (R8) | Keep, change or stop, to the owner | NOT AUTOMATED; the Lead starts it |
 | Quarterly goals and roadmap | Quarterly, or on a material change | Goals, customer problems and the roadmap against capacity (R1, R6) | A proposal to the owner. A slip is told to GTM and CX the same day | NOT AUTOMATED; the Lead starts it |
@@ -63,7 +63,7 @@ Each LOOP records: owner, trigger, last success, next due, time and cost limit, 
 
 Each step records: owner, what must come first, how it is accepted, deadline, limits, number of attempts and next action. Steps live on the existing board.
 
-idea captured -> owner marks it do -> assess and score it (R2) -> learn about the problem (R3) -> frozen small bet with a stop rule (R4) -> what must be true (R5) -> roadmap slot (R6) -> readiness and told-at-gate (R7) -> review, then continue, change or stop (R8). A step that is blocked holds only the steps that depend on it. The board is the business's existing one.
+idea captured -> owner marks it next -> assess and score it (R2) -> learn about the problem (R3) -> frozen small bet with a stop rule (R4) -> what must be true (R5) -> roadmap slot (R6) -> readiness and told-at-gate (R7) -> review, then continue, change or stop (R8). A step that is blocked holds only the steps that depend on it. The board is the business's existing one.
 
 ### First-week setup
 
@@ -73,11 +73,11 @@ idea captured -> owner marks it do -> assess and score it (R2) -> learn about th
 4. **Dry run.** Take one real item through the whole sequence in SHADOW, with the challenge, the check and the read-back. Change nothing outside the workspace.
 5. **Review.** The Lead shows the owner the goals, the loop states, the board and the dry run. The owner decides what may start.
 
-This function starts with one goal for one product. The first loops are the weekly idea review and the stop-date check. The dry run takes one idea that is already on the owner's list, marked do by the owner, through R2 and R3 in SHADOW.
+This function starts with one goal for one product. The first loops are the weekly idea review and the stop-date check. The dry run takes one idea that is already on the owner's list, marked next by the owner, through R2 and R3 in SHADOW.
 
 ## Priorities and decision queue
 
-Order of work: first an urgent warning or a fault, then standing duties already decided (the weekly review, a stop-date check), then items the owner marked do in the order of their score, then anything captured, which waits. Every decision goes into the business's one existing decision queue. An entry has the question, the options, the Lead's recommendation, the evidence, the deadline and what a delay costs, in one page. Silence is never consent; a lapsed deadline is reported again, not treated as a yes. An urgent safety matter does not use the queue: it follows rule 12 and [AGENTS/README.md](AGENTS/README.md).
+Order of work: first an urgent warning or a fault, then standing duties already decided (the weekly review, a stop-date check), then items the owner marked next in the order of their score, then anything captured, which waits. Every decision goes into the business's one existing decision queue. An entry has the question, the options, the Lead's recommendation, the evidence, the deadline and what a delay costs, in one page. Silence is never consent; a lapsed deadline is reported again, not treated as a yes. An urgent safety matter does not use the queue: it follows rule 12 and [AGENTS/README.md](AGENTS/README.md).
 
 ## Safe action protocol
 
@@ -92,12 +92,12 @@ For each action outside the workspace: freeze the exact intent (what, to whom, w
 | Adoption and keeping | Eligible customers who first used it / those offered it; of a frozen group, those still using it at the agreed interval / all whose interval has matured | Dropouts and the sample size |
 | Value against cost | Finance's incremental contribution or avoided cost, less delivery and support cost, per period; compared with total investment | A range, not one number; benefit stays Unknown where attribution is weak |
 | Harm and escaped misses (the harm measure) | Accepted requirements later disproved / requirements assessed; incidents per exposed unit and hours to contain | Each safety incident is read on its own, whatever the average says |
-| Ideas answered | Ideas marked do, later, merge or drop within a week of capture / ideas captured; every asker told | Ideas dropped with no reason given |
+| Ideas answered | Ideas marked next, later, drop or leave open within a week of capture / ideas captured; every asker told | Ideas dropped with no reason given |
 | Things stopped | Bets or products stopped or changed because the stop rule was met / those that met the rule | A stop that was overridden, with the reason and who overrode it |
 
 ## Weekly self-improvement retro
 
-- **Failure signals:** missed stop dates; an idea started before the owner marked it do; a score shown with an Unknown input; an asker never told the outcome; a launch that surprised customer experience or GTM; a review that could not say what would change the decision
+- **Failure signals:** missed stop dates; an idea started before the owner marked it next; a score shown with an Unknown input; an asker never told the outcome; a launch that surprised customer experience or GTM; a review that could not say what would change the decision
 - **Metric:** bets with a recorded decision by their stop date, out of all bets whose stop date fell in that week.
 
 ### Retro duty

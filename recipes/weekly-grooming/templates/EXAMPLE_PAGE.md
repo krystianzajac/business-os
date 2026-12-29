@@ -1,6 +1,6 @@
 # Example Ltd, work to decide. Page 2027-W09-1
 
-Example Ltd sells and repairs garden furniture. This page and its records are invented. Amounts are in GBP. Answer by item ID: next, later, or drop with a reason in half a sentence. No answer means nothing changes. This page stays as issued; a correction gets the next number, and an answer is matched with the page it was given to.
+Example Ltd sells and repairs garden furniture. This page and its records are invented. Amounts are in GBP. Answer by item ID: next, later, drop with a reason in half a sentence, or leave open. Leave open says you have looked and it stays as it is. No answer means it was not looked at: nothing changes, and it comes first next time. A next covers the smallest next step shown and, as you set it, holds for two pages, up to and including page 2027-W10-1. Before I write a drop of an item that holds a promise or money, I ask who will be told. This page stays as issued; a correction gets the next number, and an answer is matched with the page it was given to.
 
 Work in progress: 3 of 4 allowed: R-9, R-11, R-14.
 There is room for 1 more now. If all your answers together come to more than 4 in progress, I say how many have to wait and ask which ones.
@@ -24,7 +24,7 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 - Costs or blocks: about GBP 610, from the last order (invoice I-150); blocks the cushion repairs.
 - Recommendation: next, because it blocks paid repairs.
 - Smallest next step: draft the request for a quote; it is sent only after you approve it, and nothing is ordered without you.
-- Your answer: next / later / drop (reason)
+- Your answer: next / later / drop (reason) / leave open
 
 ### 2. R-11 Send the repair price list to the hotel
 - Why here: promised and did not happen.
@@ -32,7 +32,7 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 - Costs or blocks: about 4 hours, from the last two price lists (3 and 5 hours); the hotel waits on us.
 - Recommendation: next, because it was promised and is already in progress.
 - Smallest next step: show you the existing price list (document D-12); it is sent only after you approve it.
-- Your answer: next / later / drop (reason)
+- Your answer: next / later / drop (reason) / leave open
 
 ### 3. R-5 Repaint the sign above the door
 - Why here: later three times in a row (pages 2027-W06-1, 2027-W07-1, 2027-W08-1).
@@ -40,7 +40,7 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 - Costs or blocks: about 2 days, from the last two painting jobs (R-1 and R-2); blocks nothing.
 - Recommendation: drop, because nothing has changed in three weeks.
 - Smallest next step: close it with the reason you give.
-- Your answer: next / later / drop (reason)
+- Your answer: next / later / drop (reason) / leave open
 
 ### 4. R-21 New: answer the enquiry for a wedding hire of 40 chairs
 - Why here: new, in the order it arrived.
@@ -48,7 +48,7 @@ Close or merge these 2? R-4 is the same as R-6 ("Order oil for the workshop"). R
 - Costs or blocks: no estimate, no hire work done before.
 - Recommendation: next, because the customer is waiting for a reply.
 - Smallest next step: draft a reply that a quote follows; it is sent only after you approve it and agree to take the job.
-- Your answer: next / later / drop (reason)
+- Your answer: next / later / drop (reason) / leave open
 
 ## Decisions beyond these
 

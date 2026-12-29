@@ -1,8 +1,8 @@
-# Universal GTM Playbook v4.4.0
+# Universal GTM Playbook v4.5.0
 
 Template: START_HERE v2
 
-**Version 4.4.0, release tag `gtm-v4.4.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
+**Version 4.5.0, release tag `gtm-v4.5.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
 
 **Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main) on its main branch, which can be newer than this version.
 
@@ -91,11 +91,13 @@ A recipe is a step-by-step procedure that several playbooks share. The release Z
 | [weekly-retro](../../recipes/weekly-retro/RECIPE.md) | You hold the weekly retro | v0.1.0-rc.1, candidate | `RECIPES/weekly-retro/RECIPE.md` | Draft only: prepare and show |
 | [one-list-of-decisions](../../recipes/one-list-of-decisions/RECIPE.md) | More than one agent works for a person | v0.1.0-rc.1, candidate | `RECIPES/one-list-of-decisions/RECIPE.md` | Draft only: prepare and show |
 | [work-with-other-agents](../../recipes/work-with-other-agents/RECIPE.md) | More than one agent works for a person or on one result | v0.1.0-rc.1, candidate | `RECIPES/work-with-other-agents/RECIPE.md` | Draft only: prepare and show |
+| [one-task-list](../../recipes/one-task-list/RECIPE.md) | More than one worker, person or agent, can pick up the same work | v0.1.0-rc.1, candidate | `RECIPES/one-task-list/RECIPE.md` | Draft only: prepare and show |
+| [company-knowledge-pages](../../recipes/company-knowledge-pages/RECIPE.md) | More than one person or agent relies on the same facts, such as prices or opening times | v0.1.0-rc.1, candidate | `RECIPES/company-knowledge-pages/RECIPE.md` | Draft only: prepare and show |
 | [one-job-several-departments](../../recipes/one-job-several-departments/RECIPE.md) | Several departments have something due to one customer | v0.1.0-rc.1, candidate | `RECIPES/one-job-several-departments/RECIPE.md` | Draft only: prepare and show |
 
 **Check for a newer version by hand:** open the [published release list](https://raw.githubusercontent.com/krystianzajac/business-os/main/releases.json), find this playbook's entry, take its published version (the entry's own `version` when `published` is true, otherwise `last_published.version`; an entry for a candidate keeps the last published version there), and compare it with the number in the first line of this file. If the list shows a newer one, read that version's change log, section "If you are on", before you change anything. The shared recipe `stay-current` does this check on a schedule and asks the owner before any upgrade. Nothing here installs a version by itself.
 
-The ZIP also has `drafter-reviewer-owner-loop`, `independent-parallel-verification`, `keep-every-promise` and `label-financial-figures` (named by a recipe above) and the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, [OPERATIONS/REVIEW_AND_APPROVALS.md](OPERATIONS/REVIEW_AND_APPROVALS.md) is the rule, also where a recipe names another way.
+The ZIP also has `agent-runtime-upgrade`, `agent-teams`, `drafter-reviewer-owner-loop`, `independent-parallel-verification`, `keep-every-promise`, `label-financial-figures`, `research-notebook` and `trade-secret-capture` (named by a recipe above) and the recipe contract, `RECIPES/recipe-contract/CONTRACT.md`, which holds the rules every recipe follows. For reviews and approvals of GTM work, [OPERATIONS/REVIEW_AND_APPROVALS.md](OPERATIONS/REVIEW_AND_APPROVALS.md) is the rule, also where a recipe names another way.
 
 **Links in this playbook:** they are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. The same holds for the links in ROUTES/ and OPERATIONS/, which start with `../../../recipes/`. Any other link that leaves this playbook opens only in the [repository at this release](https://github.com/krystianzajac/business-os/tree/main).
 

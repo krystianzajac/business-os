@@ -4,7 +4,7 @@ Template: ROUTES v1
 
 ## Rules for every route
 
-Every route starts DISABLED or SHADOW and follows [CORE_RULES.md](CORE_RULES.md) and the safe action protocol in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). Choose a route by the decision due now, and use one route per decision. Nothing starts on an idea until the owner marks it do (rule 14). A fault, harm or disclosure goes to CX or the urgent route at once (rule 12). Each route ends with a next owner and a date. A form grants no authority.
+Every route starts DISABLED or SHADOW and follows [CORE_RULES.md](CORE_RULES.md) and the safe action protocol in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md). Choose a route by the decision due now, and use one route per decision. Nothing starts on an idea until the owner marks it next (rule 14). A fault, harm or disclosure goes to CX or the urgent route at once (rule 12). Each route ends with a next owner and a date. A form grants no authority.
 
 ## Route index
 
@@ -25,7 +25,7 @@ Eight routes. Each says its trigger, inputs, steps, what counts as accepted, wha
 
 ### R1 Set a goal and choose the problems
 
-**Trigger:** first use, the quarterly review, or a repeated unmet need the owner marked do. **Inputs:** the owner's goals and limits, customer evidence already held (CX themes, GTM research, usage data) and how much time and money can be spared.
+**Trigger:** first use, the quarterly review, or a repeated unmet need the owner marked next. **Inputs:** the owner's goals and limits, customer evidence already held (CX themes, GTM research, usage data) and how much time and money can be spared.
 
 1. The Lead writes one goal: a number, a date, the baseline (or Unknown with the date it will be measured) and what it must not break.
 2. The Lead lists the customer problems the evidence shows: who has it, the job they are doing and what they do today. It picks one to solve first and records "do nothing" as an option.
@@ -37,15 +37,15 @@ Eight routes. Each says its trigger, inputs, steps, what counts as accepted, wha
 
 **Trigger:** any idea or request, from a customer, Sales, CX, a colleague or the owner. **Inputs:** the one idea list.
 
-1. **Capture, every request.** Record it in the asker's words, the problem behind it and the source record. Merge duplicates and keep every asker. At the weekly review the owner marks each do, later, merge or drop, and every asker is told the outcome with the reason. A fault goes to CX or the urgent route, never to the list. Steps 2 and 3 start only on an item marked do.
-2. For each item marked do, compare it with CX themes, GTM research and the alternatives, including doing nothing. Record the research question, method, date and finding in the same entry, so it is not researched twice. Then score it: reach per month × gain per use × confidence ÷ effort in days, where effort adds design, user test, build, verification and support. An Unknown input means no score (rule 17). Check any new scoring method with [policy_model.py](policy_model.py).
+1. **Capture, every request.** Record it in the asker's words, the problem behind it and the source record. Merge duplicates and keep every asker. At the weekly review the owner marks each next, later, drop or leave open, and every asker is told the outcome with the reason. A fault goes to CX or the urgent route, never to the list. Steps 2 and 3 start only on an item marked next.
+2. For each item marked next, compare it with CX themes, GTM research and the alternatives, including doing nothing. Record the research question, method, date and finding in the same entry, so it is not researched twice. Then score it: reach per month × gain per use × confidence ÷ effort in days, where effort adds design, user test, build, verification and support. An Unknown input means no score (rule 17). Check any new scoring method with [policy_model.py](policy_model.py).
 3. Rank. Show what the owner's share for defects and technical debt leaves, what each item displaces and where judgement overrides the score. A short list may be ranked by the owner's judgement, with the reason written.
 
 **Accepted** when a reader can recalculate each score and trace each request to its asker. **Needs a person:** the owner marks every item and decides every override. **Next:** R3 or R4 for the top item.
 
 ### R3 Learn about the problem
 
-**Trigger:** the cause or the need is uncertain and the owner marked it do. **Inputs:** the problem from R1 or R2.
+**Trigger:** the cause or the need is uncertain and the owner marked it next. **Inputs:** the problem from R1 or R2.
 
 1. The practitioner writes one question and one rival explanation, and picks observation, interviews or a task walkthrough. It sets who is asked, who is missing, the window and what result would change the decision.
 2. The relationship owner confirms permission, data use, retention and withdrawal. Pilot with invented material. If there is no permission to recruit, use desk research.

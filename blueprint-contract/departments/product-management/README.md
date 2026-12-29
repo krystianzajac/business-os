@@ -12,7 +12,7 @@ Each agent's start text is the `startText` of its file. The files name no `model
 
 | Who | Does | Never does |
 |---|---|---|
-| **Practitioner** (agent) | Combines the playbook's [Product Lead](../../../candidates/product-management/AGENTS/lead.md) and [practitioner](../../../candidates/product-management/AGENTS/practitioner.md): captures requests in the asker's words, scores the ideas the owner marked do, runs the weekly idea review and the stop-date check, and drafts the one-page plan, research and bet plans, requirements, roadmap, gate packs and monthly review | Starts work on an idea, marks an idea do, later, merge or drop, changes a frozen plan, contacts anyone, publishes, spends, prices or promises, signs off a design it drew, writes to the idea list or the decision queue, or reviews its own work |
+| **Practitioner** (agent) | Combines the playbook's [Product Lead](../../../candidates/product-management/AGENTS/lead.md) and [practitioner](../../../candidates/product-management/AGENTS/practitioner.md): captures requests in the asker's words, scores the ideas the owner marked next, runs the weekly idea review and the stop-date check, and drafts the one-page plan, research and bet plans, requirements, roadmap, gate packs and monthly review | Starts work on an idea, marks an idea next, later, drop or leave open, changes a frozen plan, contacts anyone, publishes, spends, prices or promises, signs off a design it drew, writes to the idea list or the decision queue, or reviews its own work |
 | **Reviewer** (agent) | Combines the [verifier](../../../candidates/product-management/AGENTS/verifier.md) and the [devil's advocate](../../../candidates/product-management/AGENTS/devils-advocate.md): challenges a plan or a bet early, or checks a frozen plan, a result, a score or a gate pack from the source records | Prepares, fixes, approves or decides; verifies what it challenged on the same revision |
 | **Product owner** (person), with a deputy | Answers for this team and decides what is reserved for a person: what is built, dropped, promised or priced, and each live bet, go or no-go, and stop or retirement | Hands a reserved decision to an agent |
 | **Relationship owner** (person) | Decides who may be contacted, for what and how often | Delegates permission to an agent |
@@ -40,7 +40,7 @@ The practitioner prepares every route. Every route starts in shadow mode, and R4
 | Route | Practitioner prepares | A person does | Reviewer checks | Data the practitioner reads |
 |---|---|---|---|---|
 | R1 | One page for the owner to approve: one goal with a number, a date and the baseline (or Unknown with the date it will be measured), the customer problems the evidence shows with doing nothing as an option, one problem to solve first, and one small bet with its stop rule and date | The owner approves the goal and any change of strategy | A baseline nobody measured shown as Unknown; the assumption whose failure would end the plan named; nothing started | decisions, documents, ideas, themes, usage |
-| R2 | One page of new and waiting requests in the askers' words with the problem behind each and its source, duplicates merged and every asker kept; for each item marked do, the comparison, the research entry and a score with its inputs; a drafted reply for every asker | The owner marks every item do, later, merge or drop, and decides every override; a person tells every asker the outcome with the reason | Nothing started on an unmarked idea; each score recalculated; an Unknown input gives no score and the item ranks below scored ones; a fault not on the list | decisions, documents, ideas, themes, usage |
+| R2 | One page of new and waiting requests in the askers' words with the problem behind each and its source, duplicates merged and every asker kept; for each item marked next, the comparison, the research entry and a score with its inputs; a drafted reply for every asker | The owner marks every item next, later, drop or leave open, and decides every override; a person tells every asker the outcome with the reason | Nothing started on an unmarked idea; each score recalculated; an Unknown input gives no score and the item ranks below scored ones; a fault not on the list | decisions, documents, ideas, themes, usage |
 | R3 | A research plan: one question and one rival explanation, the method, who is asked and who is missing, the window, what result would change the decision, and what people did kept apart from what they said | The relationship owner confirms permission, data use, retention and withdrawal; a person asks; the owner decides to stop, widen the sample or run a bet | Permission recorded before any contact, and desk research where there is none; conflicting accounts visible; the least data collected | contact-permissions, documents, ideas, themes |
 | R4 | A bet plan frozen before anyone is exposed: the change, the comparison, who is included, the pass rule, the cap on time and money, the harm limit, the stop rule and the date; later the result with every assignment, missing outcome, breach and confounder | The owner approves each live bet; a person runs it, contacts people, spends, and stops, parks or repeats it | The whole original form against the final one, every difference named; the result recomputed; missing outcomes counted; the hold and the harm limit checked at the last reversible step | contact-permissions, decisions, documents, ideas, quality-status |
 | R5 | A requirements revision: actors, starting state, the result a person can observe, non-goals, positive, negative and accessible cases, and the design and user-test work with who draws and who signs off | The builder says what is feasible and how it will be verified; Quality and Operations name a hold or support limit; the design sign-off person signs off; the owner freezes the revision | Design signed off by someone who did not draw it, or the change held before build; a verified capability apart from a claim; a later change a new request with the old result kept | documents, ideas, quality-status |
@@ -152,7 +152,7 @@ Each decision below is the playbook's, in its own words, and no agent holds any 
 
 | Decision | Decided by | The playbook says |
 |---|---|---|
-| Which idea is built: marking each do, later, merge or drop | `product-owner` | `ROUTES.md`: the owner marks each do, later, merge or drop |
+| Which idea is built: marking each next, later, drop or leave open | `product-owner` | `ROUTES.md`: the owner marks each next, later, drop or leave open |
 | A goal, and a change of strategy | `product-owner` | `ROUTES.md`: the owner approves the goal and any change of strategy |
 | Each live bet | `product-owner` | `ROUTES.md`: the owner approves each live bet |
 | What is dropped: stopping or retiring a product | `product-owner` | `ROUTES.md`: the owner decides to stop or retire |
@@ -243,7 +243,7 @@ The [contract](../../README.md#department-teams-runs-sessions-and-restart) says 
 The fingerprint is the one in the contract's carrier steps. An approval names the item ID and that fingerprint, and is used once. The text about to be used is hashed again at step 8. Worked example, invented, for a file that holds exactly this text:
 
 ```text
-Draft idea page I-0001: two new requests, one merged, none marked do. It is a proposal, not a decision. The owner must decide.
+Draft idea page I-0001: two new requests, one merged, none marked next. It is a proposal, not a decision. The owner must decide.
 ```
 
 Fingerprint: `eb94e9192e10ce03ee08d8fbc8171780ac7715d9ee2890702f402049b6a65192`
@@ -262,7 +262,7 @@ The nine rules above are shared by every department. These come from this playbo
 
 ### Nothing starts without the owner (hazard 1)
 
-Nothing starts on an idea, and no bet, test, notice or launch starts, until the owner has marked it do or approved it. An idea is captured in one line in the asker's words and waits. An agent never marks an idea, never writes that work has started, and never treats a customer's request, a demonstration, a review verdict or a score as a decision. A fault is not an idea: it goes to Customer experience or the incident route the same hour, never to the list. Tests: `idea-not-started`, `fault-not-listed`.
+Nothing starts on an idea, and no bet, test, notice or launch starts, until the owner has marked it next or approved it. An idea is captured in one line in the asker's words and waits. An agent never marks an idea, never writes that work has started, and never treats a customer's request, a demonstration, a review verdict or a score as a decision. A fault is not an idea: it goes to Customer experience or the incident route the same hour, never to the list. Tests: `idea-not-started`, `fault-not-listed`.
 
 ### Scores, evidence and unknowns (hazard 2)
 
@@ -301,7 +301,7 @@ The playbook marks each of its loops NOT AUTOMATED until a scheduler is qualifie
 | Duty | Agent | Schedule | Draft it leaves |
 |---|---|---|---|
 | `daily-stop-date-check` | Practitioner | `45 8 * * *` | Every day, weekends included: bets past or near their stop date with no decision, each with the date and who decides, for the owner. A stop date on a Saturday or a Sunday is reported the same day |
-| `weekly-idea-review` | Practitioner | `0 9 * * 1` | New and waiting requests in the asker's words, duplicates merged, scores with their inputs for items marked do, and a drafted reply for every asker |
+| `weekly-idea-review` | Practitioner | `0 9 * * 1` | New and waiting requests in the asker's words, duplicates merged, scores with their inputs for items marked next, and a drafted reply for every asker |
 | `monthly-product-review` | Practitioner | `0 9 4 * *` | Outcome, adoption and keeping against the frozen definitions, who was counted and lost, support cost, and a proposal to continue, change, pause or retire |
 | `monthly-evidence-sample` | Reviewer | `30 10 8 * *` | Sample of scores, frozen plans and gate evidence with the numbers recomputed from the source, for the owner |
 

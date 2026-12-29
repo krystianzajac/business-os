@@ -35,9 +35,9 @@ Forms: [project charter](FORMS/PROJECT_CHARTER.md); [RAID log](FORMS/RAID_LOG.md
 
 ### PM02 Backlog grooming
 
-**Trigger and work.** Method for every function (common v0.2 §10, capture first). Weekly by default; whoever prepares it, person or agent, makes one page: new and waiting items in their author's words, possible duplicates grouped for the owner to decide on, cost, value and what each would displace. The weekly order is decided with the recipe [weekly-grooming](../../recipes/weekly-grooming/RECIPE.md); PM02 adds to it the choice to merge, and what happens after a decision (a do goes to PM01, and an item not decided stays on the next page)
+**Trigger and work.** Method for every function (common v0.2 §10, capture first). Weekly by default; whoever prepares it, person or agent, makes one page: new and waiting items in their author's words, possible duplicates grouped for the owner to decide on, cost, value and what each would displace. The weekly order is decided with the recipe [weekly-grooming](../../recipes/weekly-grooming/RECIPE.md); PM02 adds to it merging the duplicates the owner says are one, and what happens after a decision (a next goes to PM01, and an item not decided stays on the next page)
 
-**Acceptance, stop and next owner.** Owner marks each do, later, merge or drop, with the reason for drop; do goes to Intake/charter; nothing expires silently, and an item not decided stays on the next page
+**Acceptance, stop and next owner.** Owner marks each next, later, drop or leave open, with the reason for drop, and says which duplicates to merge; next goes to Intake/charter; nothing expires silently, and an item not decided stays on the next page
 
 Forms: none; the owner decides on the one page described in the trigger and work above.
 

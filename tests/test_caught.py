@@ -38,12 +38,16 @@ class Caught(unittest.TestCase):
             self.assertIn("FAILED (failures=1)", text)
             self.assertIn("ModuleNotFoundError", not_proved(code, text))
             self.assertIn("does not start", does_not_start(tool))
-            for crash, name in (("raise TypeError('x')", "TypeError"), ("len(None)", "TypeError"), ("{}['a']", "KeyError"), ("raise SystemExit(open('/nowhere'))", "FileNotFoundError")):   # it starts, and crashes on its input
+            for crash, name in (("raise TypeError('x')", "TypeError"), ("len(None)", "TypeError"), ("{}['a']", "KeyError"), ("raise SystemExit(open('/nowhere'))", "FileNotFoundError"),
+                                ("try: len(None)\nexcept TypeError as e: raise KeyError('k') from e", "KeyError"), ("try: len(None)\nexcept TypeError: {}['a']", "KeyError"),
+                                ("try:\n    try: len(None)\n    except TypeError: {}['a']\nexcept KeyError: int('x')", "ValueError")):   # it starts, and crashes on its input
                 code, text = said("import sys\nif '--help' in sys.argv: sys.exit('usage: tool')\n" + crash + "\n")
                 self.assertEqual(does_not_start(tool), "")
                 self.assertIn(f"crashed ({name})", not_proved(code, text))
                 self.assertEqual(not_proved(code, text, crash=name), "")   # the row says that its check prevents exactly this crash
                 self.assertIn("what came was " + name, not_proved(code, text, crash="ZeroDivisionError"))
+                if "except" in crash:   # an earlier error that was handled is not the one the program ended with
+                    self.assertIn("what came was " + name, not_proved(code, text, crash="TypeError"))
             code, text = said("print('usage: tool; accepted')\n")   # weakened, and it works: the fault is caught
             self.assertEqual((not_proved(code, text), does_not_start(tool)), ("", ""))
             self.assertIn("no crash", not_proved(code, text, crash="TypeError"))   # named, but it did not come

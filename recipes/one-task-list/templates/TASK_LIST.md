@@ -13,7 +13,7 @@ Example Ltd and everything here are invented. Workers: Ana and Tom (people), Age
 
 ## How it got there
 
-Events: take, report, check (looked in the outside record), start (says what is about to be sent, paid or booked), effect (sent, paid or booked), done, back.
+Events: take, report, check (looked in the outside record; the note begins with happened, did not happen or not known), start (says what is about to be sent, paid or booked), effect (sent, paid or booked), done, back.
 
 | Time | Task | Who | Event | Note |
 |---|---|---|---|---|
@@ -22,14 +22,14 @@ Events: take, report, check (looked in the outside record), start (says what is 
 | 2027-05-03 09:19 | T1 | Agent Orders | start | payment of 180 pounds |
 | 2027-05-03 09:20 | T1 | Agent Orders | effect | paid 180 pounds, PAY-0412; then silent |
 | 2027-05-03 10:30 | T1 | Agent Office | take | report by 2027-05-03 11:30 |
-| 2027-05-03 10:35 | T1 | Agent Office | check | bank: PAY-0412, 180 pounds, paid at 09:20 |
+| 2027-05-03 10:35 | T1 | Agent Office | check | happened: bank PAY-0412, 180 pounds, paid at 09:20 |
 | 2027-05-03 10:40 | T1 | Agent Office | done | bank reference PAY-0412 |
 | 2027-05-03 11:00 | T2 | Tom | back | The hire firm has no van on Friday |
 | 2027-05-03 13:00 | T4 | Agent Orders | take | report by 2027-05-03 14:00 |
 | 2027-05-03 13:50 | T4 | Agent Orders | start | order of 200 roses by e-mail; then silent |
 | 2027-05-03 14:05 | T4 | Ana | take | report by 2027-05-03 15:00 |
-| 2027-05-03 14:10 | T4 | Ana | check | sent messages: nothing there, so the outcome is not known yet |
-| 2027-05-03 14:15 | T4 | Ana | check | outbox: the order was still waiting to go out; stopped there |
+| 2027-05-03 14:10 | T4 | Ana | check | not known: nothing in the sent messages, it may still be under way |
+| 2027-05-03 14:15 | T4 | Ana | check | did not happen: it was still in the outbox, which confirms it is stopped |
 | 2027-05-03 14:20 | T4 | Ana | start | order of 200 roses by e-mail |
 | 2027-05-03 14:21 | T4 | Ana | effect | order sent |
 | 2027-05-03 14:40 | T4 | Ana | done | order confirmation ORD-0098 |

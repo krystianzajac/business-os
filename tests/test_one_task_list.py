@@ -51,11 +51,13 @@ def replay(events):
             continue
         if event == "report" and by:
             t["by"] = by.group(1)
-        elif event == "check":   # what was started counts as open until the place says it was refused, it was stopped there, or its proof is found
-            found = re.search(r"\b[A-Z]+-\d+\b", note)
-            if task in started and not found and not re.search(r"\b(?:refused|stopped)\b", note):
+        elif event == "check":   # the note begins with the outcome; what is not known stays open, whatever else the note says
+            outcome = re.match(r"(happened|did not happen|not known): \S", note)
+            if not outcome:
+                faults.append(f"{task}: a check without an outcome")
+            if not outcome or outcome.group(1) == "not known":
                 continue
-            paid.update({task} if found else set())
+            paid.update({task} if outcome.group(1) == "happened" else set())
             started.pop(task, None)
             to_check.discard(task)
         elif event == "start":
@@ -112,10 +114,10 @@ class Rules(unittest.TestCase):
         self.says("write on the line what you are starting and when, in the same way as in step 2")
 
     def test_an_empty_record_proves_nothing(self):
-        self.says("An empty record alone does not show that nothing happened", "it can still be under way", "do it again only when the place says it was refused, or you have stopped it there")
+        self.says("An empty record alone does not show that nothing happened", "it can still be under way", "do it again only when the place says it was refused, or confirms that you stopped it there", "A stop that was refused, or not confirmed, leaves it not known")
 
     def test_takeover_checks_outside(self):
-        self.says("before doing anything again, look in the record", "nobody repeats it until a person has said what happened")
+        self.says("before doing anything again, look in the record", "happened, did not happen, or not known", "nobody repeats it until a person has said what happened")
 
     def test_done_is_shown(self):
         self.says("A done line names its proof", '"Done" alone leaves the task taken')
@@ -143,7 +145,8 @@ class Example(unittest.TestCase):
     def test_what_was_started_is_open_until_the_place_settles_it(self):
         day = [["2027-05-03 09:00", "T", "A", "take", "report by 2027-05-03 10:00"], ["2027-05-03 09:50", "T", "A", "start", "payment"], ["2027-05-03 10:10", "T", "B", "take", "report by 2027-05-03 11:00"]]
         again = [["2027-05-03 10:20", "T", "B", "start", "payment"], ["2027-05-03 10:21", "T", "B", "effect", "paid"]]
-        for note, right in (("bank: nothing there", False), ("bank: the payment was refused", True), ("bank: waiting, stopped there", True), ("bank: PAY-0001, paid", False)):
+        for note, right in (("not known: nothing at the bank", False), ("did not happen: the bank refused the payment", True), ("did not happen: the bank confirms it is stopped", True), ("happened: PAY-0001", False),
+                            ("not known: the stop was refused, the payment is still waiting", False), ("not known: it could not be stopped", False), ("cancellation refused, still waiting", False), ("could not be stopped", False), ("nothing there", False), ("did not happen", False)):
             with self.subTest(note):
                 self.assertEqual(replay(day + [["2027-05-03 10:15", "T", "B", "check", note]] + again)[0] == [], right)
 
@@ -151,13 +154,14 @@ class Example(unittest.TestCase):
         text = read("templates/TASK_LIST.md")
         cases = [("taken while taken", "| 2027-05-03 10:30 | T1", "| 2027-05-03 09:40 | T1"),
                  ("taken without a report time", "report by 2027-05-04 10:00 |", "soon |"),
-                 ("effect before looking outside", "| Agent Office | check | bank: PAY-0412, 180 pounds, paid at 09:20 |", "| Agent Office | effect | paid again |"),
+                 ("effect before looking outside", "| Agent Office | check | happened: bank PAY-0412, 180 pounds, paid at 09:20 |", "| Agent Office | effect | paid again |"),
                  ("the same effect twice", "| Agent Office | done | bank reference PAY-0412 |", "| Agent Office | effect | paid again |"),
-                 ("done before looking outside", "| check | bank", "| report | bank"),
+                 ("done before looking outside", "| check | happened: bank", "| report | bank"),
                  ("done without proof", "| Agent Office | done | bank reference PAY-0412 |", "| Agent Office | done | all paid |"),
                  ("without a reason", "| back | The hire firm has no van on Friday |", "| back |  |"),
                  ("whose task it is not", "| 2027-05-03 11:00 | T2", "| 2027-05-03 13:00 | T2"),
-                 ("started again while the first may be under way", "; stopped there |", " |"),
+                 ("started again while the first may be under way", "did not happen: it was still in the outbox, which confirms it is stopped", "not known: the cancellation was refused, the order is still waiting to go out"),
+                 ("a check without an outcome", "did not happen: it was still in the outbox, which confirms it is stopped", "cancellation refused, the order is still waiting to go out"),
                  ("effect without saying so first", "| Agent Orders | start | payment of 180 pounds |", "| Agent Orders | report | payment of 180 pounds |"),
                  ("does not show", "| Agent Office | 2027-05-04 10:00 | taken |", "| Tom | 2027-05-04 10:00 | taken |")]
         for want, old, new in cases:
@@ -171,7 +175,8 @@ SAFEGUARDS = [("Only a free task, or one whose report time has passed.", "test_o
               (" A worker that stays silent past it has given the task back.", "test_silent_gives_it_back"), (": if the task is no longer yours, stop", "test_look_before_an_effect"),
               (" If it is, write on the line what you are starting and when, in the same way as in step 2, and afterwards what came of it.", "test_says_so_before_an_effect"),
               (" An empty record alone does not show that nothing happened: when the line says that something was started, or it may have been, it can still be under way.", "test_an_empty_record_proves_nothing"),
-              (", and do it again only when the place says it was refused, or you have stopped it there", "test_an_empty_record_proves_nothing"),
+              (", and do it again only when the place says it was refused, or confirms that you stopped it there", "test_an_empty_record_proves_nothing"),
+              (" A stop that was refused, or not confirmed, leaves it not known.", "test_an_empty_record_proves_nothing"), (" as one of three: happened, did not happen, or not known", "test_takeover_checks_outside"),
               (" If you cannot tell, give the task back saying so; nobody repeats it until a person has said what happened.", "test_takeover_checks_outside"), (' "Done" alone leaves the task taken.', "test_done_is_shown"),
               (" as free, with the reason and what was already done,", "test_goes_back_with_the_reason"), ("A task on the list is not an approval", "test_no_approval")]
 

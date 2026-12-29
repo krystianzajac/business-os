@@ -138,7 +138,7 @@ Each package is pinned by its manifest. Each is listed in [`releases.json`](rele
 - the canonical common contract against its pin, every bundled copy against the canonical one, and each core module against its own pin;
 - every file, `blueprints/` included, for credential patterns, real email addresses, personal home-directory paths, routable IPv4 addresses and binary content. A clean scan is not proof of anonymisation.
 
-`tests/test_validate.py` holds the negative controls: each one makes a single change (a tampered, missing or extra file, a rewritten manifest, a symlinked file or directory, a version bumped without new content (inventory fields alone, or together), a drifted core copy, a planted fake key, email, path or address, a damaged release ZIP) and proves validation rejects it.
+`tests/test_validate.py` and `tests/test_validate_packages.py` hold the negative controls: each one makes a single change (a tampered, missing or extra file, a rewritten manifest, a symlinked file or directory, a version bumped without new content (inventory fields alone, or together), a drifted core copy, a planted fake key, email, path or address, a damaged release ZIP) and proves validation rejects it.
 
 Run locally from the repository root:
 

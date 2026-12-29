@@ -1,0 +1,27 @@
+{
+  "kind": "decision",
+  "decision": "approve-payment",
+  "prepared_by": [
+    "person-c"
+  ],
+  "prepared_by_agent": false,
+  "agent_side": [],
+  "requested_by": "person-f",
+  "subject": "nobody",
+  "earlier_deciders": [],
+  "minutes_waited": 20,
+  "content": "payment-run-7-total-1200",
+  "answers": [
+    {
+      "person": "person-c",
+      "role": "payment-maker",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "payment-run-7-total-1200",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

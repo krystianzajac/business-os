@@ -147,14 +147,14 @@ class ValidateControls(Fixture):
         inv_path.write_text(json.dumps(inv))
 
     def test_version_field_alone_disagreeing_with_archive_root_is_rejected(self):
-        self._edit_inventory("coding", version="8.3.0")
-        self.assertRejected(f"coding v8.3.0: archive_root '{PINNED['coding']['archive_root']}' does not end with v8.3.0")
+        self._edit_inventory("coding", version="8.9.0")
+        self.assertRejected(f"coding v8.9.0: archive_root '{PINNED['coding']['archive_root']}' does not end with v8.9.0")
 
     def test_version_bump_without_content_is_rejected(self):
         # Both inventory fields moved together, content unchanged: the pinned
         # version file still names the current version, so the bump is refused.
-        self._edit_inventory("coding", version="8.3.0", archive_root="Coding Playbook v8.3.0")
-        self.assertRejected("coding v8.3.0: first line of START_HERE.md does not name v8.3.0")
+        self._edit_inventory("coding", version="8.9.0", archive_root="Coding Playbook v8.9.0")
+        self.assertRejected("coding v8.9.0: first line of START_HERE.md does not name v8.9.0")
 
     def test_version_prefix_does_not_match_longer_version(self):
         # v8.0 must not be satisfied by a first line that says v8.0.0.

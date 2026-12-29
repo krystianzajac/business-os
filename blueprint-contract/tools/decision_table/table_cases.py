@@ -172,16 +172,16 @@ def judge_lowering(t, c):
             "reasons": [f"{x['condition']}{' (not known)' if state == 'not_known' else ''}: from '{cur}' to '{new}'; '{who['role']}' carries on by hand; work under way: {who['work_under_way']}"]}
 
 
-def level_in_force(t, level, c=None):
+def level_in_force(t, level, c=None, dated=True):
     """One function for a level's ceiling, start and end. Never above max_level (cut to it); from level_set_on only (before: prepare); to the earlier of
     level_until and level_days_max days after it, and that day counts; anything unreadable or past: prepare. Dates are days in the business's own time zone.
-    With no dates in the case a level above prepare is taken as already in force and only the ceiling applies. Returns (level, cut, lowered, why)."""
+    A case about a level (dated=True) needs its dates: without them the level is prepare. Returns (level, cut, lowered, why)."""
     c = c or {}
     cur, cut, why = level, False, []
     if rank(cur) > rank(t["max_level"]):
         cur, cut = t["max_level"], True
         why.append(f"'{level}' is above max_level, so it is cut to '{cur}'")
-    if rank(cur) <= rank("prepare") or not any(k in c for k in ("level_set_on", "level_until", "today")):
+    if rank(cur) <= rank("prepare") or (not dated and not any(k in c for k in ("level_set_on", "level_until", "today"))):
         return cur, cut, False, why
     start, end, today = day_of(c.get("level_set_on")), day_of(c.get("level_until")), day_of(c.get("today"))
     most = t.get("level_days_max")
@@ -289,7 +289,7 @@ def people_problems(t, m):
     if not isinstance(roles, dict) or not all(isinstance(v, list) and all(isinstance(x, str) and x for x in v) for v in roles.values()):
         return ["roles must map each role id to a list of person ids"], []
     for r, ids in roles.items():
-        bad += [f"{m}, in the role '{r}'" for m in map(lambda i: bad_id(i, True), ids) if m]
+        bad += [f"{bad_id(i, True) or person_state(i, kinds)[1]}, in the role '{r}'" for i in ids if person_state(i, kinds)[0] != "ok"]   # the same rule as for a person in a case
         if r not in kinds:
             bad.append(f"the role '{r}' is not in the table")
         elif kinds[r] == "agent" and ids:
@@ -300,7 +300,7 @@ def people_problems(t, m):
     side = top.get("agent_side", [])
     if not isinstance(side, list) or not all(isinstance(x, str) and x for x in side):
         return bad + ["agent_side must be a list of person ids"], warn
-    bad += [f"{m}, in agent_side" for m in map(lambda i: bad_id(i, True), side) if m]
+    bad += [f"{bad_id(i, True) or person_state(i, kinds)[1]}, in agent_side" for i in side if person_state(i, kinds)[0] != "ok"]
     if bad:
         return bad, warn
 

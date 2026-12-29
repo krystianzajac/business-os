@@ -41,6 +41,7 @@ def revision_problems(old, new):
 KEYED = {"roles": ("id",), "situations": ("when",), "lower_when": ("condition",), "limits": ("unit", "currency", "period"), "decisions": ("id",), "data.parts": ("part",)}
 IDENTITY = ("schema_version", "workflow_id", "revision", "level")  # what the file is, not what it allows; a title is plain words and is not compared
 HANDLED = {  # fields that reviews_needed orders, or that the refusals of revision_problems already hold; every other field is listed when it changes
+    "max_level",   # higher is refused in revision_problems, lower is stricter
     "level_owner", "level_days_max", "situations[*].decision", "situations[*].outcome", "lower_when[*].falls_to", "lower_when[*].if_not_known", "lower_when[*].number",
     "lower_when[*].period", "limits[*].number", "roles[*].kind", "data.class", "data.parts[*].class", "data.max_place.place", "data.max_place.region",
     "raise_needs.cases_checked", "raise_needs.difficult_cases_at_least", "raise_needs.corrections_at_most", "raise_needs.over.number", "raise_needs.over.period",
@@ -85,7 +86,9 @@ def reviews_needed(old, new):
     news = {x["when"]: x for x in new["situations"]}
     for x in old["situations"]:
         if x["when"] in news:
-            changed(f"situations[{x['when']}].decision", x.get("decision"), news[x["when"]].get("decision"))
+            before, after = x.get("decision"), news[x["when"]].get("decision")
+            if before is not None and after is not None:   # from acting to asking, or from asking to recover first, is stricter; another decision cannot be ordered
+                changed(f"situations[{x['when']}].decision", before, after)
 
     lw = {x["condition"]: x for x in new["lower_when"]}
     for x in old["lower_when"]:

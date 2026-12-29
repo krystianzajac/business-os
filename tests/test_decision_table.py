@@ -672,6 +672,18 @@ class WhatANewRevisionMayChange(unittest.TestCase):
         self.passes(lambda t: t.update(level_days_max=60))
         self.listed(lambda t: t.update(level_days_max=120), "level_days_max: 90 -> 120")
 
+    def test_a_lower_ceiling_and_asking_instead_of_acting_pass(self):
+        old = table(lambda t: (t.update(max_level="act"), t["situations"][0].update(outcome="act"), t["situations"][0].pop("decision")))
+        lower = json.loads(json.dumps(old))
+        lower["max_level"] = "ask"
+        self.assertEqual(DT.reviews_needed(old, lower), [])
+        asks = json.loads(json.dumps(lower))
+        asks["situations"][0].update(outcome="ask", decision="approve-payment")
+        self.assertEqual(DT.reviews_needed(old, asks), [])
+        other = json.loads(json.dumps(asks))
+        other["situations"][0].update(decision="review-payee-change")
+        self.assertEqual(len(DT.reviews_needed(asks, other)), 1, "another decision for the same situation cannot be ordered")
+
     def test_level_owner_cannot_be_ordered(self):
         self.listed(lambda t: t.update(level_owner="finance-deputy"), "level_owner: finance-owner -> finance-deputy")
 
@@ -1256,7 +1268,8 @@ class Decisions(unittest.TestCase):
 
     def test_the_start_the_end_and_the_ceiling_are_one_function(self):
         self.assertEqual(DT.level_in_force(table(), "act", {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-04-02"})[:3], ("ask", True, False))
-        self.assertEqual(DT.level_in_force(table(), "act", {})[:3], ("ask", True, False))
+        self.assertEqual(DT.level_in_force(table(), "act", {}, dated=False)[:3], ("ask", True, False))
+        self.assertEqual(DT.level_in_force(table(), "ask", {})[:3], ("prepare", False, True))
         self.assertEqual(DT.level_in_force(table(), "ask", {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-07-01"})[:3], ("prepare", False, True))
 
     def test_a_missing_or_unreadable_date_falls_to_prepare(self):
@@ -1266,6 +1279,11 @@ class Decisions(unittest.TestCase):
                 r = self.level(**kw)
                 self.assertEqual((r["verdict"], r["level"], r["carries_on"]), ("lowered", "prepare", "finance-owner"))
                 self.assertIn("cannot be read", r["reasons"][0])
+
+    def test_a_level_case_without_any_date_falls_to_prepare(self):
+        r = DT.judge_level(table(), {"kind": "level", "level": "ask"})
+        self.assertEqual((r["verdict"], r["level"], r["carries_on"]), ("lowered", "prepare", "finance-owner"))
+        self.assertIn("cannot be read", r["reasons"][0])
 
     def test_a_level_at_or_below_prepare_needs_no_date(self):
         for level in ("off", "prepare"):
@@ -1353,6 +1371,17 @@ class WithThePeople(unittest.TestCase):
         code, out = self.people(self.mapping(operator=["person-a"]))
         self.assertEqual(code, 1)
         self.assertIn("REFUSED: person-a is mapped to the agent role 'operator'", out)
+
+    def test_the_id_of_a_role_is_no_person_in_the_people_file(self):
+        """The same rule as for the person of an answer: what cannot sign in a case is not counted as somebody who can."""
+        for ids in (["operator"], ["operator", "person-c"], ["payment-checker"]):
+            with self.subTest(ids=ids):
+                code, out = self.people(self.mapping(**{"payment-maker": ids}))
+                self.assertEqual(code, 1)
+                self.assertIn("role, not a person, in the role 'payment-maker'", out)
+        m = self.mapping()
+        m["agent_side"] = ["operator"]
+        self.assertIn("role, not a person, in agent_side", self.people(m)[1])
 
     def test_a_role_that_is_not_in_the_table_is_refused(self):
         self.assertIn("REFUSED: the role 'cfo' is not in the table", self.people(self.mapping(cfo=["person-a"]))[1])

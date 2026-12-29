@@ -96,7 +96,8 @@ ENTRY_PAGES = ("START_HERE.md", "COOKBOOK.md")
 CODE = re.compile(r"^ {0,3}(```|~~~)(?s:.*?)(?:^ {0,3}\1[^\n]*$|\Z)|(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\n))+?(?<!`)\2(?!`)", re.M)
 RECIPE_STATUS = re.compile(r"^\| ID, revision, status \| `([^`]+)`, v([^,|]+), ([^|]+?) \|$", re.M)
 RECIPE_CHECK = re.compile(r"^\| Checked by \| ([^|]+?) \|$.*?^\| Status \| ([^|]+?) \|$", re.M | re.S)
-LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(\S+)", re.M)
+LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(?:<([^>\n]+)>|(\S+))"
+                        r"|(?i:<(?:a|img)\s[^>]*?\b(?:href|src)\s*=\s*[\"']([^\"'>]+))", re.M)
 
 
 def check_source(root: Path, commit: str, paths: list[str]) -> list[str]:

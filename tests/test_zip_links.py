@@ -176,6 +176,11 @@ class OneLink(unittest.TestCase):
         self.assertEqual(self.rewrite("[a](../../../recipes/one/RECIPE.md#x) [b](<../../../recipes/one/>)\n[c]: ../../../recipes/one\n", "FORMS/A.md"),
                          "[a](../RECIPES/one/RECIPE.md#x) [b](<../RECIPES/one/>)\n[c]: ../RECIPES/one\n")
 
+    def test_every_way_to_write_a_link(self):
+        for text in ("[a]({})", "[a](<{}>)", '[a]({} "title")', "![a]({})", "[a]: {}", "[a]: <{}>", '[a]: <{}> "title"', "[a]:\n  {}", '<a href="{}">a</a>', "<A class='x' HREF='{}'>a</A>", '<img alt="a" src="{}">'):
+            with self.subTest(text):
+                self.assertEqual(self.rewrite(text.replace("{}", "../../recipes/one/RECIPE.md")), text.replace("{}", "RECIPES/one/RECIPE.md"))
+
     def test_a_recipe_that_is_not_packed_keeps_its_link_on_other_pages(self):
         self.assertEqual(self.rewrite("[a](../../recipes/two/RECIPE.md)", "A.md"), "[a](../../recipes/two/RECIPE.md)")
 

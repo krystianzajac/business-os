@@ -23,7 +23,7 @@ Every project that runs as the same OS account shares one store and one queue, `
 
 ## Where copies end
 
-Copies are ordered all over this playbook; this is where they end. Remove a worktree or checkout with `git worktree remove PATH` (it refuses uncommitted work: look before forcing). What `heavy_run.py` left: point 4 above. Don't remove by variable, wildcard or age, and never remove what this session can't show it made: list it for the owner.
+Copies are ordered all over this playbook; this is where they end. Remove a worktree or checkout with `git worktree remove PATH` (it refuses uncommitted work: look before forcing). What `heavy_run.py` left: point 4 above. Don't remove by variable, wildcard or age, and never remove what this session can't show it made: list it for the owner. Work that must live longer than a day is not kept in a temporary folder: the system clears such folders, single files too, so before you commit in a repository there, look for deletions you did not make.
 
 | What | Rule | Removed by |
 |---|---|---|
@@ -61,7 +61,7 @@ It is in the system temporary area (on macOS the account's own one, on Linux `/v
 ## Shared hosts
 
 - **Memory floor.** A heavy job starts only above a settable share of free memory (`memory_share` in `limits.json`, 10% until the owner sets it), read with the host's own figure. A reading that cannot be taken refuses the start.
-- **Say that you wait.** A job in the queue prints who holds it and since when. The agent passes that to the lead, not silence. If the wait is longer than the task allows, the lead may accept a recorded CI run as evidence, if it ran the same checks on the same revision and its result was read back. It is recorded as CI evidence, never as a local run. The wait is reported beside the CI time of the same suite: when it is longer, run less locally (the affected tests and the source-guard tests), never skip a source-guard test.
+- **Say that you wait.** A job in the queue prints who holds it and since when. The agent passes that to the lead, not silence. If the wait is longer than the task allows, the lead may accept a recorded CI run as evidence, if it ran the same checks on the same revision and its result was read back. It is recorded as CI evidence, never as a local run. The wait is reported beside the CI time of the same suite: when it is longer, run less locally (the affected tests and the source-guard tests), never skip a source-guard test. Before others are made to wait for a number, check that it measures what is scarce: a high load figure can stand beside a machine with much of it idle.
 - **Stop only what you own.** Never stop or remove anything because it appeared during your job or matches a pattern: comparing process lists also catches another session's, and a pattern or `-a` prune reaches every project on the account (`docker image prune -a`, `pkill -f NAME`). Act only on your own images, containers and processes, by name, label or PID. Start yours with a registry private to the run and stop only what is registered there. A job that was refused or is still waiting stops nothing.
 - **Leave no command file behind.** `heavy_run.py` takes its command as arguments and writes no file. A wrapper that must write one removes it once read, and on every signal, while waiting too.
 - **Space inside a container VM.** On macOS and Windows, containers run in a VM with one large disk image on the host. It grows out of sight of every project folder, and deleting images does not shrink it.

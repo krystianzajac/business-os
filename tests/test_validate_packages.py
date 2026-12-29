@@ -198,7 +198,7 @@ class PackageControls(base.Fixture):
         self.assertFalse(z.exists(), out); self.assertFalse(s.exists(), out)
 
     def test_a_record_for_another_version_never_reaches_the_zip(self):
-        # Codex review 2026-12-09, item 7: build the real package with a stale record listed in its manifest
+        # Build the real package with a stale record listed in its manifest
         # (pin and count updated, as a maintainer would) and inspect the outcome, not the source.
         cases = (("notes/REVIEW.md", "# Review\n\nThe reviewed version was v0.9.0.\n"),
                  ("EVIDENCE.md", "# Acceptance evidence for v0.9.0\n"),

@@ -1,0 +1,135 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "customer-experience.reply-to-customer",
+  "revision": 1,
+  "title": {
+    "en": "Reply to a customer: prepared by an agent, sent by a person",
+    "pl": "Odpowiedź dla klienta: przygotowuje agent, wysyła człowiek"
+  },
+  "level": "off",
+  "max_level": "ask",
+  "level_days_max": 90,
+  "level_owner": "cx-owner",
+  "roles": [
+    {
+      "id": "support-agent",
+      "kind": "agent"
+    },
+    {
+      "id": "support-reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "cx-owner",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "confidential",
+    "parts": [
+      {
+        "part": "customer-record",
+        "class": "confidential"
+      },
+      {
+        "part": "help-articles",
+        "class": "public"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "ask",
+      "decision": "send-reply"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "send-reply"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "send-reply",
+      "title": {
+        "en": "Send the reply to the customer",
+        "pl": "Wyślij odpowiedź klientowi"
+      },
+      "record_kind": "support.case",
+      "decision_about": [
+        "irreversible"
+      ],
+      "deciders": [
+        "cx-owner"
+      ],
+      "approvals_required": 1,
+      "excluded": [
+        "subject"
+      ],
+      "no_answer_after_minutes": 480,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "delay",
+      "risk": "ROUTINE_BOUNDED",
+      "reversible": false
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "cx-owner",
+    "work_under_way": "hold"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

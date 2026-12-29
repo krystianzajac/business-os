@@ -1,0 +1,136 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "coding.merge-reviewed-change",
+  "revision": 1,
+  "title": {
+    "en": "Merge a reviewed change inside the mandate",
+    "pl": "Scalenie sprawdzonej zmiany w ramach mandatu"
+  },
+  "level": "off",
+  "max_level": "act_and_tell",
+  "level_days_max": 90,
+  "level_owner": "project-owner",
+  "roles": [
+    {
+      "id": "lead",
+      "kind": "agent"
+    },
+    {
+      "id": "implementer",
+      "kind": "agent"
+    },
+    {
+      "id": "independent-reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "project-owner",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "internal",
+    "parts": [
+      {
+        "part": "repository",
+        "class": "internal"
+      },
+      {
+        "part": "test-results",
+        "class": "internal"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "act_and_tell"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "decide-merge"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decide-merge",
+      "title": {
+        "en": "Decide on a change outside the mandate",
+        "pl": "Zdecyduj o zmianie poza mandatem"
+      },
+      "record_kind": "coding.change",
+      "decision_about": [
+        "ordinary"
+      ],
+      "deciders": [
+        "project-owner"
+      ],
+      "approvals_required": 1,
+      "excluded": [],
+      "no_answer_after_minutes": 1440,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "delay",
+      "risk": "NEW_OR_CHANGED",
+      "reversible": true
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "project-owner",
+    "work_under_way": "hold"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "decision",
+  "decision": "approve-training-plan",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "agent_side": [
+    "person-e"
+  ],
+  "subject": "nobody",
+  "minutes_waited": 10,
+  "content": "training-plan-3",
+  "answers": [
+    {
+      "person": "person-b",
+      "role": "people-specialist",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "training-plan-3",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

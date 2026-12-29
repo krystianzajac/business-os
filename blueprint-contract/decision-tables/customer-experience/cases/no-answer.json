@@ -1,0 +1,13 @@
+{
+  "kind": "decision",
+  "decision": "send-reply",
+  "minutes_waited": 0,
+  "content": "reply-17-v1",
+  "answers": [],
+  "working_minutes_waited": 480,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  },
+  "subject": "nobody"
+}

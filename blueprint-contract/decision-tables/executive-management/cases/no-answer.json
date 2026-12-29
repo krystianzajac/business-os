@@ -1,0 +1,13 @@
+{
+  "kind": "decision",
+  "decision": "decide-displacement",
+  "minutes_waited": 0,
+  "content": "displacement-12",
+  "answers": [],
+  "working_minutes_waited": 2880,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  },
+  "subject": "nobody"
+}

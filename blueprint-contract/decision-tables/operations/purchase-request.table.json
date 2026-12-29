@@ -1,0 +1,144 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "operations.purchase-request",
+  "revision": 1,
+  "title": {
+    "en": "Purchase request: prepared by an agent, approved by one person",
+    "pl": "Wniosek o zakup: przygotowuje agent, zatwierdza jedna osoba"
+  },
+  "level": "off",
+  "max_level": "ask",
+  "level_days_max": 90,
+  "level_owner": "ops-owner",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "agent"
+    },
+    {
+      "id": "ops-reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "ops-owner",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "confidential",
+    "parts": [
+      {
+        "part": "purchasing-records",
+        "class": "confidential"
+      },
+      {
+        "part": "supplier-records",
+        "class": "confidential"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [
+    {
+      "number": 20,
+      "unit": "count",
+      "period": "day"
+    }
+  ],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "ask",
+      "decision": "approve-purchase"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "approve-purchase"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "approve-purchase",
+      "title": {
+        "en": "Approve the purchase",
+        "pl": "Zatwierdź zakup"
+      },
+      "record_kind": "purchasing.request",
+      "decision_about": [
+        "money",
+        "irreversible"
+      ],
+      "deciders": [
+        "ops-owner"
+      ],
+      "approvals_required": 1,
+      "excluded": [
+        "preparer",
+        "requester",
+        "subject"
+      ],
+      "no_answer_after_minutes": 480,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "delay",
+      "risk": "CONSEQUENTIAL",
+      "reversible": false
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "ops-owner",
+    "work_under_way": "hold"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "decision",
+  "decision": "decide-hold-request",
+  "prepared_by": [
+    "person-a"
+  ],
+  "prepared_by_agent": false,
+  "subject": "nobody",
+  "minutes_waited": 10,
+  "content": "hold-request-5",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "quality-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "hold-request-5",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

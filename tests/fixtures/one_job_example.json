@@ -1,0 +1,525 @@
+{
+ "day": "2027-03-09",
+ "customer": "Brightside Garden Centre",
+ "business_rules": {
+  "H1": "hold up to 3 days for a meeting; at its end the reminder goes on its next day",
+  "H2": "a complaint holds a reminder only if it is about the amount",
+  "D-9": "the renewal quote goes in the owner's message"
+ },
+ "events": {
+  "ordinary-reminder": {
+   "expected": "Finance follows the authorised schedule without asking a person",
+   "proof_keys": [
+    "policy_version",
+    "balance_check",
+    "delivery_outcome",
+    "next_date"
+   ]
+  },
+  "renewal-meeting": {
+   "expected": "Timing and flag shared; reminder held under the agreed hold rule with one owner and an end",
+   "proof_keys": [
+    "source_references",
+    "reason",
+    "owner",
+    "last_day",
+    "next_check"
+   ]
+  },
+  "one-question": {
+   "expected": "One question with recommendation, alternative, deadline and what happens without an answer, the same decision everywhere",
+   "proof_keys": [
+    "decision_id",
+    "version",
+    "authorised_responder"
+   ]
+  },
+  "paid-while-open": {
+   "expected": "Reconcile, cancel the reminder, retire the question everywhere, tell the owner, refuse an answer for the old balance",
+   "proof_keys": [
+    "payment_match",
+    "cancelled_action",
+    "explanation",
+    "stale_answer_refused"
+   ]
+  },
+  "takeover": {
+   "expected": "Resume the existing work, recheck balance and delivery history, an uncertain delivery stays unconfirmed",
+   "proof_keys": [
+    "rechecked",
+    "outcome_state",
+    "business_effects"
+   ]
+  },
+  "ledger-unreadable": {
+   "expected": "Withhold the reminder, show the last good check, assign recovery, other work continues",
+   "proof_keys": [
+    "failed_source",
+    "last_good_check",
+    "next_retry",
+    "recovery_owner",
+    "other_work_continues"
+   ]
+  },
+  "no-answer": {
+   "expected": "The agreed fallback applies; without one the named deputy is asked; no hold stays open",
+   "proof_keys": [
+    "fallback",
+    "hold_status",
+    "next_date"
+   ]
+  }
+ },
+ "scenes": [
+  {
+   "id": "scene-1",
+   "event": "ordinary-reminder",
+   "time": "08:00",
+   "who_decided": "Agent Accounts",
+   "rules": [
+    {
+     "file": "playbooks/finance/CORE_RULES.md",
+     "contains": "- **6.** Standing authenticated mandate"
+    },
+    {
+     "file": "playbooks/finance/ROUTES.md",
+     "contains": "### R02 Invoicing and collections"
+    }
+   ],
+   "person_asked": false,
+   "proof": {
+    "policy_version": "reminder set v3",
+    "balance_check": "unpaid at the 07:55 bank reconciliation",
+    "delivery_outcome": "accepted by the mail service, not yet confirmed",
+    "next_date": "2027-03-16"
+   },
+   "reads": [
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "invoices.read"
+    },
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "bank-feed.read"
+    },
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "crm.read"
+    },
+    {
+     "agent": "Agent Dispatch",
+     "department": "dispatch",
+     "source": "page"
+    }
+   ],
+   "sender": "Agent Dispatch"
+  },
+  {
+   "id": "scene-2",
+   "event": "takeover",
+   "time": "08:10",
+   "who_decided": "Agent Accounts 2",
+   "rules": [
+    {
+     "file": "playbooks/finance/CORE_RULES.md",
+     "contains": "- **11.** Persist immutable intent"
+    },
+    {
+     "file": "recipes/durable-memory-and-resume/RECIPE.md",
+     "contains": "At session start:"
+    }
+   ],
+   "person_asked": false,
+   "proof": {
+    "rechecked": [
+     "balance",
+     "delivery history"
+    ],
+    "outcome_state": "unconfirmed until the receipt at 09:30",
+    "business_effects": 1
+   },
+   "reads": [
+    {
+     "agent": "Agent Accounts 2",
+     "department": "finance",
+     "source": "invoices.read"
+    },
+    {
+     "agent": "Agent Accounts 2",
+     "department": "finance",
+     "source": "documents.read"
+    }
+   ]
+  },
+  {
+   "id": "scene-3",
+   "event": "ledger-unreadable",
+   "time": "09:00",
+   "who_decided": "Agent Accounts",
+   "rules": [
+    {
+     "file": "playbooks/finance/CORE_RULES.md",
+     "contains": "- **14.** Every GOAL/LOOP/GRAPH"
+    },
+    {
+     "file": "playbooks/finance/FORMS/CREDIT_CONTROL_AND_DUNNING.md",
+     "contains": "If the aged debtors, CX case status, relationship owner or contact policy is missing"
+    }
+   ],
+   "person_asked": false,
+   "proof": {
+    "failed_source": "ledger",
+    "last_good_check": "2027-03-08 18:00",
+    "next_retry": "2027-03-09 10:00",
+    "recovery_owner": "Mr Lind",
+    "other_work_continues": true
+   },
+   "reads": [
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "ledger.read"
+    }
+   ]
+  },
+  {
+   "id": "scene-4",
+   "event": null,
+   "time": "11:05",
+   "who_decided": "Agent Chair",
+   "rules": [
+    {
+     "file": "recipes/work-with-other-agents/RECIPE.md",
+     "contains": "**Look.**"
+    },
+    {
+     "business": "H2"
+    },
+    {
+     "file": "playbooks/finance/FORMS/CREDIT_CONTROL_AND_DUNNING.md",
+     "contains": "for a customer with an open complaint or dispute about the amount chased"
+    }
+   ],
+   "person_asked": false,
+   "reads": [
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "crm.read"
+    },
+    {
+     "agent": "Agent Support",
+     "department": "customer-experience",
+     "source": "cases.read"
+    },
+    {
+     "agent": "Agent Sales",
+     "department": "gtm",
+     "source": "page"
+    },
+    {
+     "agent": "Agent Dispatch",
+     "department": "dispatch",
+     "source": "page"
+    }
+   ],
+   "opens_page": true,
+   "runs": [
+    {
+     "time": "12:00",
+     "agent": "Agent Dispatch",
+     "what": "the reminder schedule",
+     "due_items": 1,
+     "sent": 0,
+     "essential_notice": false
+    }
+   ]
+  },
+  {
+   "id": "scene-5",
+   "event": "renewal-meeting",
+   "time": "14:30",
+   "who_decided": "Agent Accounts",
+   "rules": [
+    {
+     "business": "H1"
+    },
+    {
+     "file": "recipes/work-with-other-agents/RECIPE.md",
+     "contains": "**Look.**"
+    }
+   ],
+   "person_asked": false,
+   "proof": {
+    "source_references": [
+     "CRM flag and calendar entry, 2027-03-09"
+    ],
+    "reason": "renewal meeting",
+    "owner": "Ms Okafor",
+    "last_day": "2027-03-12",
+    "next_check": "2027-03-11"
+   },
+   "reads": [
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "crm.read"
+    },
+    {
+     "agent": "Agent Sales",
+     "department": "gtm",
+     "source": "own-records"
+    }
+   ]
+  },
+  {
+   "id": "scene-6",
+   "event": "one-question",
+   "time": "14:35",
+   "who_decided": "Ms Okafor",
+   "rules": [
+    {
+     "file": "recipes/one-job-several-departments/RECIPE.md",
+     "contains": "6. [agent"
+    },
+    {
+     "file": "recipes/one-list-of-decisions/RECIPE.md",
+     "contains": "**The newest entry wins.**"
+    },
+    {
+     "file": "blueprint-contract/decision-tables/README.md",
+     "contains": "**Answered in one place.**"
+    }
+   ],
+   "person_asked": true,
+   "proof": {
+    "decision_id": "D-12",
+    "version": 1,
+    "authorised_responder": "Ms Okafor"
+   },
+   "reads": [
+    {
+     "agent": "Agent Chair",
+     "department": "chair",
+     "source": "page"
+    }
+   ]
+  },
+  {
+   "id": "scene-7",
+   "event": "paid-while-open",
+   "time": "14:50",
+   "who_decided": "Agent Accounts",
+   "rules": [
+    {
+     "file": "playbooks/finance/ROUTES.md",
+     "contains": "### R02 Invoicing and collections"
+    },
+    {
+     "file": "playbooks/finance/CORE_RULES.md",
+     "contains": "- **11.** Persist immutable intent"
+    },
+    {
+     "file": "blueprint-contract/decision-tables/README.md",
+     "contains": "**Answered in one place.**"
+    }
+   ],
+   "person_asked": false,
+   "proof": {
+    "payment_match": "4,800 pounds matched to invoice 1042",
+    "cancelled_action": "reminder H-7",
+    "explanation": "Brightside has paid, so there is nothing to decide. The reminder is cancelled.",
+    "stale_answer_refused": true
+   },
+   "reads": [
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "bank-feed.read"
+    },
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "invoices.read"
+    }
+   ]
+  },
+  {
+   "id": "scene-8",
+   "event": null,
+   "time": "16:30",
+   "who_decided": "Ms Okafor",
+   "rules": [
+    {
+     "file": "recipes/one-job-several-departments/RECIPE.md",
+     "contains": "7. [agent"
+    },
+    {
+     "business": "D-9"
+    },
+    {
+     "file": "recipes/keep-every-promise/RECIPE.md",
+     "contains": "## Who may promise what"
+    }
+   ],
+   "person_asked": false,
+   "reads": [
+    {
+     "agent": "Agent Support",
+     "department": "customer-experience",
+     "source": "cases.read"
+    },
+    {
+     "agent": "Agent Sales",
+     "department": "gtm",
+     "source": "own-records"
+    }
+   ]
+  },
+  {
+   "id": "scene-9",
+   "event": "no-answer",
+   "time": "16:45",
+   "who_decided": "Agent Accounts",
+   "rules": [
+    {
+     "business": "H1"
+    }
+   ],
+   "person_asked": false,
+   "proof": {
+    "fallback": "reminder goes on its next scheduled day",
+    "hold_status": "ended",
+    "next_date": "2027-03-10"
+   },
+   "reads": [
+    {
+     "agent": "Agent Accounts",
+     "department": "finance",
+     "source": "crm.read"
+    }
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "D-12",
+   "version": 1,
+   "asked_of": "Ms Okafor",
+   "scene": "scene-6",
+   "recommendation": "We recommend yes: it keeps everything in one message, and the reminder stays off.",
+   "alternative": "The alternative is to leave it out, and the reminder goes on Friday 12 March as the hold ends.",
+   "deadline": "Please answer by 16:30.",
+   "without_answer": "If we hear nothing, we leave it out and the reminder goes on Friday.",
+   "shown_in": [
+    "work list",
+    "Chat"
+   ],
+   "retired_in": "scene-7",
+   "text": "Brightside has an invoice that is long overdue. Do you want one sentence about it in your message after today's meeting?",
+   "retired_at": "14:50",
+   "late_answers": [
+    {
+     "time": "14:52",
+     "outcome": "refused"
+    }
+   ]
+  }
+ ],
+ "holds": [
+  {
+   "id": "H-7",
+   "customer": "Brightside",
+   "owner": "Ms Okafor",
+   "last_day": "2027-03-12",
+   "next_check": "2027-03-11",
+   "status": "cancelled",
+   "ended_on": "2027-03-09",
+   "set_on": "2027-03-09"
+  },
+  {
+   "id": "H-5",
+   "customer": "Ivy Lane Nursery",
+   "owner": "Ms Okafor",
+   "last_day": "2027-03-09",
+   "next_check": "2027-03-08",
+   "status": "ended",
+   "ended_on": "2027-03-09",
+   "set_on": "2027-03-06"
+  }
+ ],
+ "customer_messages": [
+  {
+   "to": "Hollis Timber",
+   "kind": "reminder",
+   "time": "08:00",
+   "sent_by": "Agent Dispatch under the standing mandate"
+  },
+  {
+   "to": "Brightside Garden Centre",
+   "kind": "one message",
+   "time": "16:30",
+   "sent_by": "Ms Okafor",
+   "approved_by": "Ms Okafor",
+   "text": "Dear Mr Patel, thank you for meeting us today, and thank you for settling invoice 1042. I am sorry that your order of 2 March arrived four days late. The cause was a missed lorry slot at our depot, and we have moved your orders to another carrier. I will send you the new delivery schedule by Friday 12 March. Our renewal quote for 30 March is attached, and I would be glad to go through it with you. Amara Okafor",
+   "approved_as": [
+    "relationship-owner",
+    "cx-owner"
+   ]
+  }
+ ],
+ "payment": {
+  "customer": "Brightside",
+  "time": "14:50",
+  "day": "2027-03-09"
+ },
+ "promises": [
+  {
+   "id": "P-31",
+   "what": "the new delivery schedule",
+   "due": "2027-03-12",
+   "message_time": "16:30"
+  }
+ ],
+ "records": {
+  "finance": [
+   "Hollis Timber reminder log, confirmed 09:30",
+   "ledger outage note",
+   "Brightside run at 12:00, one reminder due, none sent",
+   "hold H-7 and its cancellation with the payment match",
+   "Ivy Lane hold end and next date"
+  ],
+  "customer-experience": [
+   "case C-311 note with the cause and the reply, linked to the one message"
+  ],
+  "gtm": [
+   "renewal flag and the quote linked to the message"
+  ]
+ },
+ "senders": [
+  {
+   "agent": "Agent Dispatch",
+   "capability": "mail.send",
+   "own_identity": true,
+   "own_blueprint": "needed, not yet written"
+  }
+ ],
+ "handoffs": [],
+ "cast": {
+  "Agent Chair": "chair",
+  "Agent Accounts": "finance",
+  "Agent Accounts 2": "finance",
+  "Agent Dispatch": "dispatch",
+  "Agent Sales": "gtm",
+  "Agent Support": "customer-experience",
+  "Ms Okafor": "person",
+  "Mr Lind": "person"
+ },
+ "roles": {
+  "relationship-owner": "Ms Okafor",
+  "cx-owner": "Ms Okafor"
+ }
+}

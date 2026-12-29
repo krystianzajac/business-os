@@ -1,0 +1,15 @@
+{
+  "kind": "decision",
+  "decision": "review-unusual-use",
+  "minutes_waited": 0,
+  "content": "unusual-use-41",
+  "answers": [],
+  "working_minutes_waited": 240,
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

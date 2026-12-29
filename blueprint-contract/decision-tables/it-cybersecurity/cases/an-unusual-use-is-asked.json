@@ -1,0 +1,12 @@
+{
+  "kind": "situation",
+  "when": "first_time_or_changed",
+  "level": "act_and_tell",
+  "level_set_on": "2030-04-01",
+  "level_until": "2030-06-30",
+  "today": "2030-05-01",
+  "expect": {
+    "verdict": "ask",
+    "decision": "review-unusual-use"
+  }
+}

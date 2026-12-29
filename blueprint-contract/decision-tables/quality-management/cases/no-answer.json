@@ -1,0 +1,14 @@
+{
+  "kind": "decision",
+  "decision": "decide-hold-request",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "minutes_waited": 0,
+  "content": "hold-request-5",
+  "working_minutes_waited": 240,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "deputy"
+  }
+}

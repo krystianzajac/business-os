@@ -1,0 +1,23 @@
+{
+  "kind": "decision",
+  "decision": "approve-purchase",
+  "minutes_waited": 10,
+  "content": "purchase-request-9-total-4200",
+  "answers": [
+    {
+      "person": "person-b",
+      "role": "ops-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "purchase-request-9-total-4200",
+      "given_at": "record_owner"
+    }
+  ],
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "requested_by": null,
+  "subject": "nobody",
+  "expect": {
+    "verdict": "waiting"
+  }
+}

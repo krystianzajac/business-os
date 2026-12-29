@@ -3,7 +3,13 @@
 A minor release: new lessons, nothing removed. It builds on 8.3.0.
 
 ## What is new
-In `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, item 6 (the independent negative control), one sentence is added: a test that takes a safeguard out proves something only if the unchanged copy passes the same test and the changed copy fails by the named assertion; an import error is not a caught fault. The shared recipe `work-with-other-agents` (`RECIPES/work-with-other-agents/RECIPE.md`) has two changes. When you tell another agent what you work on, you share the fact and its time, never the notes behind it. A new step 9, "Test together with care", says how a test run by several agents goes: each side writes its notes before it sees the other's, with its own known faults at the top, and each side rehearses alone first; no heavy job runs beside a timed test; a clean-up touches only what its owner made, or asks first; and a search that finds nothing proves something only after it has found a thing that is known to be there. The recipe also has a one-page set-up for a business, `templates/SET_UP_IN_TEN_MINUTES.md`: one shared page, one list of decisions, one line to each agent and one outside reviewer, with a check the same day; the first-hour checklist has one new line for it. Scripts and example files that changed: 1, listed below.
+
+- **Agents that work together, set up in ten minutes.** For a business with more than one agent or session: one shared page, one list of the owner's decisions, one line to each agent and one outside reviewer, with a check the same day. The page is `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`; the first-hour checklist has a new line for it.
+- **Testing together.** The recipe `work-with-other-agents` has a new step 9, "Test together with care": each side writes its notes before it sees the other's, with its own known faults at the top, and rehearses alone first; no heavy job runs beside a timed test; a clean-up touches only what its owner made, or asks first; a search that finds nothing proves something only after it has found a thing that is known to be there.
+- **Share the fact and its time, never the notes behind it,** when you tell another agent what you work on.
+- In `OPERATIONS/AGENT_TEAM_CONVENTIONS.md`, item 6 (the independent negative control), one sentence is added: a test that takes a safeguard out proves something only if the unchanged copy passes the same test and the changed copy fails by the named assertion; an import error is not a caught fault.
+
+Scripts and example files that changed: 1, listed below.
 
 ## What changed in scripts and example files
 | File | SHA-256 | What changed |

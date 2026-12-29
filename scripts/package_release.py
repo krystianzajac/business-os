@@ -5,9 +5,10 @@ A release is built from its releases.json entry. With --dry-run a candidate play
 packaged too, from its packages.json entry, to prove that it packages and to try the ZIP: the version stays
 X.Y.Z-rc.N, SOURCE.txt says it is not released, and it never matches a release tag.
 
-Standard library only. The archive holds the package directory exactly as
-committed (manifest included) under its original top-level folder name, so it
-unpacks the same way as the source release. Entries are sorted and timestamped
+Standard library only. The archive holds the package directory as committed
+(manifest included) under its original top-level folder name, so it unpacks the
+same way as the source release; the one difference is links that lead out of
+that folder, below. Entries are sorted and timestamped
 deterministically, so the same commit built with the same Python and zlib gives the
 same bytes; another zlib may compress differently, which changes the ZIP's hash but
 not its content. The ZIP's
@@ -24,10 +25,15 @@ It also adds, under RECIPES/<id>/ (the repository's recipes/ folder, in capitals
 of every recipe those link to or name, and of the recipe contract. SOURCE.txt lists each with its version, its own
 status and the SHA-256 of every file. A declared recipe that is missing stops the build. The releases
 published before this rule (WITHOUT_RECIPES) are rebuilt as they were, without recipes.
+Links: in the ZIP's copy of the package's pages, a relative link to a recipe that is in the ZIP leads to RECIPES/, and in
+START_HERE.md and COOKBOOK.md any other link that leaves the folder leads to the repository at the commit. Code is left
+as it is. The ZIP's manifest holds the checksums of the changed pages, and SOURCE.txt names each changed file, the
+manifest included, with its SHA-256 in the commit. The repository's files do not change. Versions before
+FIRST_WITH_OPEN_LINKS are rebuilt as they were.
 The commit is passed in (--commit, or GITHUB_SHA in GitHub Actions) and must be the
 checked-out HEAD, with no uncommitted or untracked change in the package folder, the
-licence files, recipes/, releases.json or packages.json: so the package and what is added beside it
-are exactly that commit's, although only the package is in its manifest.
+licence files, recipes/, releases.json or packages.json: so what is packed and added beside it comes
+from exactly that commit, although only the package is in its manifest.
 
 On any failure after the build starts, neither <asset>.zip nor <asset>.zip.sha256 is left.
 
@@ -81,6 +87,13 @@ CONTRACT_FOLDER = "recipe-contract"
 ARCHIVE_RECIPES = "RECIPES"  # the repository keeps recipes/ at its root; inside a release ZIP the folder is in capitals like the rest
 # Published before recipes went into the ZIPs; a rebuild must match. Do not add a release here: the published flag changes after a release, its contents must not.
 WITHOUT_RECIPES = frozenset({"coding-v6.12.0", "gtm-v1.3.0", "design-kit-v1.0"})
+# The first version of each playbook whose ZIP has open links; an older one is rebuilt as it was. A new playbook needs no entry.
+FIRST_WITH_OPEN_LINKS = {"coding": (8, 5, 0), "gtm": (4, 5, 0), **dict.fromkeys((
+    "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
+    "people-culture", "project-management", "quality-management"), (1, 6, 0))}
+ENTRY_PAGES = ("START_HERE.md", "COOKBOOK.md")
+# Fenced blocks and inline code: a link written there is shown as text, so it stays as written.
+CODE = re.compile(r"^ {0,3}(```|~~~)(?s:.*?)(?:^ {0,3}\1[^\n]*$|\Z)|(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\n))+?(?<!`)\2(?!`)", re.M)
 RECIPE_STATUS = re.compile(r"^\| ID, revision, status \| `([^`]+)`, v([^,|]+), ([^|]+?) \|$", re.M)
 RECIPE_CHECK = re.compile(r"^\| Checked by \| ([^|]+?) \|$.*?^\| Status \| ([^|]+?) \|$", re.M | re.S)
 LOCAL_LINK = re.compile(r"\]\(\s*(?:<([^>]+)>|([^)\s]+))|^\s*\[[^\]]+\]:\s*(\S+)", re.M)
@@ -160,13 +173,75 @@ def recipe_files(root: Path, ids: list[str]) -> dict[str, bytes]:
     return out
 
 
-def recipe_lines(root: Path, ids: list[str], files: dict[str, bytes]) -> list[str]:
+def with_hashes(manifest: str, hashes: dict[str, str]) -> str:
+    """The manifest with these checksums for these files; every other byte stays."""
+    out = []
+    for line in manifest.splitlines(keepends=True):
+        m = validate.MANIFEST_LINE.match(line.rstrip("\r\n"))
+        out.append(hashes[m.group(2)] + line[64:] if m and m.group(2) in hashes else line)
+    return "".join(out)
+
+
+def open_links(root: Path, pkg: dict, repository: str, commit: str, shared: dict[str, bytes]) -> tuple[dict[str, bytes], dict[str, str]]:
+    """The package files that differ in the ZIP, and the SHA-256 each of them has in the commit."""
+    first = FIRST_WITH_OPEN_LINKS.get(pkg["id"])
+    if not shared or (first and tuple(map(int, full_version(pkg["version"].split("-")[0]).split("."))) < first):
+        return {}, {}
+    base, inside = root / pkg["path"], pkg["path"] + "/"
+    new, old = {}, {}
+    for f in sorted(p for p in base.rglob("*.md") if p.is_file()):
+        rel = f.relative_to(base).as_posix()
+        here = posixpath.dirname(rel)
+        text = f.read_bytes().decode("utf-8")
+        parts, end = [], 0
+        for m in LOCAL_LINK.finditer(CODE.sub(lambda c: re.sub(r"[^\n]", " ", c.group(0)), text)):
+            group = next(i for i, g in enumerate(m.groups(), 1) if g)
+            target = text[m.start(group):m.end(group)]
+            if re.match(r"[a-z][a-z0-9+.-]*:|#", target, re.I):
+                continue
+            path, rest = re.match(r"([^#?]*)(.*)", target).groups()
+            full = posixpath.normpath(posixpath.join(pkg["path"], here, unquote(path)))
+            if (full + "/").startswith(inside):
+                continue
+            packed = ARCHIVE_RECIPES + full[len("recipes"):] if (full + "/").startswith("recipes/") else None
+            if packed and any((name + "/").startswith(packed + "/") for name in shared):
+                link = posixpath.relpath(packed, here or ".") + ("/" if path.endswith("/") else "")
+            elif rel in ENTRY_PAGES and not full.startswith("..") and in_commit(root, commit, full):
+                link = f"{repository}/{'tree' if (root / full).is_dir() else 'blob'}/{commit}/{full}"
+            else:
+                continue
+            parts += [text[end:m.start(group)], link + rest]
+            end = m.end(group)
+        if parts:
+            new[rel] = ("".join(parts) + text[end:]).encode("utf-8")
+            old[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    if new:
+        manifest = (base / pkg["manifest"]).read_bytes()
+        hashes = {rel: hashlib.sha256(data).hexdigest() for rel, data in new.items()}
+        new[pkg["manifest"]] = with_hashes(manifest.decode("utf-8"), hashes).encode("utf-8")
+        old[pkg["manifest"]] = hashlib.sha256(manifest).hexdigest()
+    return new, old
+
+
+def changed_lines(manifest: str, old: dict[str, str]) -> list[str]:
+    """What SOURCE.txt says about the package files that differ from the commit."""
+    if not old:
+        return []
+    return ["", "Package files changed by the release build, so that their links open from here",
+            "A link to a recipe that is here leads to the RECIPES folder. In START_HERE.md and COOKBOOK.md any other link",
+            f"out of the folder leads to the repository, at the commit above. {manifest} has the checksums of the changed files.",
+            "Nothing else differs, and every file of the package that is not listed here is as in the commit.",
+            "Each line gives the SHA-256 the file has in the commit, to compare:",
+            *(f"    {sha}  {rel}" for rel, sha in sorted(old.items()))]
+
+
+def recipe_lines(root: Path, ids: list[str], files: dict[str, bytes], rewritten: bool = False) -> list[str]:
     """What SOURCE.txt says about the recipes."""
     versions = {p["id"]: p["version"] for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"]}
     lines = ["", "Shared recipes, copied unchanged from the commit above",
              "Each keeps its own version and status. Being in this release approves none of them.",
              "The repository may hold newer versions.",
-             "In a playbook file, a link to ../../recipes/ means the RECIPES folder here.",
+             *([] if rewritten else ["In a playbook file, a link to ../../recipes/ means the RECIPES folder here."]),
              "Links from a recipe to a playbook, a test or core/ open in the repository, not here."]
     for rid in ids:
         if rid == CONTRACT_FOLDER:
@@ -318,7 +393,7 @@ def candidate_tag_errors(pkg: dict, reg: dict, expect: str | None) -> list[str]:
 
 
 def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None,
-                  recipes: list[str] | None = None, tagged: bool = False) -> dict[str, bytes]:
+                  recipes: list[str] | None = None, tagged: bool = False, old: dict[str, str] | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
     shared = recipe_files(root, recipes or [])
     software = software_files(root, pkg) + [f for f in shared if Path(f).suffix in SOFTWARE_SUFFIXES]
@@ -340,7 +415,8 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
         lines += [f"Requires, not included here: {contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}",
                   "Links that leave this folder (../../) open in the repository, at the commit above" + (", except links to ../../recipes/, see below." if shared else ".")]
     if shared:
-        lines += recipe_lines(root, recipes or [], shared)
+        lines += recipe_lines(root, recipes or [], shared, bool(old))
+    lines += changed_lines(pkg["manifest"], old or {})
     lines += ["", "Licences"]
     if software:
         lines += ["- Apache License 2.0 (LICENSES/Apache-2.0.txt): the software, scripts and tests, which are these files:"]
@@ -371,10 +447,10 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
     return added
 
 
-def build(root: Path, pkg: dict, out: Path, added: dict[str, bytes]) -> Path:
+def build(root: Path, pkg: dict, out: Path, added: dict[str, bytes], changed: dict[str, bytes] | None = None) -> Path:
     base = root / pkg["path"]
-    entries = [(p.relative_to(base).as_posix(), p.read_bytes(), 0o755 if p.stat().st_mode & 0o111 else 0o644)
-               for p in base.rglob("*") if p.is_file()]
+    entries = [(rel, (changed or {}).get(rel) or p.read_bytes(), 0o755 if p.stat().st_mode & 0o111 else 0o644)
+               for p in base.rglob("*") if p.is_file() for rel in [p.relative_to(base).as_posix()]]
     entries += [(rel, data, 0o644) for rel, data in added.items()]
     out.mkdir(parents=True, exist_ok=True)
     target = out / asset_name(pkg)
@@ -388,7 +464,7 @@ def build(root: Path, pkg: dict, out: Path, added: dict[str, bytes]) -> Path:
     return target
 
 
-def verify_zip(target: Path, pkg: dict, added: dict[str, bytes]) -> list[str]:
+def verify_zip(target: Path, pkg: dict, added: dict[str, bytes], old: dict[str, str] | None = None) -> list[str]:
     errs: list[str] = []
     prefix = pkg["archive_root"] + "/"
     with zipfile.ZipFile(target) as zf:
@@ -400,7 +476,8 @@ def verify_zip(target: Path, pkg: dict, added: dict[str, bytes]) -> list[str]:
             errs.append("an entry is outside the archive root or has an unsafe path")
         members = {n[len(prefix):]: n for n in names}
         manifest = zf.read(members[pkg["manifest"]]).decode("utf-8")
-        if hashlib.sha256(manifest.encode("utf-8")).hexdigest() != pkg["manifest_sha256"]:
+        # With the commit's checksums put back for the changed files, the packed manifest is the pinned one.
+        if hashlib.sha256(with_hashes(manifest, old or {}).encode("utf-8")).hexdigest() != pkg["manifest_sha256"]:
             errs.append("packed manifest does not match its pinned SHA-256")
         listed = set()
         for line in manifest.splitlines():
@@ -511,7 +588,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FAIL {e}")
         return 1
     try:
-        added = release_files(root, pkg, repository, args.commit, reg.get("common_contract"), recipes, tagged_candidate)
+        changed, old = open_links(root, pkg, repository, args.commit, recipe_files(root, recipes))
+        added = release_files(root, pkg, repository, args.commit, reg.get("common_contract"), recipes, tagged_candidate, old)
     except (OSError, ValueError) as exc:
         print(f"FAIL cannot read the licence material or a recipe: {exc}")
         return 1
@@ -520,8 +598,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL the package already holds {clash}; the release files would overwrite it")
         return 1
     try:
-        target = build(root, pkg, out, added)
-        errs = verify_zip(target, pkg, added)
+        target = build(root, pkg, out, added, changed)
+        errs = verify_zip(target, pkg, added, old)
     except Exception:
         target.unlink(missing_ok=True)
         raise

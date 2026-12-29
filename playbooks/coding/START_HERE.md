@@ -110,7 +110,7 @@ Use [`OPERATIONS/AGENT_TEAM_CONVENTIONS.md`](OPERATIONS/AGENT_TEAM_CONVENTIONS.m
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All are candidates: being in this release approves none of them. All are draft-only: prepare and show, and stop before any effect, as the first step of each recipe says.
 
 | Recipe | Use it when | Version and status | In the ZIP |
 |---|---|---|---|

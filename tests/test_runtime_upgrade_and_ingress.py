@@ -706,8 +706,8 @@ class Registry(unittest.TestCase):
         self.assertEqual(packages["agent-runtime-upgrade"]["version"], "0.1.0-rc.1")
         self.assertEqual(packages["durable-memory-and-resume"]["version"], "0.3.0-rc.1")
         self.assertIn("`durable-memory-and-resume`, v0.3.0-rc.1, candidate", (MEMORY / "RECIPE.md").read_text(encoding="utf-8"))
-        self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "brief-and-scope", "copywriting", "durable-memory-and-resume",
-                                                                      "onboard-agent-identity", "one-list-of-decisions", "qualify-agent-for-role", "stay-current", "versioning", "weekly-retro", "work-with-other-agents"])
+        self.assertEqual(packages["it-cybersecurity"]["recipes"], ["agent-runtime-upgrade", "brief-and-scope", "company-knowledge-pages", "copywriting", "durable-memory-and-resume",
+                                                                      "onboard-agent-identity", "one-list-of-decisions", "one-task-list", "qualify-agent-for-role", "stay-current", "versioning", "weekly-retro", "work-with-other-agents"])
         self.assertIn("(agent-runtime-upgrade/RECIPE.md)", (ROOT / "recipes" / "README.md").read_text(encoding="utf-8"))
         self.assertIn("(../../recipes/agent-runtime-upgrade/RECIPE.md)", (ROOT / "playbooks" / "it-cybersecurity" / "ROUTES.md").read_text(encoding="utf-8"))
         recipe = (UPGRADE / "RECIPE.md").read_text(encoding="utf-8")

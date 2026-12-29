@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` and `workspace.write` for the list; read access to the records that show what already happened |
 | Policy pins | [Recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1; the business's own rules on approvals, which win where they differ |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: read Status. Draft-only stops what leaves the business, spends money, changes a permission or cannot be undone: prepare that and show it. It does not stop you from asking another agent, reporting to the person you work for, or doing the work you were given.**
 
 ## Outcome
 

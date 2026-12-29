@@ -12,7 +12,7 @@ SPECIFIED. No authority. [V]: `scripts/validate.py`; [R]: the checker.
 | Record | link to that review, or `missing` |
 | Status | `draft-only` or `checked` |
 
-First step, below it: if Status says draft-only, prepare and show, and stop before any effect. `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority.
+First step, below: if draft-only, prepare and show, and stop before any effect. (Three teamwork recipes have theirs.) `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority.
 
 ## 2. Core fields [R]
 

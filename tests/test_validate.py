@@ -463,6 +463,20 @@ class RecipeControls(unittest.TestCase):
     REVISIONS = ("ID, revision, status", "id,revision,status", "ID, revision, status&nbsp;", "[ID, revision, status](x)", "<b>ID, revision, status</b>", "I&#68;, revision, status")
     LINES = ("Capabilities | x | Status | checked", "| Capabilities | x | Status | checked |", "| Field | Status |", "| a | b | Status |", "Status", "note | Status | checked", "**Status:** checked", "Status: checked", "### Status", "# Status", "Status\n------", "<dl><dt>Status</dt><dd>checked</dd></dl>", "<p>Status: checked</p>", "<div>Status: checked</div>", "| Mode | draft-only<br>Status: checked |", "<table><tr><td>Status</td><td>checked</td></tr></table>", "<!-- note -->", "```", "Vendor neutral.", "- Status | checked", "> | Status | checked |", "\\| Status | checked |", "| Policy pins | again |", "| Unknown | row |", " ", "|---|---|")
 
+    def test_only_the_three_teamwork_recipes_have_the_first_step_that_lets_agents_ask_and_report(self):
+        strict = self.text(Status="draft-only"); loose = strict.replace(validate.FIRST_STEP, validate.TEAM_FIRST_STEP)
+        self.assertNotEqual(strict, loose)
+        self.assertEqual(validate.check_recipe(loose, teamwork=True), [])
+        self.assertNotEqual(validate.check_recipe(loose), [], "no other recipe may use it")
+        self.assertNotEqual(validate.check_recipe(strict, teamwork=True), [], "the three may not fall back to the old one")
+        for part in ("what leaves the business, ", "spends money, ", "changes a permission or ", "cannot be undone", "prepare that and show it"):
+            with self.subTest(part):
+                self.assertIn(part, validate.TEAM_FIRST_STEP)
+                self.assertNotEqual(validate.check_recipe(loose.replace(part, "", 1), teamwork=True), [])
+        self.assertEqual(validate.TEAMWORK, {"work-with-other-agents", "one-task-list", "one-list-of-decisions"})
+        found = {f.parent.name for f in (ROOT / "recipes").glob("*/RECIPE.md") if validate.TEAM_FIRST_STEP in f.read_text(encoding="utf-8")}
+        self.assertEqual(found, validate.TEAMWORK)
+
     def test_only_the_plain_header_is_accepted(self):
         step = validate.FIRST_STEP
         for status in ("draft-only", "checked"):
@@ -533,7 +547,7 @@ class RecipeControls(unittest.TestCase):
     def test_the_merge_rule_stands_beside_the_first_step_in_two_recipes_only(self):
         for d in (p for p in (ROOT / "recipes").iterdir() if p.is_dir() and p.name != "recipe-contract"):
             head = (d / "RECIPE.md").read_text(encoding="utf-8").split("\n## ")[0]
-            after = head.split(validate.FIRST_STEP)[1].strip()
+            after = head.split(validate.TEAM_FIRST_STEP if d.name in validate.TEAMWORK else validate.FIRST_STEP)[1].strip()
             self.assertEqual(after, validate.MERGE_RULE if d.name in self.TWO else "", d.name)
             self.assertNotIn("exception", head.lower(), d.name)
 

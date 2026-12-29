@@ -6,7 +6,7 @@
   "answers": [
     {
       "person": "person-a",
-      "role": "support-person",
+      "role": "cx-owner",
       "answer": "yes",
       "table_revision": 1,
       "content": "reply-17-v1",
@@ -15,5 +15,6 @@
   ],
   "expect": {
     "verdict": "met"
-  }
+  },
+  "subject": "nobody"
 }

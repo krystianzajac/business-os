@@ -1,9 +1,14 @@
 {
   "kind": "decision",
   "decision": "approve-training-plan",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "agent_side": [
+    "person-e"
+  ],
+  "subject": "nobody",
   "minutes_waited": 0,
   "content": "training-plan-3",
-  "answers": [],
   "working_minutes_waited": 2880,
   "expect": {
     "verdict": "no_answer",

@@ -1,6 +1,9 @@
 {
   "kind": "decision",
   "decision": "confirm-law-change",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
   "minutes_waited": 10,
   "content": "law-change-8",
   "answers": [

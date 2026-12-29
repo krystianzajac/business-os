@@ -9,7 +9,7 @@
   "level": "off",
   "max_level": "ask",
   "level_days_max": 90,
-  "level_owner": "support-lead",
+  "level_owner": "cx-owner",
   "roles": [
     {
       "id": "support-agent",
@@ -20,11 +20,7 @@
       "kind": "agent"
     },
     {
-      "id": "support-person",
-      "kind": "person"
-    },
-    {
-      "id": "support-lead",
+      "id": "cx-owner",
       "kind": "person"
     }
   ],
@@ -82,10 +78,12 @@
         "irreversible"
       ],
       "deciders": [
-        "support-person"
+        "cx-owner"
       ],
       "approvals_required": 1,
-      "excluded": [],
+      "excluded": [
+        "subject"
+      ],
       "no_answer_after_minutes": 480,
       "on_no_answer": "stay_open",
       "clock": "working",
@@ -119,7 +117,7 @@
     }
   ],
   "on_lowered": {
-    "role": "support-lead",
+    "role": "cx-owner",
     "work_under_way": "hold"
   },
   "raise_needs": {

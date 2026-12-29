@@ -9,7 +9,7 @@
   "level": "off",
   "max_level": "act_and_tell",
   "level_days_max": 90,
-  "level_owner": "project-owner",
+  "level_owner": "pm-owner",
   "roles": [
     {
       "id": "project-planner",
@@ -20,7 +20,15 @@
       "kind": "agent"
     },
     {
-      "id": "project-owner",
+      "id": "pm-owner",
+      "kind": "person"
+    },
+    {
+      "id": "executive-owner",
+      "kind": "person"
+    },
+    {
+      "id": "domain-owner",
       "kind": "person"
     }
   ],
@@ -69,18 +77,23 @@
     {
       "id": "decide-sequence",
       "title": {
-        "en": "Decide the order of dependent work",
-        "pl": "Zdecyduj o kolejności prac zależnych"
+        "en": "Decide a change of order beyond baseline and tolerance",
+        "pl": "Zdecyduj o zmianie kolejności poza planem bazowym i tolerancją"
       },
       "record_kind": "project.dependency",
       "decision_about": [
         "ordinary"
       ],
       "deciders": [
-        "project-owner"
+        "executive-owner",
+        "domain-owner"
       ],
-      "approvals_required": 1,
-      "excluded": [],
+      "approvals_required": 2,
+      "excluded": [
+        "preparer",
+        "subject",
+        "agent_side"
+      ],
       "no_answer_after_minutes": 1440,
       "on_no_answer": "stay_open",
       "clock": "working",
@@ -114,7 +127,7 @@
     }
   ],
   "on_lowered": {
-    "role": "project-owner",
+    "role": "pm-owner",
     "work_under_way": "finish"
   },
   "raise_needs": {

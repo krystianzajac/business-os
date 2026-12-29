@@ -6,7 +6,7 @@
   "answers": [
     {
       "person": "person-b",
-      "role": "purchasing-owner",
+      "role": "ops-owner",
       "answer": "yes",
       "table_revision": 1,
       "content": "purchase-request-9-total-4200",

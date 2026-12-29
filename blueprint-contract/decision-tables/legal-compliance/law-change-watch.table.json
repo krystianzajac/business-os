@@ -22,6 +22,10 @@
     {
       "id": "legal-owner",
       "kind": "person"
+    },
+    {
+      "id": "qualified-owner",
+      "kind": "person"
     }
   ],
   "data": {
@@ -77,10 +81,12 @@
         "ordinary"
       ],
       "deciders": [
-        "legal-owner"
+        "qualified-owner"
       ],
       "approvals_required": 1,
-      "excluded": [],
+      "excluded": [
+        "subject"
+      ],
       "no_answer_after_minutes": 1440,
       "on_no_answer": "stay_open",
       "clock": "working",

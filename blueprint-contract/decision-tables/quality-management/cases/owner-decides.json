@@ -1,6 +1,9 @@
 {
   "kind": "decision",
   "decision": "decide-hold-request",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
   "minutes_waited": 10,
   "content": "hold-request-5",
   "answers": [

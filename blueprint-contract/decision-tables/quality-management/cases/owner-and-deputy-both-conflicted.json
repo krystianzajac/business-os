@@ -1,0 +1,34 @@
+{
+  "kind": "decision",
+  "decision": "decide-hold-request",
+  "prepared_by": [
+    "person-b"
+  ],
+  "prepared_by_agent": false,
+  "subject": "person-a",
+  "minutes_waited": 0,
+  "content": "hold-request-5",
+  "working_minutes_waited": 240,
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "quality-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "hold-request-5",
+      "given_at": "record_owner"
+    },
+    {
+      "person": "person-b",
+      "role": "quality-deputy",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "hold-request-5",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused",
+    "then": "deputy"
+  }
+}

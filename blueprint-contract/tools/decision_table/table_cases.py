@@ -172,16 +172,16 @@ def judge_lowering(t, c):
             "reasons": [f"{x['condition']}{' (not known)' if state == 'not_known' else ''}: from '{cur}' to '{new}'; '{who['role']}' carries on by hand; work under way: {who['work_under_way']}"]}
 
 
-def level_in_force(t, level, c=None, dated=True):
+def level_in_force(t, level, c=None):
     """One function for a level's ceiling, start and end. Never above max_level (cut to it); from level_set_on only (before: prepare); to the earlier of
     level_until and level_days_max days after it, and that day counts; anything unreadable or past: prepare. Dates are days in the business's own time zone.
-    A case about a level (dated=True) needs its dates: without them the level is prepare. Returns (level, cut, lowered, why)."""
+    Every case that names a level, a situation too, needs its dates: without them the level is prepare. Returns (level, cut, lowered, why)."""
     c = c or {}
     cur, cut, why = level, False, []
     if rank(cur) > rank(t["max_level"]):
         cur, cut = t["max_level"], True
         why.append(f"'{level}' is above max_level, so it is cut to '{cur}'")
-    if rank(cur) <= rank("prepare") or (not dated and not any(k in c for k in ("level_set_on", "level_until", "today"))):
+    if rank(cur) <= rank("prepare"):
         return cur, cut, False, why
     start, end, today = day_of(c.get("level_set_on")), day_of(c.get("level_until")), day_of(c.get("today"))
     most = t.get("level_days_max")
@@ -216,7 +216,7 @@ def judge_situation(t, c):
     level = c.get("level")
     if s is None or level not in LEVELS:
         return {"verdict": "refused", "reasons": ["unknown situation or level"]}
-    level, cut, lowered, why = level_in_force(t, level, c, dated=False)
+    level, cut, lowered, why = level_in_force(t, level, c)
     if level == "off":
         return {"verdict": "off", "reasons": why + ["the workflow is off: nothing is done"]}
     if rank(OUT_MIN[s["outcome"]]) > rank(level):

@@ -9,7 +9,7 @@
   "level": "off",
   "max_level": "ask",
   "level_days_max": 90,
-  "level_owner": "operations-lead",
+  "level_owner": "ops-owner",
   "roles": [
     {
       "id": "coordinator",
@@ -20,11 +20,7 @@
       "kind": "agent"
     },
     {
-      "id": "purchasing-owner",
-      "kind": "person"
-    },
-    {
-      "id": "operations-lead",
+      "id": "ops-owner",
       "kind": "person"
     }
   ],
@@ -89,7 +85,7 @@
         "irreversible"
       ],
       "deciders": [
-        "purchasing-owner"
+        "ops-owner"
       ],
       "approvals_required": 1,
       "excluded": [
@@ -130,7 +126,7 @@
     }
   ],
   "on_lowered": {
-    "role": "operations-lead",
+    "role": "ops-owner",
     "work_under_way": "hold"
   },
   "raise_needs": {

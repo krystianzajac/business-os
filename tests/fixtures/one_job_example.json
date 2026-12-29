@@ -1,4 +1,5 @@
 {
+ "day": "2027-03-09",
  "customer": "Brightside Garden Centre",
  "business_rules": {
   "H1": "hold up to 3 days for a meeting; at its end the reminder goes on its next day",
@@ -107,8 +108,14 @@
      "agent": "Agent Accounts",
      "department": "finance",
      "source": "crm.read"
+    },
+    {
+     "agent": "Agent Dispatch",
+     "department": "dispatch",
+     "source": "page"
     }
-   ]
+   ],
+   "sender": "Agent Dispatch"
   },
   {
    "id": "scene-2",
@@ -212,6 +219,22 @@
      "agent": "Agent Sales",
      "department": "gtm",
      "source": "page"
+    },
+    {
+     "agent": "Agent Dispatch",
+     "department": "dispatch",
+     "source": "page"
+    }
+   ],
+   "opens_page": true,
+   "runs": [
+    {
+     "time": "12:00",
+     "agent": "Agent Dispatch",
+     "what": "the reminder schedule",
+     "due_items": 1,
+     "sent": 0,
+     "essential_notice": false
     }
    ]
   },
@@ -395,7 +418,15 @@
     "work list",
     "Chat"
    ],
-   "retired_in": "scene-7"
+   "retired_in": "scene-7",
+   "text": "Brightside's invoice 1042 is 18 days overdue. Do you want one sentence about it in your message after today's meeting?",
+   "retired_at": "14:50",
+   "late_answers": [
+    {
+     "time": "14:52",
+     "outcome": "refused"
+    }
+   ]
   }
  ],
  "holds": [
@@ -405,7 +436,9 @@
    "owner": "Ms Okafor",
    "last_day": "2027-03-12",
    "next_check": "2027-03-11",
-   "status": "cancelled"
+   "status": "cancelled",
+   "ended_on": "2027-03-09",
+   "set_on": "2027-03-09"
   },
   {
    "id": "H-5",
@@ -413,7 +446,9 @@
    "owner": "Ms Okafor",
    "last_day": "2027-03-09",
    "next_check": "2027-03-08",
-   "status": "ended"
+   "status": "ended",
+   "ended_on": "2027-03-09",
+   "set_on": "2027-03-06"
   }
  ],
  "customer_messages": [
@@ -421,7 +456,7 @@
    "to": "Hollis Timber",
    "kind": "reminder",
    "time": "08:00",
-   "sent_by": "Agent Accounts under the standing mandate"
+   "sent_by": "Agent Dispatch under the standing mandate"
   },
   {
    "to": "Brightside Garden Centre",
@@ -434,7 +469,8 @@
  ],
  "payment": {
   "customer": "Brightside",
-  "time": "14:50"
+  "time": "14:50",
+  "day": "2027-03-09"
  },
  "promises": [
   {
@@ -448,6 +484,7 @@
   "finance": [
    "Hollis Timber reminder log, confirmed 09:30",
    "ledger outage note",
+   "Brightside run at 12:00, one reminder due, none sent",
    "hold H-7 and its cancellation with the payment match",
    "Ivy Lane hold end and next date"
   ],
@@ -457,5 +494,24 @@
   "gtm": [
    "renewal flag and the quote linked to the message"
   ]
+ },
+ "senders": [
+  {
+   "agent": "Agent Dispatch",
+   "capability": "mail.send",
+   "own_identity": true,
+   "own_blueprint": "needed, not yet written"
+  }
+ ],
+ "handoffs": [],
+ "cast": {
+  "Agent Chair": "chair",
+  "Agent Accounts": "finance",
+  "Agent Accounts 2": "finance",
+  "Agent Dispatch": "dispatch",
+  "Agent Sales": "gtm",
+  "Agent Support": "customer-experience",
+  "Ms Okafor": "person",
+  "Mr Lind": "person"
  }
 }

@@ -81,10 +81,15 @@
         "ordinary"
       ],
       "deciders": [
-        "content-owner"
+        "content-owner",
+        "people-owner"
       ],
-      "approvals_required": 1,
-      "excluded": [],
+      "approvals_required": 2,
+      "excluded": [
+        "preparer",
+        "subject",
+        "agent_side"
+      ],
       "no_answer_after_minutes": 2880,
       "on_no_answer": "stay_open",
       "clock": "working",

@@ -1,12 +1,26 @@
 {
   "kind": "decision",
   "decision": "decide-sequence",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "agent_side": [
+    "person-e"
+  ],
+  "subject": "nobody",
   "minutes_waited": 10,
   "content": "dependency-sequence-6",
   "answers": [
     {
       "person": "person-a",
-      "role": "project-owner",
+      "role": "executive-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "dependency-sequence-6",
+      "given_at": "record_owner"
+    },
+    {
+      "person": "person-b",
+      "role": "domain-owner",
       "answer": "yes",
       "table_revision": 1,
       "content": "dependency-sequence-6",

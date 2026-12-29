@@ -22,6 +22,10 @@
     {
       "id": "quality-owner",
       "kind": "person"
+    },
+    {
+      "id": "quality-deputy",
+      "kind": "person"
     }
   ],
   "data": {
@@ -75,18 +79,23 @@
       },
       "record_kind": "quality.hold",
       "decision_about": [
-        "ordinary"
+        "contract"
       ],
       "deciders": [
         "quality-owner"
       ],
       "approvals_required": 1,
-      "excluded": [],
+      "excluded": [
+        "preparer",
+        "subject"
+      ],
+      "deputy_role": "quality-deputy",
+      "deputy_may": "decide",
       "no_answer_after_minutes": 240,
-      "on_no_answer": "stay_open",
+      "on_no_answer": "deputy",
       "clock": "working",
       "if_nobody_acts": "harm",
-      "risk": "NEW_OR_CHANGED",
+      "risk": "CONSEQUENTIAL",
       "reversible": true
     }
   ],

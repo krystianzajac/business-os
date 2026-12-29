@@ -1268,7 +1268,7 @@ class Decisions(unittest.TestCase):
 
     def test_the_start_the_end_and_the_ceiling_are_one_function(self):
         self.assertEqual(DT.level_in_force(table(), "act", {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-04-02"})[:3], ("ask", True, False))
-        self.assertEqual(DT.level_in_force(table(), "act", {}, dated=False)[:3], ("ask", True, False))
+        self.assertEqual(DT.level_in_force(table(), "act", {})[:3], ("prepare", True, True))
         self.assertEqual(DT.level_in_force(table(), "ask", {})[:3], ("prepare", False, True))
         self.assertEqual(DT.level_in_force(table(), "ask", {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-07-01"})[:3], ("prepare", False, True))
 
@@ -1349,13 +1349,13 @@ class TheDepartmentTables(unittest.TestCase):
                 for lang_holder in [t] + t["decisions"]:
                     self.assertEqual(set(lang_holder["title"]), {"en", "pl"})
 
-    def test_each_tables_cases_run_as_expected_and_are_three_to_five(self):
+    def test_each_tables_cases_run_as_expected_and_are_three_to_twelve(self):
         for f in self.new:
             with self.subTest(table=f.parent.name):
                 folder = f.parent / "cases"
                 r = cli("cases", f, folder)
                 self.assertEqual(r.returncode, 0, r.stdout)
-                self.assertTrue(3 <= len(list(folder.glob("*.json"))) <= 5)
+                self.assertTrue(3 <= len(list(folder.glob("*.json"))) <= 12)
 
     def test_each_table_has_a_no_answer_a_refused_and_where_allowed_an_agent_working_alone(self):
         for f in self.new:
@@ -1376,9 +1376,12 @@ class TheDepartmentTables(unittest.TestCase):
                 kinds = {r["id"]: r["kind"] for r in t["roles"]}
                 for d in t["decisions"]:
                     self.assertTrue(all(kinds[r] == "person" for r in d["deciders"]))
-                    if d["approvals_required"] >= 2:  # two people only for money going out
-                        self.assertIn("money", d["decision_about"])
-                    self.assertEqual(d["on_no_answer"], "stay_open")
+                    if d["approvals_required"] >= 2:  # two people only for money going out, or where the department's own sheet lists two approvers of one kind
+                        self.assertTrue("money" in d["decision_about"] or f.parent.name in ("people-culture", "project-management"), f)
+                    # a deputy who may decide only where the department's sheet names one with the same powers
+                    self.assertEqual(d["on_no_answer"], "deputy" if f.parent.name == "quality-management" else "stay_open")
+                    if d["on_no_answer"] == "deputy":
+                        self.assertEqual((d["deputy_may"], d["approvals_required"]), ("decide", 1))
 
     def test_the_page_says_one_approval_by_any_one_of_them_and_several_from_other_roles(self):
         out = cli("show", EXAMPLE).stdout
@@ -1389,9 +1392,35 @@ class TheDepartmentTables(unittest.TestCase):
     def test_the_operations_purchase_is_one_approval_and_a_missing_reservation_is_recovered_first(self):
         t = json.loads((TABLES / "operations" / "purchase-request.table.json").read_text(encoding="utf-8"))
         d = t["decisions"][0]
-        self.assertEqual((d["deciders"], d["approvals_required"], d["excluded"]), (["purchasing-owner"], 1, ["preparer", "requester", "subject"]))
+        self.assertEqual((d["deciders"], d["approvals_required"], d["excluded"]), (["ops-owner"], 1, ["preparer", "requester", "subject"]))
         self.assertEqual(next(s for s in t["situations"] if s["when"] == "evidence_missing")["outcome"], "recover_first")
         self.assertEqual(t["title"]["pl"], "Wniosek o zakup: przygotowuje agent, zatwierdza jedna osoba")
+
+    def decision(self, dept, name):
+        return json.loads((TABLES / dept / f"{name}.table.json").read_text(encoding="utf-8"))["decisions"][0]
+
+    def test_a_quality_hold_is_consequential_excludes_preparer_and_subject_and_a_conflicted_owner_goes_to_the_deputy(self):
+        d = self.decision("quality-management", "hold-request")
+        self.assertEqual((d["risk"], d["excluded"], d["deciders"]), ("CONSEQUENTIAL", ["preparer", "subject"], ["quality-owner"]))
+        self.assertEqual((d["deputy_role"], d["deputy_may"], d["on_no_answer"]), ("quality-deputy", "decide", "deputy"))
+
+    def test_legal_confirmation_is_the_qualified_owners_and_not_the_legal_owners(self):
+        d = self.decision("legal-compliance", "law-change-watch")
+        self.assertEqual((d["deciders"], d["approvals_required"], d["excluded"]), (["qualified-owner"], 1, ["subject"]))
+
+    def test_a_changed_training_plan_needs_the_content_owner_and_the_people_owner_and_the_due_list_is_the_agents(self):
+        t = json.loads((TABLES / "people-culture" / "training-due-list.table.json").read_text(encoding="utf-8"))
+        d = t["decisions"][0]
+        self.assertEqual((d["deciders"], d["approvals_required"]), (["content-owner", "people-owner"], 2))
+        self.assertEqual(next(s for s in t["situations"] if s["when"] == "normal")["outcome"], "act_and_tell")
+        self.assertEqual(next(s for s in t["situations"] if s["when"] == "first_time_or_changed")["decision"], d["id"])
+
+    def test_a_change_of_order_beyond_baseline_and_tolerance_needs_the_executive_owner_and_the_domain_owner_not_the_pm_owner(self):
+        t = json.loads((TABLES / "project-management" / "weekly-status.table.json").read_text(encoding="utf-8"))
+        d = t["decisions"][0]
+        self.assertEqual((d["deciders"], d["approvals_required"]), (["executive-owner", "domain-owner"], 2))
+        self.assertEqual(next(s for s in t["situations"] if s["when"] == "normal")["outcome"], "act_and_tell")
+        self.assertEqual(next(s for s in t["situations"] if s["when"] == "evidence_missing")["outcome"], "recover_first")
 
     def test_the_readme_says_once_that_a_table_needs_a_blueprint_that_gives_the_access(self):
         readme = (TABLES / "README.md").read_text(encoding="utf-8")
@@ -1420,9 +1449,11 @@ class TheDepartmentTables(unittest.TestCase):
             row = next(x for x in readme.splitlines() if x.startswith(f"| `{key}`"))
             self.assertIn(f"| {t['max_level']} |", row)
 
+    DAYS = {"level_set_on": "2030-04-01", "level_until": "2030-06-30", "today": "2030-05-01"}
+
     def test_a_situation_is_capped_by_the_level(self):
         t = json.loads((TABLES / "people-culture" / "training-due-list.table.json").read_text(encoding="utf-8"))
-        r = lambda when, level: DT.judge_situation(t, {"when": when, "level": level})
+        r = lambda when, level: DT.judge_situation(t, {"when": when, "level": level, **self.DAYS})
         self.assertEqual(r("normal", "act_and_tell")["verdict"], "act_and_tell")
         self.assertEqual(r("normal", "ask")["verdict"], "prepare")
         self.assertEqual(r("normal", "prepare")["verdict"], "prepare")
@@ -1431,15 +1462,29 @@ class TheDepartmentTables(unittest.TestCase):
         self.assertEqual((r("first_time_or_changed", "ask")["verdict"], r("first_time_or_changed", "ask")["decision"]), ("ask", "approve-training-plan"))
         self.assertEqual(r("first_time_or_changed", "prepare")["verdict"], "prepare")
 
+    def test_a_situation_uses_the_same_effective_level_as_a_level_case(self):
+        """The level a situation is judged at is the level in force, with its dates: no dates, a day before the start or after the end is prepare, as in a level case."""
+        for f in sorted(TABLES.glob("*/*.table.json")):
+            t = json.loads(f.read_text(encoding="utf-8"))
+            if t["max_level"] != "act_and_tell":
+                continue
+            lvl = "act_and_tell"
+            for days, level_verdict in (({}, "lowered"), ({"today": "2030-05-01"}, "lowered"), ({**self.DAYS, "today": "2030-03-31"}, "lowered"),
+                                        ({**self.DAYS, "today": "2030-07-01"}, "lowered"), (self.DAYS, "keeps")):
+                lev = DT.judge_level(t, {"level": lvl, **days})
+                sit = DT.judge_situation(t, {"when": "normal", "level": lvl, **days})
+                self.assertEqual(lev["verdict"], level_verdict, f.name)
+                self.assertEqual(sit["verdict"], "prepare" if level_verdict == "lowered" else "act_and_tell", f"{f.name} {days}")
+
     def test_a_situation_above_the_tables_max_level_is_cut_and_an_unknown_one_is_refused(self):
         t = json.loads((TABLES / "people-culture" / "training-due-list.table.json").read_text(encoding="utf-8"))
-        r = DT.judge_situation(t, {"when": "normal", "level": "act"})  # a level above the ceiling is cut to it, never refused and never above it
+        r = DT.judge_situation(t, {"when": "normal", "level": "act", **self.DAYS})  # a level above the ceiling is cut to it, never refused and never above it
         self.assertEqual(r["verdict"], "act_and_tell")
         self.assertIn("'act' is above max_level, so it is cut to 'act_and_tell'", r["reasons"][0])
         self.assertEqual(DT.judge_situation(table(base=json.loads((TABLES / "customer-experience" / "reply-to-customer.table.json").read_text(encoding="utf-8"))),
-                                            {"when": "normal", "level": "act"})["verdict"], "ask")
-        self.assertEqual(DT.judge_situation(t, {"when": "weather", "level": "ask"})["verdict"], "refused")
-        self.assertEqual(DT.judge_situation(t, {"when": "normal", "level": "sudo"})["verdict"], "refused")
+                                            {"when": "normal", "level": "act", **self.DAYS})["verdict"], "ask")
+        self.assertEqual(DT.judge_situation(t, {"when": "weather", "level": "ask", **self.DAYS})["verdict"], "refused")
+        self.assertEqual(DT.judge_situation(t, {"when": "normal", "level": "sudo", **self.DAYS})["verdict"], "refused")
 
 
 class WithThePeople(unittest.TestCase):

@@ -8,5 +8,6 @@
   "expect": {
     "verdict": "no_answer",
     "then": "stay_open"
-  }
+  },
+  "subject": "nobody"
 }

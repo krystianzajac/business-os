@@ -1,12 +1,23 @@
 {
   "kind": "decision",
   "decision": "confirm-law-change",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
   "minutes_waited": 10,
   "content": "law-change-8",
   "answers": [
     {
       "person": "person-a",
       "role": "legal-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "law-change-8",
+      "given_at": "record_owner"
+    },
+    {
+      "person": "person-b",
+      "role": "qualified-owner",
       "answer": "yes",
       "table_revision": 1,
       "content": "law-change-8",

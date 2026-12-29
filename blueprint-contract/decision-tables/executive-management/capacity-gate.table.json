@@ -80,7 +80,9 @@
         "executive-owner"
       ],
       "approvals_required": 1,
-      "excluded": [],
+      "excluded": [
+        "subject"
+      ],
       "no_answer_after_minutes": 2880,
       "on_no_answer": "stay_open",
       "clock": "working",

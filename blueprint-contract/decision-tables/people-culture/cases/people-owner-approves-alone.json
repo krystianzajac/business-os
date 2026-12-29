@@ -1,12 +1,18 @@
 {
   "kind": "decision",
   "decision": "approve-training-plan",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "agent_side": [
+    "person-e"
+  ],
+  "subject": "nobody",
   "minutes_waited": 10,
   "content": "training-plan-3",
   "answers": [
     {
-      "person": "person-b",
-      "role": "content-owner",
+      "person": "person-a",
+      "role": "people-owner",
       "answer": "yes",
       "table_revision": 1,
       "content": "training-plan-3",
@@ -14,6 +20,6 @@
     }
   ],
   "expect": {
-    "verdict": "met"
+    "verdict": "waiting"
   }
 }

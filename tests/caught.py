@@ -9,9 +9,9 @@ SHELL_CRASH = re.compile(r"command not found|syntax error near|unbound variable"
 def crash_of(said):
     """The name of the error with which the program under test crashed, or None. Its traceback stands in the output of the failed test: quoted with escaped line ends,
     or as it is, and then there is one traceback more than there are failed checks. The line of a traceback that is not indented names the error."""
-    quoted = re.search(r"Traceback \(most recent call last\):\\+n(.*)", said)
-    if quoted:
-        name = re.search(r"\\n([A-Za-z_][\w.]*)(?=: |\\+n|['\"])", quoted.group(0))
+    quoted = re.findall(r"Traceback \(most recent call last\):\\+n(?:(?!Traceback \(most recent call last\):).)*", said)
+    if quoted:   # one error raised while another was handled gives two tracebacks: the program ended with the last
+        name = re.search(r"\\n([A-Za-z_][\w.]*)(?=: |\\+n|['\"])", quoted[-1])
         return name.group(1).rsplit(".", 1)[-1] if name else "unknown error"
     blocks = re.split(r"Traceback \(most recent call last\):\n", said)[1:]
     if len(blocks) > len(re.findall(r"(?m)^(?:FAIL|ERROR): ", said)):

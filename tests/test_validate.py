@@ -65,6 +65,8 @@ def run(fn, argv):
 
 
 class Fixture(unittest.TestCase):
+    SCAN = False   # the scan of every line for secrets takes most of the time; only the tests that are about it, and the baseline, run it
+
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="pb-validate-"))
         for name in COPY:
@@ -78,7 +80,7 @@ class Fixture(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def validate(self):
-        return run(validate.main, ["--root", str(self.tmp)])
+        return run(validate.main, ["--root", str(self.tmp)] + ([] if self.SCAN else ["--skip-scan"]))
 
     def assertRejected(self, needle):
         code, out = self.validate()
@@ -89,6 +91,7 @@ class Fixture(unittest.TestCase):
 
 class ValidateControls(Fixture):
     def test_baseline_copy_passes(self):
+        self.SCAN = True
         code, out = self.validate()
         self.assertEqual(code, 0, out)
         self.assertIn("RESULT PASS", out)
@@ -225,6 +228,8 @@ class ValidateControls(Fixture):
 
 
 class ScanControls(Fixture):
+    SCAN = True
+
     def plant(self, text):
         (self.tmp / "core/PLANTED.md").write_text(text + "\n")
 

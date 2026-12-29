@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "send-reply",
+  "minutes_waited": 10,
+  "content": "reply-17-v1",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "support-agent",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "reply-17-v1",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

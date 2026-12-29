@@ -1,0 +1,133 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "quality-management.hold-request",
+  "revision": 1,
+  "title": {
+    "en": "Hold request: prepared by an agent, decided by the quality owner",
+    "pl": "Wniosek o wstrzymanie: przygotowuje agent, decyduje właściciel jakości"
+  },
+  "level": "off",
+  "max_level": "ask",
+  "level_days_max": 90,
+  "level_owner": "quality-owner",
+  "roles": [
+    {
+      "id": "quality-operator",
+      "kind": "agent"
+    },
+    {
+      "id": "quality-reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "quality-owner",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "confidential",
+    "parts": [
+      {
+        "part": "qms",
+        "class": "confidential"
+      },
+      {
+        "part": "stock",
+        "class": "internal"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "ask",
+      "decision": "decide-hold-request"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "decide-hold-request"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decide-hold-request",
+      "title": {
+        "en": "Decide on a request to hold affected items",
+        "pl": "Zdecyduj o wniosku o wstrzymanie"
+      },
+      "record_kind": "quality.hold",
+      "decision_about": [
+        "ordinary"
+      ],
+      "deciders": [
+        "quality-owner"
+      ],
+      "approvals_required": 1,
+      "excluded": [],
+      "no_answer_after_minutes": 240,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "harm",
+      "risk": "NEW_OR_CHANGED",
+      "reversible": true
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "quality-owner",
+    "work_under_way": "hold"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

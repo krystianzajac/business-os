@@ -1,0 +1,12 @@
+{
+  "kind": "decision",
+  "decision": "decide-hold-request",
+  "minutes_waited": 0,
+  "content": "hold-request-5",
+  "answers": [],
+  "working_minutes_waited": 240,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

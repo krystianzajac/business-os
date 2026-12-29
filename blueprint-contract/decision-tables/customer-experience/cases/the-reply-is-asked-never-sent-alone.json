@@ -1,0 +1,9 @@
+{
+  "kind": "situation",
+  "when": "normal",
+  "level": "ask",
+  "expect": {
+    "verdict": "ask",
+    "decision": "send-reply"
+  }
+}

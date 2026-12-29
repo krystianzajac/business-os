@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "decide-sequence",
+  "minutes_waited": 10,
+  "content": "dependency-sequence-6",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "project-planner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "dependency-sequence-6",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

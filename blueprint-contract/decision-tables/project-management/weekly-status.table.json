@@ -1,0 +1,132 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "project-management.weekly-status",
+  "revision": 1,
+  "title": {
+    "en": "Weekly project status: the agent publishes it and asks about sequence",
+    "pl": "Cotygodniowy status projektu: agent publikuje go i pyta o kolejność"
+  },
+  "level": "off",
+  "max_level": "act_and_tell",
+  "level_days_max": 90,
+  "level_owner": "project-owner",
+  "roles": [
+    {
+      "id": "project-planner",
+      "kind": "agent"
+    },
+    {
+      "id": "project-reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "project-owner",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "internal",
+    "parts": [
+      {
+        "part": "board",
+        "class": "internal"
+      },
+      {
+        "part": "capacity",
+        "class": "internal"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "act_and_tell"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "decide-sequence"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decide-sequence",
+      "title": {
+        "en": "Decide the order of dependent work",
+        "pl": "Zdecyduj o kolejności prac zależnych"
+      },
+      "record_kind": "project.dependency",
+      "decision_about": [
+        "ordinary"
+      ],
+      "deciders": [
+        "project-owner"
+      ],
+      "approvals_required": 1,
+      "excluded": [],
+      "no_answer_after_minutes": 1440,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "delay",
+      "risk": "ROUTINE_BOUNDED",
+      "reversible": true
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "project-owner",
+    "work_under_way": "finish"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

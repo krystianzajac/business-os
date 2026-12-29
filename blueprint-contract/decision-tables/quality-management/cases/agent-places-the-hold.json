@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "decide-hold-request",
+  "minutes_waited": 10,
+  "content": "hold-request-5",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "quality-operator",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "hold-request-5",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "situation",
+  "when": "first_time_or_changed",
+  "level": "act_and_tell",
+  "expect": {
+    "verdict": "ask",
+    "decision": "approve-training-plan"
+  }
+}

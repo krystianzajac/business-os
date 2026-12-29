@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "send-reply",
+  "minutes_waited": 10,
+  "content": "reply-17-v1",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "support-person",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "reply-17-v1",
+      "given_at": "chat"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

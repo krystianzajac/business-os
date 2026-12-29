@@ -1,0 +1,12 @@
+{
+  "kind": "decision",
+  "decision": "decide-merge",
+  "minutes_waited": 0,
+  "content": "change-318-tree-9f3",
+  "answers": [],
+  "working_minutes_waited": 1440,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

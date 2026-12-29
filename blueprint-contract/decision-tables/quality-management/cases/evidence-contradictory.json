@@ -1,0 +1,8 @@
+{
+  "kind": "situation",
+  "when": "evidence_contradictory",
+  "level": "ask",
+  "expect": {
+    "verdict": "recover_first"
+  }
+}

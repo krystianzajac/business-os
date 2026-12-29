@@ -1,0 +1,16 @@
+{
+  "kind": "decision",
+  "decision": "approve-purchase",
+  "minutes_waited": 0,
+  "content": "purchase-request-9-total-4200",
+  "answers": [],
+  "working_minutes_waited": 480,
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "requested_by": "person-f",
+  "subject": "nobody",
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

@@ -1329,6 +1329,119 @@ class Decisions(unittest.TestCase):
         self.assertEqual(self.use(record={"classes": ["confidential"], "place": "own_machine"})["verdict"], "met")
 
 
+class TheDepartmentTables(unittest.TestCase):
+    """One table for each department: the files agree with the department's playbook and with what the README says about them."""
+
+    tables = sorted(TABLES.glob("*/*.table.json"))
+    new = [f for f in tables if f.parent.name not in ("finance", "gtm")]
+
+    def test_there_is_one_table_for_each_of_the_nine_other_departments(self):
+        self.assertEqual(sorted(f.parent.name for f in self.new), sorted(set(DT.DEPARTMENTS) - {"finance", "gtm"}))
+
+    def test_each_table_passes_the_check_and_is_in_its_own_departments_folder(self):
+        for f in self.tables:
+            with self.subTest(table=f.parent.name):
+                t = json.loads(f.read_text(encoding="utf-8"))
+                self.assertEqual(DT.problems_of(t), [])
+                self.assertTrue(t["workflow_id"].startswith(f.parent.name + "."), f)
+                self.assertEqual(f.stem, t["workflow_id"].split(".", 1)[1] + ".table")
+                self.assertTrue((ROOT / "playbooks" / f.parent.name).is_dir())
+                for lang_holder in [t] + t["decisions"]:
+                    self.assertEqual(set(lang_holder["title"]), {"en", "pl"})
+
+    def test_each_tables_cases_run_as_expected_and_are_three_to_five(self):
+        for f in self.new:
+            with self.subTest(table=f.parent.name):
+                folder = f.parent / "cases"
+                r = cli("cases", f, folder)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                self.assertTrue(3 <= len(list(folder.glob("*.json"))) <= 5)
+
+    def test_each_table_has_a_no_answer_a_refused_and_where_allowed_an_agent_working_alone(self):
+        for f in self.new:
+            with self.subTest(table=f.parent.name):
+                t = json.loads(f.read_text(encoding="utf-8"))
+                cases = [json.loads(x.read_text(encoding="utf-8")) for x in (f.parent / "cases").glob("*.json")]
+                verdicts = [(c["kind"], c["expect"]["verdict"]) for c in cases]
+                self.assertIn(("decision", "no_answer"), verdicts)
+                self.assertTrue(any(v == "refused" for _, v in verdicts) or any(v == "waiting" for _, v in verdicts))
+                if DT.rank(t["max_level"]) >= DT.rank("act_and_tell"):
+                    self.assertIn(("situation", "act_and_tell"), verdicts)
+
+    def test_at_most_two_decisions_and_no_agent_decides_and_nothing_asks_more_than_the_playbook(self):
+        for f in self.new:
+            with self.subTest(table=f.parent.name):
+                t = json.loads(f.read_text(encoding="utf-8"))
+                self.assertLessEqual(len(t["decisions"]), 2)
+                kinds = {r["id"]: r["kind"] for r in t["roles"]}
+                for d in t["decisions"]:
+                    self.assertTrue(all(kinds[r] == "person" for r in d["deciders"]))
+                    if d["approvals_required"] >= 2:  # two people only for money going out
+                        self.assertIn("money", d["decision_about"])
+                    self.assertEqual(d["on_no_answer"], "stay_open")
+
+    def test_the_page_says_one_approval_by_any_one_of_them_and_several_from_other_roles(self):
+        out = cli("show", EXAMPLE).stdout
+        self.assertIn("1 approval, by any one of them", out)
+        self.assertIn("2 approvals, each from another person in another role", out)
+        self.assertEqual(out.count("each from another person in another role"), 1)
+
+    def test_the_operations_purchase_is_one_approval_and_a_missing_reservation_is_recovered_first(self):
+        t = json.loads((TABLES / "operations" / "purchase-request.table.json").read_text(encoding="utf-8"))
+        d = t["decisions"][0]
+        self.assertEqual((d["deciders"], d["approvals_required"], d["excluded"]), (["purchasing-owner"], 1, ["preparer", "requester", "subject"]))
+        self.assertEqual(next(s for s in t["situations"] if s["when"] == "evidence_missing")["outcome"], "recover_first")
+        self.assertEqual(t["title"]["pl"], "Wniosek o zakup: przygotowuje agent, zatwierdza jedna osoba")
+
+    def test_the_readme_says_once_that_a_table_needs_a_blueprint_that_gives_the_access(self):
+        readme = (TABLES / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(readme.count("The agent can do it only when its own Blueprint gives it that access"), 1)
+
+    def test_each_table_that_works_alone_has_only_reversible_decisions(self):
+        for f in self.new:
+            t = json.loads(f.read_text(encoding="utf-8"))
+            if DT.rank(t["max_level"]) >= DT.rank("act_and_tell"):
+                self.assertTrue(all(d["reversible"] for d in t["decisions"]), f)
+
+    def test_the_readme_names_the_core_rules_of_each_table_and_the_playbook_has_them(self):
+        readme = (TABLES / "README.md").read_text(encoding="utf-8")
+        rows = {m.group(1): m.group(2) for m in re.finditer(r"^\| `([a-z-]+/[a-z-]+)` \|.*\| Core rules ([0-9, and]+) \|$", readme, re.M)}
+        self.assertEqual(sorted(rows), sorted(f"{f.parent.name}/{f.name[:-len('.table.json')]}" for f in self.new))
+        for key, numbers in rows.items():
+            rules = (ROOT / "playbooks" / key.split("/")[0] / "CORE_RULES.md").read_text(encoding="utf-8")
+            for n in re.findall(r"[0-9]+", numbers):
+                self.assertIn(f"**{n}.**", rules, f"{key}: core rule {n}")
+
+    def test_the_best_level_in_the_readme_is_the_tables_max_level(self):
+        readme = (TABLES / "README.md").read_text(encoding="utf-8")
+        for f in self.new:
+            t = json.loads(f.read_text(encoding="utf-8"))
+            key = f"{f.parent.name}/{f.name[:-len('.table.json')]}"
+            row = next(x for x in readme.splitlines() if x.startswith(f"| `{key}`"))
+            self.assertIn(f"| {t['max_level']} |", row)
+
+    def test_a_situation_is_capped_by_the_level(self):
+        t = json.loads((TABLES / "people-culture" / "training-due-list.table.json").read_text(encoding="utf-8"))
+        r = lambda when, level: DT.judge_situation(t, {"when": when, "level": level})
+        self.assertEqual(r("normal", "act_and_tell")["verdict"], "act_and_tell")
+        self.assertEqual(r("normal", "ask")["verdict"], "prepare")
+        self.assertEqual(r("normal", "prepare")["verdict"], "prepare")
+        self.assertEqual(r("normal", "off")["verdict"], "off")
+        self.assertEqual(r("evidence_old", "prepare")["verdict"], "recover_first")
+        self.assertEqual((r("first_time_or_changed", "ask")["verdict"], r("first_time_or_changed", "ask")["decision"]), ("ask", "approve-training-plan"))
+        self.assertEqual(r("first_time_or_changed", "prepare")["verdict"], "prepare")
+
+    def test_a_situation_above_the_tables_max_level_is_cut_and_an_unknown_one_is_refused(self):
+        t = json.loads((TABLES / "people-culture" / "training-due-list.table.json").read_text(encoding="utf-8"))
+        r = DT.judge_situation(t, {"when": "normal", "level": "act"})  # a level above the ceiling is cut to it, never refused and never above it
+        self.assertEqual(r["verdict"], "act_and_tell")
+        self.assertIn("'act' is above max_level, so it is cut to 'act_and_tell'", r["reasons"][0])
+        self.assertEqual(DT.judge_situation(table(base=json.loads((TABLES / "customer-experience" / "reply-to-customer.table.json").read_text(encoding="utf-8"))),
+                                            {"when": "normal", "level": "act"})["verdict"], "ask")
+        self.assertEqual(DT.judge_situation(t, {"when": "weather", "level": "ask"})["verdict"], "refused")
+        self.assertEqual(DT.judge_situation(t, {"when": "normal", "level": "sudo"})["verdict"], "refused")
+
+
 class WithThePeople(unittest.TestCase):
     """The business's own mapping of roles to people is never put in a repository; the examples use invented ids."""
 

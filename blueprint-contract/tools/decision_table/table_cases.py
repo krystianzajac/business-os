@@ -210,6 +210,23 @@ def judge_level(t, c):
     return {"verdict": "cut" if cut else "keeps", "level": level, "reasons": why or ["no end date is needed at this level"]}
 
 
+def judge_situation(t, c):
+    """What the agent does in a situation at a level: the table's outcome, or what it can do at that level (never more)."""
+    s = next((x for x in t["situations"] if x["when"] == c.get("when")), None)
+    level = c.get("level")
+    if s is None or level not in LEVELS:
+        return {"verdict": "refused", "reasons": ["unknown situation or level"]}
+    level, cut, lowered, why = level_in_force(t, level, c, dated=False)
+    if level == "off":
+        return {"verdict": "off", "reasons": why + ["the workflow is off: nothing is done"]}
+    if rank(OUT_MIN[s["outcome"]]) > rank(level):
+        return {"verdict": "prepare", "reasons": why + [f"the outcome '{s['outcome']}' needs level '{OUT_MIN[s['outcome']]}'; at '{level}' the agent only prepares and a person picks it up"]}
+    r = {"verdict": s["outcome"], "reasons": why + [f"{SITUATIONS[s['when']]}: {OUTCOMES[s['outcome']]}"]}
+    if "decision" in s:
+        r["decision"] = s["decision"]
+    return r
+
+
 def judge_use(t, c):
     cls, mp = t["data"]["class"], t["data"]["max_place"]
     rec = c.get("record", {})
@@ -240,7 +257,7 @@ def show(t, lang="en"):
     L(); L("WHO DECIDES (the ones that do most harm if nobody acts come first)")
     for d in sorted(t["decisions"], key=lambda x: NOBODY_ACTS.index(x["if_nobody_acts"])):
         L(f"  {name(d['title'])} ({d['id']}), if nobody acts: {d['if_nobody_acts']}")
-        L(f"    {' or '.join(d['deciders'])}; {d['approvals_required']} approval(s), each from another person in another role; not: {', '.join(d['excluded']) or 'nobody excluded'}")
+        L(f"    {' or '.join(d['deciders'])}; {'1 approval, by any one of them' if d['approvals_required'] == 1 else str(d['approvals_required']) + ' approvals, each from another person in another role'}; not: {', '.join(d['excluded']) or 'nobody excluded'}")
         L(f"    risk {d['risk']}, {'can' if d['reversible'] else 'cannot'} be undone; no answer after {d['no_answer_after_minutes']} min: " +
           (f"ask {d['deputy_role']}, who may only {d['deputy_may']}" + (f"; after {d['then_after_minutes']} min ask {d['then_decides']}" if "then_decides" in d else "") if d["on_no_answer"] == "deputy" else d["on_no_answer"].replace("_", " ")) + " (never yes)")
         L(f"    answered in one place, named by the owner of the record ({d['record_kind']}); about {', '.join(d['decision_about'])}; {d['clock']} clock")
@@ -263,14 +280,14 @@ def show(t, lang="en"):
     L("  in the business's own record, which is never in this file.")
 
 
-JUDGES = {"decision": judge_decision, "lowering": judge_lowering, "use": judge_use, "level": judge_level}
-EXPECT_KEYS = ("verdict", "then", "level", "carries_on")
+JUDGES = {"decision": judge_decision, "lowering": judge_lowering, "use": judge_use, "level": judge_level, "situation": judge_situation}
+EXPECT_KEYS = ("verdict", "then", "level", "carries_on", "decision")
 
 
 def run_case(t, c):
     """The table's answer to one case, compared with what the case expects. Returns (answer, differences)."""
     if not isinstance(c, dict) or c.get("kind") not in JUDGES:
-        return None, ["kind must be decision, lowering, use or level"]
+        return None, ["kind must be decision, lowering, use, level or situation"]
     e = c.get("expect")
     if not isinstance(e, dict) or "verdict" not in e or any(k not in EXPECT_KEYS for k in e):
         return None, [f"a case holds 'expect' with a verdict, and where they matter {', '.join(EXPECT_KEYS[1:])}"]

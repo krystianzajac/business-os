@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "decide-displacement",
+  "minutes_waited": 10,
+  "content": "displacement-12",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "executive-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "displacement-12",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "met"
+  }
+}

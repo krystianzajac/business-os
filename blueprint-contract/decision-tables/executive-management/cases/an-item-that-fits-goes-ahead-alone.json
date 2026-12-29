@@ -1,0 +1,8 @@
+{
+  "kind": "situation",
+  "when": "normal",
+  "level": "act_and_tell",
+  "expect": {
+    "verdict": "act_and_tell"
+  }
+}

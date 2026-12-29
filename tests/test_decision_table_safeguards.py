@@ -162,6 +162,8 @@ SAFEGUARDS = [  # (the check, text in the program, what it becomes, the test tha
     ('an id in the agent side has one form', 'for i in side if person_state(i, kinds)[0] != "ok"]', 'for i in side if False]', 'test_an_id_of_another_form_in_the_people_file_is_refused_and_not_tidied_up'),
     ('blank is not known', 'return v is None or (isinstance(v, str) and v.strip() == "")', 'return v is None', 'test_blank_text_in_a_case_is_not_known_and_never_met'),
     ('a blank case content is not known', 'elif blank(c.get("content")):', 'elif False:', 'test_blank_text_in_a_case_is_not_known_and_never_met'),
+    ('a situation is capped by the level', 'if rank(OUT_MIN[s["outcome"]]) > rank(level):', 'if False:', 'test_a_situation_is_capped_by_the_level'),
+    ('one approval is said as one by any one of them', "'1 approval, by any one of them' if d['approvals_required'] == 1 else", "'1 approval, by any one of them' if False else", 'test_the_page_says_one_approval_by_any_one_of_them_and_several_from_other_roles'),
     ('a blank answerer is not known', '        if state == "blank":', '        if False:', 'test_a_blank_field_of_an_answer_is_refused_whichever_it_is'),
     ('a blank relation is not known', 'return person_state(v, roles)[0] == "ok"', 'return v is not None and v != ""', 'test_a_blank_relation_is_not_known_and_waits'),
     ('the id of a role is no person', '    if v in roles:\n        return "role"', '    if False:\n        return "role"', 'test_the_id_of_a_role_is_no_person_in_an_answer_and_not_known_in_a_relation'),

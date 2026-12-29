@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "decide-merge",
+  "minutes_waited": 10,
+  "content": "change-318-tree-9f3",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "implementer",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "change-318-tree-9f3",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

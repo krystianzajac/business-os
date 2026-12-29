@@ -1,0 +1,22 @@
+{
+  "kind": "decision",
+  "decision": "review-unusual-use",
+  "minutes_waited": 10,
+  "content": "unusual-use-41",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "security-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "unusual-use-41",
+      "given_at": "record_owner"
+    }
+  ],
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "expect": {
+    "verdict": "met"
+  }
+}

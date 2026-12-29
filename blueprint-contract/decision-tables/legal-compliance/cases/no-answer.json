@@ -1,0 +1,12 @@
+{
+  "kind": "decision",
+  "decision": "confirm-law-change",
+  "minutes_waited": 0,
+  "content": "law-change-8",
+  "answers": [],
+  "working_minutes_waited": 1440,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

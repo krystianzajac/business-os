@@ -1,0 +1,19 @@
+{
+  "kind": "decision",
+  "decision": "confirm-law-change",
+  "minutes_waited": 10,
+  "content": "law-change-8",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "legal-operator",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "law-change-8",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "refused"
+  }
+}

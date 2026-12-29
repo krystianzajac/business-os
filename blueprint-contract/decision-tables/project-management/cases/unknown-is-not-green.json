@@ -1,0 +1,8 @@
+{
+  "kind": "situation",
+  "when": "evidence_missing",
+  "level": "act_and_tell",
+  "expect": {
+    "verdict": "recover_first"
+  }
+}

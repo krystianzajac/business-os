@@ -283,6 +283,34 @@ class Lock(Home):
             other.kill()
             other.wait()
 
+    def test_a_record_that_does_not_fit_the_living_process_stops_the_runner_and_stays(self):
+        """Right in form, wrong in content: the living process began before the record was written, so the record may still mean it."""
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            record = self.state / "codex-worker"
+            for when in ("Tue Dec 29 25:00:00 2026", "Wed Feb 31 10:00:00 2026", "Thu Jan 1 00:00:00 1970", "Fri Jan 1 00:00:00 2100"):
+                record.write_text(f"{other.pid} {when}\n")
+                r = self.tick()
+                self.assertEqual((r.returncode, self.starts(), record.read_text()), (1, 0, f"{other.pid} {when}\n"), when + r.stdout + r.stderr)
+                self.assertIn("does not fit the living process", r.stdout)
+        finally:
+            other.kill()
+            other.wait()
+
+    def test_a_process_that_began_after_the_record_was_written_is_another_one(self):
+        """The number was given to a new process, for example after a restart of the machine: the old record is cleared and the work starts."""
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            record = self.state / "codex-worker"
+            record.write_text(f"{other.pid} Thu Jan 1 00:00:00 2026\n")
+            old = record.stat().st_mtime - 3600
+            os.utime(record, (old, old))
+            r = self.tick()
+            self.assertEqual((r.returncode, self.starts()), (0, 1), r.stdout + r.stderr)
+        finally:
+            other.kill()
+            other.wait()
+
     def test_a_living_worker_is_known_in_every_time_zone(self):
         """The runner may start under another TZ than the one before it, or after a clock change: the record of a living worker still counts."""
         other = subprocess.Popen(["sleep", "60"])
@@ -348,10 +376,12 @@ WEAKENED = [
     ("Lock.test_a_lock_of_a_dead_process_is_recovered", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "true"),
     ("Lock.test_a_living_worker_stays_alone", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "false"),
     ("Lock.test_a_reused_process_id_is_not_the_same_process", """[ "$(started "${held%% *}")" = "${held#* }" ]""", """kill -0 "${held%% *}" 2>/dev/null"""),
-    ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$(started "${w%% *}")" = "${w#* }" ]""", "false"),
+    ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$now" = "${w#* }" ]""", "false"),
     ("Lock.test_a_worker_record_that_cannot_be_read_stops_the_runner_and_stays", """  || fail "worker record""", """  || : "worker record"""),
     ("Lock.test_a_worker_record_that_cannot_be_read_stops_the_runner_and_stays", """[[ "$w" =~ $record ]]""", """[[ "$w" =~ ^[0-9]+\\ [^\\ ].+$ ]]"""),
     ("Lock.test_a_living_worker_is_known_in_every_time_zone", """started() { LC_ALL=C TZ=UTC ps""", """started() { ps"""),
+    ("Lock.test_a_record_that_does_not_fit_the_living_process_stops_the_runner_and_stays", """|| began_after "$pid" "$WORKER" ||""", """|| true ||"""),
+    ("Lock.test_a_process_that_began_after_the_record_was_written_is_another_one", """|| began_after "$pid" "$WORKER" ||""", """|| false ||"""),
     ("Lock.test_the_runner_records_the_worker_it_starts", """; r=$?; rm -f "$t";""", """; r=$?; rm -f "$t" "$1";"""),
     ("Lock.test_a_claim_made_while_the_runner_looks_at_an_empty_name_is_kept", """if [ -e "$WORKER" ] || [ -L "$WORKER" ]; then""", "if true; then"),
     ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", "((issue|pr)-(new|open|closed)|comment|review-comment)", "[a-z-]+"),

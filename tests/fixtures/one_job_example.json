@@ -331,7 +331,7 @@
    "proof": {
     "payment_match": "4,800 pounds matched to invoice 1042",
     "cancelled_action": "reminder H-7",
-    "explanation": "Brightside has paid invoice 1042, so there is nothing to decide. The reminder is cancelled.",
+    "explanation": "Brightside has paid, so there is nothing to decide. The reminder is cancelled.",
     "stale_answer_refused": true
    },
    "reads": [
@@ -419,7 +419,7 @@
     "Chat"
    ],
    "retired_in": "scene-7",
-   "text": "Brightside's invoice 1042 is 18 days overdue. Do you want one sentence about it in your message after today's meeting?",
+   "text": "Brightside has an invoice that is long overdue. Do you want one sentence about it in your message after today's meeting?",
    "retired_at": "14:50",
    "late_answers": [
     {
@@ -464,7 +464,11 @@
    "time": "16:30",
    "sent_by": "Ms Okafor",
    "approved_by": "Ms Okafor",
-   "text": "Dear Mr Patel, thank you for meeting us today, and thank you for settling invoice 1042. I am sorry that your order of 2 March arrived four days late. The cause was a missed lorry slot at our depot, and we have moved your orders to another carrier. I will send you the new delivery schedule by Friday 12 March. Our renewal quote for 30 March is attached, and I would be glad to go through it with you. Amara Okafor"
+   "text": "Dear Mr Patel, thank you for meeting us today, and thank you for settling invoice 1042. I am sorry that your order of 2 March arrived four days late. The cause was a missed lorry slot at our depot, and we have moved your orders to another carrier. I will send you the new delivery schedule by Friday 12 March. Our renewal quote for 30 March is attached, and I would be glad to go through it with you. Amara Okafor",
+   "approved_as": [
+    "relationship-owner",
+    "cx-owner"
+   ]
   }
  ],
  "payment": {
@@ -513,5 +517,9 @@
   "Agent Support": "customer-experience",
   "Ms Okafor": "person",
   "Mr Lind": "person"
+ },
+ "roles": {
+  "relationship-owner": "Ms Okafor",
+  "cx-owner": "Ms Okafor"
  }
 }

@@ -8,14 +8,22 @@
   ],
   "subject": "nobody",
   "minutes_waited": 10,
-  "content": "dependency-sequence-6",
+  "content": "baseline-change-7",
   "answers": [
     {
-      "person": "person-c",
-      "role": "pm-owner",
+      "person": "person-a",
+      "role": "sponsor",
       "answer": "yes",
       "table_revision": 1,
-      "content": "dependency-sequence-6",
+      "content": "baseline-change-7",
+      "given_at": "record_owner"
+    },
+    {
+      "person": "person-b",
+      "role": "domain-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "baseline-change-7",
       "given_at": "record_owner"
     }
   ],

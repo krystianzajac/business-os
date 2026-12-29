@@ -30,6 +30,10 @@
     {
       "id": "domain-owner",
       "kind": "person"
+    },
+    {
+      "id": "sponsor",
+      "kind": "person"
     }
   ],
   "data": {
@@ -77,8 +81,8 @@
     {
       "id": "decide-sequence",
       "title": {
-        "en": "Decide a change of order beyond baseline and tolerance",
-        "pl": "Zdecyduj o zmianie kolejności poza planem bazowym i tolerancją"
+        "en": "Decide a change beyond tolerance, or one that may touch a company key result",
+        "pl": "Zdecyduj o zmianie poza tolerancją lub dotyczącej kluczowego wyniku firmy"
       },
       "record_kind": "project.dependency",
       "decision_about": [
@@ -86,6 +90,33 @@
       ],
       "deciders": [
         "executive-owner",
+        "domain-owner"
+      ],
+      "approvals_required": 2,
+      "excluded": [
+        "preparer",
+        "subject",
+        "agent_side"
+      ],
+      "no_answer_after_minutes": 1440,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "delay",
+      "risk": "ROUTINE_BOUNDED",
+      "reversible": true
+    },
+    {
+      "id": "decide-sequence-inside",
+      "title": {
+        "en": "Decide a change inside tolerance that touches no company key result",
+        "pl": "Zdecyduj o zmianie w tolerancji, bez wpływu na kluczowy wynik firmy"
+      },
+      "record_kind": "project.dependency",
+      "decision_about": [
+        "ordinary"
+      ],
+      "deciders": [
+        "sponsor",
         "domain-owner"
       ],
       "approvals_required": 2,

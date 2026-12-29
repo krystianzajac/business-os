@@ -165,6 +165,8 @@ def check(data, md):
     if drafts["externalWrite"] is not False or WRITE & set(drafts["allow"]) or "mail.draft" not in drafts["allow"]:
         errs.append("the Finance operator Blueprint is no longer draft only")
     for x in senders.values():
+        if data["cast"].get(x["agent"]) != "dispatch":   # an agent of a department only drafts
+            errs.append(f"the sender {x['agent']} is not the routine sender but an agent of {data['cast'].get(x['agent'])}, which only drafts")
         if not x["own_identity"] or x["capability"] not in WRITE or not x["own_blueprint"] or x["agent"] not in md or "own Blueprint" not in md:
             errs.append(f"the sender {x['agent']} has no own identity, no write capability or no word that it needs its own Blueprint")
     for m in data["customer_messages"]:
@@ -182,6 +184,16 @@ def check(data, md):
     for r in runs:
         if opened and opened[0] <= r["time"] < last and (r["sent"] != 0 or r["essential_notice"]):
             errs.append(f"the run at {r['time']} sent something to the customer while the page was open")
+    # the chair has read the page and nothing else: every number in the question stands there
+    page = md.split("## The shared page, three moments")[1].split("## What the agents said")[0]
+    for q in data["questions"]:
+        for number in re.findall(r"\d[\d,.]*\d|\d", q["text"]):
+            if number not in page and not data["handoffs"]:
+                errs.append(f"question {q['id']} says {number}, which is not on the page the chair has read")
+    # the exact text to the customer is approved by whoever holds both roles, or by each of the two
+    for m in data["customer_messages"]:
+        if m["kind"] == "one message" and (set(m.get("approved_as", [])) != {"relationship-owner", "cx-owner"} or any(data["roles"].get(r) != m["approved_by"] for r in m["approved_as"])):
+            errs.append("the exact text of the reply is not approved by the CX owner")
     # the question holds no amount unless a private handoff to the chair for this question is recorded
     for q in data["questions"]:
         if AMOUNT.search(q["text"]) and not any(h["question"] == q["id"] and h["to"] == "Agent Chair" and h["purpose"] == "this question only" for h in data["handoffs"]):
@@ -244,6 +256,25 @@ class Example(unittest.TestCase):
         change(data)
         errs = check(data, md)
         self.assertTrue(any(words in e for e in errs), errs)
+
+    def test_a_department_agent_as_sender_is_refused_also_when_every_place_agrees(self):
+        def change(d):
+            d["senders"][0]["agent"] = "Agent Accounts"
+            for s in d["scenes"]:
+                if s.get("sender"):
+                    s["sender"] = "Agent Accounts"
+            for m in d["customer_messages"]:
+                m["sent_by"] = m["sent_by"].replace("Agent Dispatch", "Agent Accounts")
+        self.refused(change, "is not the routine sender", MD.replace("Agent Dispatch", "Agent Accounts"))
+
+    def test_a_question_with_a_fact_the_chair_has_not_read_is_refused(self):
+        for text in ("Brightside's invoice 1042 is overdue. Do you want", "Brightside has an invoice that is 18 days overdue. Do you want"):
+            old = "Brightside has an invoice that is long overdue. Do you want"
+            self.refused(lambda d: d["questions"][0].update(text=d["questions"][0]["text"].replace(old, text)), "which is not on the page", MD.replace(old, text))
+
+    def test_a_reply_without_the_cx_owners_approval_is_refused(self):
+        self.refused(lambda d: next(m for m in d["customer_messages"] if m["kind"] == "one message").update(approved_as=["relationship-owner"]), "not approved by the CX owner")
+        self.refused(lambda d: d["roles"].update({"cx-owner": "Mr Lind"}), "not approved by the CX owner")
 
     def test_a_scene_without_a_decider_is_refused(self):
         self.refused(lambda d: d["scenes"][0].update(who_decided=""), "no decider")

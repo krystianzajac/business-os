@@ -28,12 +28,12 @@ Template: CORE_RULES v2
 
 ## Stop and escalate
 
-- **9.** **Reliability:** a session is not a 24/7 supervisor. Install an external watchdog/scheduler before claiming continuous recovery. Reconcile running processes, Git, board and CI after resume and prevent duplicate writers. **Disk:** every copy (worktree, checkout, build output, temp folder) has an owner and an end: removed at PASS/FAIL, task close, session end and resume. Heavy jobs run only through `CONTROL/scripts/heavy_run.py`. (`OPERATIONS/DISK.md`)
+- **9.** **Reliability:** a session is not a 24/7 supervisor. Install an external watchdog/scheduler before claiming continuous recovery. Reconcile running processes, Git, board and CI after resume; prevent duplicate writers. **Disk:** every copy (worktree, checkout, build output, temp folder) has an owner and an end: removed at PASS/FAIL, task close, session end and resume. Heavy jobs run only through `CONTROL/scripts/heavy_run.py`. (`OPERATIONS/DISK.md`)
 - **12.** **Exceptions:** request one precise decision only for out-of-mandate scope, irreversible actions, privileged changes, unapproved financial commitments or protected policy changes. Never ask about your own work or delegated actions.
 
 ## Keep work moving
 
-- **8.** **Throughput:** short always-loaded rules, on-demand documents, task-lived agents, durable findings; retire contexts. Limit writers to CI capacity, avoid redundant reviews; the lead chooses and names the model for every agent (`AGENTS/lead.md`, "Model choice").
+- **8.** **Throughput:** short always-loaded rules, on-demand detailed documents, task-lived agents, durable findings; retire contexts. Limit writers to CI capacity, avoid redundant reviews; the lead chooses and names the model for every agent (`AGENTS/lead.md`, "Model choice").
 - **16.** **Lessons learnt:** capture material failures and successes, including a permanent test/lint/hook guard or a reason why not. Batch weekly DA challenge and bounded measurement before promotion. Protected governance, secrets, spend and cross-company information never change through self-improvement alone.
 
 ## Rules for this function

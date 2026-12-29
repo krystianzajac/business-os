@@ -18,8 +18,8 @@ Use it:
 
 Do not use it:
 
-- for a customer with an open complaint or dispute about the amount chased: hold and route to CX;
-- for any customer where the relationship owner has asked for a hold, until the hold is reviewed;
+- for a discretionary reminder to a customer with any open complaint or dispute: hold it and route to CX. Only the business's own written rule may say that some complaints do not hold it. A notice that the contract or the law requires is not discretionary and goes its own route;
+- for any customer where the relationship owner has asked for a hold. A hold names a reason, who asked, a last day and a next check. On the last day the business's written rule says what happens; without a rule the finance owner's deputy is asked. No hold is open ended;
 - for consumer debts or regulated credit without a separate legal review; this procedure is written for business customers.
 
 ## Inputs and evidence
@@ -28,7 +28,7 @@ Do not use it:
 |---|---|
 | Aged debtors with invoice detail | Accounting system |
 | Contract terms, payment terms, billing contact | Contract record, CRM |
-| Open complaints, disputes and case holds | CX case system |
+| Open complaints, disputes and case holds | CX case system: one line, open or not and since when, never the content |
 | Relationship owner and contact suppression | CRM, contact policy |
 | Payment provider failed payment report | Provider |
 | Previous reminders sent | Collections log |
@@ -72,7 +72,7 @@ Measures: overdue undisputed / total due; DSO for invoiced accounts `= (average 
 | S4 Final reminder | 30 days overdue | Email | D3 | Agent drafts; finance and operations manager sends | Exact approval per account |
 | S5 Escalation | 45 days overdue | Letter | D4 | Human, after Legal approval of the text and finance owner decision | Exact human decision |
 
-Before every send, check: no open dispute or complaint, no relationship-owner hold, contact is the approved billing contact, the reminder is not a duplicate, the amount and invoice are correct and unpaid as of today's bank reconciliation, and the customer is within the cadence limit (no more than one finance reminder per week).
+Before every send, check: no open complaint or dispute of this customer (see "Do not use it"), no relationship-owner hold, contact is the approved billing contact, the reminder is not a duplicate, the amount and invoice are correct and unpaid as of today's bank reconciliation, and the customer is within the cadence limit (no more than one finance reminder per week). While several departments have something due to this customer, follow step 7 of the recipe `one-job-several-departments` (`RECIPES/one-job-several-departments/RECIPE.md`): the relationship owner's one message goes first and a reminder that is not an essential notice waits for it. When departments disagree about the customer, the relationship owner decides (step 6).
 
 ### 4. Dunning letter set
 
@@ -123,7 +123,7 @@ Not drafted here. The wording of any formal demand, letter before action or noti
 ## How an agent runs it
 
 1. **Refresh weekly.** After bank reconciliation, update the aged debt report and allocate receipts. Never chase an invoice that has been paid but not yet allocated. Compute days overdue from absolute due dates and check any stated weekday against the calendar.
-2. **If prerequisites are missing.** If the aged debtors, CX case status, relationship owner or contact policy is missing, do not wait and do not send: build the report, mark the missing screen fields Unknown with who will supply them, hold every reminder whose screen is incomplete, and list each gap in section 7 with an owner and what it unblocks.
+2. **If prerequisites are missing.** If the aged debtors, CX case status, relationship owner or contact policy is missing, do not wait and do not send: build the report, mark the missing screen fields Unknown with who will supply them, hold every reminder whose screen is incomplete, and list each gap in section 7 with the source, its last good check, the next try, who repairs it and what it unblocks.
 3. **Screen each account.** Check dispute, complaint, relationship hold, contact suppression and last contact. Record the screening result.
 4. **Send or hold.** Send D0 to D2 only where R02 has been promoted to standing authority for those templates and the screen is clean; otherwise queue them for one human approval batch.
 5. **Escalate.** Prepare D3 for exact approval and the S3 call list for relationship owners; assemble S5 packs for Legal.

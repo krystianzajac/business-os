@@ -30,6 +30,17 @@ RECIPE_WORDS = ("**Look.**", "Introduce yourself once", "One question per messag
                 "when the chair is part of the matter, cannot be reached or holds the concern back", "Nobody needs the chair's permission for that")
 
 
+SET_UP = "SET_UP_IN_TEN_MINUTES.md"
+SET_UP_WORDS = ("One shared page", "One list of the person's decisions", "One line to each agent", "One reviewer from outside", "Check that it works, the same day",
+                "Two agents have settled one real question between them, without the person", "Each agent can say where it finds the person's newest decision")
+FIRST_HOUR_LINE = ("- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ("
+                   "[set-up page](../../../recipes/work-with-other-agents/templates/" + SET_UP + "); in the ZIP: `RECIPES/work-with-other-agents/templates/" + SET_UP + "`)")
+
+
+def has_line(lines):
+    return any(l == FIRST_HOUR_LINE for l in lines)
+
+
 def flat(path):
     return " ".join(pathlib.Path(path).read_text(encoding="utf-8").split())
 
@@ -92,6 +103,23 @@ class Present(unittest.TestCase):
         for word in ("Example Ltd", "Now", "Next", "Waiting for", "Settled", "Only the person can do"):
             self.assertIn(word, template)
 
+    def test_the_set_up_page_names_the_four_things_and_the_same_day_check_and_is_linked(self):
+        page = RECIPE_DIR / "templates" / SET_UP
+        self.assertEqual(missing(flat(page), SET_UP_WORDS), [])
+        self.assertLess(len(page.read_text(encoding="utf-8").split()), 500)
+        self.assertIn("(templates/" + SET_UP + ")", flat(RECIPE_DIR / "RECIPE.md"))
+        self.assertIn("recipes/work-with-other-agents/templates/" + SET_UP, flat(ROOT / "README.md"))
+
+    def test_the_first_hour_of_all_eleven_has_the_line_right_after_the_update_check(self):
+        pages = sorted(PLAYBOOKS.glob("*/BOOTSTRAP/FIRST_HOUR.md"))
+        self.assertEqual(len(pages), 11)
+        for page in pages:
+            with self.subTest(page.parent.parent.name):
+                lines = page.read_text(encoding="utf-8").splitlines()
+                check = [i for i, l in enumerate(lines) if l.startswith("- [ ] Set up the update check")]
+                self.assertEqual(len(check), 1)
+                self.assertEqual(lines[check[0] + 1], FIRST_HOUR_LINE)
+
     def test_the_recipe_describes_no_product_and_no_message_format(self):
         text = flat(RECIPE_DIR / "RECIPE.md").lower()
         for word in ("envelope", "json", "protocol", "api key", "webhook"):
@@ -137,6 +165,16 @@ class TakenOutOfACopy(unittest.TestCase):
 
     def test_recipe(self):
         self.check_each(flat(RECIPE_DIR / "RECIPE.md"), RECIPE_WORDS)
+
+    def test_set_up_page(self):
+        self.check_each(flat(RECIPE_DIR / "templates" / SET_UP), SET_UP_WORDS)
+
+    def test_the_first_hour_line_taken_out_of_a_copy_is_noticed(self):
+        for page in sorted(PLAYBOOKS.glob("*/BOOTSTRAP/FIRST_HOUR.md")):
+            with self.subTest(page.parent.parent.name):
+                lines = page.read_text(encoding="utf-8").splitlines()
+                self.assertTrue(has_line(lines))
+                self.assertFalse(has_line([l for l in lines if l != FIRST_HOUR_LINE]))
 
 
 if __name__ == "__main__":

@@ -188,8 +188,9 @@ SAFEGUARDS = [  # (the check, text in the program, what it becomes, the test tha
 
 
 def run_test(copy: Path, name: str) -> subprocess.CompletedProcess:
+    """One test by its whole name (a shorter name would run a second test too), against the given copy of the program."""
     env = {"PATH": "/usr/bin:/bin", "DECISION_TABLE_TOOL": str(copy / "decision_table.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
-    return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", T, "-k", name], capture_output=True, text=True, env=env,
+    return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", T, "-k", "*." + name], capture_output=True, text=True, env=env,
                           timeout=300, cwd=str(TESTS))
 
 
@@ -222,15 +223,20 @@ class Safeguards(unittest.TestCase):
         for check, old, new, name in SAFEGUARDS:
             with self.subTest(check=check):
                 self.assertEqual(text.count(f"def {name}("), 1, f"{T} has no test {name}")
-        done = run_test(FOLDER, "test_a_key_given_twice_is_refused")
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for name in sorted({row[3] for row in SAFEGUARDS}):
+            with self.subTest(test=name):
+                done = run_test(FOLDER, name)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Ran 1 test", done.stdout + done.stderr)
 
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, name) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
                 done = run_test(self.copy_with(old, new, n), name)
                 self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
-                self.assertIn("FAIL", done.stdout + done.stderr)
+                said = done.stdout + done.stderr
+                self.assertIn("Ran 1 test", said, f"{name} did not run")
+                self.assertRegex(said, r"FAILED \(failures=[0-9]+\)", f"{name} must fail by its own assertion, not by an error:\n{said}")
 
 
 if __name__ == "__main__":

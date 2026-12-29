@@ -1924,7 +1924,7 @@ class DecimalAmounts(Rehearsal):
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], self.effects()), ("applied", 1), answer)
         claims = [json.loads(p.read_text()) for p in (self.state / "claims").glob("*.json")]
-        self.assertEqual([c["amount"] for c in claims], ["36.60"])  # the claim holds the amount as it was approved
+        self.assertEqual([c.get("amount") for c in claims], ["36.60"])  # the claim holds the amount as it was approved
 
     def test_a_credit_is_shown_with_its_sign_and_counted_by_its_size_and_frees_no_room(self):
         draft, review = self.drafted("-36.60")
@@ -1947,7 +1947,10 @@ class DecimalAmounts(Rehearsal):
         for other in ("-36.6", "-36.600", "36.60", -36, "-36.60 "):  # equal as numbers or not, spelled differently: another action
             answer = self.act(self.request(text, payload={**payload, "amount": other}))
             self.assertEqual((answer["status"], answer["reason"]), ("refused", "approval_mismatch"), (other, answer))
-        self.set_caps({"max_amount": "36.59", "currency": "GBP", "decimals": 2}, revision=2)
+        self.set_caps({"max_amount": "36.59", "currency": "GBP", "decimals": 2}, revision=1)  # the revision is the one approved: only the size against the cap can refuse it
+        answer = self.act(self.request(text))
+        self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "over_limit", 0), answer)
+        self.set_caps({"max_amount": "36.59", "currency": "GBP", "decimals": 2}, revision=2)  # another revision refuses too
         answer = self.act(self.request(text))
         self.assertEqual((answer["status"], answer["reason"], self.effects()), ("refused", "over_limit", 0), answer)
         self.set_caps({"max_amount": "500.00", "currency": "GBP", "decimals": 2}, revision=1)
@@ -1963,11 +1966,14 @@ class DecimalAmounts(Rehearsal):
         self.set_caps({"max_amount": "500.00", "currency": "GBP", "decimals": 3})
         draft, review = self.drafted("36.601")
         self.assertEqual(self.prepare("ap-0001", draft, review)[0], 0)
-        for bad_caps in ({"max_amount": "500.001", "currency": "GBP", "decimals": 2}, {"max_amount": "-5", "currency": "GBP", "decimals": 2}, {"max_amount": "500.00", "currency": "GBP", "decimals": 13},
-                         {"max_amount": "500.00", "currency": "GBP", "decimals": True}, {"max_amount": 500.5, "currency": "GBP", "decimals": 2}):
+        for bad_caps, said in (({"max_amount": "500.001", "currency": "GBP", "decimals": 2}, "with at most its decimals"), ({"max_amount": "-5", "currency": "GBP", "decimals": 2}, "holds no cap"),
+                               ({"max_amount": "500.00", "currency": "GBP", "decimals": 13}, "decimals is not a whole number"), ({"max_amount": "500.00", "currency": "GBP", "decimals": True}, "decimals is not a whole number"),
+                               ({"max_amount": 500.5, "currency": "GBP", "decimals": 2}, "Unreadable: limits.json")):
             self.set_caps(bad_caps)
             draft, review = self.drafted("36.60")
-            self.assertIn(self.prepare("ap-0001", draft, review)[0], (1, 2), bad_caps)  # a cap that is a float is a damaged record (2), the others no record (1)
+            code, text = self.prepare("ap-0001", draft, review)
+            self.assertIn(code, (1, 2), bad_caps)  # a cap that is a float is a damaged record (2), the others no record (1)
+            self.assertIn(said, text, bad_caps)  # and it is refused for this reason, not for another
 
     def test_a_limits_record_without_decimals_takes_whole_amounts_of_zero_or_more_as_before(self):
         self.set_caps({"max_amount": 500, "currency": "GBP"})

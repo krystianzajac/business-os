@@ -78,11 +78,20 @@ class Base(unittest.TestCase):
             self.source(source, text)
         (self.control / "sources" / "quotes.json").unlink(missing_ok=True)  # a sheet is never overwritten: each call starts from none
         code, out = self.make(self.draft(self.lines([("q1", source, quote, statement)], cited=cited)))
+        return code, out, self.entry()
+
+    def entry(self):
+        """The first entry of the sheet. Without one, every read of it is a failed assertion: a missing entry shows as the fault it is, not as an error."""
         entries = self.sheet()["quotes"] if (self.control / "sources" / "quotes.json").exists() else []
-        return code, out, (entries[0] if entries else None)
+        return entries[0] if entries else NoEntry()
 
     def result(self, quote, **kw):
         return self.one(quote, **kw)[2]["result"]
+
+
+class NoEntry(dict):
+    def __getitem__(self, key):
+        raise AssertionError("the program made no entry: there is no sheet, or it holds no quote")
 
 
 class Outcomes(Base):
@@ -572,7 +581,7 @@ class Whole(Base):
         lines = self.lines([("q1", "terms", quote, statement)], body=False) + body
         (self.control / "sources" / "quotes.json").unlink(missing_ok=True)
         code, out = self.make(self.draft(lines))
-        e = self.sheet()["quotes"][0]
+        e = self.entry()
         return code, e["result"], e["reason"]
 
     def test_a_statement_that_is_a_whole_line_of_the_draft_is_accepted(self):

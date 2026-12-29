@@ -203,13 +203,16 @@ class Safeguards(unittest.TestCase):
         for name in sorted(names):
             done = run_test(TOOLS, name)
             self.assertEqual(done.returncode, 0, f"{name} fails with the real program:\n{done.stdout}{done.stderr}")
+            self.assertIn("Ran 1 test", done.stdout + done.stderr)
 
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, name) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
                 done = run_test(self.copy_with(old, new, n), name)
                 self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
-                self.assertIn("FAIL", done.stdout + done.stderr)
+                said = done.stdout + done.stderr
+                self.assertIn("Ran 1 test", said, f"{name} did not run")
+                self.assertRegex(said, r"FAILED \(failures=[0-9]+\)", f"{name} must fail by its own assertion, not by an error:\n{said}")
 
 
 if __name__ == "__main__":

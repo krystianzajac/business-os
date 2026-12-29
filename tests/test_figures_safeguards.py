@@ -260,6 +260,7 @@ class Safeguards(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="safeguards-")).resolve()
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
+        shutil.copytree(TOOLS.parent / "schema", cls.tmp / "schema")  # the tools read ../schema: a copy without it makes the rehearsal fail before any test ran
         cls.sources = {m: (TOOLS / m).read_text(encoding="utf-8") for m in ("figures.py", CAF, PAF, CON)}
 
     def copy_with(self, old, new, n, module="figures.py"):
@@ -286,15 +287,20 @@ class Safeguards(unittest.TestCase):
             with self.subTest(check=check):
                 found = [x for x in (TESTS / file).read_text(encoding="utf-8").splitlines() if f"def {name}(" in x]
                 self.assertEqual(len(found), 1, f"{file} has no test {name}")
-        done = run_test(TOOLS, F, "test_a_doubled_row_is_an_error_naming_it")  # the real program passes a named test, so a failure below is the missing check
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for file, name in sorted({(row[3], row[4]) for row in SAFEGUARDS}):  # the real program passes every named test, so a failure below is the missing check
+            with self.subTest(test=name):
+                done = run_test(TOOLS, file, name)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Ran 1 test", done.stdout + done.stderr)
 
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
                 done = run_test(self.copy_with(old, new, n, *module), file, name)
                 self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
-                self.assertIn("FAIL", done.stdout + done.stderr)
+                said = done.stdout + done.stderr
+                self.assertIn("Ran 1 test", said, f"{name} did not run")
+                self.assertRegex(said, r"FAILED \(failures=[0-9]+\)", f"{name} must fail by its own assertion, not by an error:\n{said}")
 
 
 if __name__ == "__main__":

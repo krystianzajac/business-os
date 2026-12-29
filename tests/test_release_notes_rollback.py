@@ -22,12 +22,14 @@ REGISTER = {"last_id": 1, "last_retro": "2026-12-07", "changes": [
 RELEASES = {"coding": ("8.1.0", "8.0.1"), "gtm": ("4.1.0", "4.0.1"), **{d: ("1.2.0", "1.1.1") for d in (
     "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture", "project-management", "quality-management")}}
 
-# the eleven releases after them and the release that each follows; the earlier release already has the retro recipe, so its notes keep the register and name the file to take back
-NEXT_RELEASES = {"coding": ("8.2.0", "8.1.0"), "gtm": ("4.2.0", "4.1.0"), **{d: ("1.3.0", "1.2.0") for d in RELEASES if d not in ("coding", "gtm")}}
-
-# and the eleven after those: each follows the release before it, and its notes say the rule that is new
-NEWEST_RELEASES = {"coding": ("8.3.0", "8.2.0"), "gtm": ("4.3.0", "4.2.0"), **{d: ("1.4.0", "1.3.0") for d in RELEASES if d not in ("coding", "gtm")}}
-NEW_IN = ((NEXT_RELEASES, ("A person's decision is final", "one-list-of-decisions")), (NEWEST_RELEASES, ("Talk to the other agents yourself", "work-with-other-agents")))
+# the later sets of eleven, oldest first: each follows the one before it, and its notes say what is new. A set is added in the line before the marker.
+# The earlier release already has the retro recipe, so the notes keep the register and name the file to take back.
+LATER = []
+LATER.append(({"coding": ("8.2.0", "8.1.0"), "gtm": ("4.2.0", "4.1.0"), "customer-experience": ("1.3.0", "1.2.0"), "executive-management": ("1.3.0", "1.2.0"), "finance": ("1.3.0", "1.2.0"), "it-cybersecurity": ("1.3.0", "1.2.0"), "legal-compliance": ("1.3.0", "1.2.0"), "operations": ("1.3.0", "1.2.0"), "people-culture": ("1.3.0", "1.2.0"), "project-management": ("1.3.0", "1.2.0"), "quality-management": ("1.3.0", "1.2.0")}, ("A person's decision is final", "one-list-of-decisions")))
+LATER.append(({"coding": ("8.3.0", "8.2.0"), "gtm": ("4.3.0", "4.2.0"), "customer-experience": ("1.4.0", "1.3.0"), "executive-management": ("1.4.0", "1.3.0"), "finance": ("1.4.0", "1.3.0"), "it-cybersecurity": ("1.4.0", "1.3.0"), "legal-compliance": ("1.4.0", "1.3.0"), "operations": ("1.4.0", "1.3.0"), "people-culture": ("1.4.0", "1.3.0"), "project-management": ("1.4.0", "1.3.0"), "quality-management": ("1.4.0", "1.3.0")}, ("Talk to the other agents yourself", "work-with-other-agents")))
+# end of the later sets
+NEW_IN = tuple(LATER)
+NEWEST_RELEASES = LATER[-1][0]
 
 
 class Rollback(unittest.TestCase):
@@ -117,12 +119,13 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
                 self.assertIn("never remove them", back)
                 self.assertIsNone(re.search(r"(?i)\bremove\b[^.]*\bretro register", back.replace("never remove them", "")), back)
 
-    def test_the_three_sets_are_three_steps_of_the_same_eleven(self):
-        self.assertEqual(set(RELEASES), set(NEXT_RELEASES))
-        self.assertEqual(set(RELEASES), set(NEWEST_RELEASES))
-        for pid in RELEASES:
-            self.assertEqual(RELEASES[pid][0], NEXT_RELEASES[pid][1])
-            self.assertEqual(NEXT_RELEASES[pid][0], NEWEST_RELEASES[pid][1])
+    def test_each_set_is_the_next_step_of_the_same_eleven(self):
+        before = RELEASES
+        for releases, _ in LATER:
+            self.assertEqual(set(releases), set(RELEASES))
+            for pid in RELEASES:
+                self.assertEqual(before[pid][0], releases[pid][1])
+            before = releases
 
     def test_each_new_note_says_the_rule_and_lists_its_changed_files_with_the_checksum_of_each(self):
         import hashlib

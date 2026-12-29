@@ -370,7 +370,7 @@ class FiguresR01(fr.Rehearsal):
         self.assertIn("exhibit figures is for another draft", review["content"])
 
     def test_a_figure_from_a_source_the_route_does_not_rely_on_is_refused(self):
-        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "rows": [{"id": "b1", "amount": "120.00", "currency": "GBP"}]})
+        write_json(self.control / "sources" / "bank-lines.json", {"revision": "b1", "currency_field": "currency", "rows": [{"id": "b1", "amount": "120.00", "currency": "GBP"}]})  # a source that is fine in every way but one: the route does not rely on it
         draft = self.operator_drafts_with_figures(self.worker_sheet())
         stray = [PLAN[0], {"name": "period-entries", "op": "sum", "source": "bank-lines", "field": "amount", "unit": "GBP"}, PLAN[2]]
         code, out = self.reviewer_sheet(draft, stray)
@@ -458,7 +458,7 @@ class FiguresR01(fr.Rehearsal):
         self.target = a[3]
         record, payload = self.printed_record(a[2]), self.printed_payload(a[2])
         route = json.loads((self.tmp / "actions.json").read_text())["routes"][self.capability]["route"]
-        for what, records in (("no records", None), ("a name that is not a sheet", {"figures": "ledger-period"}), ("another slot", {"mandate": "figures-0001"}), ("two", {"figures": "figures-0001", "mandate": "figures-0002"})):
+        for what, records in (("no records", None), ("a name that is not a sheet", {"figures": "ledger-period"}), ("another slot", {"mandate": "figures-0001"}), ("two", {"figures": "figures-0001", "mandate": "figures-0002"}), ("the right record and one more slot", {"figures": "figures-0001", "mandate": "mandate-0001"})):
             forged = {k: v for k, v in payload.items() if k != "records"} | ({"records": records} if records else {})
             digest = CA.action_hash(self.capability, a[3], CA.payload_digest(forged), route, record["limits_revision"], record["policy_epoch"], record["expiry"])
             write_json(self.control / "approvals" / "ap-a.json", {k: v for k, v in record.items() if k != "records"} | ({"records": records} if records else {}) | {"action_hash": digest})

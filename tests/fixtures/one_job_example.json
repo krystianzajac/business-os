@@ -200,7 +200,7 @@
     },
     {
      "file": "playbooks/finance/FORMS/CREDIT_CONTROL_AND_DUNNING.md",
-     "contains": "for a customer with an open complaint or dispute about the amount chased"
+     "contains": "for a discretionary reminder to a customer with any open complaint or dispute"
     }
    ],
    "person_asked": false,

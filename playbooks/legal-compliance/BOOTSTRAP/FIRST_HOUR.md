@@ -40,6 +40,7 @@ Start useful legal work without inventing authority or advice. Use this when set
 - [ ] Tools and data sources used by agents listed with terms status
 - [ ] One short note to the owner: the 90-day list, the gaps and only the blocking questions
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ([set-up page](../../../recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md); in the ZIP: `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] First safe work chosen: the 90-day list as the first useful output, then one deadline sweep and one contract review in SHADOW ([DEPLOYMENT.md](../DEPLOYMENT.md))
 
 ## Before any route leaves SHADOW

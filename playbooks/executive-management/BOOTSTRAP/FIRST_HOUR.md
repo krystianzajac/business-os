@@ -38,6 +38,7 @@ Set up Executive management without inventing authority.
 - [ ] Current WIP counted at the agreed unit; over-limit items listed, not stopped
 - [ ] Owner minutes per week baseline started (a simple diary is enough)
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ([set-up page](../../../recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md); in the ZIP: `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] First safe work chosen: usually the exception sweep in SHADOW and the first weekly owner note
 
 ## Before any route leaves SHADOW

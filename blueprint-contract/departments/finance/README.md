@@ -45,7 +45,7 @@ The operator prepares every route. Every route stays off until the finance owner
 | Route | Operator prepares | A person does | Reviewer checks | Data the operator reads |
 |---|---|---|---|---|
 | R01 | Matches and draft entries, missing documents | Posts entries | Sample against source documents | invoices, ledger, bank-feed |
-| R02 | Draft invoices, reminders, customer checks | Approves terms, sends | Price, tax and delivery evidence | contracts, crm, invoices, ledger, tax-rates, working-calendar |
+| R02 | Draft invoices, reminders, customer checks | Approves terms, sends | Price, tax and delivery evidence | case-status, contracts, crm, invoices, ledger, tax-rates, working-calendar |
 | R03 | Bill matching, expense checks, exceptions | Approves spend | Duplicates, budget, split spend | purchases, suppliers, invoices, budget |
 | R04 | Payment proposal only | Makes, checks, releases and reconciles | Payee against the verified master, totals | ledger, suppliers |
 | R05 | Bank matching, 13-week forecast, warnings | Decides what to do about cash | Opening cash to the statement | bank-feed, ledger |
@@ -67,7 +67,7 @@ Each route has two entries. **The draft relies on** the sources that its review 
 |---|---|---|
 | R01 | `ledger-period`, `mandate`, `figures` | `ledger-period`, `mandate`, `approval-record`, `action-state`, `figures` |
 | R02, invoices | `mandate`, `billing-event`, `crm`, `invoices`, `tax-rates`, `working-calendar`, `figures` | `mandate`, `billing-event`, `crm`, `invoices`, `tax-rates`, `working-calendar`, `figures` |
-| R02, reminders | `mandate`, `crm`, `invoices`, `figures` | `mandate`, `contact-policy`, `crm`, `invoices`, `figures` |
+| R02, reminders | `mandate`, `case-status`, `crm`, `invoices`, `figures` | `mandate`, `contact-policy`, `crm`, `invoices`, `figures` |
 | R02, customer checks | `mandate`, `crm` | `mandate`, `crm` |
 | R03 | `mandate`, `purchases`, `budget`, `figures` | `mandate`, `reservation`, `purchases`, `budget`, `figures` |
 | R04 | `payee-details`, `balance`, `mandate`, `ledger`, `figures` | `payee-details`, `balance`, `mandate`, `reservation`, `hold`, `approval-record`, `action-state`, `one-signer-decision`, `ledger`, `figures` |
@@ -101,6 +101,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `budget` | `budget.read` | `budget.read` | - |
 | `figures` | `exhibit` | `exhibit` | the figures sheet for this item, word for word: for each figure its name, value, unit, operation, source with its revision, rows used and rows left out, and the time; the program that the carrier runs makes it, no agent |
 | `ledger` | `ledger.read` | `ledger.read` | - |
+| `case-status` | `case-status.read` | `exhibit` | one line for the customer, word for word: open or not, and since when; never the content of a case |
 | `ledger-period` | `ledger.read` | `ledger.read` | - |
 | `mandate` | `exhibit` | `exhibit` | complete: all clauses, revocations and stop entries of the mandate for this route and this amount, word for word: scope, caps and expiry |
 | `payroll-input` | `exhibit` | `exhibit` | People's approved input for the run: totals and counts only; the person looks at the record `payroll-input`; a person checks: each person's pay |

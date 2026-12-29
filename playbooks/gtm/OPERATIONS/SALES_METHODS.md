@@ -114,7 +114,7 @@
 *Extends the `retention-expansion` route.*
 
 1. For each segment write what a good year looks like: who visits or calls, how often, what news they get, which events they are invited to, and which signal starts an extra contact.
-2. Each visit has a purpose, a note and one next step. Service problems go to Customer experience first; nobody sells into an open complaint.
+2. Each visit has a purpose, a note and one next step. Service problems go to Customer experience first; nobody sells into an open complaint. A new offer or quote to a customer with an open complaint waits for the relationship owner's yes, and a renewal notice the contract requires goes under Customer experience R11. Several departments due to one customer: step 7 of the recipe `one-job-several-departments` (`RECIPES/one-job-several-departments/RECIPE.md`); when they disagree, the relationship owner decides.
 3. Hospitality and gifts: name the purpose, people, value and approver beforehand, and follow the company's policy and the customer's own. No policy means no hospitality (*owner decides* budget and limit). Public officials always go to Legal first.
 4. A customer newsletter goes only to people who may receive it, and has an opt-out.
 5. **A loyalty programme** starts with the behaviour it should change and the group that would not do it anyway. Finance works out the cost of rewards, the liability for unused ones and the break-even. Write the rules in plain words: earning, using, expiry, changes and ending. Legal checks them. Try it with one group against a similar group without it.

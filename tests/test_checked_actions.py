@@ -1201,7 +1201,7 @@ class Totals(Case):
         self.assertEqual([(a["status"], a["reason"]) for a in answers], [("applied", None), ("applied", None), ("applied", None), ("refused", "over_limit"), ("applied", None)])
         self.assertEqual(self.effects(), 4)
         self.assertTrue(all(set(c) - {"route", "currency"} == set(self.claims()[0]) - {"route", "currency"} for c in self.claims()))  # only the two stored fields are new
-        self.assertEqual({(c["route"], c["currency"]) for c in self.claims()}, {("payments", "GBP")})
+        self.assertEqual({(c.get("route"), c.get("currency")) for c in self.claims()}, {("payments", "GBP")})
         self.assertEqual([p.name for p in (self.state / "locks").iterdir() if p.name.startswith("m-")], [])  # no lock of a total is taken or made
 
     def test_another_currency_than_an_earlier_claim_was_counted_in_is_refused_and_not_added(self):
@@ -1334,7 +1334,7 @@ class Totals(Case):
         for total in (TOTAL, None):
             self.limits(total=total)
             self.expect(self.pay("1.00"), "applied")
-        self.assertEqual({(c["route"], c["currency"]) for c in self.claims()}, {("payments", "GBP")})
+        self.assertEqual({(c.get("route"), c.get("currency")) for c in self.claims()}, {("payments", "GBP")})
 
     def test_a_change_of_configuration_does_not_free_room(self):
         """The claim's own route counts: a capability that was removed, or moved to another route, leaves its payments in the total."""
@@ -1410,7 +1410,11 @@ class Totals(Case):
                 CA.money(bad, 0 if bad.denominator == 4 else 1)
         self.assertEqual(CA.money(Fraction(1, 4), 2), "0.25")
         spec = {"cap": Fraction(10), "decimals": 0}
-        self.assertEqual(CA.total_figures(spec, Fraction(1, 4), Fraction(1)), ("0.25", "1.00", "10.00", "8.75"))  # more places where a figure needs them, one number of places for all
+        try:
+            figures = CA.total_figures(spec, Fraction(1, 4), Fraction(1))
+        except ValueError as exc:  # a figure that does not fit its places is a failed assertion, not an error that could come from anywhere
+            self.fail(f"a figure was cut or refused instead of shown with the places it needs: {exc}")
+        self.assertEqual(figures, ("0.25", "1.00", "10.00", "8.75"))  # more places where a figure needs them, one number of places for all
         rng = random.Random(7)
         for _ in range(400):
             decimals = rng.randint(0, 4)

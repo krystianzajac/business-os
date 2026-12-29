@@ -242,8 +242,8 @@ class Script(unittest.TestCase):
         code, out = self.cli(row(max_age_hours=1, last_good="2027-03-01T09:59:00Z", last_fired="2027-03-01T12:20:00Z"))
         self.assertEqual(code, 1)
         self.assertIn("last_fired is in the future", out)
-        self.assertEqual([l for l in out.splitlines() if l.startswith("OLD")][0].split("Then: ")[1], "Run the backup by hand")
         self.assertEqual(out.splitlines()[-1], "ROWS 1, GAPS 0, OLD 1, UNPROVEN 0, CLOCK 1")
+        self.assertEqual([l.split("Then: ")[1] for l in out.splitlines() if l.startswith("OLD")], ["Run the backup by hand"])
 
     def test_two_clocks_may_differ_by_five_minutes_and_not_more(self):
         self.assertEqual(self.cli(row(last_good="2027-03-01T12:05:00Z", last_fired="2027-03-01T12:05:00Z")), (0, ""))

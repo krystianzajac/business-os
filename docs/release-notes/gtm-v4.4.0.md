@@ -11,10 +11,12 @@ A minor release: new lessons, nothing removed. It builds on 4.3.0.
 - In `FORMS/CUSTOMER_JOURNEY_MAP.md` the relationship owner decides when departments disagree about a customer, and the owner's one message goes first.
 - In `OPERATIONS/SALES_METHODS.md` a new offer or quote to a customer with an open complaint waits for the relationship owner's yes, and a renewal notice that the contract requires goes under Customer experience route R11. The recipe is named in the recipe tables of `START_HERE.md` and `COOKBOOK.md`.
 
-Scripts and example files that changed: 0, listed below.
+Scripts and example files that changed: 1, listed below.
 
 ## What changed in scripts and example files
-No script and no example file changed. Everything that changed is text.
+| File | SHA-256 | What changed |
+|---|---|---|
+| `RECIPES/keep-every-promise/scripts/promises.py` | `66585ed8b2bf7a3c903e8b1feb3ac92e0688a2661bad658b319eb240a320c305` | new in this ZIP, with the recipe it belongs to |
 
 ## How to go back
 Go back to 4.3.0: download `Universal-GTM-Playbook-v4.3.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.3.0, check it against SHA-256 `0ebe5c07e532ed5d9b1ccfc0645fba31596b292c6647760556b98ef8ba7acfd9`, and replace the folder. Keep your list of decisions, your shared page and your retro register, if you started them, with their history; never remove them. 4.3.0 does not have the new steps, but those files stay as plain files that people and agents can still read.

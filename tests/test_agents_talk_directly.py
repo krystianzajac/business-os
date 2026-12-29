@@ -34,7 +34,7 @@ SET_UP = "SET_UP_IN_TEN_MINUTES.md"
 SET_UP_WORDS = ("One shared page", "One list of the person's decisions", "One line to each agent", "One reviewer from outside", "Check that it works, the same day",
                 "Two agents have settled one real question between them, without the person", "Each agent can say where it finds the person's newest decision")
 FIRST_HOUR_LINE = ("- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ("
-                   "[set-up page](../../../recipes/work-with-other-agents/templates/" + SET_UP + "); in the ZIP: `RECIPES/work-with-other-agents/templates/" + SET_UP + "`)")
+                   "`RECIPES/work-with-other-agents/templates/" + SET_UP + "`)")
 
 
 def has_line(lines):

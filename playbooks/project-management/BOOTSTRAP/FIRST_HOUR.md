@@ -40,7 +40,7 @@ Set up project management without inventing capacity or authority. Use this when
 - [ ] Waiting counted by where the next step sits, including other functions
 - [ ] One exception queue presented to the owner (`../START_HERE.md`)
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
-- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ([set-up page](../../../recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md); in the ZIP: `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] First safe work chosen: usually the daily sweep and the first weekly status in SHADOW
 
 ## Before any route leaves SHADOW

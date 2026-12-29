@@ -42,7 +42,7 @@ Use this when setting up People and culture in a new business, or in an existing
 - [ ] Single points of knowledge and authority noted for the first [skills and succession matrix](../FORMS/SKILLS_AND_SUCCESSION_MATRIX.md)
 - [ ] [Management overhead log](../FORMS/MANAGEMENT_OVERHEAD_LOG.md) started for every agent role
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
-- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ([set-up page](../../../recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md); in the ZIP: `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] Decision request sent to the owner with only the blocking questions
 
 ## Before any route leaves SHADOW

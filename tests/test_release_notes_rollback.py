@@ -141,7 +141,7 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
                     self.assertEqual(int(said.group(1)), len(rows))
                     if releases is NEWEST_RELEASES:               # the files are in the state of the newest release only
                         for path, digest in rows:
-                            self.assertEqual(hashlib.sha256((ROOT / "playbooks" / pid / path).read_bytes()).hexdigest(), digest, path)
+                            self.assertEqual(hashlib.sha256((ROOT / "recipes" / path[8:] if path.startswith("RECIPES/") else ROOT / "playbooks" / pid / path).read_bytes()).hexdigest(), digest, path)
 
 
 if __name__ == "__main__":

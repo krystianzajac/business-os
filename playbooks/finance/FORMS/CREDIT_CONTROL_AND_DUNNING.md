@@ -18,7 +18,7 @@ Use it:
 
 Do not use it:
 
-- for a discretionary reminder to a customer with any open complaint or dispute: hold it and route to CX. Only the business's own written rule may say that some complaints do not hold it. A notice that the contract or the law requires is not discretionary and goes its own route;
+- for a customer with an open complaint or dispute, except as follows. An open complaint or billing dispute holds discretionary reminders and marketing. The business's own written rule may name complaints that do not hold a reminder, never a billing dispute; marketing is always held. A new offer or quote waits for the relationship owner's yes. A notice that safety, the contract or the law requires is not held and goes under its qualified owner's authority. Finance sees only that a complaint is open and since when; whether the written rule covers it is answered by Customer experience with yes or no;
 - for any customer where the relationship owner has asked for a hold. A hold names a reason, who asked, a last day and a next check. On the last day the business's written rule says what happens; without a rule the finance owner's deputy is asked. No hold is open ended;
 - for consumer debts or regulated credit without a separate legal review; this procedure is written for business customers.
 

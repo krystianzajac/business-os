@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from caught import not_proved
+
 ROOT = Path(__file__).resolve().parent.parent
 REAL = ROOT / "recipes" / "know-what-nobody-is-watching" / "scripts" / "watched.py"
 TESTS = ROOT / "tests" / "test_know_what_nobody_is_watching.py"
@@ -72,9 +74,7 @@ class Safeguards(unittest.TestCase):
                     copy.write_text(changed, encoding="utf-8")
                     run = run_test(copy, test)
                     said = run.stdout + run.stderr
-                    self.assertIn("Ran 1 test", said, test + " did not run")
-                    self.assertNotEqual(run.returncode, 0, "with the check taken out, " + test + " still passes")
-                    self.assertRegex(said, r"FAILED \(failures=[0-9]+\)", test + " must fail by its own assertion, not by an error:\n" + said)
+                    self.assertEqual(not_proved(run.returncode, said), "", "with the check taken out, " + test + ":\n" + said)
 
     def test_a_copy_that_is_not_valid_python_does_not_count(self):
         with self.assertRaises(SyntaxError):

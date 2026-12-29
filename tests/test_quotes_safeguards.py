@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from caught import not_proved
+
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "blueprint-contract" / "tools"
 TESTS = ROOT / "tests"
@@ -209,10 +211,8 @@ class Safeguards(unittest.TestCase):
         for n, (check, old, new, name) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
                 done = run_test(self.copy_with(old, new, n), name)
-                self.assertNotEqual(done.returncode, 0, f"with the check '{check}' taken out, {name} still passes:\n{done.stdout}{done.stderr}")
                 said = done.stdout + done.stderr
-                self.assertIn("Ran 1 test", said, f"{name} did not run")
-                self.assertRegex(said, r"FAILED \(failures=[0-9]+\)", f"{name} must fail by its own assertion, not by an error:\n{said}")
+                self.assertEqual(not_proved(done.returncode, said), "", f"with the check '{check}' taken out, {name}:\n{said}")
 
 
 if __name__ == "__main__":

@@ -90,7 +90,7 @@ Use these stages and rename only if the business model needs it. Support runs al
 | Contact policy owner | CX owns the shared contact policy by default, through the designated relationship owner, unless the business profile names someone else |
 | Marketing consent | GTM owns marketing consent, preferences and suppression within that policy |
 | Service and essential notices | Purpose-specific; never carry promotion; not blocked by a marketing opt-out |
-| Conflicts | Active complaint or open billing dispute holds discretionary marketing and chasing until resolved; the relationship owner decides when departments disagree about a customer, with a named deputy and deadline; the owner's one message goes first (step 7 of the recipe `one-job-several-departments` (`RECIPES/one-job-several-departments/RECIPE.md`)) |
+| Conflicts | An open complaint or billing dispute holds discretionary reminders and marketing. The business's own written rule may name complaints that do not hold a reminder, never a billing dispute; marketing is always held. A new offer or quote waits for the relationship owner's yes. A notice that safety, the contract or the law requires is not held and goes under its qualified owner's authority. The hold lasts until the matter is resolved; the relationship owner decides when departments disagree about a customer, with a named deputy and deadline; the owner's one message goes first (step 7 of the recipe `one-job-several-departments` (`RECIPES/one-job-several-departments/RECIPE.md`)) |
 | Frequency | One cap across all functions, checked against the central suppression and send record |
 
 ### Opportunity backlog

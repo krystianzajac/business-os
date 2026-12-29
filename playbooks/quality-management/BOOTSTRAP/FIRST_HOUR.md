@@ -39,7 +39,7 @@ Set up Quality without inventing authority, evidence or release status. Use this
 - [ ] Last reversible step per fulfilment route requested from Ops
 - [ ] One prioritised gap list on the existing board; credible harm first
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
-- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ([set-up page](../../../recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md); in the ZIP: `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] First safe work chosen: usually the hold sweep, NCR triage and the document register gap check
 
 ## Before any route leaves SHADOW

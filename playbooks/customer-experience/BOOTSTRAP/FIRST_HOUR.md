@@ -42,7 +42,7 @@ Question 1 is the shared question about people. Questions 2 to 13 are specific t
 - [ ] Existing contact rules found (holds, frequency caps, consent) and the owner of each recorded
 - [ ] Risk list started: no out-of-hours cover, no named incident owner, remedies granted with no register, surveys or marketing sent during complaints
 - [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
-- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes ([set-up page](../../../recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md); in the ZIP: `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] Decision request sent to the owner with only the blocking questions
 
 ## Before any route leaves SHADOW

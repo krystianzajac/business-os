@@ -157,7 +157,7 @@ def check(data, md):
             if dep in BLUEPRINTS:
                 if src not in allowed(dep) and src not in ("page", "own-records"):
                     errs.append(f"{s['id']}: {read['agent']} reads {src}, which its Blueprint does not allow")
-            elif src not in ("page", "own-records"):
+            elif src not in ("page", "own-records") and src not in next((x.get("reads", []) for x in data["senders"] if x["agent"] == read["agent"]), []):
                 errs.append(f"{s['id']}: {read['agent']} reads {src}, and has no Blueprint to allow it")
     # whoever sends has its own identity and write capability; an agent that only drafts never sends
     senders = {x["agent"]: x for x in data["senders"]}
@@ -184,6 +184,22 @@ def check(data, md):
     for r in runs:
         if opened and opened[0] <= r["time"] < last and (r["sent"] != 0 or r["essential_notice"]):
             errs.append(f"the run at {r['time']} sent something to the customer while the page was open")
+    for x in senders.values():
+        for source in x.get("reads", []):
+            if not any(r["agent"] == x["agent"] and r["source"] == source for s in scenes for r in s["reads"]):
+                errs.append(f"the sender {x['agent']} may read {source} and never does")
+    # who sends checks the contact policy when it sends; who drafts never evaluates what only the case shows
+    for s in scenes:
+        if s.get("sender") and not any(r["agent"] == s["sender"] and r["source"] == "contact-policy" for r in s["reads"]):
+            errs.append(f"{s['id']}: the sender did not check the contact policy")
+        if any(r["source"] == "contact-policy" and r["agent"] not in senders for r in s["reads"]):
+            errs.append(f"{s['id']}: the contact policy is checked by an agent that does not send")
+        if any("business" in r and r["business"] == "H2" for r in s["rules"]):
+            c = s.get("complaint_rule", {})
+            if c.get("rule") != "H2" or not any(r["agent"] == c.get("asked_by") and r["source"] == "case-status.read" for r in s["reads"]):
+                errs.append(f"{s['id']}: the question about the complaint is not asked by the agent that saw its status, or names another rule")
+            if not any(r["agent"] == c.get("judged_by") and r["source"] == "cases.read" for r in s["reads"]) or c.get("passed_on") not in ("yes", "no") or f"{c.get('judged_by')} answers {c.get('passed_on')}, and nothing more" not in md:
+                errs.append(f"{s['id']}: what the complaint is about is not judged by the agent that may read the case, or more than yes or no is passed on")
     # the chair has read the page and nothing else: every number in the question stands there
     page = md.split("## The shared page, three moments")[1].split("## What the agents said")[0]
     for q in data["questions"]:
@@ -266,6 +282,14 @@ class Example(unittest.TestCase):
             for m in d["customer_messages"]:
                 m["sent_by"] = m["sent_by"].replace("Agent Dispatch", "Agent Accounts")
         self.refused(change, "is not the routine sender", MD.replace("Agent Dispatch", "Agent Accounts"))
+
+    def test_the_drafter_judging_the_complaint_or_the_contact_policy_is_refused(self):
+        four = lambda d: next(s for s in d["scenes"] if s["id"] == "scene-4")
+        self.refused(lambda d: four(d)["complaint_rule"].update(judged_by="Agent Accounts"), "judged by the agent that may read the case")
+        self.refused(lambda d: four(d)["complaint_rule"].update(passed_on="it is about a late delivery"), "more than yes or no")
+        one = lambda d: next(s for s in d["scenes"] if s["id"] == "scene-1")
+        self.refused(lambda d: one(d)["reads"].remove({"agent": "Agent Dispatch", "department": "dispatch", "source": "contact-policy"}), "did not check the contact policy")
+        self.refused(lambda d: one(d)["reads"].append({"agent": "Agent Accounts", "department": "finance", "source": "contact-policy"}), "by an agent that does not send")
 
     def test_a_question_with_a_fact_the_chair_has_not_read_is_refused(self):
         for text in ("Brightside's invoice 1042 is overdue. Do you want", "Brightside has an invoice that is 18 days overdue. Do you want"):

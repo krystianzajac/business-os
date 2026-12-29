@@ -25,6 +25,7 @@ NEW = f"NEW_ACTIVITY count=1 since {AT} kinds=issue,comment (untrusted content; 
 IDLE = f"NO_NEW_ACTIVITY since {AT} kinds=issue,comment"
 OLD_CURSOR = {"cursor": AT, "seen": ["k1"]}
 NEW_CURSOR = {"cursor": "2027-01-02T00:00:00Z", "seen": ["k1", "k2"]}
+PS_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}   # a start time is kept in one language and one time zone
 
 
 class Home(unittest.TestCase):
@@ -69,8 +70,8 @@ class Home(unittest.TestCase):
         f = self.home / "codex.starts"
         return len(f.read_text().splitlines()) if f.exists() else 0
 
-    def tick(self, run=None):
-        env = {"PATH": f"{self.home / 'bin'}:/usr/bin:/bin", "HOME": str(self.home), "APPGH_PRINCIPAL": "agent-one", "APPGH_WATCH": str(self.home / "bin" / "app-watch")}
+    def tick(self, run=None, **more):
+        env = {**more, "PATH": f"{self.home / 'bin'}:/usr/bin:/bin", "HOME": str(self.home), "APPGH_PRINCIPAL": "agent-one", "APPGH_WATCH": str(self.home / "bin" / "app-watch")}
         return subprocess.run(["bash", str(run or RUN)], env=env, capture_output=True, text=True, timeout=60)
 
     def tick_quiet(self):
@@ -215,7 +216,7 @@ class Lock(Home):
     def test_a_living_worker_stays_alone(self):
         p = subprocess.Popen(["sleep", "60"])
         try:
-            started = re.sub(r" +", " ", subprocess.run(["ps", "-o", "lstart=", "-p", str(p.pid)], capture_output=True, text=True).stdout.strip())
+            started = re.sub(r" +", " ", subprocess.run(["ps", "-o", "lstart=", "-p", str(p.pid)], capture_output=True, text=True, env=PS_ENV).stdout.strip())
             self.lock.write_text(f"{p.pid} {started}\n")
             r = self.tick()
             self.assertEqual((r.returncode, self.starts(), self.lock.exists()), (0, 0, True))
@@ -228,7 +229,7 @@ class Lock(Home):
         """The runner was killed hard: its lock is stale, its worker still runs. The next tick starts no second worker."""
         worker = subprocess.Popen(["sleep", "60"])
         try:
-            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(worker.pid)], capture_output=True, text=True).stdout.split())
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(worker.pid)], capture_output=True, text=True, env=PS_ENV).stdout.split())
             (self.state / "codex-worker").write_text(f"{worker.pid} {since}\n")
             self.pending.write_text(json.dumps(dict(OLD_CURSOR, tries=1)))
             r = self.tick()
@@ -250,7 +251,7 @@ class Lock(Home):
         """The interval between the start of a worker and its record: the claim appears after the runner has looked, and before the new worker starts."""
         other = subprocess.Popen(["sleep", "60"])
         try:
-            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True).stdout.split())
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True, env=PS_ENV).stdout.split())
             # the watch runs after the runner's look at the record: the stub writes the claim of the first worker there
             self.write_exe("bin/app-watch", f"#!/bin/sh\nprintf '%s\\n' '{other.pid} {since}' > '{self.state}/codex-worker'\ncat '{self.home}/watch.out'\n")
             r = self.tick()
@@ -265,7 +266,7 @@ class Lock(Home):
         """A living worker, and a record nobody can read: the runner cannot know that the worker has ended, so it starts nothing and removes nothing."""
         other = subprocess.Popen(["sleep", "60"])
         try:
-            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True).stdout.split())
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True, env=PS_ENV).stdout.split())
             record = self.state / "codex-worker"
             real_cat = shutil.which("cat", path="/usr/bin:/bin")
             self.write_exe("bin/cat", f"#!/bin/sh\ncase \"$1\" in *codex-worker) exit 1;; esac\nexec {real_cat} \"$@\"\n")   # unreadable for any user, root too
@@ -274,10 +275,25 @@ class Lock(Home):
             self.assertEqual((r.returncode, self.starts(), record.exists()), (1, 0, True), r.stdout + r.stderr)
             self.assertIn("cannot be read", r.stdout)
             (self.home / "bin" / "cat").unlink()
-            for text in ("", "nonsense\n", f"{other.pid}\n", f"{other.pid} \n", f"x{other.pid} {since}\n"):
+            for text in ("", "nonsense\n", f"{other.pid}\n", f"{other.pid} \n", f"x{other.pid} {since}\n", f"{other.pid} not-a-start-time\n", f"{other.pid} {since} more\n", f"{other.pid} {since[:-5]}\n"):
                 record.write_text(text)
                 r = self.tick()
                 self.assertEqual((r.returncode, self.starts(), record.read_text()), (1, 0, text), repr(text) + r.stdout)
+        finally:
+            other.kill()
+            other.wait()
+
+    def test_a_living_worker_is_known_in_every_time_zone(self):
+        """The runner may start under another TZ than the one before it, or after a clock change: the record of a living worker still counts."""
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True, env=PS_ENV).stdout.split())
+            record = self.state / "codex-worker"
+            record.write_text(f"{other.pid} {since}\n")
+            for zone in ("UTC", "Asia/Tokyo", "America/New_York"):
+                r = self.tick(TZ=zone)
+                self.assertEqual((r.returncode, self.starts(), record.exists()), (0, 0, True), zone + r.stdout + r.stderr)
+                self.assertIn("still working", r.stdout)
         finally:
             other.kill()
             other.wait()
@@ -286,7 +302,7 @@ class Lock(Home):
         """The name is empty when the runner looks. A living worker claims it right after that look: the runner never clears it."""
         other = subprocess.Popen(["sleep", "60"])
         try:
-            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True).stdout.split())
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True, env=PS_ENV).stdout.split())
             real_cat = shutil.which("cat", path="/usr/bin:/bin")
             # the runner's next read of the name is where the other worker's claim appears: a stub of cat, and of rm, makes it there
             self.write_exe("claim", f"#!/bin/sh\n[ -e '{self.state}/codex-worker' ] || printf '%s\\n' '{other.pid} {since}' > '{self.state}/codex-worker'\n")
@@ -334,6 +350,8 @@ WEAKENED = [
     ("Lock.test_a_reused_process_id_is_not_the_same_process", """[ "$(started "${held%% *}")" = "${held#* }" ]""", """kill -0 "${held%% *}" 2>/dev/null"""),
     ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$(started "${w%% *}")" = "${w#* }" ]""", "false"),
     ("Lock.test_a_worker_record_that_cannot_be_read_stops_the_runner_and_stays", """  || fail "worker record""", """  || : "worker record"""),
+    ("Lock.test_a_worker_record_that_cannot_be_read_stops_the_runner_and_stays", """[[ "$w" =~ $record ]]""", """[[ "$w" =~ ^[0-9]+\\ [^\\ ].+$ ]]"""),
+    ("Lock.test_a_living_worker_is_known_in_every_time_zone", """started() { LC_ALL=C TZ=UTC ps""", """started() { ps"""),
     ("Lock.test_the_runner_records_the_worker_it_starts", """; r=$?; rm -f "$t";""", """; r=$?; rm -f "$t" "$1";"""),
     ("Lock.test_a_claim_made_while_the_runner_looks_at_an_empty_name_is_kept", """if [ -e "$WORKER" ] || [ -L "$WORKER" ]; then""", "if true; then"),
     ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", "((issue|pr)-(new|open|closed)|comment|review-comment)", "[a-z-]+"),

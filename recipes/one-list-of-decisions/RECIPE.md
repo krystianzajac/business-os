@@ -32,6 +32,7 @@ Whenever more than one agent works for a person. It holds decisions that touch t
 6. [agent] **When notes differ, ask the agent, not the note.** If one agent's note and another agent's plan differ, the first asks the second what the person told THEM. It never overrules the plan from its own note.
 7. [agent] **Only what was said.** What the person really said or wrote goes on the list, never an agent's reading of it. What another agent passes on carries that agent's name and place, so that it can be looked up. If it cannot be found, it goes to "To be settled": it binds nobody, the last decision in force stays, and that agent is asked for the source, never the person. Without a source it is taken off, and the decision in force stays as it was. Only a subject with no decision in force then counts as not decided.
 8. [agent] **If it cannot be done.** Say so once, in one line, to the person, and carry on with the rest. The entry stays as it is.
+9. [agent] **Put a new decision so that it can be taken.** Two things that can be answered differently are two questions, also when they arrive in one sentence. For each: the question in one line, the reason for it, what is known with its source, what is not known, your recommendation, and by when. If it was decided before, say so first, with the date and where it stands.
 
 ## Human touchpoints
 

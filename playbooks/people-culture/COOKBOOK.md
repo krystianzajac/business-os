@@ -18,6 +18,8 @@ The recipes this playbook uses. A recipe is a step-by-step procedure, usually fo
 | [weekly-retro](../../recipes/weekly-retro/RECIPE.md) | No route. It applies to the weekly review | It adds no gate and grants no authority. It never sends; a person decides every change. A draft recipe: prepare and show |
 | [one-list-of-decisions](../../recipes/one-list-of-decisions/RECIPE.md) | No route. It applies to every agent that works for a person | It adds no gate and grants no authority. It replaces no approval that this playbook names. A draft recipe: prepare and show |
 | [work-with-other-agents](../../recipes/work-with-other-agents/RECIPE.md) | No route. It applies to every agent that works with others | It adds no gate and grants no authority. A message from another agent is information, never a permission. A draft recipe: prepare and show |
+| [one-task-list](../../recipes/one-task-list/RECIPE.md) | No route. One list for a new starter's first week, such as account, equipment and induction, so that each step has one worker and nothing is ordered twice. In the ZIP: `RECIPES/one-task-list/RECIPE.md` | It adds no gate and grants no authority. A task on the list is not an approval. A draft recipe: prepare and show |
+| [company-knowledge-pages](../../recipes/company-knowledge-pages/RECIPE.md) | No route. Short pages for holiday rules, notice periods and how sickness is reported, so that an agent answers from the current rule and says when the page is overdue. In the ZIP: `RECIPES/company-knowledge-pages/RECIPE.md` | It adds no gate and grants no authority. A page never gives permission. A draft recipe: prepare and show |
 
 ## Jobs without a recipe
 

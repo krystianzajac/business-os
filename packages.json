@@ -1,6 +1,6 @@
 {
   "schema_version": "0.2",
-  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares eighteen (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The status of each package says whether its version is released or still being prepared; releases.json holds the address and SHA-256 of each published ZIP, and earlier versions stay as their tags and ZIPs. For playbooks that declare a common_contract, that field records the required revision and SHA-256 of the common architecture v0.2 candidate; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
+  "note": "Package registry (candidate). Describes what can be bundled and what each package needs. Bundles are built from packages, not repositories. Released packages are not modified to carry this metadata. Coding and GTM require nothing (GTM carries its own core v0.1 snapshot in COMMON/). Coding declares the candidate recipes that its release includes; GTM declares twenty-four (draft recipes, copied unchanged into its ZIP). Candidate playbooks (status candidate) are published for review: not released, not certified, not in releases.json. The status of each package says whether its version is released or still being prepared; releases.json holds the address and SHA-256 of each published ZIP, and earlier versions stay as their tags and ZIPs. For playbooks that declare a common_contract, that field records the required revision and SHA-256 of the common architecture v0.2 candidate; a copy is in core/v0.2-candidate, but the contract is not released, so it is marked unavailable to installers and compatibility is not asserted. scripts/check_candidate.py checks the manifest of each of them and, given a copy of the contract, its digest.",
   "packages": [
     {
       "id": "core-v0.1",
@@ -32,7 +32,8 @@
         "versioning",
         "stay-current",
         "weekly-retro",
-        "work-with-other-agents"
+        "work-with-other-agents",
+        "one-task-list"
       ],
       "interfaces": [],
       "load": {
@@ -49,7 +50,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "12339990959948dc4255f115249fff77b383b039deb19f924dd15886e51644a2"
+      "manifest_sha256": "bd7ff59c29960716b01ea4e5ba1b10478084df25038f402af8a89233fe9c527e"
     },
     {
       "id": "gtm",
@@ -82,6 +83,8 @@
         "copywriting",
         "weekly-retro",
         "work-with-other-agents",
+        "one-task-list",
+        "company-knowledge-pages",
         "one-job-several-departments"
       ],
       "interfaces": [],
@@ -111,7 +114,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "ac409e974ee35d79aabe2c73b751ae76b220ff384410bc0048d93d9b742d71f5"
+      "manifest_sha256": "3800aaca8ffad8b3dc349c2410dbed41f9f7d48f08c3f6cfe455393f7256aa80"
     },
     {
       "id": "design-kit",
@@ -753,7 +756,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "307021b747e406408d18e3f511c6cdbf5c529a5ee244b95a84c072420d4fd484",
+      "manifest_sha256": "ab69c430076ece5bd1e6cd8b0221b1436fe9daddaf24137e2566f8ada33adc64",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -765,10 +768,12 @@
       "recipes": [
         "book-a-meeting",
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "one-job-several-departments",
         "one-list-of-decisions",
+        "one-task-list",
         "public-review-monitoring-and-reply",
         "shared-enquiry-triage",
         "stay-current",
@@ -786,7 +791,7 @@
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f33f0dfc84d9aa567639afa6fab7b9da948d99907b5202c01210ea5b48f546b3",
+      "manifest_sha256": "f5f8c21b27bd04da5a6bb6a8a6e4fe798012348c880204e62509a847155f5b14",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -799,10 +804,12 @@
         "ai-opportunity-review",
         "book-a-meeting",
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
         "one-list-of-decisions",
+        "one-task-list",
         "stay-current",
         "versioning",
         "weekly-retro",
@@ -818,17 +825,19 @@
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "d07a0a799b10d5a80e0f50f8776cd7355d3103ca2d8e1dbee7f66c03c3a06b7e",
+      "manifest_sha256": "4cd74fa7c7dfcea248a2a1e223bd3cc9bab9319b8308ea8703f2abde45b83df3",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
         "brief-and-scope",
         "choose-follow-up-route",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "label-financial-figures",
         "one-job-several-departments",
         "one-list-of-decisions",
+        "one-task-list",
         "register-recurring-responsibility",
         "screen-and-enrich-contact-list",
         "stay-current",
@@ -854,15 +863,17 @@
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "33fa7a0dcc2c7b8348832945f1f073afc99152a32ebb23ed345ab468b1636855",
+      "manifest_sha256": "5aca08b82f48e46d9e959e775a0e37b8d4c5e2cd8e60dc17679e488d5bc1a463",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "one-list-of-decisions",
+        "one-task-list",
         "qualify-agent-for-role",
         "stay-current",
         "versioning",
@@ -886,13 +897,15 @@
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "a877c06b0dcc2fff6c9f59cea4023778a44c0aefadef42036b9fcf4612a9f1c5",
+      "manifest_sha256": "a3508f76f4680c6705ac0619820fceb9f39218e31312bb4a2435d780818ac2c3",
       "requires": [],
       "recipes": [
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "one-list-of-decisions",
+        "one-task-list",
         "stay-current",
         "trade-secret-capture",
         "versioning",
@@ -916,7 +929,7 @@
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "3da8838743ad5d9f831d38f67191eda7ed2be51f57622f0d7de5dea65a858bd0",
+      "manifest_sha256": "6d6994503a8140041dc469d5852b5f77465f3123b33116cb061016abe7953f51",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -927,9 +940,11 @@
       },
       "recipes": [
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "one-list-of-decisions",
+        "one-task-list",
         "stay-current",
         "versioning",
         "weekly-retro",
@@ -945,7 +960,7 @@
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "aac02903310d34836156ee247ce6139486621a1fdd19493478172d9991ab5de5",
+      "manifest_sha256": "5c5fdabb0b677b2f099e9c1ba4e5e7c5dfd4ed65dc960e1eed3519d1e281a119",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -956,10 +971,12 @@
       },
       "recipes": [
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "onboard-agent-identity",
         "one-list-of-decisions",
+        "one-task-list",
         "qualify-agent-for-role",
         "stay-current",
         "versioning",
@@ -976,7 +993,7 @@
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "583b888bad948af8d497ff236c62800be783bf23bac921ca5fba64f396689f66",
+      "manifest_sha256": "6bece97ff7e3a72102b4a626c8224de4ab30d7b5f34a65224a4cad459c75973a",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -987,9 +1004,11 @@
       },
       "recipes": [
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "one-list-of-decisions",
+        "one-task-list",
         "stay-current",
         "versioning",
         "weekly-grooming",
@@ -1006,7 +1025,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "1892034ad0d77f1bafafc878761e57e647b05c9bbcf86fda791cc76c34d0f486",
+      "manifest_sha256": "69bf2c7a6b10c1c918dea0b715677942c5724449b813899b488ef7570eb2d273",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1017,9 +1036,11 @@
       },
       "recipes": [
         "brief-and-scope",
+        "company-knowledge-pages",
         "copywriting",
         "durable-memory-and-resume",
         "one-list-of-decisions",
+        "one-task-list",
         "stay-current",
         "versioning",
         "weekly-retro",

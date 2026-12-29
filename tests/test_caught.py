@@ -7,7 +7,7 @@ from pathlib import Path
 
 from caught import does_not_start, not_proved
 
-GOOD = "F\n====\nFAIL: test_x\nAssertionError: 0 != 1\nRan 1 test in 0.1s\n\nFAILED (failures=1)\n"
+GOOD = "F\n====\nFAIL: test_x\nTraceback (most recent call last):\nAssertionError: 0 != 1\nRan 1 test in 0.1s\n\nFAILED (failures=1)\n"
 
 
 class Caught(unittest.TestCase):
@@ -18,8 +18,8 @@ class Caught(unittest.TestCase):
         for code, said, why in ((0, "Ran 1 test\nOK\n", "still passes"),
                                 (1, "ModuleNotFoundError\nRan 0 tests\n", "did not run"),
                                 (1, "ERROR: test_x\nRan 1 test in 0.1s\nFAILED (errors=1)\n", "by an error"),
-                                (1, GOOD.replace("0 != 1", "'refused' not found in \"ModuleNotFoundError: No module named 'quotes_base'\""), "does not work"),
-                                (1, GOOD.replace("0 != 1", "1 != 0 : runner: line 12: now: unbound variable"), "does not work")):
+                                (1, GOOD.replace("0 != 1", "1 != 0 : Traceback (most recent call last):\nNameError: name 'x' is not defined"), "crashed"),
+                                (1, GOOD.replace("0 != 1", "1 != 0 : runner: line 12: now: unbound variable"), "crashed")):
             with self.subTest(why=why):
                 self.assertIn(why, not_proved(code, said))
 
@@ -38,8 +38,15 @@ class Caught(unittest.TestCase):
             self.assertIn("FAILED (failures=1)", text)
             self.assertIn("ModuleNotFoundError", not_proved(code, text))
             self.assertIn("does not start", does_not_start(tool))
+            for crash, name in (("raise TypeError('x')", "TypeError"), ("len(None)", "TypeError"), ("{}['a']", "KeyError"), ("raise SystemExit(open('/nowhere'))", "FileNotFoundError")):   # it starts, and crashes on its input
+                code, text = said("import sys\nif '--help' in sys.argv: sys.exit('usage: tool')\n" + crash + "\n")
+                self.assertEqual(does_not_start(tool), "")
+                self.assertIn(f"crashed ({name})", not_proved(code, text))
+                self.assertEqual(not_proved(code, text, crash=name), "")   # the row says that its check prevents exactly this crash
+                self.assertIn("what came was " + name, not_proved(code, text, crash="ZeroDivisionError"))
             code, text = said("print('usage: tool; accepted')\n")   # weakened, and it works: the fault is caught
             self.assertEqual((not_proved(code, text), does_not_start(tool)), ("", ""))
+            self.assertIn("no crash", not_proved(code, text, crash="TypeError"))   # named, but it did not come
 
 
 if __name__ == "__main__":

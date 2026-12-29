@@ -176,6 +176,15 @@ SAFEGUARDS = [  # (the check, text in quotes.py, what it becomes with the check 
 ]
 
 
+# These checks refuse an input on which the program would crash. The crash is what they prevent, so it is the proof, but only this one (see caught.py).
+CRASH = {
+    'a damaged draft is refused': 'TypeError',
+    'a draft has exactly one line of quotes': 'IndexError',
+    'a draft needs one well formed line of sources cited': 'TypeError',
+    'a quote line is in the form, and its words and statement do not hold the divider': 'IndexError',
+}
+
+
 def run_test(copy: Path, name: str) -> subprocess.CompletedProcess:
     env = {"PATH": "/usr/bin:/bin", "QUOTES_TOOL": str(copy / "quotes.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
     return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", FILE, "-k", name], capture_output=True, text=True, env=env, timeout=600, cwd=str(TESTS))
@@ -207,6 +216,9 @@ class Safeguards(unittest.TestCase):
             self.assertEqual(done.returncode, 0, f"{name} fails with the real program:\n{done.stdout}{done.stderr}")
             self.assertIn("Ran 1 test", done.stdout + done.stderr)
 
+    def test_every_named_crash_belongs_to_a_row(self):
+        self.assertEqual(set(CRASH) - {row[0] for row in SAFEGUARDS}, set())
+
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, name) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
@@ -214,7 +226,7 @@ class Safeguards(unittest.TestCase):
                 self.assertEqual(does_not_start(copy / "quotes.py"), "", check)
                 done = run_test(copy, name)
                 said = done.stdout + done.stderr
-                self.assertEqual(not_proved(done.returncode, said), "", f"with the check '{check}' taken out, {name}:\n{said}")
+                self.assertEqual(not_proved(done.returncode, said, CRASH.get(check)), "", f"with the check '{check}' taken out, {name}:\n{said}")
 
 
 if __name__ == "__main__":

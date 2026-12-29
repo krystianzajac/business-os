@@ -251,6 +251,28 @@ SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check
 ]
 
 
+# These checks refuse an input on which the program would crash. The crash is what they prevent, so it is the proof, but only this one (see caught.py).
+CRASH = {
+    'a date out of range is refused': 'OverflowError',
+    'a rate row states the date field and the rounding': 'TypeError',
+    'a row id that is not text cannot stop the program': 'TypeError',
+    'a start date is a plain date': 'TypeError',
+    'an unknown input gives no score': 'TypeError',
+    'every figure of a total has the places it needs': 'ValueError',
+    'no share of zero': 'ZeroDivisionError',
+    'only a plain decimal is a number': 'InvalidOperation',
+    "the draft's lines are well formed": 'IndexError',
+    'the plan names a row and nothing else': 'TypeError',
+    'the row must be there': 'AttributeError',
+    "the source's places are a whole number from 0 to 12": 'TypeError',
+    'the tax date of a line is a plain date': 'TypeError',
+    'the unit of a policy row is one plain line': 'TypeError',
+    'the unit of an age is text': 'TypeError',
+    'the value must be of its type': 'TypeError',
+    'working days need a calendar from the business': 'TypeError',
+}
+
+
 def run_test(copy: Path, file: str, name: str) -> subprocess.CompletedProcess:
     env = {"PATH": "/usr/bin:/bin", "FIGURES_TOOL": str(copy / "figures.py"), "CHECKED_ACTIONS_TOOL": str(copy / "checked_actions.py"), "TMPDIR": os.environ.get("TMPDIR", tempfile.gettempdir())}
     return subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(TESTS), "-p", file, "-k", name], capture_output=True, text=True, env=env, timeout=600,
@@ -295,6 +317,9 @@ class Safeguards(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn("Ran 1 test", done.stdout + done.stderr)
 
+    def test_every_named_crash_belongs_to_a_row(self):
+        self.assertEqual(set(CRASH) - {row[0] for row in SAFEGUARDS}, set())
+
     def test_taking_out_each_check_fails_its_test(self):
         for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
             with self.subTest(check=check):
@@ -302,7 +327,7 @@ class Safeguards(unittest.TestCase):
                 self.assertEqual(does_not_start(copy / "figures.py"), "", check)
                 done = run_test(copy, file, name)
                 said = done.stdout + done.stderr
-                self.assertEqual(not_proved(done.returncode, said), "", f"with the check '{check}' taken out, {name}:\n{said}")
+                self.assertEqual(not_proved(done.returncode, said, CRASH.get(check)), "", f"with the check '{check}' taken out, {name}:\n{said}")
 
 
 if __name__ == "__main__":

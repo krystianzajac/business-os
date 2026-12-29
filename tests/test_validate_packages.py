@@ -272,7 +272,8 @@ class VerifyZipControls(base.Fixture):
         reg = next(p for p in json.loads((self.tmp / "packages.json").read_text())["packages"] if p["id"] == "gtm")
         ids, errs = package_release.recipe_set(self.tmp, reg["recipes"])  # the build's own order, for SOURCE.txt only
         self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
-        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids)
+        _, self.old = package_release.open_links(self.tmp, self.pkg, repo, COMMIT, package_release.recipe_files(self.tmp, ids))
+        self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids, old=self.old)
         self.expected = 98 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
@@ -287,10 +288,10 @@ class VerifyZipControls(base.Fixture):
                 dst.writestr(info, data)
             for name, data in extra:
                 dst.writestr(name, data)
-        return package_release.verify_zip(bad, self.pkg, self.added)
+        return package_release.verify_zip(bad, self.pkg, self.added, self.old)
 
     def test_good_zip_has_no_errors(self):
-        self.assertEqual(package_release.verify_zip(self.good, self.pkg, self.added), [])
+        self.assertEqual(package_release.verify_zip(self.good, self.pkg, self.added, self.old), [])
 
     def test_missing_or_changed_release_file_is_detected(self):
         for rel in ("LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"):

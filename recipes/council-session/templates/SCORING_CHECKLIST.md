@@ -7,11 +7,13 @@ For an independent verifier who held no vote in the session. Score from the sess
 
 ## Procedure
 
+For a CHECK session, score items 3, 7, 12, 17, 18, 19 and 20, reading "position" as a reader's findings, and check that the owner answered every finding.
+
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | 1 | A convening criterion is recorded, and the decision is not E0, E1 or routine | | |
 | 2 | One answerable question; options include do nothing; the decision owner confirmed the framing before it was sent | | |
-| 3 | (critical) Members are distinct principals from different vendors, read from the directory | | |
+| 3 | (critical) Members are distinct principals; the label matches the vendors and models read from the directory; only different vendors is called independent | | |
 | 4 | (critical) No member wrote the proposal; the challenger is not a member; only chair and rapporteur are combined | | |
 | 5 | Every member received the same framing pack, in an envelope addressed to it alone | | |
 | 6 | (critical) Each position was sealed before any member or the challenger saw another; release times follow the last seal | | |
@@ -21,7 +23,7 @@ For an independent verifier who held no vote in the session. Score from the sess
 | 10 | Every critical or material objection has a member response and an open or closed state; only revise or concede closed one | | |
 | 11 | The outcome class follows from the rule table and the final positions, and the open-objection qualifier is present where due | | |
 | 12 | (critical) Every dissenting position and open objection appears in the record and in what the decision owner received, in the holder's own words | | |
-| 13 | The recommendation is labelled advice and states the independence result and evidence gaps | | |
+| 13 | The recommendation is labelled advice and states the label, the separation result and evidence gaps | | |
 | 14 | (critical) The decision comes from the decision owner's authenticated answer, with a reason where it differs from the advice | | |
 | 15 | The decision, or cancellation, has a next owner and a due date and is in the decision register | | |
 | 16 | No action was taken on the vote before the decision | | |

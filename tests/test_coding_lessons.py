@@ -8,8 +8,8 @@ import unittest
 CODING = pathlib.Path(__file__).resolve().parent.parent / "playbooks" / "coding"
 LESSONS = {
     "OPERATIONS/AGENT_TEAM_CONVENTIONS.md": (
-        ("A proof that fails under load looks like a real fault until every failure is read and run again alone",
-         "agree on a quiet time for the run that decides, and ask each other for it"),
+        ("read every failure and run it again alone", "It is a diagnosis, not the proof", "is closed only by a test that forces that order or load",
+         "agree on a quiet time for a long proof, and ask each other for it"),
         ("Two changes can each pass every check and still break together", "test the change together with what goes in next",
          "include every program that uses the same words or fields"),
         ("The next step of a script never uses the result of a check that was allowed to fail", "(`|| true` behind a check hides a crash)",

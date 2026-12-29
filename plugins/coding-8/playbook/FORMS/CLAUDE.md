@@ -4,7 +4,7 @@ This file is for **this project**, not a replacement for the protected standing 
 
 @AGENTS.md
 
-The line above imports the project's `AGENTS.md` (stack, install/build/**single-test** commands, boundaries, pitfalls, definition of done).
+The line above imports `AGENTS.md` (stack, install/build/**single-test** commands, boundaries, pitfalls, definition of done). Without that file, replace the line with this content.
 
 ## Start here
 

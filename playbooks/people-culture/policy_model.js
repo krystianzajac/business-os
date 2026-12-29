@@ -1,4 +1,4 @@
-// People and culture policy model v1.4.0.
+// People and culture policy model v1.5.0.
 // Synthetic, serial, in-memory reference logic only. Fixtures are plain objects, not authenticated
 // identities or verified records. No dependencies, no network, no file writes. Never deploy as middleware.
 "use strict";

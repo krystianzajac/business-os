@@ -4,6 +4,22 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.4.0 | 29 December 2026
+##### If you are on 4.3.0
+Nothing breaks if you change nothing. To use the new parts: when several departments have something due to one customer, put one shared page where they can all read it, as the shared recipe `one-job-several-departments` describes.
+
+##### What is different
+- The shared recipe `work-with-other-agents` (`RECIPES/work-with-other-agents/RECIPE.md`) has two changes. When you tell another agent what you work on, you share the fact and its time, never the notes behind it. A new step 9, "Test together with care", says how a test run by several agents goes: each side writes its notes before it sees the other's, with its own known faults at the top, and each side rehearses alone first; no heavy job runs beside a timed test; a clean-up touches only what its owner made, or asks first; and a search that finds nothing proves something only after it has found a thing that is known to be there. The recipe also has a one-page set-up for a business, `templates/SET_UP_IN_TEN_MINUTES.md`: one shared page, one list of decisions, one line to each agent and one outside reviewer, with a check the same day; the first-hour checklist has one new line for it.
+- The new shared recipe `one-job-several-departments` (`RECIPES/one-job-several-departments/RECIPE.md`, with a worked example in `templates/WORKED_EXAMPLE.md`) is carried in this ZIP, together with `keep-every-promise`, which it links to. It is for a customer who has several things due at once, from several departments: each department looks before it writes, shares the fact and not the reason, and carries on with routine work; a hold needs the business's written rule and has a last day; when departments disagree, one question goes to the relationship owner; the customer gets one message, which the owner approves and sends first.
+- In `FORMS/CUSTOMER_JOURNEY_MAP.md` the relationship owner decides when departments disagree about a customer, and the owner's one message goes first. In `OPERATIONS/SALES_METHODS.md` a new offer or quote to a customer with an open complaint waits for the relationship owner's yes, and a renewal notice that the contract requires goes under Customer experience route R11. The recipe is named in the recipe tables of `START_HERE.md` and `COOKBOOK.md`.
+
+##### What is stricter
+- A discretionary offer or quote to a customer with an open complaint waits for the relationship owner's yes, and the relationship owner decides when departments disagree.
+- A joint test follows step 9 of `work-with-other-agents`.
+
+##### Scripts and example files that changed
+None. Everything that changed in the package is text.
+
 #### v4.3.0 | 28 December 2026
 ##### If you are on 4.2.0
 Nothing breaks if you change nothing. To use the new rule: when several agents work for the same person, put one shared page where they can all read it, as the shared recipe `work-with-other-agents` describes.

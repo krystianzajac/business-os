@@ -27,21 +27,15 @@
     {
       "id": "coding",
       "name": "Coding Playbook",
-      "version": "8.3.0",
+      "version": "8.4.0",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "94631ff7f9950cc22f1249f17dc1f32c0be46372838cd4946b732090a61144bc",
+      "manifest_sha256": "0f9d5aa11f4b7ee6f7dcf34d6fee4fe73783853a9321d04964e78831b007603f",
       "file_count": 151,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "coding-v8.3.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v8.3.0",
-      "asset": {
-        "name": "Coding-Playbook-v8.3.0.zip",
-        "sha256": "df2cb4800798c7ea9c8398a7b2820b948dbcab6fb333f24cf28d974e416f68cc"
-      },
-      "archive_root": "Coding Playbook v8.3.0",
+      "status": "release prepared",
+      "published": false,
+      "tag": "coding-v8.4.0",
+      "archive_root": "Coding Playbook v8.4.0",
       "offline_tests": [
         [
           "-m",
@@ -50,26 +44,32 @@
           "-s",
           "CONTROL/tests"
         ]
-      ]
+      ],
+      "last_published": {
+        "version": "8.3.0",
+        "tag": "coding-v8.3.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v8.3.0",
+        "asset": {
+          "name": "Coding-Playbook-v8.3.0.zip",
+          "sha256": "df2cb4800798c7ea9c8398a7b2820b948dbcab6fb333f24cf28d974e416f68cc"
+        },
+        "manifest_sha256": "94631ff7f9950cc22f1249f17dc1f32c0be46372838cd4946b732090a61144bc",
+        "file_count": 151
+      }
     },
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "4.3.0",
+      "version": "4.4.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "c290a31a8a5e89a5e11e086beb050e8bd4ac9bc28b9427e2367fd13dea4bae18",
+      "manifest_sha256": "b98e334fef8e2aba7ea51d2d059f41ca9f1e60299186cb8362de6fe3fcb71b67",
       "file_count": 98,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "gtm-v4.3.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.3.0",
-      "asset": {
-        "name": "Universal-GTM-Playbook-v4.3.0.zip",
-        "sha256": "0ebe5c07e532ed5d9b1ccfc0645fba31596b292c6647760556b98ef8ba7acfd9"
-      },
-      "archive_root": "Universal_GTM_Playbook_v4.3.0",
+      "status": "release prepared",
+      "published": false,
+      "tag": "gtm-v4.4.0",
+      "archive_root": "Universal_GTM_Playbook_v4.4.0",
       "offline_tests": [
         [
           "VALIDATION/reference_checks.py"
@@ -77,7 +77,19 @@
         [
           "VALIDATION/control_plane_checks.py"
         ]
-      ]
+      ],
+      "last_published": {
+        "version": "4.3.0",
+        "tag": "gtm-v4.3.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.3.0",
+        "asset": {
+          "name": "Universal-GTM-Playbook-v4.3.0.zip",
+          "sha256": "0ebe5c07e532ed5d9b1ccfc0645fba31596b292c6647760556b98ef8ba7acfd9"
+        },
+        "manifest_sha256": "c290a31a8a5e89a5e11e086beb050e8bd4ac9bc28b9427e2367fd13dea4bae18",
+        "file_count": 98
+      }
     },
     {
       "id": "design-kit",
@@ -102,182 +114,236 @@
     {
       "id": "customer-experience",
       "name": "Customer experience playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/customer-experience",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "c7787a55e8df0113438c5244009d8c9f038a80d2d63dbe45219a1cbe72f1aa17",
+      "manifest_sha256": "344dbfa13cf3c27b31802ffde1ae681c7b895f052731b01a958473d490910c4b",
       "file_count": 47,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "customer-experience-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.4.0",
-      "asset": {
-        "name": "Customer-experience-playbook-v1.4.0.zip",
-        "sha256": "9097345ea7d0be06e3dabd8b170c6d8dcf993aea9cb216435b49d52cee464d06"
-      },
-      "archive_root": "Customer experience playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "customer-experience-v1.5.0",
+      "archive_root": "Customer experience playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "customer-experience-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.4.0",
+        "asset": {
+          "name": "Customer-experience-playbook-v1.4.0.zip",
+          "sha256": "9097345ea7d0be06e3dabd8b170c6d8dcf993aea9cb216435b49d52cee464d06"
+        },
+        "manifest_sha256": "c7787a55e8df0113438c5244009d8c9f038a80d2d63dbe45219a1cbe72f1aa17",
+        "file_count": 47
+      }
     },
     {
       "id": "executive-management",
       "name": "Executive management playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/executive-management",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "46e579d7c2650bac80c6f9ec30f973bc8b5c3880627e81176deda8a66107b436",
+      "manifest_sha256": "2ae94e3a26c6b928fbff4158ccb0ecd1e07a1e6d1cb82ea2f1d72344f4cf2b74",
       "file_count": 38,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "executive-management-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.4.0",
-      "asset": {
-        "name": "Executive-management-playbook-v1.4.0.zip",
-        "sha256": "0f9d8ef32ab71f185391b4353a65fa6d40354f2ce1e60906e87d8003418345c9"
-      },
-      "archive_root": "Executive management playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "executive-management-v1.5.0",
+      "archive_root": "Executive management playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "executive-management-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/executive-management-v1.4.0",
+        "asset": {
+          "name": "Executive-management-playbook-v1.4.0.zip",
+          "sha256": "0f9d8ef32ab71f185391b4353a65fa6d40354f2ce1e60906e87d8003418345c9"
+        },
+        "manifest_sha256": "46e579d7c2650bac80c6f9ec30f973bc8b5c3880627e81176deda8a66107b436",
+        "file_count": 38
+      }
     },
     {
       "id": "finance",
       "name": "Finance and fundraising playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/finance",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "72ab462764d11986680b4949aa3f8b5db9c3d21f34aed7fd414a8e073708d5ff",
+      "manifest_sha256": "e7cbef1fb7753fb2da0f689d209e135e13a802add258517f0a37ad91752fefd3",
       "file_count": 49,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "finance-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/finance-v1.4.0",
-      "asset": {
-        "name": "Finance-and-fundraising-playbook-v1.4.0.zip",
-        "sha256": "43394b475ab74cbbac78d7fa8415dd14386150ba111acde2a3c2512f04b018bb"
-      },
-      "archive_root": "Finance and fundraising playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "finance-v1.5.0",
+      "archive_root": "Finance and fundraising playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "finance-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/finance-v1.4.0",
+        "asset": {
+          "name": "Finance-and-fundraising-playbook-v1.4.0.zip",
+          "sha256": "43394b475ab74cbbac78d7fa8415dd14386150ba111acde2a3c2512f04b018bb"
+        },
+        "manifest_sha256": "72ab462764d11986680b4949aa3f8b5db9c3d21f34aed7fd414a8e073708d5ff",
+        "file_count": 49
+      }
     },
     {
       "id": "it-cybersecurity",
       "name": "IT and cybersecurity playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/it-cybersecurity",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "6d3ae7d0830104c65c8c525ecc46a92bd4707609d7f851d5bcf4ec983ca413bd",
+      "manifest_sha256": "d6b3d7e6d4c28588b0e2c655033e5ad7ed5b347c6e72ce1616bc9e094ef9079a",
       "file_count": 40,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "it-cybersecurity-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.4.0",
-      "asset": {
-        "name": "IT-and-cybersecurity-playbook-v1.4.0.zip",
-        "sha256": "eeb6b65ccaefdd4af77579861c6e0a0ac62524cf01c3626c4b607298afaa30c0"
-      },
-      "archive_root": "IT and cybersecurity playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "it-cybersecurity-v1.5.0",
+      "archive_root": "IT and cybersecurity playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "it-cybersecurity-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/it-cybersecurity-v1.4.0",
+        "asset": {
+          "name": "IT-and-cybersecurity-playbook-v1.4.0.zip",
+          "sha256": "eeb6b65ccaefdd4af77579861c6e0a0ac62524cf01c3626c4b607298afaa30c0"
+        },
+        "manifest_sha256": "6d3ae7d0830104c65c8c525ecc46a92bd4707609d7f851d5bcf4ec983ca413bd",
+        "file_count": 40
+      }
     },
     {
       "id": "legal-compliance",
       "name": "Legal and compliance playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/legal-compliance",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "45f2b7d16957e2452a97b9619cd7010c67045f22f22aab7d5f61a82aed2ea100",
+      "manifest_sha256": "eb65d7131ba6766340f15666a053a70e9cc4668a3ad85a0c8565f7bf32970389",
       "file_count": 38,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "legal-compliance-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/legal-compliance-v1.4.0",
-      "asset": {
-        "name": "Legal-and-compliance-playbook-v1.4.0.zip",
-        "sha256": "409419e33997ffe48322c465a4d124b6524f3bb5a7e08ca40f8c129b48494cd3"
-      },
-      "archive_root": "Legal and compliance playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "legal-compliance-v1.5.0",
+      "archive_root": "Legal and compliance playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "legal-compliance-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/legal-compliance-v1.4.0",
+        "asset": {
+          "name": "Legal-and-compliance-playbook-v1.4.0.zip",
+          "sha256": "409419e33997ffe48322c465a4d124b6524f3bb5a7e08ca40f8c129b48494cd3"
+        },
+        "manifest_sha256": "45f2b7d16957e2452a97b9619cd7010c67045f22f22aab7d5f61a82aed2ea100",
+        "file_count": 38
+      }
     },
     {
       "id": "operations",
       "name": "Operations playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/operations",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "b6c3bb4598038699dca58722b936389a86df7c2b2d2673a5e95f1f5e7785e7f0",
+      "manifest_sha256": "1ea8236a880fbd3dce289e1a1733a21afc2384ca6d0a402b265d0c536f3fb5a6",
       "file_count": 50,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "operations-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/operations-v1.4.0",
-      "asset": {
-        "name": "Operations-playbook-v1.4.0.zip",
-        "sha256": "e609a740c8ca329e207e8db4a0e2dba3817e1ec85539937e1224ba1067c5a637"
-      },
-      "archive_root": "Operations playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "operations-v1.5.0",
+      "archive_root": "Operations playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "operations-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/operations-v1.4.0",
+        "asset": {
+          "name": "Operations-playbook-v1.4.0.zip",
+          "sha256": "e609a740c8ca329e207e8db4a0e2dba3817e1ec85539937e1224ba1067c5a637"
+        },
+        "manifest_sha256": "b6c3bb4598038699dca58722b936389a86df7c2b2d2673a5e95f1f5e7785e7f0",
+        "file_count": 50
+      }
     },
     {
       "id": "people-culture",
       "name": "People and culture playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/people-culture",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "42b8c0588656722c815c30926c70204a3d32acfd490658fa28664a55776062bd",
+      "manifest_sha256": "5b936a4e081c81598fc6935c30354a7c1a6b61476a76de20b5450f5a2320eae1",
       "file_count": 38,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "people-culture-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/people-culture-v1.4.0",
-      "asset": {
-        "name": "People-and-culture-playbook-v1.4.0.zip",
-        "sha256": "059d4906335f8cf7f0f065035e31c33137a05138aa960c5aec29d0c4fe64dcd1"
-      },
-      "archive_root": "People and culture playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "people-culture-v1.5.0",
+      "archive_root": "People and culture playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "people-culture-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/people-culture-v1.4.0",
+        "asset": {
+          "name": "People-and-culture-playbook-v1.4.0.zip",
+          "sha256": "059d4906335f8cf7f0f065035e31c33137a05138aa960c5aec29d0c4fe64dcd1"
+        },
+        "manifest_sha256": "42b8c0588656722c815c30926c70204a3d32acfd490658fa28664a55776062bd",
+        "file_count": 38
+      }
     },
     {
       "id": "project-management",
       "name": "Project management playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/project-management",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "f50eaf617c2ba40dd738d810730a29c4b8bd44547ae1124d06693ff4b33bbd33",
+      "manifest_sha256": "dc490a56e3a7475ee560a10a76fdda5d155bb84f98a922b7bc186de7c37afbd3",
       "file_count": 38,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "project-management-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.4.0",
-      "asset": {
-        "name": "Project-management-playbook-v1.4.0.zip",
-        "sha256": "a223d601dbefb63ee0066272fa7a3ea25996e60dbdf8754b073cf40824b05ab8"
-      },
-      "archive_root": "Project management playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "project-management-v1.5.0",
+      "archive_root": "Project management playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "project-management-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.4.0",
+        "asset": {
+          "name": "Project-management-playbook-v1.4.0.zip",
+          "sha256": "a223d601dbefb63ee0066272fa7a3ea25996e60dbdf8754b073cf40824b05ab8"
+        },
+        "manifest_sha256": "f50eaf617c2ba40dd738d810730a29c4b8bd44547ae1124d06693ff4b33bbd33",
+        "file_count": 38
+      }
     },
     {
       "id": "quality-management",
       "name": "Quality management playbook",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "path": "playbooks/quality-management",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "b88a449a6059410c2aaab276357deabde2dfb69bf5d6d02df6579a6c9c5fb07b",
+      "manifest_sha256": "25f20770fc037251865c22c8d4106f36b31674aeb3eeaf0ea8185258206610c7",
       "file_count": 42,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-29",
-      "tag": "quality-management-v1.4.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.4.0",
-      "asset": {
-        "name": "Quality-management-playbook-v1.4.0.zip",
-        "sha256": "58af4c93180c056c2aae7f0399da347d3d132f7d33929686665531443f959b61"
-      },
-      "archive_root": "Quality management playbook v1.4.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "quality-management-v1.5.0",
+      "archive_root": "Quality management playbook v1.5.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "1.4.0",
+        "tag": "quality-management-v1.4.0",
+        "release_date": "2026-12-29",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.4.0",
+        "asset": {
+          "name": "Quality-management-playbook-v1.4.0.zip",
+          "sha256": "58af4c93180c056c2aae7f0399da347d3d132f7d33929686665531443f959b61"
+        },
+        "manifest_sha256": "b88a449a6059410c2aaab276357deabde2dfb69bf5d6d02df6579a6c9c5fb07b",
+        "file_count": 42
+      }
     }
   ]
 }

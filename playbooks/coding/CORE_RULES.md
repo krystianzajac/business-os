@@ -33,7 +33,7 @@ Template: CORE_RULES v2
 
 ## Keep work moving
 
-- **8.** **Throughput:** short always-loaded rules, on-demand detailed documents, task-lived agents and durable findings; retire contexts. Limit writers to CI capacity, avoid redundant reviews; the lead chooses and names every agent's model (`AGENTS/lead.md`, "Model choice").
+- **8.** **Throughput:** short always-loaded rules, on-demand documents, task-lived agents, durable findings; retire contexts. Limit writers to CI capacity, avoid redundant reviews; the lead chooses and names the model for every agent (`AGENTS/lead.md`, "Model choice").
 - **16.** **Lessons learnt:** capture material failures and successes, including a permanent test/lint/hook guard or a reason why not. Batch weekly DA challenge and bounded measurement before promotion. Protected governance, secrets, spend and cross-company information never change through self-improvement alone.
 
 ## Rules for this function

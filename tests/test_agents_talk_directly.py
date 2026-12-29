@@ -99,7 +99,7 @@ class Present(unittest.TestCase):
         for page in pages:
             for line in page.read_text(encoding="utf-8").splitlines():
                 if HEAD in line or page.parent == RECIPE_DIR or page.name == "AGENTS.md":
-                    self.assertIsNone(re.search("[–—]", line), page.name)
+                    self.assertIsNone(re.search("[\u2013\u2014]", line), page.name)
 
 
 class TakenOutOfACopy(unittest.TestCase):

@@ -179,13 +179,17 @@ class Header(Home):
         two = head.replace("count=1", "count=2")
         held = "... 1 more held for the next run (bounded output)"
         for name, text in {"a dash and nothing": head + "\n- ", "a held line alone": head + "\n" + held, "no line": head, "one shown of two": two + "\n" + line, "two shown of one": head + "\n" + line + "\n" + line,
-                           "held first": two + "\n" + held + "\n" + line, "held twice": two.replace("2", "3") + "\n" + line + "\n" + held + "\n" + held, "no address": head + "\n" + line.split(" https")[0]}.items():
+                           "held first": two + "\n" + held + "\n" + line, "held twice": two.replace("2", "3") + "\n" + line + "\n" + held + "\n" + held, "no address": head + "\n" + line.split(" https")[0], "a kind the watch does not print": head + "\n" + line.replace("[comment]", "[unrecognised]"),
+                           "half a kind": head + "\n" + line.replace("[comment]", "[issue]")}.items():
             with self.subTest(name):
                 self.say_watch(text)
                 r = self.tick()
                 self.assertEqual((r.returncode, self.starts(), self.pending.exists()), (3, 0, False), r.stdout)
         self.say_watch(two + "\n" + line + "\n" + held)
         self.assertEqual((self.tick().returncode, self.starts()), (0, 1))
+        for n, kind in enumerate(("issue-new", "issue-open", "issue-closed", "pr-new", "pr-open", "pr-closed", "comment", "review-comment"), 2):
+            self.say_watch(NEW.replace("[comment]", f"[{kind}]"))
+            self.assertEqual((self.tick().returncode, self.starts()), (0, n), kind)
 
     def test_two_headers_and_empty_output_are_refused(self):
         self.refused(NEW + "\n" + NEW)
@@ -257,6 +261,23 @@ class Lock(Home):
             other.kill()
             other.wait()
 
+    def test_a_claim_made_while_the_runner_looks_at_an_empty_name_is_kept(self):
+        """The name is empty when the runner looks. A living worker claims it right after that look: the runner never clears it."""
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True).stdout.split())
+            real_cat = shutil.which("cat", path="/usr/bin:/bin")
+            # the runner's next read of the name is where the other worker's claim appears: a stub of cat, and of rm, makes it there
+            self.write_exe("claim", f"#!/bin/sh\n[ -e '{self.state}/codex-worker' ] || printf '%s\\n' '{other.pid} {since}' > '{self.state}/codex-worker'\n")
+            self.write_exe("bin/cat", f"#!/bin/sh\ncase \"$1\" in *codex-worker) {real_cat} \"$@\"; r=$?; '{self.home}/claim'; exit $r;; esac\nexec {real_cat} \"$@\"\n")
+            self.write_exe("bin/app-watch", f"#!/bin/sh\n'{self.home}/claim'\n{real_cat} '{self.home}/watch.out'\n")
+            r = self.tick()
+            self.assertEqual((r.returncode, self.starts()), (75, 0), r.stdout + r.stderr)
+            self.assertEqual((self.state / "codex-worker").read_text().split()[0], str(other.pid))
+        finally:
+            other.kill()
+            other.wait()
+
     def test_a_worker_whose_runner_was_killed_at_once_is_found_by_the_next_tick(self):
         """The runner dies right after it started the worker. The worker has its own claim, so two never work together."""
         self.write_exe("bin/codex", f"#!/bin/sh\necho x >> '{self.home}/codex.starts'\nkill -9 $PPID\ni=0; while [ ! -e '{self.home}/go' ] && [ $i -lt 300 ]; do i=$((i+1)); sleep 0.1; done\n")
@@ -292,6 +313,8 @@ WEAKENED = [
     ("Lock.test_a_reused_process_id_is_not_the_same_process", """[ "$(started "${held%% *}")" = "${held#* }" ]""", """kill -0 "${held%% *}" 2>/dev/null"""),
     ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$(started "${w%% *}")" = "${w#* }" ]""", "false"),
     ("Lock.test_the_runner_records_the_worker_it_starts", """; r=$?; rm -f "$t";""", """; r=$?; rm -f "$t" "$1";"""),
+    ("Lock.test_a_claim_made_while_the_runner_looks_at_an_empty_name_is_kept", """if [ -e "$WORKER" ] || [ -L "$WORKER" ]; then""", "if true; then"),
+    ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", "((issue|pr)-(new|open|closed)|comment|review-comment)", "[a-z-]+"),
     ("Lock.test_a_second_worker_finds_the_claim_and_stops", """[ $r -eq 0 ] ||""", "true ||"),
     ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", """[ $((shown+held)) -eq "$total" ]""", "true"),
     ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", """[ "$held" -eq 0 ] || bad""", ":"),

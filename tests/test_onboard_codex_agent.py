@@ -261,6 +261,27 @@ class Lock(Home):
             other.kill()
             other.wait()
 
+    def test_a_worker_record_that_cannot_be_read_stops_the_runner_and_stays(self):
+        """A living worker, and a record nobody can read: the runner cannot know that the worker has ended, so it starts nothing and removes nothing."""
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            since = " ".join(subprocess.run(["ps", "-o", "lstart=", "-p", str(other.pid)], capture_output=True, text=True).stdout.split())
+            record = self.state / "codex-worker"
+            real_cat = shutil.which("cat", path="/usr/bin:/bin")
+            self.write_exe("bin/cat", f"#!/bin/sh\ncase \"$1\" in *codex-worker) exit 1;; esac\nexec {real_cat} \"$@\"\n")   # unreadable for any user, root too
+            record.write_text(f"{other.pid} {since}\n")
+            r = self.tick()
+            self.assertEqual((r.returncode, self.starts(), record.exists()), (1, 0, True), r.stdout + r.stderr)
+            self.assertIn("cannot be read", r.stdout)
+            (self.home / "bin" / "cat").unlink()
+            for text in ("", "nonsense\n", f"{other.pid}\n", f"{other.pid} \n", f"x{other.pid} {since}\n"):
+                record.write_text(text)
+                r = self.tick()
+                self.assertEqual((r.returncode, self.starts(), record.read_text()), (1, 0, text), repr(text) + r.stdout)
+        finally:
+            other.kill()
+            other.wait()
+
     def test_a_claim_made_while_the_runner_looks_at_an_empty_name_is_kept(self):
         """The name is empty when the runner looks. A living worker claims it right after that look: the runner never clears it."""
         other = subprocess.Popen(["sleep", "60"])
@@ -312,6 +333,7 @@ WEAKENED = [
     ("Lock.test_a_living_worker_stays_alone", """[ "$(started "${held%% *}")" = "${held#* }" ]""", "false"),
     ("Lock.test_a_reused_process_id_is_not_the_same_process", """[ "$(started "${held%% *}")" = "${held#* }" ]""", """kill -0 "${held%% *}" 2>/dev/null"""),
     ("Lock.test_a_worker_that_outlives_its_runner_stays_alone", """[ "$(started "${w%% *}")" = "${w#* }" ]""", "false"),
+    ("Lock.test_a_worker_record_that_cannot_be_read_stops_the_runner_and_stays", """  || fail "worker record""", """  || : "worker record"""),
     ("Lock.test_the_runner_records_the_worker_it_starts", """; r=$?; rm -f "$t";""", """; r=$?; rm -f "$t" "$1";"""),
     ("Lock.test_a_claim_made_while_the_runner_looks_at_an_empty_name_is_kept", """if [ -e "$WORKER" ] || [ -L "$WORKER" ]; then""", "if true; then"),
     ("Header.test_a_record_that_is_not_whole_or_does_not_add_up_is_refused", "((issue|pr)-(new|open|closed)|comment|review-comment)", "[a-z-]+"),

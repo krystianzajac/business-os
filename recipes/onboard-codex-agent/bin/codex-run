@@ -29,8 +29,9 @@ fi
 rm -f "$tmp"; trap 'rm -f "$LOCK"' EXIT; trap 'exit 1' HUP INT TERM
 # A worker can outlive its runner: while the recorded one is alive, no second one starts.
 if [ -e "$WORKER" ] || [ -L "$WORKER" ]; then
-w="$(cat "$WORKER" 2>/dev/null || true)"
-if [[ "${w%% *}" =~ ^[0-9]+$ ]] && [ -n "${w#* }" ] && [ "$(started "${w%% *}")" = "${w#* }" ]; then say "the worker of an earlier start is still working"; exit 0; fi
+w="$(cat "$WORKER" 2>/dev/null)" && [ ! -L "$WORKER" ] && [[ "$w" =~ ^[0-9]+\ [^\ ].+$ ]] \
+  || fail "worker record $WORKER cannot be read, so nobody knows whether its worker still runs: no start; look at it, then remove it"
+if [ "$(started "${w%% *}")" = "${w#* }" ]; then say "the worker of an earlier start is still working"; exit 0; fi
 rm -f "$WORKER"   # its process is gone. Nobody can claim the name while this old record holds it, and an empty name is never cleared.
 fi
 if [ -e "$PENDING" ] || [ -L "$PENDING" ]; then   # an earlier start did not finish

@@ -1,5 +1,6 @@
 """Talk to the other agents yourself: the rule stands in the core rules of the ten departments (right after the rule that a person's decision is final),
-in Coding's core rules, lead profile and CLAUDE.md form, in AGENTS.md, in the README and in the recipe work-with-other-agents. Each part is checked for its
+in Coding's core rules, lead profile and CLAUDE.md form, in AGENTS.md, in the README and in the recipe work-with-other-agents.
+Start with FOR YOU: the rule follows it in all eleven playbooks, and the set-up page and the lead of a team carry the mark. Each part is checked for its
 decisive words; a negative case takes each word out of a COPY and the same check must refuse it.
 
 Run: python3 -I -B -m unittest discover -s tests -p test_agents_talk_directly.py
@@ -37,6 +38,25 @@ FIRST_HOUR_LINE = ("- [ ] If more than one agent or session works for the owner:
                    "`RECIPES/work-with-other-agents/templates/" + SET_UP + "`)")
 
 
+FOR_HEAD = "Start with FOR YOU"
+FOR_WORDS = ("**%s.**" % FOR_HEAD, "Every message meant for a person (a result, a decision they have to take, a fault, an answer to their question) starts with `FOR YOU:`",
+             "says first what it means for them, in a few short lines, with one ask at most", "Everything else, such as progress, steps and talk between agents, never carries the mark",
+             "is one short line or not in the chat at all", "A mark on everything marks nothing", "use the same two words in that language, always the same ones")
+FOR_CORE_WORDS = ("**%s:**" % FOR_HEAD, "every message meant for a person; nothing else", "(`AGENTS/lead.md`)")
+FOR_FORM = "- Owner messages start `FOR YOU:`."
+FOR_SET_UP_WORDS = ("Start every message meant for me with FOR YOU: and say first what it means for me, with one ask at most. Never mark anything else.",
+                    "One real result was sent with `FOR YOU:`, and the person found it at once among the rest.")
+FOR_TEAM_WORDS = ("the lead's messages to the owner start with `FOR YOU:`", "A helper's message never carries the mark.")
+TEAM = ROOT / "recipes" / "agent-teams" / "RECIPE.md"
+
+
+def rule_of(name, head):
+    """(number, text) of the one bullet of a playbook's core rules that has this heading, or (None, "")."""
+    text = (PLAYBOOKS / name / "CORE_RULES.md").read_text(encoding="utf-8")
+    found = re.findall(r"(?m)^- \*\*(\d+)\.\*\* (\*\*%s[.:]\*\*.*)$" % head, text)
+    return (int(found[0][0]), found[0][1]) if len(found) == 1 else (None, "")
+
+
 def has_line(lines):
     return any(l == FIRST_HOUR_LINE for l in lines)
 
@@ -70,7 +90,7 @@ class Present(unittest.TestCase):
                 self.assertIn("A person's decision is final", body1)
                 self.assertEqual(missing(body2, DEPARTMENT_WORDS), [])
                 numbers = [int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text)]
-                self.assertEqual(n2, max(numbers))
+                self.assertEqual(n2 + 1, max(numbers), "only the rule on the mark came after it")
                 self.assertEqual(n1, n2 - 1)
                 self.assertEqual(numbers.count(n2), 1)
 
@@ -79,6 +99,21 @@ class Present(unittest.TestCase):
         self.assertEqual(missing(" ".join(text.split()), CORE_WORDS), [])
         self.assertLess(text.index("A person's decision is final"), text.index("Talk to other agents directly"))
         self.assertLess(len(text.split()), 800)
+
+    def test_all_eleven_core_rules_have_the_mark_with_the_next_free_number(self):
+        for name in departments() + ["coding"]:
+            with self.subTest(name):
+                number, body = rule_of(name, FOR_HEAD)
+                text = (PLAYBOOKS / name / "CORE_RULES.md").read_text(encoding="utf-8")
+                self.assertEqual(number, max(int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text)))
+                self.assertIn(FOR_HEAD, text.split("## Authority\n", 1)[1].split("\n## ", 1)[0])
+                self.assertEqual(missing(body, FOR_CORE_WORDS if name == "coding" else FOR_WORDS), [])
+
+    def test_the_mark_in_the_coding_lead_profile_and_form_the_set_up_page_and_the_team_lead(self):
+        self.assertEqual(missing(flat(PLAYBOOKS / "coding" / "AGENTS" / "lead.md"), FOR_WORDS), [])
+        self.assertIn(FOR_FORM, (PLAYBOOKS / "coding" / "FORMS" / "CLAUDE.md").read_text(encoding="utf-8").splitlines())
+        self.assertEqual(missing(flat(RECIPE_DIR / "templates" / SET_UP), FOR_SET_UP_WORDS), [])
+        self.assertEqual(missing(flat(TEAM), FOR_TEAM_WORDS), [])
 
     def test_the_coding_lead_profile_has_the_full_text(self):
         text = flat(PLAYBOOKS / "coding" / "AGENTS" / "lead.md")
@@ -150,6 +185,15 @@ class TakenOutOfACopy(unittest.TestCase):
             with self.subTest(name):
                 text = "\n".join(l for l in (PLAYBOOKS / name / "CORE_RULES.md").read_text(encoding="utf-8").splitlines() if HEAD not in l)
                 self.assertNotIn(HEAD, rules_after_decision(text)[3])
+
+    def test_the_mark_taken_out_of_a_copy_is_noticed(self):
+        for name in departments():
+            with self.subTest(name):
+                self.check_each(rule_of(name, FOR_HEAD)[1], FOR_WORDS)
+        self.check_each(rule_of("coding", FOR_HEAD)[1], FOR_CORE_WORDS)
+        self.check_each(flat(PLAYBOOKS / "coding" / "AGENTS" / "lead.md"), FOR_WORDS)
+        self.check_each(flat(RECIPE_DIR / "templates" / SET_UP), FOR_SET_UP_WORDS)
+        self.check_each(flat(TEAM), FOR_TEAM_WORDS)
 
     def test_coding_core_rules(self):
         self.check_each(flat(PLAYBOOKS / "coding" / "CORE_RULES.md"), CORE_WORDS)

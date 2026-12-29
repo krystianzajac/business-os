@@ -8,12 +8,13 @@ The line above imports `AGENTS.md` (stack, install/build/**single-test** command
 
 ## Start here
 
-- Read the adopted playbook's `CORE_RULES.md` at [installed playbook path], then the applicable route (`NEW_SOFT`, `EXISTING_SOFT` or `CONFIG_AS_CODE`) when starting a new workstream.
-- Reconcile the *existing* board, approved product intent, working tree, CI, current deployment state, agent sessions and spend envelope before changing code. Respect any stronger installed project controls.
-- At session start read the short capabilities register and `MEMORY_INDEX.md`; reconcile `RESUME_POINT.md` with Git, board and processes.
+- Read the adopted playbook's `CORE_RULES.md` at [installed playbook path], then the applicable route (`NEW_SOFT`, `EXISTING_SOFT` or `CONFIG_AS_CODE`) for a new workstream.
+- Reconcile the *existing* board, approved product intent, working tree, CI, current deployment state, agent sessions and spend envelope before changing code. Respect stronger installed project controls.
+- At session start read the capabilities register and `MEMORY_INDEX.md`; reconcile `RESUME_POINT.md` with Git, board, processes.
 - Never ask about your own work. Add no unrequested disclaimers, caveats or labels.
 - The owner's decision is final: read the list of decisions; never override or re-ask one.
 - Find the other agents and sessions on this result; talk to them directly, not through the owner.
+- Owner messages start `FOR YOU:`.
 
 ## Rules for every turn
 
@@ -47,4 +48,4 @@ Short restatements; `CORE_RULES.md` and `MASTER_PLAYBOOK.md` govern where they d
 
 # Compact instructions
 
-When compacting, keep: the current task card ID, the frozen SHA and tree, open findings with their owners, the real exit codes of the last checks and the next safe action. Drop test logs and file contents; they can be read again.
+When compacting, keep: the current task card ID, the frozen SHA and tree, open findings with their owners, the real exit codes of the last checks and the next safe action. Drop test logs and file contents; they can be reread.

@@ -125,9 +125,9 @@ class RealFile(unittest.TestCase):
     def test_the_form_stays_short(self):
         self.assertLess(len(self.text.split()), 700)           # test_playbook_contract.py holds the same limit for the root forms
 
-    def test_core_rules_still_has_the_sixteen_rules_that_the_template_restates(self):
+    def test_core_rules_still_has_the_seventeen_rules_that_the_template_restates(self):
         core = CORE_RULES.read_text(encoding="utf-8")
-        self.assertEqual(list(range(1, 17)), sorted(int(m.group(1)) for m in re.finditer(r"(?m)^- \*\*(\d+)\.\*\*", core)))
+        self.assertEqual(list(range(1, 18)), sorted(int(m.group(1)) for m in re.finditer(r"(?m)^- \*\*(\d+)\.\*\*", core)))
 
 
 class NegativeControls(unittest.TestCase):

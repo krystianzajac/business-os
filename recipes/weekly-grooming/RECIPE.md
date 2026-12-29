@@ -16,7 +16,7 @@
 
 ## Outcome
 
-Once a week the owner sees the open work of a team on one page, decides in about ten minutes what comes next, what waits and what is dropped, and sees the week after what came of it. See the [filled-in example](templates/EXAMPLE_PAGE.md).
+Once a week the owner sees the open work of a team on one page, decides in about ten minutes what comes next, what comes later, what is dropped and what is left open, and sees the week after what came of it. See the [filled-in example](templates/EXAMPLE_PAGE.md).
 
 ## When to use, and not
 
@@ -27,9 +27,9 @@ Weekly, for one team or function. The retro looks back at how the team works; th
 1. [agent] **Mark done, and ask about the rest.** Mark as done only what a record shows as done, and name the record; it stays in the place, so one answer can reopen it. A duplicate, or an item whose reason seems gone, is not closed by the agent: all of them go on the page as ONE question with their names ("Close or merge these? yes, or say which not"). A cleared dependency makes an item ready; it does not close it. Never touch an item that holds a promise to a person or an amount of money.
 2. [agent] **Check last week.** Compare each "next" decision with the place: done, not yet, or promised and did not happen. Find what the last page left unanswered.
 3. [agent] **Choose at most seven items, always in this order:** unanswered from last week (oldest first), promised and did not happen, "later" three times in a row, over the limit, then new items by the day they arrived; where two are equal, the lower ID comes first. Decisions that do not fit are named with ID and title in one line ("2 more decisions wait: ..., say 'show'"). Every other open item is one line with a count: "31 others unchanged". The agent does not rank anything else.
-4. [agent] **Write the page** in the form of the [example](templates/EXAMPLE_PAGE.md), with a number (`2027-W09-1`). It stays as issued; a correction gets the next number. Each item shows its ID from the place, what it is for in one plain sentence, what it costs or blocks, the agent's recommendation (next, later or drop, with the reason) and the smallest next step. Then: finished (with records), promised and did not happen, waiting longest, the one question, work in progress against the limit. Totals add up. Estimates only with their basis; otherwise "no estimate". No date is invented, nothing is sent before the owner approves it, and money has its currency.
-5. [person decides] One choice for each item, by its ID, by a tap or a short answer: next, later or drop (with a reason in half a sentence). A recommendation is not a decision. No answer to an item means nothing changes for it: it is marked "not decided" and comes first next time. Work already authorised carries on. An answer belongs to the page it was given to; if the item has changed since, the agent asks.
-6. [agent] **Write it down.** Look at all answers together first. If they fit the limit, write each in the place: the order, the page number and who decided. If they would pass the limit, write only what does not conflict and ask ONE question: how many have to wait, and which ones. A dropped item gets its reason and is not raised again unless something new has happened; say what.
+4. [agent] **Write the page** in the form of the [example](templates/EXAMPLE_PAGE.md), with a number (`2027-W09-1`). It stays as issued; a correction gets the next number. Each item shows its ID from the place, what it is for in one plain sentence, what it costs or blocks, the agent's recommendation (next, later, drop or leave open, with the reason) and the smallest next step. Then: finished (with records), promised and did not happen, waiting longest, the one question, work in progress against the limit. Totals add up. Estimates only with their basis; otherwise "no estimate". No date is invented, nothing is sent before the owner approves it, and money has its currency.
+5. [person decides] One choice for each item, by its ID, by a tap or a short answer: next, later, drop (with a reason in half a sentence) or leave open. A recommendation is not a decision. Leave open is a choice: the owner has looked and decides to leave the item as it is; it does not count as unanswered and comes back when something about it changes or the owner asks. No answer is not that choice: the item was not looked at, nothing changes for it, it is marked "not decided" and comes first next time. A yes has a scope and an end date: a next covers what the page names, unless the answer says otherwise, and holds until the end the owner has set; beyond either, the agent asks again. Work already authorised carries on. An answer belongs to the page it was given to; if the item has changed since, the agent asks.
+6. [agent] **Write it down.** Look at all answers together first. If they fit the limit, write each in the place: the order, the page number and who decided. If they would pass the limit, write only what does not conflict and ask ONE question: how many have to wait, and which ones. Before a drop of an item that holds a promise or money is written, the agent asks who will be told. A dropped item gets its reason and is not raised again unless something new has happened; say what.
 7. [agent] **Keep within the limit.** The owner sets how many items may be in progress; a new item that would pass it goes with a proposal for which one makes room, and only the owner moves one out. An item answered "later" three weeks in a row is proposed for dropping.
 8. [agent] **No answer.** The page still comes, short: only what needs a decision, and the counts. After two weeks without an answer the agent asks once whether the rhythm is right (every two weeks, monthly, or someone else answers) and records that it asked.
 
@@ -37,7 +37,7 @@ For project work [PM02](../../playbooks/project-management/ROUTES.md) applies as
 
 ## Human touchpoints
 
-Step 5 each week, and the limit and the rhythm, set by the owner once and changed only by the owner.
+Step 5 each week, and the limit, the rhythm and how long a next holds, set by the owner once and changed only by the owner.
 
 ## Authority and limits
 
@@ -49,7 +49,7 @@ Reads from: the team's place for work, last week's page. Writes to: the same pla
 
 ## Private configuration
 
-The place, the limit, the day, who answers, and the owner's rules on promises and money. Kept by the adopter.
+The place, the limit, the day, who answers, how long a next holds, and the owner's rules on promises and money. Kept by the adopter.
 
 ## Inputs and provenance
 

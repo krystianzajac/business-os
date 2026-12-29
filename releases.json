@@ -245,7 +245,7 @@
       "version": "1.5.0",
       "path": "playbooks/project-management",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "000bf5fe106835b45971d5f12abdd0b5bfe8b2888f0c53a74edb215d702b0974",
+      "manifest_sha256": "583b888bad948af8d497ff236c62800be783bf23bac921ca5fba64f396689f66",
       "file_count": 38,
       "status": "released",
       "published": true,

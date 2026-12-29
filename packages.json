@@ -976,7 +976,7 @@
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "000bf5fe106835b45971d5f12abdd0b5bfe8b2888f0c53a74edb215d702b0974",
+      "manifest_sha256": "583b888bad948af8d497ff236c62800be783bf23bac921ca5fba64f396689f66",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1062,7 +1062,7 @@
       "path": "candidates/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "e5094f23861ebd52009a6261fe3c7684bd74b62598bc0711e45df201d4db9a1d",
+      "manifest_sha256": "ae6228398d9ce4667273807cc8a2f139210a895ffe461ecbb570933d0c1357c9",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

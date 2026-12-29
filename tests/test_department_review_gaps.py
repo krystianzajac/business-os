@@ -619,7 +619,7 @@ REQUIRED = [
     ("people-culture", "R11", "consent", P + "people-culture/ROUTES.md", "staff stories need written consent"),
     ("people-culture", "R11", "reservation", P + "people-culture/ROUTES.md", "inside a reserved budget"),
     ("project-management", "PM01", "sources", P + "project-management/ROUTES.md", "link goal, outcome, business case/options"),
-    ("project-management", "PM02", None, P + "project-management/ROUTES.md", "Owner marks each do, later, merge or drop"),
+    ("project-management", "PM02", None, P + "project-management/ROUTES.md", "Owner marks each next, later, drop or leave open"),
     ("project-management", "PM03", "reservations", P + "project-management/ROUTES.md", "Confirm ID/expiry and prerequisites before ready"),
     ("project-management", "PM04", None, P + "project-management/ROUTES.md", "no unapproved external reminder"),
     ("project-management", "PM05", "baseline", P + "project-management/ROUTES.md", "invalidate stale approvals, recheck capacity"),

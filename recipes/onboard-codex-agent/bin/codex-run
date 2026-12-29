@@ -14,10 +14,10 @@ fail() { say "$*"; exit 1; }
 atomic() { local t; t="$(mktemp "$1.XXXXXX")"; cat > "$t" && mv "$t" "$1"; }   # mktemp gives mode 600
 # In one language and one time zone, so that a clock change or another locale does not make a living process look like another one.
 started() { LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null | tr -s ' ' | sed 's/^ //; s/ $//'; }
-began_after() {   # did process $1 begin after file $2 was last written? Two seconds of doubt count as no.
-  local age written; age="$(ps -o etime= -p "$1" 2>/dev/null | awk -F'[-:]' '{s=$NF+60*$(NF-1); if(NF>2)s+=3600*$(NF-2); if(NF>3)s+=86400*$(NF-3); print s}')"
+began_after() {   # did process $1 begin after file $2 was last written? Two seconds of doubt count as no. The clock is read first: a delay later makes the process look older, never newer.
+  local at age written; at="$(date +%s)"; age="$(ps -o etime= -p "$1" 2>/dev/null | awk -F'[-:]' '{s=$NF+60*$(NF-1); if(NF>2)s+=3600*$(NF-2); if(NF>3)s+=86400*$(NF-3); print s}')"
   written="$(stat -c %Y "$2" 2>/dev/null || stat -f %m "$2" 2>/dev/null)"
-  [[ "$age" =~ ^[0-9]+$ ]] && [[ "$written" =~ ^[0-9]+$ ]] && [ $(( $(date +%s) - age )) -gt $((written + 2)) ]
+  [[ "$age" =~ ^[0-9]+$ ]] && [[ "$written" =~ ^[0-9]+$ ]] && [ $((at - age)) -gt $((written + 2)) ]
 }
 ok_cursor() { jq -e '(.cursor | type == "string") and (.seen | type == "array")' "$1" >/dev/null 2>&1; }
 # One run at a time. The lock file holds "pid start-time", created whole with a hard link; a dead process or a reused pid is recovered by one tick only.

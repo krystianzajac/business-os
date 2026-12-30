@@ -8,7 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/krystianzajac/business-os/blob/main/"
-RECONCILED = {"Code health and maintenance": "playbooks/code-health", "Product management": "playbooks/product-management"}
+RECONCILED = {"Code health and maintenance": "playbooks/code-health", "Product management": "playbooks/product-management",
+              "Hardware and firmware": "playbooks/hardware-firmware"}
 PINNED = re.compile(r"^- Pinned file: .*\(\[[^\]]*\]\(" + re.escape(REPO) + r"([^)]+)\).*\n- SHA-256: ([0-9a-f]{64})$", re.M)
 CANONICAL = ["core/COMMON_ARCHITECTURE.md", "core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"]
 PLACE = re.compile(r"([A-Za-z0-9_/.-]+\.md):([0-9]+)")

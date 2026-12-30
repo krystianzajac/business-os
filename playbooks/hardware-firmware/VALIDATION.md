@@ -8,6 +8,9 @@ Template: VALIDATION v1
 |---|---|---|---|---|
 | `python3 -I -B policy_model.py` (in this folder) | 24 December 2026 | exit 0, 35 tests | The agent that prepared this revision, not independent | The flash gate, the watch during a write and the decision to go wider, on invented values; each guard has a test that fails when it is removed. It proves nothing about a device |
 | `python3 -I scripts/check_playbook_templates.py` | 24 December 2026 | exit 0 | The same agent | Structure only: headings, fixed text, versions, links and empty fields. It cannot tell whether the text is true or safe |
+| `python3 -I -B policy_model.py` (in this folder) | 30 December 2026 | exit 0, 35 tests | The agent that prepared the release, not independent | The same offline model, unchanged in what it decides; it proves nothing about a device |
+| `python3 -I -B policy_model.py --package` | 30 December 2026 | exit 0 | The same agent | The files of this folder match its two checksum lists. It says nothing about what the files say |
+| `python3 -I scripts/check_playbook_templates.py --base origin/main` (in the repository) | 30 December 2026 | exit 0 | The same agent | Structure only |
 
 ## What was not tested
 

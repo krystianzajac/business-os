@@ -1434,6 +1434,29 @@ class TheDepartmentTables(unittest.TestCase):
         for changed in (removed, steward, agent):
             self.assertTrue(self.vulnerability_problems(changed))
 
+    def flash_problems(self, table):
+        """What would let a write to a device pass without a person who did not write the change."""
+        kinds = {r["id"]: r["kind"] for r in table["roles"]}
+        d = table["decisions"][0]
+        found = [] if d["deciders"] == ["flash-decider"] and kinds.get("flash-decider") == "person" else ["the decider is not the person"]
+        if not {"preparer", "subject"} <= set(d["excluded"]):
+            found.append("whoever prepared the form, or the author of the firmware, may approve")
+        if table["max_level"] != "ask" or any(s["outcome"] in ("act", "act_and_tell") for s in table["situations"]):
+            found.append("an agent may write without asking")
+        if (d["risk"], d["reversible"], d["on_no_answer"]) != ("CONSEQUENTIAL", False, "stay_open"):
+            found.append("a write is treated as routine")
+        return found
+
+    def test_a_write_to_a_device_is_approved_by_a_person_who_did_not_write_it(self):
+        table = json.loads((TABLES / "hardware-firmware" / "flash-approval.table.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.flash_problems(table), [])
+        for change in (lambda t: t["decisions"][0].update(deciders=["hardware-lead"]), lambda t: t["decisions"][0].update(excluded=[]),
+                       lambda t: t["decisions"][0].update(excluded=["preparer"]), lambda t: t["decisions"][0].update(excluded=["subject"]),
+                       lambda t: t.update(max_level="act_and_tell"), lambda t: t["decisions"][0].update(reversible=True)):
+            changed = copy.deepcopy(table)
+            change(changed)
+            self.assertTrue(self.flash_problems(changed))
+
     def test_legal_confirmation_is_the_qualified_owners_and_not_the_legal_owners(self):
         d = self.decision("legal-compliance", "law-change-watch")
         self.assertEqual((d["deciders"], d["approvals_required"], d["excluded"]), (["qualified-owner"], 1, ["subject"]))

@@ -1,0 +1,140 @@
+{
+  "schema_version": "decision-table/0.1",
+  "workflow_id": "hardware-firmware.flash-approval",
+  "revision": 1,
+  "title": {
+    "en": "Firmware write: the agent prepares, a person approves",
+    "pl": "Zapis firmware: agent przygotowuje, człowiek zatwierdza"
+  },
+  "level": "off",
+  "max_level": "ask",
+  "level_days_max": 90,
+  "level_owner": "hardware-owner",
+  "roles": [
+    {
+      "id": "hardware-lead",
+      "kind": "agent"
+    },
+    {
+      "id": "hardware-engineer",
+      "kind": "agent"
+    },
+    {
+      "id": "flash-decider",
+      "kind": "person"
+    },
+    {
+      "id": "hardware-owner",
+      "kind": "person"
+    }
+  ],
+  "data": {
+    "class": "confidential",
+    "parts": [
+      {
+        "part": "firmware",
+        "class": "confidential"
+      },
+      {
+        "part": "test-records",
+        "class": "internal"
+      }
+    ],
+    "max_place": {
+      "place": "region",
+      "region": "UK"
+    }
+  },
+  "limits": [],
+  "situations": [
+    {
+      "when": "normal",
+      "outcome": "ask",
+      "decision": "approve-flash"
+    },
+    {
+      "when": "evidence_missing",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_contradictory",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "evidence_old",
+      "outcome": "recover_first"
+    },
+    {
+      "when": "first_time_or_changed",
+      "outcome": "ask",
+      "decision": "approve-flash"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "approve-flash",
+      "title": {
+        "en": "Approve this file for these devices and this window",
+        "pl": "Zatwierdź ten plik dla tych urządzeń i tego okna czasu"
+      },
+      "record_kind": "hardware.flash-approval",
+      "decision_about": [
+        "irreversible"
+      ],
+      "deciders": [
+        "flash-decider"
+      ],
+      "approvals_required": 1,
+      "excluded": [
+        "preparer",
+        "subject"
+      ],
+      "no_answer_after_minutes": 1440,
+      "on_no_answer": "stay_open",
+      "clock": "working",
+      "if_nobody_acts": "delay",
+      "risk": "CONSEQUENTIAL",
+      "reversible": false
+    }
+  ],
+  "lower_when": [
+    {
+      "condition": "source_unreadable",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "access_withdrawn",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "serious_error_found",
+      "falls_to": "off",
+      "if_not_known": "lower"
+    },
+    {
+      "condition": "no_sign_of_life",
+      "number": 2,
+      "period": "day",
+      "falls_to": "prepare",
+      "if_not_known": "lower"
+    }
+  ],
+  "on_lowered": {
+    "role": "hardware-owner",
+    "work_under_way": "hold"
+  },
+  "raise_needs": {
+    "cases_checked": 30,
+    "over": {
+      "number": 4,
+      "period": "week"
+    },
+    "corrections_at_most": 2,
+    "difficult_cases_at_least": 5,
+    "no_serious_error_open": true,
+    "approval_counts_as_checked": false,
+    "result": "recommendation_to_owner"
+  }
+}

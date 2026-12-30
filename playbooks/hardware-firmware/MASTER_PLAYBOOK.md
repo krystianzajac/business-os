@@ -1,4 +1,4 @@
-# Master playbook v0.1.0-rc.1
+# Master playbook v0.1.0
 
 Template: MASTER_PLAYBOOK v1
 
@@ -41,6 +41,8 @@ Every route starts DISABLED or SHADOW, in which agents draft, build, simulate or
 The Executive sets approved outcomes and limits -> the Lead turns them into GOALS and exception-driven LOOPS -> specialists plan GRAPHS -> the devil's advocate challenges material plans -> the verifier checks the frozen plan and result -> an authorised executor or person acts -> the result is read back from its source -> it is reconciled with the functions it affects -> the Lead measures, learns and adjusts the GOALS.
 
 The owner sets approved outcomes and limits. The Hardware Lead turns them into GOALS and a few LOOPS. The engineer plans the GRAPH of one change. The devil's advocate challenges it before a device is touched, the verifier checks the frozen approval and then the read-back, and the decider and the bench person act or watch. The result is read back from the device, not from the agent's note. Proof is a dated reading and the revision it describes.
+
+**Capture before closing.** Before the Lead closes a piece of work, it asks: did we invent a process that is ours and hard to copy, such as a test method, a way back or a way of bringing up a board? If so, the agent drafts an entry for the [Intangible Assets Register](https://github.com/krystianzajac/business-os/blob/main/templates/intangible-assets-register/INTANGIBLE_ASSETS_REGISTER.md) and the owner approves it. Legal checks the protection of each entry, and Finance reviews the cost-to-rebuild figures every quarter. The register is private. Its contents never go in a public repository.
 
 ### GOALS
 
@@ -99,4 +101,4 @@ For each write to a device: freeze the exact intent (the file by digest, the dev
 
 ### Retro duty
 
-Hold one every week. For each failure signal seen, record one change to this team's own process, and check whether last week's change held. The shared recipe `weekly-retro` is proposed separately and is not yet part of this package; this duty follows it once it is approved.
+Hold one every week with the recipe [`weekly-retro`](../../recipes/weekly-retro/RECIPE.md), which has its own check.

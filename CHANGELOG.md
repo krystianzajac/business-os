@@ -2,6 +2,10 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Hardware and firmware 0.1.0 (prepared, not yet published)
+
+First release of the playbook, moved from `candidates/hardware-firmware` to `playbooks/hardware-firmware`. It pins the released common architecture (core 0.1.2) and carries the rules and shared recipes of the other released playbooks. The flash gate is unchanged. A decision table for the approval of a write is added in `blueprint-contract/decision-tables/hardware-firmware`. What changed is in its own CHANGELOG.md.
+
 ## Product management 0.1.0 (released 30 December 2026)
 
 First release of the playbook, moved from `candidates/product-management` to `playbooks/product-management`. It carries the rules and shared recipes of the other released playbooks. What changed is in its own CHANGELOG.md.

@@ -6,9 +6,9 @@ PLAYBOOKS = pathlib.Path(__file__).resolve().parent.parent / "playbooks"
 
 
 class OwnWork(unittest.TestCase):
-    def test_all_thirteen_core_rules_say_it(self):
+    def test_all_fourteen_core_rules_say_it(self):
         pages = sorted(PLAYBOOKS.glob("*/CORE_RULES.md"))
-        self.assertEqual(len(pages), 13)
+        self.assertEqual(len(pages), 14)
         for page in pages:
             text = " ".join(page.read_text(encoding="utf-8").split())
             with self.subTest(page.parent.name):
@@ -27,7 +27,7 @@ class OwnWork(unittest.TestCase):
 
 
 class NoCompliancePolice(unittest.TestCase):
-    def test_all_thirteen_core_rules_say_it_and_keep_what_the_law_requires(self):
+    def test_all_fourteen_core_rules_say_it_and_keep_what_the_law_requires(self):
         for page in sorted(PLAYBOOKS.glob("*/CORE_RULES.md")):
             text = " ".join(page.read_text(encoding="utf-8").split())
             with self.subTest(page.parent.name):

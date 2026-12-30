@@ -30,7 +30,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Engineer": "hardware-engineer", "Reviewer": "hardware-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [2, 1], 10
-REVIEWED = {"README.md": "128a06f422552581f3ec574b1981e13a02983e7611045ee0ef41ae88f5c0427a", "hardware-engineer.blueprint.json": "14cda671fcb10abe60723343dd016ba8e732e0d5eba2abedf8f7726044ff4e04", "hardware-reviewer.blueprint.json": "48c8612571c8c4aeb65ed5ca83fdaa9ca00dc7309efc89b7042409543aafb58f"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "5054189a1b0a34ce287c4a629fcdb2c9a9122611698385241472afc30bc73e72", "hardware-engineer.blueprint.json": "14cda671fcb10abe60723343dd016ba8e732e0d5eba2abedf8f7726044ff4e04", "hardware-reviewer.blueprint.json": "48c8612571c8c4aeb65ed5ca83fdaa9ca00dc7309efc89b7042409543aafb58f"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -706,6 +706,23 @@ def engineer_leaves(worker_text: str, asked_for_job: bool) -> str:
     return "a job" if asked_for_job else "the form and its evidence"
 
 
+RELEASE_CHANGES = ("# Hardware and firmware playbook v", "Hardware and firmware playbook v", "**Candidate: not released", "- **Check:** ", "- **Evidence and housekeeping:** ",
+                   "**Links in this playbook** ", "A recipe is a step-by-step procedure")
+
+
+def missing_lines(pinned: str, today: str) -> list:
+    """The lines of the pinned first page that today's page does not have, word for word and in the same order."""
+    rest, missing = today.splitlines(), []
+    for line in pinned.splitlines():
+        if not line.strip() or line.startswith(RELEASE_CHANGES):
+            continue
+        if line in rest:
+            rest = rest[rest.index(line) + 1:]
+        else:
+            missing.append(line)
+    return missing
+
+
 class ReviewRound(unittest.TestCase):
     def texts(self):
         return ex.texts(specs(), SHEET, "Engineer")
@@ -857,14 +874,21 @@ class ReviewRound(unittest.TestCase):
         self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", start)
         self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", form)
         self.assertIn("the two earlier records (the recovery test and, after it, the bench test of the file) are what an update needs, and that a recovery test and a bench test need fewer", log)
-        # What an adopter loads is what stands in the working tree. The first page differs from the pinned one in one place only:
-        # the sentence that said whether a business had used the playbook is gone.
-        said = "No agent acceptance test, bench, device or live business has used it, and nobody independent has reviewed it"
-        self.assertIn(said, start)
-        self.assertEqual(start.replace(said, "No agent acceptance test has been run, and nobody independent has reviewed it"),
-                         " ".join((PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8").split()), "START_HERE.md")
-        for path in ("FORMS/FLASH_APPROVAL.md", "CHANGELOG.md"):
-            self.assertEqual(at_rev(path), " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split()), path)
+        # What an adopter loads is what stands in the working tree. A release changes a few lines of the first page, named below by how they
+        # begin; every other line of the pinned page, each safety paragraph among them, must stand in today's page word for word and in order.
+        pinned = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:candidates/hardware-firmware/START_HERE.md"], capture_output=True, text=True).stdout
+        today = (PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8")
+        self.assertEqual(missing_lines(pinned, today), [])
+        for line in (one for one in pinned.splitlines() if one.strip() and not one.startswith(RELEASE_CHANGES)):
+            self.assertEqual(missing_lines(pinned, today.replace(line, line[:-1], 1)), [line])
+        bench = "A named person who did not write the change is at the bench for every write."
+        self.assertEqual(len(missing_lines(pinned, today.replace(bench, ""))), 1)
+        now = lambda path: " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split())
+        self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", now("START_HERE.md"))
+        self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", now("FORMS/FLASH_APPROVAL.md"))
+        self.assertEqual(form, now("FORMS/FLASH_APPROVAL.md"))  # the flash form is the same, word for word
+        old_entries = log[log.index("Version 0.1.0-rc.1."):]
+        self.assertTrue(now("CHANGELOG.md").endswith(old_entries), "the release adds an entry above the pinned ones and rewrites none of them")
 
 
 class Honesty(unittest.TestCase):

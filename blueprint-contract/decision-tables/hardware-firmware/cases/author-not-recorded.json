@@ -1,0 +1,21 @@
+{
+  "kind": "decision",
+  "decision": "approve-flash",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "minutes_waited": 10,
+  "content": "digest-9f3a",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "flash-decider",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "digest-9f3a",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "waiting"
+  }
+}

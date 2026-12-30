@@ -1056,15 +1056,8 @@
       "path": "playbooks/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "5396027e35e8343636ed89b2a1a7cfb6f73190caca16fc7b368305186346902b",
+      "manifest_sha256": "4d07f1a211df4e9db66fd202543f147561c8ec9d5af26d65bc7a2bc32d892af8",
       "requires": [],
-      "common_contract": {
-        "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-30",
-        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
-        "required": true,
-        "available_to_installers": false
-      },
       "recipes": [
         "brief-and-scope",
         "company-knowledge-pages",
@@ -1091,15 +1084,8 @@
       "path": "playbooks/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "5c9dc857b4f602db9e7040b04fa54a96255e12fe351c0e90ac9e741800938d0e",
+      "manifest_sha256": "a4ad7457cb2c276c724ecffdf3985a6ace1071bf4cd002ac9430fb6c46e706b3",
       "requires": [],
-      "common_contract": {
-        "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-30",
-        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
-        "required": true,
-        "available_to_installers": false
-      },
       "recipes": [
         "brief-and-scope",
         "company-knowledge-pages",

@@ -142,7 +142,8 @@ class DryRun(Copy):
                 self.assertIn("CHANGELOG.md", names)
                 self.assertIn("Candidate: not released, no release tag", source)
                 self.assertNotIn("Release tag:", source)
-                self.assertIn(p["common_contract"]["sha256"], source)
+                if "common_contract" in p:  # the released contract is named by the playbook itself, in COMMON_PIN.md
+                    self.assertIn(p["common_contract"]["sha256"], source)
                 self.assertEqual(self.build(p["id"], "--dry-run")[0], 0)
                 self.assertEqual(sha(z), first)
 
@@ -181,7 +182,10 @@ class DryRun(Copy):
                     for n, data in want.items():
                         self.assertIn(f"{hashlib.sha256(data).hexdigest()}  {n}", source)
                     self.assertIn(f"`{rid}`" if rid not in p["recipes"] and rid != "recipe-contract" else f"`RECIPES/{rid}/", first)
-                self.assertIn("except links to ../../recipes/, see below", source)
+                # SOURCE.txt speaks of links that leave the folder beside the contract it names in packages.json. A playbook that
+                # names the released contract in its own files has no such line, and the note on changed files says it instead.
+                self.assertIn("except links to ../../recipes/, see below" if "common_contract" in p
+                              else "A link to a recipe that is here leads to the RECIPES folder.", source)
                 for rid in packed - {"recipe-contract"}:
                     self.assertRegex(source, rf"(?m)^- {rid}, v[^;]+; draft-only, not independently checked$")
                 for rid in p["recipes"]:
@@ -251,7 +255,8 @@ class Release(Copy):
                 with zipfile.ZipFile(self.built()) as zf:
                     source = zf.read(next(n for n in zf.namelist() if n.endswith("/SOURCE.txt"))).decode("utf-8")
                 self.assertIn(f"Release tag: {p['id']}-v{version}", source)
-                self.assertIn(p["common_contract"]["sha256"], source)
+                if "common_contract" in p:  # the released contract is named by the playbook itself, in COMMON_PIN.md
+                    self.assertIn(p["common_contract"]["sha256"], source)
         for fn in (validate.main, check_versions.main):
             code, out = run(fn, ["--root", str(self.root)])
             self.assertEqual(code, 0, out)

@@ -15,6 +15,8 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 Everything. No agent acceptance test, live integration or independent review has been run, so each control is SPECIFIED at most, and the checks listed in [VALIDATION.md](VALIDATION.md) are structural only. The suggested deadlines, expiry length and cadence are our starting point, not measured. Whether the fix lane really never changes behaviour has not been tested on a real estate.
 
+The comparison with the shared contract is the author's reading of texts. It does not show that running teams follow the rules or work with each other.
+
 ## What must be in place before live use
 
 A named human owner and deputy; a repository host with branch protection and required checks that the agents cannot bypass; approved scanners; owners for the repositories; a second model for the challenge if R07 is used; the Foreman or the human owner for conflicts; qualified security advice for any exception. This playbook supplies none of them.

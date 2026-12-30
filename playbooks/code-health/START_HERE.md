@@ -4,21 +4,13 @@ Template: START_HERE v2
 
 Code health and maintenance playbook v0.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Version 0.1.0, release tag `code-health-v0.1.0`.** This playbook keeps a company's existing code estate healthy on a schedule: the list of repositories and their owners, scans with triage, a fix-it-yourself lane that never changes behaviour, a route-it lane to the project owners, shared base repositories, a trustworthy regression suite, a periodic review of the whole estate and a technical debt register. Every route starts switched off or in shadow mode, and the playbook grants no authority by itself: a person switches on what the agents may do. What is new is in [CHANGELOG.md](CHANGELOG.md), what was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md), and what to watch for is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md). It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. It is a separate page: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/v0.2-candidate/COMMON_ARCHITECTURE.md).
+**Version 0.1.0, release tag `code-health-v0.1.0`.** This playbook keeps a company's existing code estate healthy on a schedule: the list of repositories and their owners, scans with triage, a fix-it-yourself lane that never changes behaviour, a route-it lane to the project owners, shared base repositories, a trustworthy regression suite, a periodic review of the whole estate and a technical debt register. Every route starts switched off or in shadow mode, and the playbook grants no authority by itself: a person switches on what the agents may do. What is new is in [CHANGELOG.md](CHANGELOG.md), what was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md), and what to watch for is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md). It requires the Common Architecture v0.1 as released in core 0.1.2, SHA-256 `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`, with its two modules; [COMMON_PIN.md](COMMON_PIN.md) names all three. The contract is a separate page: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/COMMON_ARCHITECTURE.md).
 
 **Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main), on its main branch, which can be newer than this version.
 
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
-
-## Not met at 0.1.0
-
-This playbook set the condition below for its own release. The condition is not met yet, so version 0.1.0 is prepared and not published. **It must be met before the release, and so before live use.**
-
-| Condition or limit, word for word | Where |
-|---|---|
-| "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | [COMMON_PIN.md](COMMON_PIN.md) |
 
 ## How we work
 
@@ -41,7 +33,7 @@ Take the role of the code steward ([AGENTS/code-steward.md](AGENTS/code-steward.
 
 **First run:** no mandate, private profile or registers exist yet, so the FIRST_HOUR defaults apply. Read this file, CORE_RULES, MASTER_PLAYBOOK, FIRST_HOUR, [R01](ROUTES/R01_ESTATE_INVENTORY.md) and [R02](ROUTES/R02_SCANS_AND_TRIAGE.md). **Every later run:** items 1 to 3, plus the owner's mandate and private profile.
 
-Nothing else.
+Also always: the [rules shared with every function](CONTROL_AND_INTERFACES.md#rules-shared-with-every-function).
 
 **Small estate (five or fewer repositories), first sweep only.** A first sweep is R01, R02 and one register, the [findings register](FORMS/FINDINGS_REGISTER.md). Add the other routes, forms and roles only when a finding needs them; a route not run is recorded NOT RUN, not drafted on paper. After the first sweep, the full triggers apply, including a scan on every release: see the loops table in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md).
 

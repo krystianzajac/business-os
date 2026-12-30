@@ -14,4 +14,4 @@ No independent review of this version has been done. It has been checked only by
 
 ## Open points
 
-Independent review of the rules, routes and forms; the three decisions marked *owner decides*; a second reading of the boundary with the Coding playbook; the first acceptance scenarios in [VALIDATION.md](VALIDATION.md). Owner: the repository maintainers. What would close it: a recorded independent review of this version.
+Independent review of the rules, routes and forms; an independent reading of the comparison with the shared contract; the three decisions marked *owner decides*; a second reading of the boundary with the Coding playbook; the first acceptance scenarios in [VALIDATION.md](VALIDATION.md). Owner: the repository maintainers. What would close it: a recorded independent review of this version.

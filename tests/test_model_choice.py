@@ -26,7 +26,8 @@ FIXED_BODY_LINES = {
     "Model: the lead names the model when it starts this agent; it is at least as capable as the model that did the work it challenges.",
 }
 PLAYBOOKS = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["type"] == "playbook"]
-DEPARTMENTS = [p for p in PLAYBOOKS if p.get("common_contract")]
+# A playbook that pins a contract says so in packages.json or, when it pins the released one, in its COMMON_PIN.md.
+DEPARTMENTS = [p for p in PLAYBOOKS if p.get("common_contract") or (ROOT / p["path"] / "COMMON_PIN.md").is_file()]
 
 
 class ModelChoice(unittest.TestCase):
@@ -40,7 +41,7 @@ class ModelChoice(unittest.TestCase):
                     head = re.match(r"---\n(.*?\n)---\n", text, re.S)
                     # No model key at all: a sentence there would be read as a model name.
                     self.assertEqual(re.findall(r"(?mi)^\s*model\s*:.*$", head.group(1) if head else ""), [])
-                    if head and p.get("common_contract"):
+                    if head and p in DEPARTMENTS:
                         # The sentence is in the body, once, as the agent templates fix it.
                         lines = [l for l in text[head.end():].splitlines() if l.startswith("Model: ")]
                         self.assertEqual(len(lines), 1)

@@ -14,7 +14,7 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 ## Not met at 0.1.0
 
-This playbook set the condition below for its own release. The condition is not met, and the text of this version has it not met. **It must be met before live use.** Where it says "release", it now applies before live use.
+This playbook set the condition below for its own release. The condition is not met yet, so version 0.1.0 is prepared and not published. **It must be met before the release, and so before live use.**
 
 | Condition or limit, word for word | Where |
 |---|---|

@@ -1056,7 +1056,7 @@
       "path": "playbooks/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "1240a699203a68d37fbeb78a5c0408ddd7a963de022ac66e27be8affc34c8a70",
+      "manifest_sha256": "5396027e35e8343636ed89b2a1a7cfb6f73190caca16fc7b368305186346902b",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1091,7 +1091,7 @@
       "path": "playbooks/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "4c1e1fa09c62b1d64df8a376a0f96361a575a5cb7f7824a4393664ba716025ae",
+      "manifest_sha256": "5c9dc857b4f602db9e7040b04fa54a96255e12fe351c0e90ac9e741800938d0e",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",

@@ -215,7 +215,7 @@ class CandidateLinks(unittest.TestCase):
             self.assertIn("It adds no gate, step or requirement to this playbook", lines[0])
             for bad in ("before starting", "must", "agree a"):
                 self.assertNotIn(bad, lines[0] + rows[0], (p, bad))
-            self.assertIn("It is not required: no intake step or gate is added.", (ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"))
+            self.assertRegex((ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"), r"It is not required: no (intake|extra) step or gate is added\.")
 
 
 class Links(unittest.TestCase):

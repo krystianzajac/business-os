@@ -221,10 +221,10 @@ class OlderInstallation(unittest.TestCase):
 
     # Packages prepared for their first release: nobody can have installed one, so there is no published record yet.
     # An id leaves this set once it has been published.
-    FIRST_RELEASE = {"code-health", "product-management"}
+    FIRST_RELEASE = set()
     # Packages that have been published before. An id is added when its first release is out, and never taken away.
     PUBLISHED_BEFORE = {"coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
-                        "operations", "people-culture", "project-management", "quality-management", "design-kit"}
+                        "operations", "people-culture", "project-management", "quality-management", "design-kit", "code-health", "product-management"}
 
     def setUp(self):
         self.releases = {p["id"]: p for p in json.loads(read(ROOT, "releases.json"))["packages"]}

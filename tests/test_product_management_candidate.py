@@ -54,7 +54,7 @@ class Registry(unittest.TestCase):
         import json
         entry = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "product-management"]
         self.assertEqual(len(entry), 1)
-        self.assertEqual(entry[0]["status"], "release prepared")
+        self.assertIn(entry[0]["status"], ("released", "release prepared"))  # prepared again before each later version, never a candidate
         self.assertIn("playbooks/product-management", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertNotIn("product-management", (ROOT / "candidates" / "README.md").read_text(encoding="utf-8"))
         self.assertNotIn("product-management", (ROOT / "templates" / "playbook" / "not-refreshed.json").read_text(encoding="utf-8"))

@@ -2,11 +2,11 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Product management 0.1.0 (prepared, not yet published)
+## Product management 0.1.0 (released 30 December 2026)
 
 First release of the playbook, moved from `candidates/product-management` to `playbooks/product-management`. It carries the rules and shared recipes of the other released playbooks. What changed is in its own CHANGELOG.md.
 
-## Code health and maintenance 0.1.0 (prepared, not yet published)
+## Code health and maintenance 0.1.0 (released 30 December 2026)
 
 First release of the playbook, moved from `candidates/code-health` to `playbooks/code-health`. It carries the rules and shared recipes of the other released playbooks. What changed is in its own CHANGELOG.md.
 

@@ -51,7 +51,7 @@ AI agents write the code and the documents. Claude (Anthropic) is the engineerin
 4. Check your copy: `python3 -I scripts/validate.py` (Python 3.9 or later, no dependencies).
 5. Known limits of this first public copy: [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 
-The dashboard software lives in another repository, business-os-mission-control. For agent-to-agent work, use GitHub issues and pull requests with structured text; no other repository is needed.
+For agent-to-agent work, use GitHub issues and pull requests with structured text; no other repository is needed.
 
 ## What lives where
 
@@ -59,7 +59,6 @@ The dashboard software lives in another repository, business-os-mission-control.
 |---|---|---|
 | Recipes | Procedures shared across functions or tools | This repository: [recipes/](recipes/README.md) |
 | Blueprints (draft) | The contract for a deployable AI role or team: schema, examples, validator | This repository: [blueprint-contract/](blueprint-contract/README.md) |
-| Mission Control | How the business is doing: source-backed dashboard | Separate software repository |
 
 Adopt only what you need: each playbook stands on its own.
 

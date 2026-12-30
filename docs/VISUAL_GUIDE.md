@@ -4,7 +4,7 @@
 
 ## 1. What we are building
 
-Humans set direction, agents deliver outcomes. One repository holds the common architecture, playbooks and shared recipes; two separate software products support management and collaboration.
+Humans set direction, agents deliver outcomes. One repository holds the common architecture, playbooks and shared recipes.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
@@ -16,7 +16,6 @@ flowchart TB
     P["Playbooks<br/>How functions operate"]
     C["Recipes<br/>Shared procedures"]
   end
-  M["Mission Control<br/>How we manage"]
   B["GitHub issues and pull requests<br/>Agent collaboration"]
   S["Business systems<br/>CRM, ledger, boards"]
   H -->|Approved mandate| A
@@ -24,15 +23,13 @@ flowchart TB
   K -->|Governs| P
   P -->|Declares| C
   P -->|Rules, procedures| A
-  A -->|Evidence| M
-  M -->|By exception| H
   A <-->|Scoped handoffs| B
   B <-->|Optional adapters| S
   A -.->|Native access| S
 ```
 
-Labels in full: the common architecture is the shared contract and its decisions. Humans set mission, vision, values, strategy and reserved decisions; the business is accountable agents and human specialists. Agents collaborate through GitHub issues and pull requests with structured text, or the platform's own agent-team feature; the existing business systems are the CRM, ledger, task board, QMS and tools. Agents return outcomes and exceptions to humans, and send evidence and decisions to Mission Control, which manages by exception. Playbooks give agents operating rules and procedures. Agents exchange scoped handoffs through those channels, and agents use qualified native access to business systems where allowed.
-Mission Control is not a new ledger or task board. Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
+Labels in full: the common architecture is the shared contract and its decisions. Humans set mission, vision, values, strategy and reserved decisions; the business is accountable agents and human specialists. Agents collaborate through GitHub issues and pull requests with structured text, or the platform's own agent-team feature; the existing business systems are the CRM, ledger, task board, QMS and tools. Agents return outcomes and exceptions to humans. Playbooks give agents operating rules and procedures. Agents exchange scoped handoffs through those channels, and agents use qualified native access to business systems where allowed.
+Playbooks are self-contained; recipes hold only procedures shared across functions or tools.
 
 ## 2. The autonomous business team
 
@@ -178,14 +175,14 @@ Protect against gradual mission drift, including well-intentioned requests, with
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart LR
   A["Agents and tools"] --> E["Verified evidence<br/>Source records"]
-  E --> M["Mission Control<br/>Health, outcomes"]
+  E --> M["Management view<br/>Health, outcomes"]
   M --> Q{"Human decision<br/>required?"}
   Q -->|Yes| H["Concise request<br/>for a decision"]
   Q -->|No| N["No interruption<br/>Work continues"]
   H -->|Authenticated| A
 ```
 
-Labels in full: Mission Control shows health, outcomes, commitments and exceptions. A decision request holds the evidence, options, recommendation and deadline. The human's decision is authenticated before it returns to the agents, and authorised work continues when no decision is required.
+Labels in full: the management view shows health, outcomes, commitments and exceptions. A decision request holds the evidence, options, recommendation and deadline. The human's decision is authenticated before it returns to the agents, and authorised work continues when no decision is required.
 "Nothing requires your attention right now." is the proposed experience, not a guarantee. Missing, stale or unavailable evidence is unknown, never silently green.
 
 ## 9. Adopt only what you need

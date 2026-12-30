@@ -65,6 +65,18 @@ class Copy(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
 
+    def assert_names_its_contract(self, p, source):
+        """SOURCE.txt in the ZIP names what the package requires: the pin in packages.json, or else the files that its own
+        COMMON_PIN.md pins."""
+        if "common_contract" in p:
+            self.assertIn(p["common_contract"]["sha256"], source)
+            return
+        pins = package_release.own_pins(self.root, p)
+        self.assertEqual([n for n, _ in pins], ["core/COMMON_ARCHITECTURE.md", "core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"], p["id"])
+        for name, digest in pins:
+            self.assertEqual(digest, sha(ROOT / name), name)
+            self.assertIn(f"Requires, not included here: {name}, SHA-256 {digest}\n", source)
+
     def build(self, pid, *extra):
         return run(package_release.main, [pid, "--root", str(self.root), "--out", str(self.out), "--commit", COMMIT, *extra])
 
@@ -142,7 +154,7 @@ class DryRun(Copy):
                 self.assertIn("CHANGELOG.md", names)
                 self.assertIn("Candidate: not released, no release tag", source)
                 self.assertNotIn("Release tag:", source)
-                self.assertIn(p["common_contract"]["sha256"], source)
+                self.assert_names_its_contract(p, source)
                 self.assertEqual(self.build(p["id"], "--dry-run")[0], 0)
                 self.assertEqual(sha(z), first)
 
@@ -251,7 +263,7 @@ class Release(Copy):
                 with zipfile.ZipFile(self.built()) as zf:
                     source = zf.read(next(n for n in zf.namelist() if n.endswith("/SOURCE.txt"))).decode("utf-8")
                 self.assertIn(f"Release tag: {p['id']}-v{version}", source)
-                self.assertIn(p["common_contract"]["sha256"], source)
+                self.assert_names_its_contract(p, source)
         for fn in (validate.main, check_versions.main):
             code, out = run(fn, ["--root", str(self.root)])
             self.assertEqual(code, 0, out)

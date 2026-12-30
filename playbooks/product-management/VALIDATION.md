@@ -11,13 +11,13 @@ Run from the repository root on 30 December 2026 by the agent that prepared this
 | `python3 -I -B policy_model.py` (in this folder) | exit 0, 20 tests | The two-arm arithmetic, the idea score and the gate decision on invented counts |
 | `python3 -I -B policy_model.py --package` (in this folder) | CONTENT OK | The files match the checksum lists and no other file is there |
 | `python3 -I scripts/check_playbook_templates.py --base origin/main` | PASS | Headings, fixed text, versions, links and empty fields follow the current templates |
-| `python3 -I scripts/validate.py` | RESULT FAIL, 5 problems, all in Coding and GTM | Manifests, paths and configuration of the repository |
+| `python3 -I scripts/validate.py` | RESULT PASS | Manifests, paths and configuration of the repository |
 | `python3 -I scripts/check_versions.py` | RESULT PASS | Version and status |
-| `python3 -I scripts/check_candidate.py --contract core/v0.2-candidate/COMMON_ARCHITECTURE.md product-management` | DIGEST OK | Files match the manifest and the pinned contract. Compatibility is not asserted |
+| `python3 -B -m unittest tests.test_reconciled_pins` | OK, 9 tests | Each of the three files is pinned once with the SHA-256 written beside it, and each file and line in the comparison tables exists. It does not judge the comparison |
 | `python3 -I -B scripts/package_release.py product-management --dry-run` with the commit given | DRY RUN PASS | The ZIP builds and its manifest matches inside it |
-| `python3 -I -B scripts/split_tests.py run`, the whole `tests/` folder in four parts | 128 files, 2946 tests, 0 skipped: 122 files passed, 6 failed | Stated rules, packaging and decision tables, with controls that must be refused |
+| `python3 -B -m unittest` on the 54 test files that touch these playbooks or the build, one file per process | 54 files, 1491 tests, 0 skipped, all passed | Stated rules, packaging and decision tables, with controls that must be refused |
 
-The six failing test files and `validate.py` report files of the Coding and GTM playbooks that differ from those playbooks' manifests. No file of this playbook is among them.
+The whole `tests/` folder was not run on these files.
 
 ## What was not tested
 

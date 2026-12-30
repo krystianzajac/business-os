@@ -10,13 +10,13 @@ Run from the repository root on 30 December 2026 by the agent that prepared this
 |---|---|---|
 | `node check-package.js` (in this folder) | CONTENT OK, 40 files, 8 routes, 8 forms, 5 role files | The files match the manifest and the routes, forms and roles they name exist |
 | `python3 -I scripts/check_playbook_templates.py --base origin/main` | PASS | Headings, fixed text, versions, links and empty fields follow the current templates |
-| `python3 -I scripts/validate.py` | RESULT FAIL, 5 problems, all in Coding and GTM | Manifests, paths and configuration of the repository |
+| `python3 -I scripts/validate.py` | RESULT PASS | Manifests, paths and configuration of the repository |
 | `python3 -I scripts/check_versions.py` | RESULT PASS | Version and status |
-| `python3 -I scripts/check_candidate.py --contract core/v0.2-candidate/COMMON_ARCHITECTURE.md code-health` | DIGEST OK | Files match the manifest and the pinned contract. Compatibility is not asserted |
+| `node check-package.js --contract ../../core/COMMON_ARCHITECTURE.md` (in this folder) | DIGEST OK | The named contract file has the pinned SHA-256. Compatibility is not asserted |
 | `python3 -I -B scripts/package_release.py code-health --dry-run` with the commit given | DRY RUN PASS | The ZIP builds and its manifest matches inside it |
-| `python3 -I -B scripts/split_tests.py run`, the whole `tests/` folder in four parts | 128 files, 2946 tests, 0 skipped: 122 files passed, 6 failed | Stated rules, packaging and decision tables, with controls that must be refused |
+| `python3 -B -m unittest` on the 54 test files that touch these playbooks or the build, one file per process | 54 files, 1491 tests, 0 skipped, all passed | Stated rules, packaging and decision tables, with controls that must be refused |
 
-The six failing test files and `validate.py` report files of the Coding and GTM playbooks that differ from those playbooks' manifests. No file of this playbook is among them.
+The whole `tests/` folder was not run on these files.
 
 ## What was not tested
 

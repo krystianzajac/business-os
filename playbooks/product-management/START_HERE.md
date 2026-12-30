@@ -4,7 +4,7 @@ Template: START_HERE v2
 
 Product management playbook v0.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Version 0.1.0, release tag `product-management-v0.1.0`.** It helps an owner decide what to offer or build next, and what to stop. Every route starts switched off or in shadow mode, and the playbook grants no authority by itself: a person switches on what the agents may do. What is new is in [CHANGELOG.md](CHANGELOG.md), what was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md), and what to watch for is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md). It requires the Common Architecture v0.2, revision 2026-11-30, SHA-256 `c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15`. It is a separate page: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/v0.2-candidate/COMMON_ARCHITECTURE.md).
+**Version 0.1.0, release tag `product-management-v0.1.0`.** It helps an owner decide what to offer or build next, and what to stop. Every route starts switched off or in shadow mode, and the playbook grants no authority by itself: a person switches on what the agents may do. What is new is in [CHANGELOG.md](CHANGELOG.md), what was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md), and what to watch for is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md). It requires the Common Architecture v0.1 as released in core 0.1.2, SHA-256 `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`, with its two modules; [COMMON_PIN.md](COMMON_PIN.md) names all three. The contract is a separate page: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/COMMON_ARCHITECTURE.md).
 
 **What it does for an owner.** It keeps you working on the right thing. You say what you want this quarter, which customer problem stands in the way, and what small, cheap test would show whether your idea helps. The agent drafts, tracks and reminds. It tells you on a date you set when something is not working, so that you can stop it. You decide: nothing starts on an idea until you mark it *next*.
 
@@ -17,14 +17,6 @@ Product management playbook v0.1.0, from AI Business OS, created by Krystian Zaj
 **Use at your own risk.** This playbook is general information. It is not legal, financial, tax, employment, security or other professional advice. It is provided as is, without warranty of any kind. Whoever adopts it, and whoever runs agents with it, is responsible for what those agents do: test every route in shadow mode first, and keep the human approvals it names. To the extent the law allows, no liability is accepted for any loss or damage arising from its use. The full disclaimer is in the repository and in every release ZIP.
 
 Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
-
-## Not met at 0.1.0
-
-This playbook set the condition below for its own release. The condition is not met yet, so version 0.1.0 is prepared and not published. **It must be met before the release, and so before live use.**
-
-| Condition or limit, word for word | Where |
-|---|---|
-| "Before any release, reconcile this package with the adopted contract and pin that; keep any stronger existing control." | [COMMON_PIN.md](COMMON_PIN.md) |
 
 ## How we work
 
@@ -45,7 +37,9 @@ Take the role of the Product Lead ([AGENTS/lead.md](AGENTS/lead.md)). Inspect fi
 2. Your role file, listed in [AGENTS/README.md](AGENTS/README.md). The Lead also reads [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md) and, on a new installation, [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md).
 3. When the task needs it: the route in [ROUTES.md](ROUTES.md) and the recipes and forms it links. [COOKBOOK.md](COOKBOOK.md) lists every recipe used here.
 
-**First run:** no mandate, private profile or forms exist yet, so the FIRST_HOUR defaults apply. Read this file, CORE_RULES, [FIRST_HOUR](BOOTSTRAP/FIRST_HOUR.md) and R1 and R2 in [ROUTES.md](ROUTES.md), and nothing else. **Every later run:** items 1 to 3, plus the owner's mandate and private profile.
+**Also always:** the [rules shared with every function](CONTROL_AND_INTERFACES.md#rules-shared-with-every-function).
+
+**First run:** no mandate, private profile or forms exist yet, so the FIRST_HOUR defaults apply. Read this file, CORE_RULES, the shared rules, [FIRST_HOUR](BOOTSTRAP/FIRST_HOUR.md) and R1 and R2 in [ROUTES.md](ROUTES.md), and nothing else. **Every later run:** items 1 to 3, plus the owner's mandate and private profile.
 
 ## What is in this package
 

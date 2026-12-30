@@ -12,7 +12,9 @@ RC = "1.0.0-rc.1"
 
 
 def departments(registry):
-    return [p for p in registry if p["type"] == "playbook" and p.get("common_contract") and p["status"] != "candidate"]
+    root = Path(__file__).resolve().parent.parent  # a playbook that pins the released contract says so in its COMMON_PIN.md
+    return [p for p in registry if p["type"] == "playbook" and p["status"] != "candidate"
+            and (p.get("common_contract") or (root / p["path"] / "COMMON_PIN.md").is_file())]
 
 
 def as_candidate(root: Path) -> None:

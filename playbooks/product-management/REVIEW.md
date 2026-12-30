@@ -14,4 +14,4 @@ No independent review of this revision has been done. It has been checked only b
 
 ## Open points
 
-Independent review of the rules, routes and forms; the owner's decisions in the private profile; a second reading of the four boundaries against the other playbooks' own text; the first acceptance scenarios in [VALIDATION.md](VALIDATION.md). Owner: the repository maintainers. What would close it: a recorded independent review of this version.
+Independent review of the rules, routes and forms; an independent reading of the comparison with the shared contract; the owner's decisions in the private profile; a second reading of the four boundaries against the other playbooks' own text; the first acceptance scenarios in [VALIDATION.md](VALIDATION.md). Owner: the repository maintainers. What would close it: a recorded independent review of this version.

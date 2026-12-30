@@ -23,6 +23,18 @@ class InUseToday(unittest.TestCase):
                 with self.subTest(path=path, words=words):
                     self.assertEqual(flat(path).count(words), 1)
 
+    def test_the_front_page_names_the_founder_once_and_explains_elevated_mode(self):
+        readme = flat("README.md")
+        for path in ("README.md", "KNOWN_LIMITS.md"):
+            paragraph = [line for line in (ROOT / path).read_text(encoding="utf-8").splitlines() if line.startswith("**In use today.**")]
+            self.assertEqual([line.count("Krystian") for line in paragraph], [1], path)
+        for words in ("## Elevated mode: more power for your agents", "(#elevated-mode-more-power-for-your-agents)",
+                      "(playbooks/coding/OPERATIONS/ELEVATED_MODE.md)", "The owner switches it on, never the agent.",
+                      "which the agent's working access does not reach", "checks before every elevated action", "low- and medium-risk variants (T1 and T2)",
+                      "Another agent challenges and checks new work first."):
+            with self.subTest(words=words):
+                self.assertEqual(readme.count(words), 1)
+
     def test_every_limits_page_says_what_not_run_means(self):
         for path in ["KNOWN_LIMITS.md"] + [f"playbooks/{i}/KNOWN_LIMITS.md" for i in IDS]:
             with self.subTest(path=path):

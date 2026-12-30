@@ -106,11 +106,14 @@ def is_blank_form(f: Path, base: Path, text: str, pid: str) -> bool:
 def names_package_version(text: str, pid: str) -> bool:
     """'Finance 1.5.0', 'Finance v1.5' or 'finance playbook version 1.5'. Without 'v' or 'version' only the full three-part
     form counts, so 'Finance: 1.5 hours' is an amount; a date, a sum of money and a four-part number are no version either."""
-    name = rf"(?<![\w-]){re.escape(pid).replace(re.escape('-'), '[- ]')}(?: playbook)?[ :,]+"
-    for m in re.finditer(rf"(?i){name}(v|version )?([0-9]+(?:\.[0-9]+)+)", text):
-        parts = m[2].split(".")
-        short_date = len(parts) == 3 and 1 <= int(parts[0]) <= 31 and 1 <= int(parts[1]) <= 12 and len(parts[2]) == 2 and int(parts[2]) >= 20
-        if len(parts) <= 3 and all(re.fullmatch(N, p) and len(p) <= 2 for p in parts) and (m[1] or len(parts) == 3 and not short_date):
+    name = rf"(?i)(?<![\w-]){re.escape(pid).replace(re.escape('-'), '[- ]')}(?: playbook)?[ :,]+"
+    end = r"(?![\w]|\.[0-9])"
+    if re.search(rf"{name}(?:version:? v?|v){N}(?:\.{N}){{1,2}}(?:-rc\.[0-9]+)?{end}", text) or re.search(rf"{name}{N}\.{N}\.{N}-rc\.[0-9]+{end}", text):
+        return True                                  # marked as a version: any number in the version grammar
+    for m in re.finditer(rf"{name}({N})\.({N})\.({N}){end}", text):
+        a, b, c = m.groups()
+        date = 1 <= int(a) <= 31 and 1 <= int(b) <= 12 and (len(c) == 4 or len(c) == 2 and int(c) >= 20)
+        if not date and not (len(b) == 3 and len(c) == 3):       # 1.234.567 is a sum of money
             return True
     return False
 

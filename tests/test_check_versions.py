@@ -277,6 +277,18 @@ class Versions(unittest.TestCase):
                     (d / "ACCEPTANCE_EVIDENCE.md").write_text(body, encoding="utf-8")
                     rc, out = self.run_check(); self.assertEqual(rc, 0, out)
 
+    def test_a_version_marked_as_one_is_seen_in_every_form_and_a_bare_number_only_when_it_is_no_date_or_amount(self):
+        sees = lambda text: check_versions.names_package_version(text, "finance")
+        for number in ("0.9", "0.9.0", "1.0.100", "1.100.0", "100.0.0", "1.0.0-rc.1", "1.0.0-rc.12", "1.234.567", "10.12.26"):
+            for mark in ("v", "V", "version ", "version v", "Version: ", "version: v"):
+                for name in ("Finance ", "finance playbook ", "Finance: "):
+                    self.assertTrue(sees(f"Tested {name}{mark}{number}."), (name, mark, number))
+        for text in ("Finance 1.0.100", "Finance 0.9.0", "Finance 1.0.0-rc.1", "Finance, 1.5.0, tested"):
+            self.assertTrue(sees(text), text)
+        for text in ("Finance: 1.5 hours", "Finance 30.12.2026", "Finance 30.12.26", "Finance: 1.234.567 EUR", "Finance 1.20.300.4000",
+                     "Finance versions differ", "Finance: version ____", "Finance version 2"):
+            self.assertFalse(sees(text), text)
+
     def test_a_package_with_two_words_is_known_by_either_spelling(self):
         for text in ("quality-management 1.7.0", "Quality management 1.7.0", "the Quality management playbook v1.7"):
             self.assertTrue(check_versions.names_package_version(text, "quality-management"), text)

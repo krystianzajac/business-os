@@ -10,9 +10,8 @@ An operating system for AI-powered businesses, in development. We aim to make au
 |---|---|---|
 | Ecosystem documents | Manifesto, architecture, scope, roadmap and governance | This folder |
 | Recipes | Procedures shared across functions or tools, declared by package id | [recipes/](../../recipes/README.md) |
-| Mission Control | Software: source-backed dashboard of decisions, function KPIs, agents and stalled work | Separate repository: `business-os-mission-control` |
 
-Everything except Mission Control lives in this repository. Candidates are not adopted or released.
+Candidates are not adopted or released.
 
 ## Principles
 

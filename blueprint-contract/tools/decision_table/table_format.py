@@ -22,8 +22,8 @@ RELATIONS = ("preparer", "requester", "subject", "earlier_decider", "agent_side"
 NOBODY_ACTS = ("harm", "money", "delay", "none")  # what happens if nobody acts; sorts the open questions, worst first
 ABOUT = ("money", "access", "contract", "irreversible", "ordinary")  # set by whoever writes the table, never derived from a title
 CLOCKS = ("working", "calendar")  # working: the business's own working hours, known to the system that counts; unknown there = calendar
-DEPARTMENTS = ("coding", "customer-experience", "executive-management", "finance", "gtm", "it-cybersecurity", "legal-compliance", "operations", "people-culture",
-               "project-management", "quality-management")
+DEPARTMENTS = ("code-health", "coding", "customer-experience", "executive-management", "finance", "gtm", "it-cybersecurity", "legal-compliance", "operations", "people-culture",
+               "product-management", "project-management", "quality-management")
 RECORD_KIND = re.compile(r"[a-z][a-z0-9-]{1,30}\.[a-z][a-z0-9-]{1,40}")
 CURRENCY = re.compile(r"[A-Z]{3}")
 LANG = re.compile(r"[a-z]{2}")

@@ -1,0 +1,22 @@
+{
+  "kind": "decision",
+  "decision": "set-disposition",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "minutes_waited": 10,
+  "content": "vulnerability-3",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "security-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "vulnerability-3",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "met"
+  }
+}

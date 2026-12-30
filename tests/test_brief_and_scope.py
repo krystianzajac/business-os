@@ -22,7 +22,7 @@ SPEC_SECTIONS = ("Users and situations", "Requirements and acceptance", "Quality
                  "Out of scope", "Open questions and assumptions", "Trace")
 BANKS = {"CORE.md": 8, "CODING.md": 5, "PROJECT.md": 5, "PRODUCT_DESIGN.md": 6, "OTHER_DEPARTMENTS.md": 2}
 CANDIDATES = ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
-              "people-culture", "project-management", "quality-management")
+              "people-culture", "project-management", "quality-management", "code-health", "product-management")
 BUNDLED = re.compile(r",? and (?:who|what|when|whose|how|is|are|from|why)\b", re.I)
 QUESTION = re.compile(r"^- \*\*([A-Z]\d+)\*\* \(", re.M)
 
@@ -215,7 +215,7 @@ class CandidateLinks(unittest.TestCase):
             self.assertIn("It adds no gate, step or requirement to this playbook", lines[0])
             for bad in ("before starting", "must", "agree a"):
                 self.assertNotIn(bad, lines[0] + rows[0], (p, bad))
-            self.assertIn("It is not required: no intake step or gate is added.", (ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"))
+            self.assertRegex((ROOT / "playbooks" / p / "CHANGELOG.md").read_text(encoding="utf-8"), r"It is not required: no (intake|extra) step or gate is added\.")
 
 
 class Links(unittest.TestCase):

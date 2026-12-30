@@ -25,7 +25,7 @@ DONE_STEP = {
     "gtm": ("MASTER_PLAYBOOK.md", r"^## Definition of success and done$", r"^## "),
 }
 for _dept in ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
-              "operations", "people-culture", "project-management", "quality-management"):
+              "operations", "people-culture", "project-management", "quality-management", "code-health", "product-management"):
     DONE_STEP[_dept] = ("MASTER_PLAYBOOK.md", r"^### The sequence$", r"^#{2,3} ")
 
 

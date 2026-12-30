@@ -13,6 +13,8 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
+Where this playbook lists a check as "Not run", there is no recorded result for that check on this version. It does not mean that nobody uses the playbooks.
+
 - No live secret guard, CI secret scan, machine-wide hook, container VM clean-up, load test, failover, on-call page or hosted agent was run. The tests check the scripts and the wording ([VALIDATION.md](VALIDATION.md)).
 - Whether scouting, the short rules or the reused reviewers save anything is not measured. NOT CHECKED.
 - The assurance of every control beyond SPECIFIED or TESTED LOCALLY depends on each project's own installation.

@@ -1,0 +1,15 @@
+{
+  "kind": "decision",
+  "decision": "set-disposition",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "content": "vulnerability-3",
+  "answers": [],
+  "minutes_waited": 0,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  },
+  "working_minutes_waited": 1440
+}

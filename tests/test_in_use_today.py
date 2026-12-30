@@ -1,0 +1,33 @@
+"""The front page and the first page of every long-standing playbook say that the playbooks are in use, and the limits pages say what "Not run" means.
+
+Run: python3 -I -B -m unittest discover -s tests -p test_in_use_today.py
+"""
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+IDS = ("coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
+       "operations", "people-culture", "project-management", "quality-management")
+USE = ("**In use today.**", "in businesses of friends", "The Coding playbook is at the core of all of that work")
+NOT_RUN = 'lists a check as "Not run", there is no recorded result for that check on'
+
+
+def flat(path):
+    return " ".join((ROOT / path).read_text(encoding="utf-8").split())
+
+
+class InUseToday(unittest.TestCase):
+    def test_every_first_page_says_it_once(self):
+        for path in ["README.md"] + [f"playbooks/{i}/START_HERE.md" for i in IDS]:
+            for words in USE:
+                with self.subTest(path=path, words=words):
+                    self.assertEqual(flat(path).count(words), 1)
+
+    def test_every_limits_page_says_what_not_run_means(self):
+        for path in ["KNOWN_LIMITS.md"] + [f"playbooks/{i}/KNOWN_LIMITS.md" for i in IDS]:
+            with self.subTest(path=path):
+                self.assertEqual(flat(path).count(NOT_RUN), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

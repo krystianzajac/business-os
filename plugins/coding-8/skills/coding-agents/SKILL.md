@@ -3,7 +3,7 @@ name: coding-agents
 description: "Use when you start a job, or are stuck, and other agents or sessions work for the same person or on the same result. Opens the recipe for working with other agents directly. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.6.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.7.0, in this order, and follow them:
 
 1. `RECIPES/work-with-other-agents/RECIPE.md`
 

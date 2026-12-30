@@ -1412,6 +1412,28 @@ class TheDepartmentTables(unittest.TestCase):
         self.assertEqual((d["risk"], d["excluded"], d["deciders"]), ("CONSEQUENTIAL", ["preparer", "subject"], ["quality-owner"]))
         self.assertEqual((d["deputy_role"], d["deputy_may"], d["on_no_answer"]), ("quality-deputy", "decide", "deputy"))
 
+    def vulnerability_problems(self, table):
+        """What would let an agent settle a vulnerability: the security owner's decision missing, handed to another, or not asked."""
+        kinds = {r["id"]: r["kind"] for r in table["roles"]}
+        d = next((x for x in table["decisions"] if x["id"] == "set-disposition"), None)
+        found = [] if d and d["deciders"] == ["security-owner"] and kinds.get("security-owner") == "person" else ["set-disposition is not the security owner's"]
+        asked = {s["when"]: s.get("decision") for s in table["situations"]}
+        if any(asked.get(when) != "set-disposition" for when in ("normal", "first_time_or_changed")) or table["max_level"] != "ask":
+            found.append("a vulnerability is not asked")
+        return found
+
+    def test_a_vulnerability_disposition_is_the_security_owners_and_never_an_agents(self):
+        table = json.loads((TABLES / "code-health" / "vulnerability-disposition.table.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.vulnerability_problems(table), [])
+        removed = copy.deepcopy(table)
+        removed["decisions"] = [d for d in removed["decisions"] if d["id"] != "set-disposition"]
+        steward = copy.deepcopy(table)
+        steward["decisions"][0]["deciders"] = ["code-steward"]
+        agent = copy.deepcopy(table)
+        next(r for r in agent["roles"] if r["id"] == "security-owner")["kind"] = "agent"
+        for changed in (removed, steward, agent):
+            self.assertTrue(self.vulnerability_problems(changed))
+
     def test_legal_confirmation_is_the_qualified_owners_and_not_the_legal_owners(self):
         d = self.decision("legal-compliance", "law-change-watch")
         self.assertEqual((d["deciders"], d["approvals_required"], d["excluded"]), (["qualified-owner"], 1, ["subject"]))

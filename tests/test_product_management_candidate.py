@@ -1,4 +1,4 @@
-"""Checks of the product management candidate: its small offline model runs, and its first page and boundaries are still there.
+"""Checks of the product management playbook: its small offline model runs, and its first page and boundaries are still there.
 
 Text checks prove what the pages say, never that the rules work. The model check has a mutation that must be rejected."""
 import re
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PM = ROOT / "candidates" / "product-management"
+PM = ROOT / "playbooks" / "product-management"
 GUARD = "return score if math.isfinite(score) else None"
 
 
@@ -50,13 +50,13 @@ class FirstPage(unittest.TestCase):
 
 
 class Registry(unittest.TestCase):
-    def test_the_candidate_is_listed_and_the_readme_names_it(self):
+    def test_the_playbook_is_listed_and_the_readme_names_it(self):
         import json
         entry = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "product-management"]
         self.assertEqual(len(entry), 1)
-        self.assertEqual(entry[0]["status"], "candidate")
-        self.assertIn("candidates/product-management", (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("product-management", (ROOT / "candidates" / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual(entry[0]["status"], "release prepared")
+        self.assertIn("playbooks/product-management", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertNotIn("product-management", (ROOT / "candidates" / "README.md").read_text(encoding="utf-8"))
         self.assertNotIn("product-management", (ROOT / "templates" / "playbook" / "not-refreshed.json").read_text(encoding="utf-8"))
 
 

@@ -4,6 +4,24 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.7.0 | 30 December 2026
+##### If you are on 4.6.0
+Nothing breaks if you change nothing. New briefs and persona cards have one more point each.
+
+##### What is different
+- `FORMS/BUYER_PERSONAS.md`: one more row, how closely the buyer looks at this purchase and what moves them.
+- `FORMS/CAMPAIGN_BRIEF.md`: how much to say follows that row. The brief names the first small step and counts the choices the visitor sees there.
+- `ROUTES/ecommerce-cro.md`: count the options where the customer decides, and consider a test with fewer.
+- `ROUTES/newsletter-lifecycle.md`: content in exchange for an address. The brief says why it is not simply open, asks only for what the follow-up needs and says what will be sent. Safety information, prices and help are always open.
+- `START_HERE.md` says that the Business OS playbooks are in use today, by Krystian, who created this project, on Krystian's own projects, in Krystian's own business and in businesses of friends.
+- `KNOWN_LIMITS.md` says what "Not run" means: there is no recorded result for that check on that version. It does not mean that nobody uses the playbooks.
+
+##### What is stricter
+A page that asks for an address says why the content is not simply open, and asks only for what the follow-up needs.
+
+##### Scripts and example files that changed
+None. Everything that changed in the package is text.
+
 #### v4.6.0 | 30 December 2026
 ##### If you are on 4.5.0
 Nothing breaks if you change nothing. To use the new rule, paste one line into each agent's instruction file; it is in `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`.

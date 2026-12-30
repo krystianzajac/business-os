@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED = ("recipes", "playbooks", "candidates", "packages.json")
 RECIPE = "recipes/stay-current/RECIPE.md"
 WITH_THE_CHECK = ("coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
-                  "operations", "people-culture", "project-management", "quality-management")
+                  "operations", "people-culture", "project-management", "quality-management", "code-health", "product-management")
 RULES = (
     ("| Status | draft-only |", "not draft-only"),
     ("weekly (the default) or daily", "no weekly default, or no daily choice"),
@@ -211,22 +211,70 @@ class StayCurrent(unittest.TestCase):
         self.assertIn("operations: packages.json does not declare the recipe", pointers(self.tmp))
 
 
+def without_upgrade_path(releases, first_releases):
+    """The packages outside the named first releases that hold no published record: an installation of one of them would lose its upgrade path."""
+    return sorted(pid for pid, entry in releases.items() if pid not in first_releases and published_record(entry) is None)
+
+
 class OlderInstallation(unittest.TestCase):
     """An installation on the last published release still finds its upgrade path while the next version is a candidate."""
+
+    # Packages prepared for their first release: nobody can have installed one, so there is no published record yet.
+    # An id leaves this set once it has been published.
+    FIRST_RELEASE = {"code-health", "product-management"}
+    # Packages that have been published before. An id is added when its first release is out, and never taken away.
+    PUBLISHED_BEFORE = {"coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
+                        "operations", "people-culture", "project-management", "quality-management", "design-kit"}
 
     def setUp(self):
         self.releases = {p["id"]: p for p in json.loads(read(ROOT, "releases.json"))["packages"]}
 
     def test_every_package_keeps_its_published_version_asset_and_hash_addressable(self):
-        self.assertEqual(len(self.releases), 12)
-        for pid, entry in self.releases.items():
+        self.check_the_registry(self.releases, self.FIRST_RELEASE)
+
+    def check_the_registry(self, releases, first_releases):
+        """Holds at every stage: before a first release, and after it, when the id has left the set."""
+        self.assertEqual(sorted(self.PUBLISHED_BEFORE - set(releases)), [], "a package that was published before is gone from the registry")
+        self.assertEqual(sorted(self.PUBLISHED_BEFORE & first_releases), [], "a package that was published before cannot be a first release")
+        self.assertEqual(sorted(first_releases - set(releases)), [], "a first release that the registry does not know")
+        self.assertEqual(without_upgrade_path(releases, first_releases), [], "no published record: an installation would lose its upgrade path")
+        for pid, entry in releases.items():
             with self.subTest(pid=pid):
                 rec = published_record(entry)
+                if pid in first_releases:
+                    self.assertIs(entry["published"], False)
+                    self.assertEqual(entry["status"], "release prepared")
+                    self.assertNotIn("last_published", entry)
+                    self.assertIsNone(rec)
+                    continue
                 self.assertIsNotNone(rec, "no published record: an installation would lose its upgrade path")
                 self.assertNotIn("-rc.", rec["version"])
                 self.assertRegex(rec["asset"]["sha256"], r"^[0-9a-f]{64}$")
                 self.assertTrue(rec["asset"]["name"].endswith(".zip"))
                 self.assertEqual(rec["tag"], f"{pid}-v{rec['version']}")
+
+    def test_a_package_outside_the_first_releases_without_a_published_record_is_still_refused(self):
+        releases = {**self.releases, "another-package": {"published": False, "status": "release prepared"}}
+        self.assertEqual(without_upgrade_path(releases, self.FIRST_RELEASE), ["another-package"])
+
+    def published(self, pid):
+        """The entry of a first release as the registry holds it once it is out."""
+        entry = dict(self.releases[pid]); v = entry["version"]
+        entry.update(published=True, status="released", release_date="2026-12-31", asset={"name": f"{pid}-v{v}.zip", "sha256": "a" * 64})
+        return entry
+
+    def test_the_check_holds_when_the_first_releases_are_published_one_after_the_other(self):
+        releases, first = dict(self.releases), set(self.FIRST_RELEASE)
+        for pid in sorted(self.FIRST_RELEASE):
+            releases[pid] = self.published(pid)
+            first.discard(pid)
+            self.check_the_registry(releases, first)
+            self.assertIsNotNone(published_record(releases[pid]))
+        self.assertEqual(first, set())
+
+    def test_a_first_release_that_left_the_set_without_a_published_record_is_refused(self):
+        for pid in sorted(self.FIRST_RELEASE):
+            self.assertEqual(without_upgrade_path(self.releases, self.FIRST_RELEASE - {pid}), [pid])
 
     def test_the_candidate_record_is_present_beside_the_published_one(self):
         candidates = [p for p in self.releases.values() if "-rc." in p["version"] and p.get("published") is not True]
@@ -267,11 +315,11 @@ class OlderInstallation(unittest.TestCase):
         self.assertIsNone(proposal(entry, "8.1.0"))
 
     def test_the_published_only_filter_alone_would_lose_the_path(self):
-        """The old filter (published entries only) found one package of twelve; the record keeps all twelve."""
+        """The old filter (published entries only) misses a package with a candidate on its way; the record keeps every package published before."""
         releases = {**self.releases, "coding": synthetic_candidate()}  # one package has a candidate on its way, whatever the registry holds today
         self.assertNotIn("coding", [i for i, p in releases.items() if p["published"] is True])
         self.assertEqual(published_record(releases["coding"])["version"], "8.0.1")
-        self.assertEqual(len([p for p in releases.values() if published_record(p)]), 12)
+        self.assertEqual(sorted(self.PUBLISHED_BEFORE - {i for i, p in releases.items() if published_record(p)}), [])
 
 
 if __name__ == "__main__":

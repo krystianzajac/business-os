@@ -16,7 +16,7 @@ SHARED = ("recipes", "playbooks", "candidates", "packages.json")
 RECIPE = "recipes/copywriting/RECIPE.md"
 SKILL = "recipes/copywriting/SKILL.md"
 DEPARTMENTS = ("gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
-               "operations", "people-culture", "project-management", "quality-management")
+               "operations", "people-culture", "project-management", "quality-management", "code-health", "product-management")
 SECTIONS = ("The first rule: only what is true and given", "Before you write", "Write", "Cut", "Check", "By format", "Sources")
 GTM_PLACES = ("AGENTS/writer.md", "FORMS/BRAND_BOOK.md", "FORMS/CAMPAIGN_BRIEF.md")
 # The author's offline result is reported as such. The test checks that the recipe has the structure for it, not that the score is true:

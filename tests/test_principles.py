@@ -5,7 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Add "gtm" here when its first page carries the section.
 PLAYBOOKS = ("coding", "finance", "it-cybersecurity", "quality-management", "legal-compliance", "operations",
-             "customer-experience", "people-culture", "project-management", "executive-management")
+             "customer-experience", "people-culture", "project-management", "executive-management",
+             "code-health", "product-management")
 LINES = (
     "## How we work",
     "These four principles apply to all work under this playbook. They never override a safety rule or an approval.",

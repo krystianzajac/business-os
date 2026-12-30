@@ -131,9 +131,11 @@ class Queue(base.Base):
             waiter = self.queued('touch %s' % (self.top / 'ran'), patch="m.Store.close_if_ended=lambda s,n,t:('unnamed','off',None)" if sabotage else 'pass')
             holder.send_signal(signal.SIGSTOP)          # so that it cannot close its own record
             os.kill(job, signal.SIGKILL)                # left a zombie until its runner is gone
+            until(lambda: hr.group_lives(job, 10) == 'no')   # its last 'sleep' can outlive the shell for a moment
             holder.kill()
             holder.wait()
-            self.assertEqual(waiter.wait(30), 75 if sabotage else 0)
+            code = waiter.wait(30)
+            self.assertEqual(code, 75 if sabotage else 0, waiter.stderr.read())
             self.assertEqual((self.top / 'ran').exists(), not sabotage)
             if not sabotage:
                 record = self.record()

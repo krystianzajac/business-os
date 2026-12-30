@@ -58,6 +58,7 @@ One person can hold several roles, especially in small firms and households. Rec
 | Goals (what success looks like for them) | | | |
 | Pains with the current approach | | | |
 | What triggers their involvement | | | |
+| How closely they look at this purchase (weigh it up, or decide quickly), and what moves them (facts, or how it feels) | | | |
 | Objections and fears | | | |
 | Information sources they trust | | | |
 | Language they use (verbatim, marked) | | | |

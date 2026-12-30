@@ -63,8 +63,8 @@ class EverySectionIsThere(Words):
 
     def test_the_numbered_rules_are_whole(self):
         for name, heading, letter, last in (("BOOTSTRAP/QUALITY_BASELINE.md", "Tests that meet the real thing", "T", 18),
-                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 10),
-                                            ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 10)):
+                                            ("MASTER_PLAYBOOK.md", "Reviews that find the gaps", "R", 12),
+                                            ("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested", "S", 11)):
             self.assertEqual(re.findall(r"(?m)^- \*\*%s(\d+)\. " % letter, part(name, heading)), [str(n) for n in range(1, last + 1)])
 
     STALE = r"(?i)-rc\.\d|candidate: not released|coding-6\.13|OPERATIONS_ADDITIONS|TESTING_AND_REVIEW|SECRET_GUARD\.md|GAPS\.md"
@@ -94,7 +94,7 @@ class EverySectionIsThere(Words):
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         current = self.current_candidate()
-        self.assertRegex(current, r"^8\.(1\.0(-rc\.\d+)?|[23456]\.0)$")
+        self.assertRegex(current, r"^8\.(1\.0(-rc\.\d+)?|[234567]\.0)$")
         for page in PLAYBOOK.rglob("*.md"):
             self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
 

@@ -417,7 +417,7 @@ class OwnChecksInTheZip(Copy):
         self.assertIsNotNone(shutil.which("node"), "Node.js runs the departments' own checks; its absence is a failure, not a skip")
 
     CHECKS = {"reference_checks.js": [[]], "reference_checks.mjs": [[], ["--package"]], "policy_model.js": [[]],
-              "policy-model.js": [[]], "check-package.js": [[]]}
+              "policy-model.js": [[]], "check-package.js": [[]], "policy_model.py": [[], ["--package"]]}
 
     def unpack(self, pid):
         shutil.rmtree(self.out, ignore_errors=True)
@@ -429,7 +429,9 @@ class OwnChecksInTheZip(Copy):
         return next(dest.iterdir())
 
     def node(self, base, name, *args):
-        return subprocess.run([shutil.which("node"), str(base / name), *args], capture_output=True, text=True, timeout=60)
+        """Run a package's own check as an adopter would: a .py file with this Python, the others with Node.js."""
+        runner = [sys.executable, "-I", "-B"] if name.endswith(".py") else [shutil.which("node")]
+        return subprocess.run([*runner, str(base / name), *args], capture_output=True, text=True, timeout=60)
 
     def test_own_checks_pass_in_the_unpacked_zip(self):
         for p in DEPARTMENTS:
@@ -443,7 +445,7 @@ class OwnChecksInTheZip(Copy):
             self.assertGreater(ran, 0, p["id"])
 
     def test_package_checks_still_refuse_any_other_extra_file(self):
-        for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
+        for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", []), ("code-health", "check-package.js", []), ("product-management", "policy_model.py", ["--package"])):
             for extra in ("EXTRA.md", "AGENTS/LICENSE", "RECIPES/EXTRA.md", "RECIPES/versioning/EXTRA.md", "RECIPES/versioning/RECIPE.md"):
                 with self.subTest(id=pid, extra=extra):
                     base = self.unpack(pid)
@@ -452,7 +454,7 @@ class OwnChecksInTheZip(Copy):
                     shutil.rmtree(base.parent)
 
     def test_package_checks_refuse_a_changed_recipe_even_when_source_txt_agrees(self):
-        for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", [])):
+        for pid, name, args in (("customer-experience", "reference_checks.mjs", ["--package"]), ("quality-management", "check-package.js", []), ("code-health", "check-package.js", []), ("product-management", "policy_model.py", ["--package"])):
             with self.subTest(id=pid):
                 base = self.unpack(pid)
                 recipe = base / "RECIPES/brief-and-scope/RECIPE.md"

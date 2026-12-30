@@ -3,7 +3,7 @@ name: coding-tasks
 description: "Use when more than one agent or person can pick up the same work, to take, report, hand back or take over a task. Opens the recipe for one task list. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.5.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.6.0, in this order, and follow them:
 
 1. `RECIPES/one-task-list/RECIPE.md`
 

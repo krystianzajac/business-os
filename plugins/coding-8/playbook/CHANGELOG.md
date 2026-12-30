@@ -4,6 +4,18 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v8.6.0, 30 December 2026. It builds on 8.5.0. New rule and text changes, nothing removed, so a minor version. What is new:
+
+- `CORE_RULES.md`, core rule 17, "Start with FOR YOU": a message meant for a person starts with `FOR YOU:`, says first what it means for them, and asks for one thing at most. Everything else, such as progress and talk between agents, never carries the mark.
+- The shared recipes `work-with-other-agents`, `one-task-list` and `one-list-of-decisions` have a new first step. While a recipe is a draft, it stops what leaves the business, spends money, changes a permission, cannot be undone, or shows anybody what they may not know. It does not stop an agent from asking another agent, reporting to its own person, or doing work it is already authorised to do.
+- `work-with-other-agents`: an agent asks everybody the person named, compares the answers and says where they differ. If the rules keep an answer from the person, it asks nobody for it, says no plainly and names who can allow it. The ten-minute set-up has the FOR YOU line to paste into each agent's instruction file.
+- `one-list-of-decisions`: a decision that some readers of the list may not know, for example about a person's pay, does not go on it. Two things that can be answered differently are put to the person as two questions.
+- `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
+- `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
+- `CORE_RULES.md` is shorter in places to stay under 800 words; no rule is removed. `AGENTS/lead.md` and `FORMS/CLAUDE.md` have the new rule too. In the plugin, the skills for agents, tasks and decisions point to the first step of their recipe.
+
+What gets stricter: the mark is only for messages meant for a person; a decision that not every reader may know stays off the shared list; an agent does not look for a way round a limit on what a person may know. The recipes are still drafts. How to go back: replace the folder with 8.5.0; keep your task list and your list of decisions. Scripts and example files that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `1162210269e21c088160e51cfda1ccda0166d89e3e4abde34b49dc465434f693` (a test; only the version number changed). Also changed: `CONTROL/tests/test_claude_md.py`, a test that now expects seventeen rules, SHA-256 `a2c07e7a35129c9cbe95252f91775296733b817fc144b05aa8c158b67ac5d3cc`.
+
 Version v8.5.0, 30 December 2026. It builds on 8.4.0. New recipe and new lessons, nothing removed, so a minor version. What is new:
 
 - The new shared recipe `one-task-list` (`RECIPES/one-task-list/RECIPE.md`, with an example in `templates/TASK_LIST.md`): each task says what has to be true at the end, who has it and when the worker reports next; a task is taken before work starts, and two workers cannot take it; a worker that stays silent has given it back; whoever takes over looks first in the outside record, and what was started but cannot be found there counts as unknown until the place says it was refused or confirms that it was stopped; done names its proof; what cannot be done goes back with the reason. A task on the list is not an approval. In the plugin, the new skill `coding-tasks` opens it.

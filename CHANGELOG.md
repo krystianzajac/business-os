@@ -10,6 +10,23 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
 
+## Coding 8.6.0, GTM 4.6.0 and nine department playbooks 1.7.0 (prepared, not yet published)
+
+**Start with FOR YOU, and agents that ask each other.**
+
+- All eleven playbooks have the core rule "Start with FOR YOU": a message meant for a person is marked, short, and asks for one thing at most.
+- `work-with-other-agents`, `one-task-list` and `one-list-of-decisions` have their own first step: a draft recipe does not stop an agent from asking another agent, reporting, or doing work it is already authorised to do.
+- A decision that not every reader may know stays off the shared list.
+- Coding: the core rules are shorter in places; no rule is removed.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 8.6.0 | `coding-v8.6.0` | 8.5.0 |
+| Universal GTM playbook | 4.6.0 | `gtm-v4.6.0` | 4.5.0 |
+| Nine department playbooks | 1.7.0 | `<id>-v1.7.0` | 1.6.0 |
+
+Each is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. The `coding-8` plugin is rebuilt for Coding 8.6.0. Release notes with the way back are in `docs/release-notes/`.
+
 ## Coding 8.5.0, GTM 4.5.0 and nine department playbooks 1.6.0 (released 30 December 2026)
 
 **One task list, and facts that agents can rely on.**

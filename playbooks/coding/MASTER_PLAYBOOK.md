@@ -1,4 +1,4 @@
-# Master playbook v8.5.0
+# Master playbook v8.6.0
 
 Template: MASTER_PLAYBOOK v1
 

@@ -3,7 +3,7 @@ name: coding-decisions
 description: "Use when the owner, or the person the owner named, has decided something that touches other agents' work, and before changing a plan, correcting another agent or asking the owner. Opens the recipe for the one list of decisions. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.5.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.6.0, in this order, and follow them:
 
 1. `RECIPES/one-list-of-decisions/RECIPE.md`
 

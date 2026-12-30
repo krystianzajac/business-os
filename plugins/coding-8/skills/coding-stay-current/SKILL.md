@@ -3,7 +3,7 @@ name: coding-stay-current
 description: "Use to check whether a newer version of the Coding Playbook exists, or to set up the scheduled update check. Opens the recipe for the update check, which ends at a proposal and installs nothing. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.5.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.6.0, in this order, and follow them:
 
 1. `RECIPES/stay-current/RECIPE.md`
 

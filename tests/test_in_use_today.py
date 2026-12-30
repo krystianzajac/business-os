@@ -26,7 +26,8 @@ class InUseToday(unittest.TestCase):
     def test_the_front_page_names_the_founder_once_and_explains_elevated_mode(self):
         readme = flat("README.md")
         for path in ("README.md", "KNOWN_LIMITS.md"):
-            self.assertNotIn("Krystian's", flat(path))
+            paragraph = [line for line in (ROOT / path).read_text(encoding="utf-8").splitlines() if line.startswith("**In use today.**")]
+            self.assertEqual([line.count("Krystian") for line in paragraph], [1], path)
         for words in ("## Elevated mode: more power for your agents", "(#elevated-mode-more-power-for-your-agents)",
                       "(playbooks/coding/OPERATIONS/ELEVATED_MODE.md)", "The owner switches it on, never the agent.",
                       "which the agent's working access does not reach", "checks before every elevated action", "low- and medium-risk variants (T1 and T2)",

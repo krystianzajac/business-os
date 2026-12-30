@@ -2,7 +2,7 @@
 
 **In plain words.** AI Business OS is a set of free instruction pages for AI assistants, such as Claude. They tell an assistant how to do one job in your business the careful way. For example: make a daily list of the promises you made to customers that are due or late.
 
-**In use today.** Krystian, who created this project, uses these playbooks on his own projects and in his own businesses. They are also used in businesses of friends. The Coding playbook is at the core of all of that work and has been tested on numerous projects.
+**In use today.** Krystian, who created this project, uses these playbooks on his own projects and in his own business. They are also used in businesses of friends. The Coding playbook is at the core of all of that work and has been tested on numerous projects.
 
 **Who it is for.** Owners and teams of businesses that want to use AI at work, and the people who build with it. You do not need to write code to try the first job.
 

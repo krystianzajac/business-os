@@ -1,8 +1,8 @@
-# Universal GTM Playbook v4.5.0
+# Universal GTM Playbook v4.6.0
 
 Template: START_HERE v2
 
-**Version 4.5.0, release tag `gtm-v4.5.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
+**Version 4.6.0, release tag `gtm-v4.6.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
 
 **Links in this playbook** are written for the repository. In the ZIP, open a linked recipe in the `RECIPES/` folder beside this file. Any other link that leaves this playbook opens only in the [repository](https://github.com/krystianzajac/business-os/tree/main) on its main branch, which can be newer than this version.
 
@@ -66,7 +66,7 @@ Read [CORE_RULES.md](CORE_RULES.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATI
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All of them are drafts and nobody has checked them yet. Prepare and show, and stop before any effect. Being in this release approves none of them. A recipe grants no authority. Where it differs from this playbook, the stricter rule holds.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All of them are drafts and nobody has checked them yet. Prepare and show, and stop before any effect. Three recipes, `work-with-other-agents`, `one-task-list` and `one-list-of-decisions`, say in their own first step what this stops and what goes on, such as asking another agent; there, that first step counts. Being in this release approves none of them. A recipe grants no authority. Where it differs from this playbook, the stricter rule holds.
 
 | Recipe | Use it when | Version and status | In the ZIP | Draft? |
 |---|---|---|---|---|

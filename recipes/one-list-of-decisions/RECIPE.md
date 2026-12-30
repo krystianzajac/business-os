@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` and `workspace.write` for the one place where the agents keep shared notes (a file, a board or a sheet) |
 | Policy pins | [Recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1; the business's own rules on approvals, which win where they differ |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: read Status. Draft-only stops what leaves the business, spends money, changes a permission, cannot be undone, or shows anybody what they may not know: prepare that and show it. It does not stop you from asking another agent, reporting to the person you work for, or doing work you are already authorised to do, as long as everybody it reaches may know it. All other controls of the recipe contract stay.**
 
 ## Outcome
 
@@ -24,7 +24,7 @@ Whenever more than one agent works for a person. It holds decisions that touch t
 
 ## Steps
 
-1. [agent] **Add it at once.** Whoever hears a decision that touches others' work adds one entry: the subject, the person's own words, who decided it, the date, who heard it and where, and an end date if the person named one. Nothing else goes on the list.
+1. [agent] **Add it at once, if everybody who reads the list may know it.** First check who can read the list. A decision that some of them may not know (about a person's job, pay or health, for example) does not go on it, not even as a subject or a link: it stays with those who may know it, and each of them is told directly. For every other decision, whoever hears a decision that touches others' work adds one entry: the subject, the person's own words, who decided it, the date, who heard it and where, and an end date if the person named one. Nothing else goes on the list.
 2. [agent] **Read before you act.** Everybody reads the list before changing a plan, correcting another agent or asking the person. A subject that is in force on the list is not asked again.
 3. [agent] **The newest entry wins.** A new decision on a subject, by the person who has the say on it, moves the old entry to "Replaced", with the date, and the old one is never quoted as valid. An entry changes only when the person says so; it is not softened, reinterpreted or reopened by an agent.
 4. [agent] **An end date ends it.** An entry with an end date is in force up to and including that day. After it, the entry moves to "Replaced" as ended, and the subject may be asked again, once.
@@ -32,6 +32,7 @@ Whenever more than one agent works for a person. It holds decisions that touch t
 6. [agent] **When notes differ, ask the agent, not the note.** If one agent's note and another agent's plan differ, the first asks the second what the person told THEM. It never overrules the plan from its own note.
 7. [agent] **Only what was said.** What the person really said or wrote goes on the list, never an agent's reading of it. What another agent passes on carries that agent's name and place, so that it can be looked up. If it cannot be found, it goes to "To be settled": it binds nobody, the last decision in force stays, and that agent is asked for the source, never the person. Without a source it is taken off, and the decision in force stays as it was. Only a subject with no decision in force then counts as not decided.
 8. [agent] **If it cannot be done.** Say so once, in one line, to the person, and carry on with the rest. The entry stays as it is.
+9. [agent] **Put a new decision so that it can be taken.** Two things that can be answered differently are two questions, also when they arrive in one sentence. For each: the question in one line, the reason for it, what is known with its source, what is not known, your recommendation, and by when. If it was decided before, say so first, with the date and where it stands.
 
 ## Human touchpoints
 

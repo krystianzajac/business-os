@@ -26,6 +26,7 @@ import validate  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ".claude-plugin/marketplace.json"           # Claude Code and Codex both read it, but Codex prefers .agents/plugins/marketplace.json
 DRAFT = "prepare and show, and stop before any effect"
+TEAM_DRAFT = "follow its first step, which says what stops and what goes on"   # recipes that carry validate.TEAM_FIRST_STEP
 
 
 class Stop(Exception):
@@ -73,6 +74,16 @@ def draft_only(files, page):
     return page.startswith("RECIPES/") and re.search(r"(?m)^\| Status \| `?draft-only`? \|$", files[page][0].decode("utf-8")) is not None
 
 
+def by_first_step(files, pages):
+    """The draft-only pages in two lists: those that stop before any effect, and those with the teamwork first step."""
+    team = [p for p in pages if validate.TEAM_FIRST_STEP in files[p][0].decode("utf-8")]
+    return [p for p in pages if p not in team], team
+
+
+def names(pages):
+    return ", ".join("`%s`" % p for p in pages)
+
+
 def skill(s, title, files):
     if set(s) != {"name", "description", "read"} or not re.fullmatch(r"[a-z0-9-]{1,64}", s["name"]):
         raise Stop("%s: a skill has a name, a description and the pages to read, and nothing else" % s.get("name"))
@@ -83,10 +94,10 @@ def skill(s, title, files):
             raise Stop("%s: %s %s is not in this playbook" % (s["name"], page, heading))
         lines.append("%d. `%s`%s%s" % (len(lines) + 1, page, ', section "%s"' % heading if heading else "", ", " + when if when else ""))
         if draft_only(files, page):
-            drafts.append("`%s`" % page)
-    stop = "" if not drafts else """
+            drafts.append(page)
+    stop = "".join("""
 **Draft-only:** %s. Keep that stop: %s. Only the check that the recipe contract describes ends it, and an agent never changes that status to go on.
-""" % (", ".join(drafts), DRAFT)
+""" % (names(pages), words) for pages, words in zip(by_first_step(files, drafts), (DRAFT, TEAM_DRAFT)) if pages)
     return """---
 name: %s
 description: %s
@@ -154,7 +165,8 @@ The skills are plain text with a name and a description, so they are not tied to
 
 This plugin installs no guard, hook or setting. A guard that the playbook describes protects only the agent in which you set it up and saw it refuse. One set up in Claude Code does not protect another agent.
 """ % (title, pkg["path"], home, pkg["id"], pkg["version"],
-       "\nThese recipes are draft-only: %s. An agent that follows one will %s.\n" % (", ".join("`%s`" % p for p in drafts), DRAFT) if drafts else "", name,
+       "".join("\nThese recipes are draft-only: %s. An agent that follows one will %s.\n" % (names(pages), words)
+               for pages, words in zip(by_first_step(playbook, drafts), (DRAFT, TEAM_DRAFT)) if pages), name,
        name, slug, slug, name, pkg["id"], pkg["version"], pkg["id"], pkg["version"], "\n".join("- " + line for line in tested))), False)
     entry = {"name": name, "source": "./plugins/" + name, "description": about["description"], "category": "playbook"}
     return {"plugins/%s/%s" % (name, n): v for n, v in files.items()}, entry

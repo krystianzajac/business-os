@@ -4,6 +4,24 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v4.6.0 | 30 December 2026
+##### If you are on 4.5.0
+Nothing breaks if you change nothing. To use the new rule, paste one line into each agent's instruction file; it is in `RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`.
+
+##### What is different
+- `CORE_RULES.md`, core rule 28, "Start with FOR YOU": a message meant for a person starts with `FOR YOU:`, says first what it means for them, and asks for one thing at most. Everything else, such as progress and talk between agents, never carries the mark.
+- The shared recipes `work-with-other-agents`, `one-task-list` and `one-list-of-decisions` have a new first step. While a recipe is a draft, it stops what leaves the business, spends money, changes a permission, cannot be undone, or shows anybody what they may not know. It does not stop an agent from asking another agent, reporting to its own person, or doing work it is already authorised to do.
+- `work-with-other-agents`: an agent asks everybody the person named, compares the answers and says where they differ. If the rules keep an answer from the person, it asks nobody for it, says no plainly and names who can allow it. The ten-minute set-up has the FOR YOU line to paste into each agent's instruction file.
+- `one-list-of-decisions`: a decision that some readers of the list may not know, for example about a person's pay, does not go on it. Two things that can be answered differently are put to the person as two questions.
+- `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
+- `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
+
+##### What is stricter
+The mark is only for messages meant for a person; a decision that not every reader may know stays off the shared list; an agent does not look for a way round a limit on what a person may know. The recipes are still drafts.
+
+##### Scripts and example files that changed
+None. Everything that changed in the package is text.
+
 #### v4.5.0 | 30 December 2026
 ##### If you are on 4.4.0
 Nothing breaks if you change nothing. To use the new parts, start one task list, and one page for a fact your team asks about often.

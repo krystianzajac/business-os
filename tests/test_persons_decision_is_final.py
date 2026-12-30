@@ -90,7 +90,7 @@ class Present(unittest.TestCase):
                 number, body = rule_text(text)
                 self.assertEqual(missing(" ".join(body.split()), DEPARTMENT_WORDS), [])
                 others = [int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text)]
-                rest = [n for n in others if n != number + 1]
+                rest = [n for n in others if n not in (number + 1, number + 2)]
                 self.assertEqual(number, max(rest), "it takes the next free number")
                 self.assertEqual(others.count(number), 1)
 

@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` and `workspace.write` for the one shared page where the agents note who does what |
 | Policy pins | [Recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1; the business's own rules on approvals, data and access, which win where they differ |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: read Status. Draft-only stops what leaves the business, spends money, changes a permission, cannot be undone, or shows anybody what they may not know: prepare that and show it. It does not stop you from asking another agent, reporting to the person you work for, or doing work you are already authorised to do, as long as everybody it reaches may know it. All other controls of the recipe contract stay.**
 
 ## Outcome
 
@@ -28,7 +28,7 @@ At the start of a job, and whenever an agent is stuck, if any other agent or ses
 
 1. [agent] **Look.** List the agents and sessions you can reach (a session list, a shared channel, the issues, the shared page) and note who does what. Being reachable, or having the same owner, is not enough: before you share anything, check which business and which job each one works for, and that they may know this.
 2. [agent] **Introduce yourself once.** Say what you work on, what you need and what you can give, and no more than this recipient may know: the fact and its time, never the notes behind it. Between two businesses of one owner, that is only what both may know.
-3. [agent] **Ask directly.** One question per message, with what an answer changes. Pass on what helps the other agent without being asked.
+3. [agent] **Ask directly.** First see whether the person you work for may know the answer. If the rules keep it from them, do not ask anybody for it: say no plainly, give the reason and name who can allow it. Otherwise ask everybody the person named, and whoever else may know it better, one question per message, with what an answer changes. Compare the answers and say where they differ. Pass on what helps the other agent without being asked.
 4. [agent] **Agree, and write it down.** Write the result in one line on the shared page. Everyone who can read the page counts as a recipient.
 5. [agent] **One chairs** when there are three or more of you, or when two cannot agree. The chair collects the positions, settles the order of work and writes it on the page.
 6. [agent] **The person gets one answer,** from the chair, and is asked only for what a person alone can do or decide. An independent reviewer, and anyone with a serious concern (safety, money, people, the law), may always go to the person directly, above all when the chair is part of the matter, cannot be reached or holds the concern back. Nobody needs the chair's permission for that, and the chair never filters it.

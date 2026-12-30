@@ -1,4 +1,4 @@
-# Code health and maintenance playbook v0.1.1
+# Code health and maintenance playbook v0.2.0
 
 Something stricter, nothing removed. It builds on 0.1.0.
 

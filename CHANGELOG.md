@@ -2,7 +2,7 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Code health and maintenance 0.1.1 and Product management 0.1.1 (prepared, not yet published)
+## Code health and maintenance 0.2.0 and Product management 0.2.0 (prepared, not yet published)
 
 A decision that new evidence, changed circumstances or a serious risk puts in question is recorded as open again until the person who decided answers. Each playbook's own CHANGELOG.md has the details, and the release notes in `docs/release-notes/` give the way back.
 

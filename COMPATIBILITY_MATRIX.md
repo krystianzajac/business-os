@@ -232,6 +232,89 @@ Each playbook's COMMON_PIN.md names the three files by SHA-256. The rows below a
 | §5, XFI-02 quality hold: current record, last reversible step, proof that it stopped, lift | CORE_RULES.md:27 | agrees; was weaker |
 | §5, XFI-06 contact collisions and essential notices | CONTROL_AND_INTERFACES.md:25, CORE_RULES.md:22 | agrees; was weaker |
 
+## Hardware and firmware v0.1.0
+
+Its candidate required, before any release, a reconciliation with "the adopted contract".
+
+**Decision of 30 December 2026.** For Hardware and firmware 0.1.0, the adopted contract is Common Architecture v0.1 as released in core 0.1.2, with its two modules. The lead engineer chose it on 30 December 2026, and the choice takes effect when the independent reviewer approves this exact change, under the approval rule for release pins in [GOVERNANCE.md](GOVERNANCE.md), "Change control". Reason: it is the only released contract, and the stricter v0.2 rules stay in the playbook's own words. The decision applies to this package: the nine department playbooks keep their v0.2 candidate pin. Way back: before a release, revert this change, which returns the folder to `candidates/` with its v0.2 candidate pin; after a release, a new version does it, and published files stay as they are.
+
+The playbook's COMMON_PIN.md names the three files by SHA-256. The rows below are the author's reading of the texts (evidence level SPECIFIED), not a test of running teams. Places are lines in the playbook's folder. "Was" says what the candidate's text did before it was repaired. The second table holds rules that came from the v0.2 candidate and stay in the playbook's own words; no compatibility with that candidate is asserted. There is no earlier release to migrate from or roll back to. A business that tried the candidate reads the changed core rules and the shared rules before its next run.
+
+The Blueprint pair for this function was written against an earlier revision of the playbook and pins that revision. Its start texts do not carry what this version added; where they differ, the playbook wins.
+
+### Hardware and firmware: released contract
+
+| Rule | Where | Result |
+|---|---|---|
+| §1 separate businesses, entities, environments, tenants; no live secrets | CONTROL_AND_INTERFACES.md:17 | agrees; was silent |
+| §1, §2 law, owner policy and enforced limits govern; no document, review or memory grants permission | CORE_RULES.md:16, CONTROL_AND_INTERFACES.md:17, CONTROL_AND_INTERFACES.md:22, CONTROL_AND_INTERFACES.md:40 | stronger |
+| §1 unresolved policy conflict: hold, carry on, ask | CONTROL_AND_INTERFACES.md:17 | agrees; was silent |
+| §1 no automatic move to a new version | START_HERE.md:89 | agrees; was silent |
+| §2 handover carries common class, reason, local class and policy revision | CONTROL_AND_INTERFACES.md:37 | agrees; was silent |
+| §2 receiver classes by real consequence; a lighter label is no approval | CONTROL_AND_INTERFACES.md:18 | agrees; was silent |
+| §2 unknown, compound and total risk take the most protective class | CONTROL_AND_INTERFACES.md:18, MASTER_PLAYBOOK.md:25 | agrees; was weaker |
+| §2 shared risk classes | MASTER_PLAYBOOK.md:27 | agrees |
+| §2 autonomy by scope; exact or standing authority; prohibited never runs; no self-promotion | MASTER_PLAYBOOK.md:35, CONTROL_AND_INTERFACES.md:20, CORE_RULES.md:16 | stronger |
+| §2 test revocation and expiry | CONTROL_AND_INTERFACES.md:24, CONTROL_AND_INTERFACES.md:20 | agrees; was weaker |
+| §2 the five evidence labels | CORE_RULES.md:34 | agrees; was weaker |
+| §2 proof, owner, limits and date per control; a local test proves nothing live | CONTROL_AND_INTERFACES.md:24 | agrees; was weaker |
+| §3 GOALS, LOOPS and GRAPHS records | MASTER_PLAYBOOK.md:49, MASTER_PLAYBOOK.md:55, MASTER_PLAYBOOK.md:65, CONTROL_AND_INTERFACES.md:23 | agrees |
+| §3 existing systems; a scheduler shown or NOT AUTOMATED | CORE_RULES.md:21, MASTER_PLAYBOOK.md:57 | agrees |
+| §3 lead orchestrates, checks capacity, normally does not implement | CONTROL_AND_INTERFACES.md:27 | agrees; was silent |
+| §3 standing devil's advocate, used by consequence and novelty | AGENTS/devils-advocate.md:22, CONTROL_AND_INTERFACES.md:27 | agrees |
+| §3 consequential: early challenge, separate check of the frozen intent, human sign-off | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:26 | agrees; was weaker |
+| §3 routine work: one fresh reviewer, checks, sampling | CORE_RULES.md:26, CONTROL_AND_INTERFACES.md:27 | agrees; was silent |
+| §3 separate context is not a separate identity; reviewer never edits; a repair needs a new check | AGENTS/verifier.md:22, AGENTS/verifier.md:18, CONTROL_AND_INTERFACES.md:17 | agrees |
+| §3 test refusals and failure behaviour | DEPLOYMENT.md:10, CONTROL_AND_INTERFACES.md:24 | agrees |
+| §3 incompatible duties separated; reviewers see one business's data | MASTER_PLAYBOOK.md:21, CONTROL_AND_INTERFACES.md:17 | agrees |
+| §3 capacity for urgent work; no standing agents to fill roles | CONTROL_AND_INTERFACES.md:27 | agrees; was silent |
+| §4 versioned records and identifiers | CONTROL_AND_INTERFACES.md:35 | agrees; was silent |
+| §4 handover fields and the receiver's answer | CONTROL_AND_INTERFACES.md:35, CONTROL_AND_INTERFACES.md:40 | agrees; was weaker |
+| §4 receiver checks for itself; acceptance is not authority | CONTROL_AND_INTERFACES.md:40 | agrees; was silent |
+| §4 shared states, mapped | CONTROL_AND_INTERFACES.md:42 | agrees; was silent |
+| §4 completed needs evidence; exceptions owned; repeats make no second commitment | CORE_RULES.md:47, CONTROL_AND_INTERFACES.md:40 | agrees; was weaker |
+| §4 live action states, frozen intent, reservation, one writer, key, read-back | CONTROL_AND_INTERFACES.md:55, MASTER_PLAYBOOK.md:85 | agrees; was weaker |
+| §4 unknown keeps commitments; no blind retry; compensation; recovery reads live state | CORE_RULES.md:38, CORE_RULES.md:30, CONTROL_AND_INTERFACES.md:55, DEPLOYMENT.md:35 | stronger |
+| §5 one source per record type; read and write, merge, retention, disputes | CONTROL_AND_INTERFACES.md:57 | agrees; was weaker |
+| §5 metric definitions and lineage | MASTER_PLAYBOOK.md:89 | agrees |
+| §5 access rights kept; outside text untrusted; nothing copied across businesses | CORE_RULES.md:21, CORE_RULES.md:22, CONTROL_AND_INTERFACES.md:17, CONTROL_AND_INTERFACES.md:57 | agrees; was weaker |
+| §5 Finance sees all exposure; delegated spend; atomic reservation; provider limits; actuals, forecasts and cash apart | CONTROL_AND_INTERFACES.md:25 | agrees; was silent |
+| §5 one relationship owner, shared contact limits, essential notices | CONTROL_AND_INTERFACES.md:25 | agrees; was weaker |
+| §5 capacity before promises; authorised signatories; qualified humans | CONTROL_AND_INTERFACES.md:25, CORE_RULES.md:51 | agrees; was weaker |
+| §6 scoped identities, no all-powerful agent | CONTROL_AND_INTERFACES.md:7 | agrees |
+| §6 prove limits, audit and stop, or draft only or a person; no broad credential | CONTROL_AND_INTERFACES.md:7, DEPLOYMENT.md:15, CONTROL_AND_INTERFACES.md:21, CONTROL_AND_INTERFACES.md:24 | agrees; was weaker |
+| §6 permitted models; no personal account as fallback; platform documents checked | CONTROL_AND_INTERFACES.md:27 | agrees; was weaker |
+| §6 memory with source, date, supersession; checkpoint; rehydrate from live state | CONTROL_AND_INTERFACES.md:22, DEPLOYMENT.md:35 | agrees; was weaker |
+| §6 watchdog; restart off by default; no round-the-clock claim without a drill | CONTROL_AND_INTERFACES.md:23 | agrees; was silent |
+| §6 what a lesson records; repeated failures get a guard | CONTROL_AND_INTERFACES.md:28 | agrees; was silent |
+| §6 no self-change to protected policy, caps, permissions or evidence | CORE_RULES.md:16, CONTROL_AND_INTERFACES.md:28 | agrees; was weaker |
+| §6 only authorised, sanitised insight crosses businesses; versioned change log | CONTROL_AND_INTERFACES.md:17, CHANGELOG.md:5 | agrees; was silent |
+| §7 the function's own scenarios, with evidence levels | VALIDATION.md:19, VALIDATION.md:31 | agrees |
+| Memory module: index, one fact per file, one-off or standing, never authority, sources win, no customer data | CONTROL_AND_INTERFACES.md:22 | agrees; was silent |
+| Memory module: next action recorded before stopping | CONTROL_AND_INTERFACES.md:22 | agrees; was silent |
+| Stops module: a blocked path is reported, never worked around | CONTROL_AND_INTERFACES.md:21 | agrees; was silent |
+| Stops module: review, publish and send or spend are separate gates | CORE_RULES.md:38, CONTROL_AND_INTERFACES.md:21 | agrees |
+
+### Hardware and firmware: rules from the v0.2 candidate
+
+| Rule | Where | Result |
+|---|---|---|
+| §10 capture first | CORE_RULES.md:47 | agrees; was weaker |
+| §10 finish as soon as possible; named blocker; limits on trial runs | CORE_RULES.md:47 | agrees; was weaker |
+| §10 remote person, one queue, no secrets, fresh facts, remote machines | CONTROL_AND_INTERFACES.md:29, MASTER_PLAYBOOK.md:81 | agrees; was weaker |
+| §2.1 execution modes; no unattended write | MASTER_PLAYBOOK.md:35, CONTROL_AND_INTERFACES.md:23 | stronger |
+| §2.1 authenticated approval, used once; standing limits; an approval is no security boundary | CONTROL_AND_INTERFACES.md:20, CORE_RULES.md:30 | agrees; was weaker |
+| §2.2 separate chats are no isolation; hold what is not isolated | CONTROL_AND_INTERFACES.md:17 | agrees; was silent |
+| §3 protected route past the lead | CORE_RULES.md:42, CONTROL_AND_INTERFACES.md:19 | stronger |
+| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:13 | narrower: the person is told, the step waits, is contained and no write goes on, but only the person reopens (rule 20) |
+| §3, XFI-05 one frozen intent and evidence pack, each approves their own part | CONTROL_AND_INTERFACES.md:19 | agrees; was weaker |
+| §4, XFI-03 a finished task is not the outcome | CORE_RULES.md:7, CONTROL_AND_INTERFACES.md:40 | agrees |
+| §4 an absent interface has a named person | CONTROL_AND_INTERFACES.md:59 | agrees; was silent |
+| §5, XFI-02 a hold: current record, last reversible step, proof that it stopped, lift | CONTROL_AND_INTERFACES.md:26, CORE_RULES.md:17 | agrees; was weaker |
+| §5, XFI-06 contact collisions and essential notices | CONTROL_AND_INTERFACES.md:25 | agrees; was silent |
+| §6 a correction is classed one-off or standing | CONTROL_AND_INTERFACES.md:22 | agrees; was silent |
+| Mission integrity and ruthless simplicity | START_HERE.md:25, START_HERE.md:26 | agrees; was silent |
+
 ## Not in scope of this matrix
 
 Live transport, authentication between playbooks, shared budget enforcement and any runtime are not implemented anywhere in this repository. Compatibility here means the texts agree, not that two running teams interoperate.

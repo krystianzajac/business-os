@@ -28,6 +28,8 @@ Used by the owner and the Hardware Lead when installing the playbook. If the bus
 - [ ] Record what the agent may read and what it may not (rig readings, customer data)
 - [ ] Count the devices and how many have a revision the business can name
 - [ ] Find out, for each device type, how a failed write is recovered, and whether that was ever tested
+- [ ] Set up the update check: the shared recipe [stay-current](../../../recipes/stay-current/RECIPE.md), weekly or daily as the owner chooses
+- [ ] If more than one agent or session works for the owner: set up the shared page, the list of decisions, a chair and an outside reviewer in ten minutes (`RECIPES/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md`)
 - [ ] Name the first safe piece of work: build and simulate one change, fill one flash approval and run the model on it, and write nothing
 
 ## Before any route leaves SHADOW

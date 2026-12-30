@@ -30,7 +30,7 @@ PLAYBOOK = ROOT / next(p["path"] for p in json.loads((ROOT / "packages.json").re
 AGENTS = {"Engineer": "hardware-engineer", "Reviewer": "hardware-reviewer"}
 SHEET = (FOLDER / "README.md").read_text(encoding="utf-8")
 SCHEDULE, READS = [2, 1], 10
-REVIEWED = {"README.md": "128a06f422552581f3ec574b1981e13a02983e7611045ee0ef41ae88f5c0427a", "hardware-engineer.blueprint.json": "14cda671fcb10abe60723343dd016ba8e732e0d5eba2abedf8f7726044ff4e04", "hardware-reviewer.blueprint.json": "48c8612571c8c4aeb65ed5ca83fdaa9ca00dc7309efc89b7042409543aafb58f"}  # one SHA-256 per file, updated on purpose when a file is read and changed
+REVIEWED = {"README.md": "5054189a1b0a34ce287c4a629fcdb2c9a9122611698385241472afc30bc73e72", "hardware-engineer.blueprint.json": "14cda671fcb10abe60723343dd016ba8e732e0d5eba2abedf8f7726044ff4e04", "hardware-reviewer.blueprint.json": "48c8612571c8c4aeb65ed5ca83fdaa9ca00dc7309efc89b7042409543aafb58f"}  # one SHA-256 per file, updated on purpose when a file is read and changed
 
 
 def specs() -> dict[str, dict]:
@@ -857,14 +857,14 @@ class ReviewRound(unittest.TestCase):
         self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", start)
         self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", form)
         self.assertIn("the two earlier records (the recovery test and, after it, the bench test of the file) are what an update needs, and that a recovery test and a bench test need fewer", log)
-        # What an adopter loads is what stands in the working tree. The first page differs from the pinned one in one place only:
-        # the sentence that said whether a business had used the playbook is gone.
-        said = "No agent acceptance test, bench, device or live business has used it, and nobody independent has reviewed it"
-        self.assertIn(said, start)
-        self.assertEqual(start.replace(said, "No agent acceptance test has been run, and nobody independent has reviewed it"),
-                         " ".join((PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8").split()), "START_HERE.md")
-        for path in ("FORMS/FLASH_APPROVAL.md", "CHANGELOG.md"):
-            self.assertEqual(at_rev(path), " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split()), path)
+        # What an adopter loads is what stands in the working tree. The release changed the first page, so it is no longer
+        # compared as a whole: the sentences on the narrow writes that the Blueprints rest on must still stand in the pages of today.
+        now = lambda path: " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split())
+        self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", now("START_HERE.md"))
+        self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", now("FORMS/FLASH_APPROVAL.md"))
+        self.assertEqual(form, now("FORMS/FLASH_APPROVAL.md"))  # the flash form is the same, word for word
+        old_entries = log[log.index("Version 0.1.0-rc.1."):]
+        self.assertTrue(now("CHANGELOG.md").endswith(old_entries), "the release adds an entry above the pinned ones and rewrites none of them")
 
 
 class Honesty(unittest.TestCase):

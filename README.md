@@ -95,7 +95,7 @@ Underneath all of them: status follows evidence.
 
 ## The playbooks
 
-Thirteen playbooks are released: Coding v8.7.0, GTM v4.7.0 and nine department playbooks v1.7.1 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and Code health and maintenance v0.1.0 and Product management v0.1.0. One candidate playbook, Hardware and firmware 0.1.0-rc.1, is not released ([candidates/](candidates/README.md)). The folders in this repository hold the current work; the published versions are their tags and ZIPs. Earlier versions are in the table and in [CHANGELOG.md](CHANGELOG.md).
+Thirteen playbooks are released: Coding v8.7.0, GTM v4.7.0 and nine department playbooks v1.7.1 (what each release leaves out is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md)), and Code health and maintenance v0.1.0 and Product management v0.1.0. Hardware and firmware v0.1.0 is prepared for release and not yet published. The folders in this repository hold the current work; the published versions are their tags and ZIPs. Earlier versions are in the table and in [CHANGELOG.md](CHANGELOG.md).
 
 | Function | Status | Start here |
 |---|---|---|
@@ -112,12 +112,13 @@ Thirteen playbooks are released: Coding v8.7.0, GTM v4.7.0 and nine department p
 | Quality management: prevent customer harm by making correct outcomes demonstrable | [Released 30 December 2026, v1.7.1](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.7.1); v1.7.0 [released 30 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.7.0); v1.6.0 [released 30 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.6.0); v1.5.0 [released 29 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.5.0); v1.4.0 [released 29 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.4.0); v1.3.0 [released 28 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.3.0); v1.2.0 [released 28 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.2.0); v1.1.1 [released 15 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.1); v1.1.0 [released 14 December 2026](https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.1.0) | [playbooks/quality-management](playbooks/quality-management/START_HERE.md) |
 | Code health and maintenance: keep the code you already have healthy, on a schedule | [Released 30 December 2026, v0.1.0](https://github.com/krystianzajac/business-os/releases/tag/code-health-v0.1.0) | [playbooks/code-health](playbooks/code-health/START_HERE.md) |
 | Product management: choose what to offer or build next, test it cheaply and stop what does not work | [Released 30 December 2026, v0.1.0](https://github.com/krystianzajac/business-os/releases/tag/product-management-v0.1.0) | [playbooks/product-management](playbooks/product-management/START_HERE.md) |
+| Hardware and firmware: keep control of the moment a file is written to a device | v0.1.0 release prepared, not yet published | [playbooks/hardware-firmware](playbooks/hardware-firmware/START_HERE.md) |
 
 The nine department playbooks v1.7.1 are text and grant no authority by themselves. Each first page lists, under "Not met at 1.7.1", the conditions that must be met before live use. Each has a synthetic policy model and a manifest, checked in CI; a policy model is a local example, not live enforcement. Each requires the common architecture v0.2, which is still a candidate ([copy](core/v0.2-candidate/README.md)), so compatibility is not asserted (see [KNOWN_LIMITS.md](KNOWN_LIMITS.md)).
 
 ### Candidates
 
-One playbook folder under `candidates/`: [Hardware and firmware](candidates/hardware-firmware/START_HERE.md), 0.1.0-rc.1: not released, not certified, no authority granted ([candidates/](candidates/README.md)). The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
+No candidate playbook is open at present ([candidates/](candidates/README.md)). The list of what GTM v3.0.0 still lacks is a work list in [docs/ecosystem/gtm-next-gaps.md](docs/ecosystem/gtm-next-gaps.md), not a package.
 
 ## Blueprints (candidate)
 
@@ -144,6 +145,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 | Nine department playbooks | v1.7.1 released | `playbooks/` | v1.7.1 released 30 December 2026; v1.7.0 released 30 December 2026; v1.6.0 released 30 December 2026; v1.5.0 released 29 December 2026; v1.4.0 released 29 December 2026; v1.3.0 and v1.2.0 released 28 December 2026; v1.1.1 released 15 December 2026; v1.1.0 and v1.0.0 released 14 December 2026 (links in the table above); conditions not met are listed on each first page; pin the common architecture v0.2 candidate |
 | Code health and maintenance playbook | v0.1.0 released | `playbooks/code-health/` | v0.1.0 [released 30 December 2026](https://github.com/krystianzajac/business-os/releases/tag/code-health-v0.1.0); pins the released common architecture (core 0.1.2) |
 | Product management playbook | v0.1.0 released | `playbooks/product-management/` | v0.1.0 [released 30 December 2026](https://github.com/krystianzajac/business-os/releases/tag/product-management-v0.1.0); pins the released common architecture (core 0.1.2) |
+| Hardware and firmware playbook | v0.1.0 | `playbooks/hardware-firmware/` | Release prepared, not yet published; pins the released common architecture (core 0.1.2) |
 | Design kit | v1.0 | `design-kit/` | [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0), without its review record |
 
 Each package is pinned by its manifest. Each is listed in [`releases.json`](releases.json) with its version, tag, release date and link, the published ZIP's name and SHA-256, its manifest's pinned SHA-256 and its file count. Release notes: [CHANGELOG.md](CHANGELOG.md). Changing a pin is a reviewed release change.

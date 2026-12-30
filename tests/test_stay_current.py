@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED = ("recipes", "playbooks", "candidates", "packages.json")
 RECIPE = "recipes/stay-current/RECIPE.md"
 WITH_THE_CHECK = ("coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
-                  "operations", "people-culture", "project-management", "quality-management", "code-health", "product-management")
+                  "operations", "people-culture", "project-management", "quality-management", "code-health", "product-management", "hardware-firmware")
 RULES = (
     ("| Status | draft-only |", "not draft-only"),
     ("weekly (the default) or daily", "no weekly default, or no daily choice"),
@@ -221,7 +221,7 @@ class OlderInstallation(unittest.TestCase):
 
     # Packages prepared for their first release: nobody can have installed one, so there is no published record yet.
     # An id leaves this set once it has been published.
-    FIRST_RELEASE = set()
+    FIRST_RELEASE = {"hardware-firmware"}
     # Packages that have been published before. An id is added when its first release is out, and never taken away.
     PUBLISHED_BEFORE = {"coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
                         "operations", "people-culture", "project-management", "quality-management", "design-kit", "code-health", "product-management"}

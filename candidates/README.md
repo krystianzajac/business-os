@@ -2,9 +2,7 @@
 
 Everything in this folder is a candidate: published for review, **not released and not certified**, and no grant of authority. Released packages live elsewhere (`playbooks/`, `design-kit`) and are pinned in [`releases.json`](../releases.json). Candidates are not.
 
-| Folder | What it is |
-|---|---|
-| [hardware-firmware](hardware-firmware/START_HERE.md) | Hardware and firmware playbook 0.1.0-rc.1: helps a small company that builds or changes devices keep control of the moment a file is written to a device (one approved file, one device or a small batch, one window, a tested way back, limits, a person at the bench for the first unit, then a small batch and a person's decision before anything wider; a customer's device needs consent, safety and a way back) |
+No candidate is open at present.
 
 Each folder carries its own `NOTICE.md` (credit line, source and licences) and the credit line under its title, because adopters often copy only the folder. Please keep them, or credit the project in the way the applicable licence allows; keeping NOTICE.md and the title credit is the project's preferred method.
 

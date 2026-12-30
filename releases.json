@@ -318,6 +318,20 @@
       },
       "archive_root": "Product management playbook v0.1.0",
       "offline_tests": []
+    },
+    {
+      "id": "hardware-firmware",
+      "name": "Hardware and firmware playbook",
+      "version": "0.1.0",
+      "path": "playbooks/hardware-firmware",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "aa7fe88810b67e1bd8abd8f56a7f3f79cc6d6b7255eded6763fb6d2b4e66376f",
+      "file_count": 26,
+      "status": "release prepared",
+      "published": false,
+      "tag": "hardware-firmware-v0.1.0",
+      "archive_root": "Hardware and firmware playbook v0.1.0",
+      "offline_tests": []
     }
   ]
 }

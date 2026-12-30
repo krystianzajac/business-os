@@ -3,10 +3,15 @@
 Run with python3 -I policy_model.py. All inputs are invented. It calculates and refuses. It never says a write is safe:
 the most it says is "conditions met: a person decides". It reads no device, proves no identity and grants no authority.
 It checks invented examples only: no device has been written with it.
+
+Run python3 -I -B policy_model.py --package to check the files of this folder against its checksum lists.
 """
 
+import hashlib
 import math
+from pathlib import Path
 import re
+import sys
 import unicodedata
 import unittest
 
@@ -402,5 +407,47 @@ class WidenTests(unittest.TestCase):
             self.assertEqual(self.ask(**kw), "hold: no eligible decider", kw)
 
 
+# The release build adds these beside the package; they are not in its manifest.
+ADDED = {"LICENSE", "LICENSING.md", "DISCLAIMER.md", "LICENSES/Apache-2.0.txt", "SOURCE.txt"}
+
+
+def checksum_rows(path, pattern):
+    """The "sha256  name" rows of a checksum list as {name: sha256}; a bad, repeated or climbing name is refused."""
+    rows = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.fullmatch(r"([a-f0-9]{64})  (" + pattern + ")", line)
+        if not m or m[2] in rows or {".", ".."} & set(m[2].split("/")):
+            raise ValueError(f"bad row in {path.name}: {line}")
+        rows[m[2]] = m[1]
+    return rows
+
+
+def package_problems(root):
+    """Every file of the folder is listed with its SHA-256, and no other file is there. In a release copy (SOURCE.txt
+    or a RECIPES folder present) every recipe of RECIPES.sha256 is there too, unchanged, and no other recipe file is."""
+    listed = checksum_rows(root / "SHA256SUMS.txt", r"(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+")
+    pinned = checksum_rows(root / "RECIPES.sha256", r"recipes/[A-Za-z0-9_./-]+")
+    found, problems = set(), []
+    for path in root.rglob("*"):
+        name = path.relative_to(root).as_posix()
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            problems.append(f"non-regular file {name}")
+        elif path.is_file():
+            found.add(name)
+    release = "SOURCE.txt" in found or any(n.startswith("RECIPES/") for n in found)
+    want = dict(listed)
+    if release:
+        want.update({"RECIPES/" + n[len("recipes/"):]: s for n, s in pinned.items()})
+    for name, digest in sorted(want.items()):
+        if name not in found or hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+            problems.append(f"missing or changed {name}")
+    problems += [f"unexpected {n}" for n in sorted(found - set(want) - ADDED - {"SHA256SUMS.txt"})]
+    return problems
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--package"]:
+        found = package_problems(Path(__file__).resolve().parent)
+        print("\n".join(found) if found else "CONTENT OK: every file matches its checksum list, and no other file is there")
+        sys.exit(1 if found else 0)
     unittest.main(verbosity=2)

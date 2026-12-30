@@ -1,9 +1,10 @@
-"""Checks of the hardware and firmware candidate: its small offline model runs, and its first page, boundaries and registry entries are still there.
+"""Checks of the hardware and firmware playbook (its first candidate became the release): its small offline model runs, and its first page, boundaries and registry entries are still there.
 
 Text checks prove what the pages say, never that the rules work. The model checks have mutations that must be rejected:
 removing any one guard of the flash gate must make the model's own tests fail."""
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HW = ROOT / "candidates" / "hardware-firmware"
+HW = ROOT / "playbooks" / "hardware-firmware"
 
 # Each guard of the model, and what it protects. Replacing the guard must make the tests of the model fail.
 GUARDS = {
@@ -131,14 +132,66 @@ class Rules(unittest.TestCase):
         self.assertIn("Independent fallback for each urgent duty above", text)
 
 
+# What the release added from the shared contract that concerns a write. Each is refused when it is taken out of a copy.
+KEPT = {
+    "CORE_RULES.md": ("A trial never writes to a device, a rig or a programmer.",
+                      "A write to a device, a rig job that writes and a programmer run are never your own work in this sense, also on a spare board: rules 9 to 12 apply every time.",
+                      "are required by this playbook and are never left out.",
+                      "They add to rules 1 to 22 and never loosen one: where they differ, the stricter text wins."),
+    "CONTROL_AND_INTERFACES.md": ("A write to a device is never a containment step: a way back is used only under rule 9",
+                                  "never covers a write to a device: each write has its own approval on the form (rule 9).",
+                                  "and no write goes on while it is open.",
+                                  "A halt, a hold and the stops of rule 9 need nobody's leave.",
+                                  "No write to a device runs unattended.",
+                                  "where that record is stale, conflicting or unavailable, nothing is written.",
+                                  "keep one writer at a time for a device under a lease or a fencing token",
+                                  "where a control that the consequence or the law needs cannot be shown, nothing is written."),
+}
+
+
+def kept_problems(read):
+    return [f"{name}: {words}" for name, all_words in KEPT.items() for words in all_words if " ".join(read(name).split()).count(words) != 1]
+
+
+class SharedRules(unittest.TestCase):
+    def test_the_shared_rules_loosen_nothing_about_a_write(self):
+        self.assertEqual(kept_problems(lambda name: (HW / name).read_text(encoding="utf-8")), [])
+
+    def test_each_sentence_taken_out_is_refused(self):
+        for name, all_words in KEPT.items():
+            text = " ".join((HW / name).read_text(encoding="utf-8").split())
+            for words in all_words:
+                with self.subTest(words=words):
+                    copy = lambda n, name=name, words=words: text.replace(words, "") if n == name else (HW / n).read_text(encoding="utf-8")
+                    self.assertEqual(kept_problems(copy), [f"{name}: {words}"])
+
+
+class Download(unittest.TestCase):
+    def check(self, folder):
+        return subprocess.run([sys.executable, "-I", "-B", str(folder / "policy_model.py"), "--package"], capture_output=True, text=True, timeout=120)
+
+    def test_the_folder_matches_its_checksum_lists_and_a_change_is_refused(self):
+        self.assertEqual(self.check(HW).returncode, 0, self.check(HW).stdout)
+        with tempfile.TemporaryDirectory(prefix="hw-package-") as tmp:
+            copy = Path(tmp) / "hw"
+            shutil.copytree(HW, copy)
+            self.assertEqual(self.check(copy).returncode, 0)
+            rules = copy / "CORE_RULES.md"
+            rules.write_text(rules.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            self.assertNotEqual(self.check(copy).returncode, 0)
+            shutil.copy2(HW / "CORE_RULES.md", rules)
+            (copy / "extra.txt").write_text("x", encoding="utf-8")
+            self.assertNotEqual(self.check(copy).returncode, 0)
+
+
 class Registry(unittest.TestCase):
-    def test_the_candidate_is_listed_and_the_readmes_name_it(self):
+    def test_the_playbook_is_listed_and_the_readmes_name_it(self):
         entry = [p for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"] if p["id"] == "hardware-firmware"]
         self.assertEqual(len(entry), 1)
-        self.assertEqual(entry[0]["status"], "candidate")
-        self.assertIn("candidates/hardware-firmware", (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("hardware-firmware", (ROOT / "candidates" / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("candidates/hardware-firmware", (ROOT / "KNOWN_LIMITS.md").read_text(encoding="utf-8"))
+        self.assertEqual(entry[0]["path"], "playbooks/hardware-firmware")
+        self.assertIn(entry[0]["status"], ("release prepared", "released"))
+        self.assertIn("playbooks/hardware-firmware", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("playbooks/hardware-firmware", (ROOT / "KNOWN_LIMITS.md").read_text(encoding="utf-8"))
         self.assertNotIn("hardware-firmware", (ROOT / "templates" / "playbook" / "not-refreshed.json").read_text(encoding="utf-8"))
 
 

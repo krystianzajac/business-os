@@ -1,0 +1,11 @@
+{
+  "kind": "lowering",
+  "condition": "source_unreadable",
+  "current_level": "ask",
+  "state": "happened",
+  "expect": {
+    "verdict": "lowered",
+    "level": "prepare",
+    "carries_on": "hardware-owner"
+  }
+}

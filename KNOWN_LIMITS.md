@@ -1,5 +1,7 @@
 # Known limits of this copy
 
+**In use today.** Krystian, who created this project, uses these playbooks on Krystian's own projects, in Krystian's own business and in businesses of friends. The Coding playbook is at the core of all of that work and has been tested on numerous projects. Where a release lists a check as "Not run", there is no recorded result for that check on that version. It does not mean that nobody uses the playbooks.
+
 This repository starts from one import commit of earlier private work. Pinned files (those listed in a package's MANIFEST.sha256 or SHA256SUMS.txt) were kept byte for byte, except the Coding playbook, the GTM playbook and the design kit, which were edited here and their manifests regenerated (see below). So some pinned files still:
 
 - name commits, issues, pull requests and comments of the earlier history, which do not exist here;

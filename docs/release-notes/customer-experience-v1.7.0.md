@@ -15,7 +15,8 @@ A minor release: something new, nothing removed. It builds on 1.6.0.
 - `one-list-of-decisions`: a decision that some readers of the list may not know, for example about a person's pay, does not go on it. Two things that can be answered differently are put to the person as two questions.
 - `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
 - `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
- Scripts and example files that changed: 1, listed below.
+
+Scripts and example files that changed: 1, listed below.
 
 ## What changed in scripts and example files
 | File | SHA-256 | What changed |
@@ -23,4 +24,4 @@ A minor release: something new, nothing removed. It builds on 1.6.0.
 | `PROFILE.template.json` | `a31c071085b58fed9239ab680b407a9a188c5ba8d2d02338d756f0979d79c0fa` | an example file; only its version number changed |
 
 ## How to go back
-Go back to 1.6.0: download `Customer-experience-playbook-v1.6.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.6.0, check it against SHA-256 `2dcfb9537a50525dcd54c6f55026781ebc8c265a53282685bfcba7fa22ceae19`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 1.6.0 does not have the new rule and first step, but those files stay as plain files that people and agents can still read.
+Go back to 1.6.0: download `Customer-experience-playbook-v1.6.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.6.0, check it against SHA-256 `2dcfb9537a50525dcd54c6f55026781ebc8c265a53282685bfcba7fa22ceae19`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 1.6.0 does not have the new rule and first step, but your task list, decision list and pages stay as plain files that people and agents can still read.

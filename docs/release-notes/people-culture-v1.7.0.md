@@ -15,7 +15,8 @@ A minor release: something new, nothing removed. It builds on 1.6.0.
 - `one-list-of-decisions`: a decision that some readers of the list may not know, for example about a person's pay, does not go on it. Two things that can be answered differently are put to the person as two questions.
 - `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
 - `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
- Scripts and example files that changed: 2, listed below.
+
+Scripts and example files that changed: 2, listed below.
 
 ## What changed in scripts and example files
 | File | SHA-256 | What changed |
@@ -24,4 +25,4 @@ A minor release: something new, nothing removed. It builds on 1.6.0.
 | `policy_model.js` | `ef76a80256d0342d2f488955ae8b14a51d19e0b905aa07b0363cc183d03b8ddc` | a model of the rules for tests; only the version in a comment changed |
 
 ## How to go back
-Go back to 1.6.0: download `People-and-culture-playbook-v1.6.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/people-culture-v1.6.0, check it against SHA-256 `726a22590385a10590a29ee27ad300c1d0bce7ae1e85dd209a3040249e5b892a`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 1.6.0 does not have the new rule and first step, but those files stay as plain files that people and agents can still read.
+Go back to 1.6.0: download `People-and-culture-playbook-v1.6.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/people-culture-v1.6.0, check it against SHA-256 `726a22590385a10590a29ee27ad300c1d0bce7ae1e85dd209a3040249e5b892a`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 1.6.0 does not have the new rule and first step, but your task list, decision list and pages stay as plain files that people and agents can still read.

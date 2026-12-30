@@ -16,12 +16,14 @@ A minor release: something new, nothing removed. It builds on 8.5.0.
 - `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
 - `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
 - `CORE_RULES.md` is shorter in places to stay under 800 words; no rule is removed. `AGENTS/lead.md` and `FORMS/CLAUDE.md` have the new rule too. In the plugin, the skills for agents, tasks and decisions point to the first step of their recipe.
- Scripts and example files that changed: 1, listed below.
+
+Scripts and example files that changed: 2, listed below.
 
 ## What changed in scripts and example files
 | File | SHA-256 | What changed |
 |---|---|---|
+| `CONTROL/tests/test_claude_md.py` | `a2c07e7a35129c9cbe95252f91775296733b817fc144b05aa8c158b67ac5d3cc` | a test; it expects seventeen rules |
 | `CONTROL/tests/test_v69_consistency.py` | `1162210269e21c088160e51cfda1ccda0166d89e3e4abde34b49dc465434f693` | a test; only the version number changed |
 
 ## How to go back
-Go back to 8.5.0: download `Coding-Playbook-v8.5.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.5.0, check it against SHA-256 `ba561d13372df7dd0b7f2f3f941e27d27ce19eef0a72eceb5c5770a7d233c742`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 8.5.0 does not have the new rule and first step, but those files stay as plain files that people and agents can still read.
+Go back to 8.5.0: download `Coding-Playbook-v8.5.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v8.5.0, check it against SHA-256 `ba561d13372df7dd0b7f2f3f941e27d27ce19eef0a72eceb5c5770a7d233c742`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 8.5.0 does not have the new rule and first step, but your task list, decision list and pages stay as plain files that people and agents can still read.

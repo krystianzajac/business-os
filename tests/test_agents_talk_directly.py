@@ -43,7 +43,7 @@ FOR_WORDS = ("**%s.**" % FOR_HEAD, "Every message meant for a person (a result, 
              "says first what it means for them, in a few short lines, with one ask at most", "Everything else, such as progress, steps and talk between agents, never carries the mark",
              "is one short line or not in the chat at all", "A mark on everything marks nothing", "use the same two words in that language, always the same ones")
 FOR_CORE_WORDS = ("**%s:**" % FOR_HEAD, "every message meant for a person; nothing else", "(`AGENTS/lead.md`)")
-FOR_FORM = "- Owner messages start `FOR YOU:`."
+FOR_FORM = "- Owner-bound messages start `FOR YOU:`."
 FOR_SET_UP_WORDS = ("Start every message meant for me with FOR YOU: and say first what it means for me, with one ask at most. Never mark anything else.",
                     "One real result was sent with `FOR YOU:`, and the person found it at once among the rest.")
 FOR_TEAM_WORDS = ("every message meant for the owner starts with `FOR YOU:`", "whoever writes it", "a reviewer or helper who goes to the owner directly with a serious concern", "A message to another agent never carries the mark.")

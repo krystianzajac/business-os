@@ -15,7 +15,8 @@ A minor release: something new, nothing removed. It builds on 1.6.0.
 - `one-list-of-decisions`: a decision that some readers of the list may not know, for example about a person's pay, does not go on it. Two things that can be answered differently are put to the person as two questions.
 - `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
 - `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
- Scripts and example files that changed: 1, listed below.
+
+Scripts and example files that changed: 1, listed below.
 
 ## What changed in scripts and example files
 | File | SHA-256 | What changed |
@@ -23,4 +24,4 @@ A minor release: something new, nothing removed. It builds on 1.6.0.
 | `CONFIG.json` | `ada624748260de87dfb079c2f9c322070b108b7b3571a246afdae85447c64b45` | an example file; only its version number changed |
 
 ## How to go back
-Go back to 1.6.0: download `Project-management-playbook-v1.6.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.6.0, check it against SHA-256 `3442acc049b774e886d80c89671aa5ffda81fe35ad7f8c9ee2f555630208a3a9`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 1.6.0 does not have the new rule and first step, but those files stay as plain files that people and agents can still read.
+Go back to 1.6.0: download `Project-management-playbook-v1.6.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/project-management-v1.6.0, check it against SHA-256 `3442acc049b774e886d80c89671aa5ffda81fe35ad7f8c9ee2f555630208a3a9`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 1.6.0 does not have the new rule and first step, but your task list, decision list and pages stay as plain files that people and agents can still read.

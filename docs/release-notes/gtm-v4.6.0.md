@@ -15,10 +15,11 @@ A minor release: something new, nothing removed. It builds on 4.5.0.
 - `one-list-of-decisions`: a decision that some readers of the list may not know, for example about a person's pay, does not go on it. Two things that can be answered differently are put to the person as two questions.
 - `agent-teams`: every message meant for the owner carries the mark, whoever writes it.
 - `START_HERE.md` and `COOKBOOK.md` say which three recipes have their own first step.
- Scripts and example files that changed: 0, listed below.
+
+Scripts and example files that changed: 0, listed below.
 
 ## What changed in scripts and example files
 No script and no example file changed. Everything that changed is text.
 
 ## How to go back
-Go back to 4.5.0: download `Universal-GTM-Playbook-v4.5.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.5.0, check it against SHA-256 `ad32efd84c1fc58d4157f23a6dff9d3034e88c2342e3315106691289c8ce9e2c`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 4.5.0 does not have the new rule and first step, but those files stay as plain files that people and agents can still read.
+Go back to 4.5.0: download `Universal-GTM-Playbook-v4.5.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.5.0, check it against SHA-256 `ad32efd84c1fc58d4157f23a6dff9d3034e88c2342e3315106691289c8ce9e2c`, and replace the folder. Keep your task list, your list of decisions and any pages you started, with their history; never remove them. 4.5.0 does not have the new rule and first step, but your task list, decision list and pages stay as plain files that people and agents can still read.

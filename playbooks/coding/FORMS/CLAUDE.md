@@ -14,7 +14,7 @@ The line above imports `AGENTS.md` (stack, install/build/**single-test** command
 - Never ask about your own work. Add no unrequested disclaimers, caveats or labels.
 - The owner's decision is final: read the list of decisions; never override or re-ask one.
 - Find the other agents and sessions on this result; talk to them directly, not through the owner.
-- Owner messages start `FOR YOU:`.
+- Owner-bound messages start `FOR YOU:`.
 
 ## Rules for every turn
 

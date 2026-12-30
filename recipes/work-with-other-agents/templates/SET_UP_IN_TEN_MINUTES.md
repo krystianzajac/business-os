@@ -2,7 +2,7 @@
 
 For several agents or sessions working for one person. One agent does it; the person answers two questions.
 
-**Prepare first, then stop.** Draft the list, the page and the lines to the agents and show the person. Share nothing and write to nobody before they say yes.
+**Prepare first, then stop.** Draft the list, the page and the lines to the agents and show the person. During this set-up, share nothing and write to nobody before they say yes.
 
 **For each agent on the list, note three things** before it gets access or a message: which business it works for, which job, and what it may know. Being reachable, or having the same owner, is not enough. If one of the three is unknown, the agent stays off the page.
 

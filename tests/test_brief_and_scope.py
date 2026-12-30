@@ -22,7 +22,7 @@ SPEC_SECTIONS = ("Users and situations", "Requirements and acceptance", "Quality
                  "Out of scope", "Open questions and assumptions", "Trace")
 BANKS = {"CORE.md": 8, "CODING.md": 5, "PROJECT.md": 5, "PRODUCT_DESIGN.md": 6, "OTHER_DEPARTMENTS.md": 2}
 CANDIDATES = ("customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations",
-              "people-culture", "project-management", "quality-management")
+              "people-culture", "project-management", "quality-management", "code-health", "product-management")
 BUNDLED = re.compile(r",? and (?:who|what|when|whose|how|is|are|from|why)\b", re.I)
 QUESTION = re.compile(r"^- \*\*([A-Z]\d+)\*\* \(", re.M)
 

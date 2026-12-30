@@ -9,7 +9,7 @@ Stock, fulfilment, margin, approved prices/offers, checkout tracking and consume
 Brief and feasibility -> specialist work -> self-check -> risk/compliance where relevant -> independent DA and verification as required -> approval or standing authority -> executor preflight -> commit -> read-back -> monitor -> close/learn. Internal-only tasks do not require external release.
 
 ## Specific execution
-Inspect journey and friction; propose test to copy, merchandising or layout; verify product info, availability, total costs, terms, accessibility, payment path, refund flow and tracking. Stage and test; no unapproved price, hidden charge, fabricated urgency or dark pattern; release bounded change; monitor contribution, refunds and fulfilment.
+Inspect journey and friction; count the options shown where the customer decides, and consider a test with fewer; propose test to copy, merchandising or layout; verify product info, availability, total costs, terms, accessibility, payment path, refund flow and tracking. Stage and test; no unapproved price, hidden charge, fabricated urgency or dark pattern; release bounded change; monitor contribution, refunds and fulfilment.
 
 ## Acceptance criteria
 Verified variant, checkout QA, cohort readout and customer guardrails.

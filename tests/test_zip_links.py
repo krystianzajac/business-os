@@ -112,7 +112,7 @@ class Built(unittest.TestCase):
 
 class EveryPlaybook(Built):
     def test_the_first_pages_open_and_every_change_is_named(self):
-        self.assertEqual(len(PLAYBOOKS), 11, sorted(PLAYBOOKS))
+        self.assertEqual(len(PLAYBOOKS), 13, sorted(PLAYBOOKS))
         for pid, pkg in PLAYBOOKS.items():
             with self.subTest(pid=pid):
                 folder = self.unpack(pid)

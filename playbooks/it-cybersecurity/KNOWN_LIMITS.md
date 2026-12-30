@@ -14,6 +14,8 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
+Where this playbook lists a check as "Not run", there is no recorded result for that check on this version. It does not mean that nobody uses the playbooks.
+
 - No agent has passed an acceptance test, and no live integration has been tested. The policy model checks synthetic cases only. See [VALIDATION.md](VALIDATION.md).
 - The model does not prove real authentication, signatures, token formats, provider revocation latency, concurrency, distributed leases, audit integrity, host isolation, detector quality, physical containment or any agent's behaviour.
 - The scheduler, the watchdog, machine health, repository protection sweeps, backup restores and the out-of-band channel are specified and have not been installed or run.

@@ -69,9 +69,13 @@ Segment, persona, journey stage, geography, inclusions and exclusions (existing 
 
 One sentence of customer truth that the campaign acts on, with its evidence and source. If it is an assumption, say so and say how the campaign will test it.
 
+How much to say follows the persona card: facts and detail for a buyer who weighs it up, one plain point and an easy way to try for a buyer who decides quickly. It stays an assumption until a test has shown it.
+
 ### 5. Proposition and offer
 
 The value promised, the call to action and any offer (trial, discount, service). Include offer terms, eligibility, end date, fulfilment cost and capacity limit. New prices, discounts, guarantees or terms go to a human decision.
+
+Name the first small step (a trial, a short guide, one question answered) and count the choices the visitor sees at that point. Not deciding is what you compete with most.
 
 ### 6. Key message and proof
 

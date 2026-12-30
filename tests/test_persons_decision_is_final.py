@@ -80,8 +80,8 @@ def departments():
 
 
 class Present(unittest.TestCase):
-    def test_there_are_ten_departments_besides_coding(self):
-        self.assertEqual(len(departments()), 10)
+    def test_there_are_twelve_playbooks_besides_coding(self):
+        self.assertEqual(len(departments()), 12)
 
     def test_the_ten_core_rules_have_it_first_under_authority_with_the_next_free_number(self):
         for name in departments():

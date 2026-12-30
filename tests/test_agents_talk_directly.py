@@ -145,9 +145,9 @@ class Present(unittest.TestCase):
         self.assertIn("(templates/" + SET_UP + ")", flat(RECIPE_DIR / "RECIPE.md"))
         self.assertIn("recipes/work-with-other-agents/templates/" + SET_UP, flat(ROOT / "README.md"))
 
-    def test_the_first_hour_of_all_eleven_has_the_line_right_after_the_update_check(self):
+    def test_the_first_hour_of_all_thirteen_has_the_line_right_after_the_update_check(self):
         pages = sorted(PLAYBOOKS.glob("*/BOOTSTRAP/FIRST_HOUR.md"))
-        self.assertEqual(len(pages), 11)
+        self.assertEqual(len(pages), 13)
         for page in pages:
             with self.subTest(page.parent.parent.name):
                 lines = page.read_text(encoding="utf-8").splitlines()

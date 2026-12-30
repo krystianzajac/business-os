@@ -18,6 +18,22 @@ LESSONS = {
          "an import error is not a caught fault"),
     ),
     "AGENTS/lead.md": (("A number from a helper is a claim until somebody has measured it",),),
+    "BOOTSTRAP/QUALITY_BASELINE.md": (
+        ("A test whose result depends on today's date sets its own clock",),
+        ('says "sent" only when the sender says it was sent', "never because something else is gone"),
+        ('"cannot be read just now" is a third state', "The file stays where it is, new work is saved beside it", 'is "not known", never "nothing"'),
+    ),
+    "CONTROL/RELEASE_ENFORCEMENT.md": (
+        ("A green run gets old", "with the test clock set to that day and to some weeks after it", "a known test that depends on the date must fail under it"),
+        ("Replay the old chain first and show that it matches every written value", "exactly one named file with one fixed content hash"),
+    ),
+    "MASTER_PLAYBOOK.md": (
+        ("Review the join, not only the parts", "can an older answer be sent or saved over a newer one", "lists every decision they made beyond the conflicts"),
+        ("A hold as narrow as the doubt", "says when the hold ends", "Where the doubt covers the whole group"),
+    ),
+    "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md": (
+        ("Keep a short list of the behaviours you rely on", "run a small probe on the test environment before you accept the new version"),
+    ),
 }
 RELEASE_DEFAULT = "Default: `protected_ci`."
 

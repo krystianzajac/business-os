@@ -4,6 +4,13 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v1.7.1, 30 December 2026. It builds on 1.7.0. Wording only, no rule changes, so a patch version. What is new:
+
+- `START_HERE.md` says that the Business OS playbooks are in use today, by Krystian, who created this project, on Krystian's own projects, in Krystian's own business and in businesses of friends.
+- `KNOWN_LIMITS.md` says what "Not run" means: there is no recorded result for that check on that version. It does not mean that nobody uses the playbooks.
+
+Nothing gets stricter or looser. How to go back: replace the folder with 1.7.0. Scripts and example files that changed (high risk, because a script runs): `CONFIG.example.json`, SHA-256 `47bc5383dd50a3f45cf2be548d6e6cba4e930e5d66e4d3572340e172baa034aa` (an example file; only its version number changed); `policy_model.js`, SHA-256 `8218ee7c5303d805428b5d99e921577bf5cd4f9c49196807707c8796f1794ca7` (a model of the rules for tests; only the version in a comment changed).
+
 Version v1.7.0, 30 December 2026. It builds on 1.6.0. New rule and text changes, nothing removed, so a minor version. What is new:
 
 - `CORE_RULES.md`, core rule 18, "Start with FOR YOU": a message meant for a person starts with `FOR YOU:`, says first what it means for them, and asks for one thing at most. Everything else, such as progress and talk between agents, never carries the mark.

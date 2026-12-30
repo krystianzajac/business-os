@@ -1,0 +1,14 @@
+{
+  "kind": "decision",
+  "decision": "mark-idea",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "content": "idea-23",
+  "answers": [],
+  "minutes_waited": 10080,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  }
+}

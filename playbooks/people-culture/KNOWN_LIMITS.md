@@ -13,6 +13,8 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
+Where this playbook lists a check as "Not run", there is no recorded result for that check on this version. It does not mean that nobody uses the playbooks.
+
 - No agent has passed an acceptance test, and no live integration has been tested. The policy model passes 30 synthetic cases, and it checks logic only. It does not model authentication, real identities, concurrency, record tampering, jurisdiction rules, fairness statistics, appeal handling or IT revocation. See [VALIDATION.md](VALIDATION.md).
 - Credential isolation CI-01 to CI-10 for People agents has not been run. Real HR system permissions and real board integration are untested.
 - No qualified expert has checked the content, and no independent reviewer has reviewed this version (see [REVIEW.md](REVIEW.md)).

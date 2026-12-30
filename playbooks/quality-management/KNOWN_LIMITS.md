@@ -15,6 +15,8 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
+Where this playbook lists a check as "Not run", there is no recorded result for that check on this version. It does not mean that nobody uses the playbooks.
+
 - No agent has passed an acceptance test, and no live integration has been tested (AGENT_ACCEPTANCE and LIVE_INTEGRATION: NOT RUN). The policy model is checked by synthetic cases only, and all live control requirements remain SPECIFIED. See [VALIDATION.md](VALIDATION.md).
 - No qualified person has checked the product compliance topics or the security readiness list against any standard.
 - No qualified expert has checked the content, and no independent reviewer has reviewed 1.1.0 or 1.1.1 (see [REVIEW.md](REVIEW.md)).

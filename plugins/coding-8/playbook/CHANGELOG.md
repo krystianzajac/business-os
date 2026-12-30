@@ -4,6 +4,21 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v8.7.0, 30 December 2026. It builds on 8.6.0. New rules and text changes, nothing removed, so a minor version. What is new:
+
+- **Waiting work gets old** (`CONTROL/RELEASE_ENFORCEMENT.md`, S6; `BOOTSTRAP/QUALITY_BASELINE.md`, T6): a finished change that waits for a later merge day is run again with the test clock moved to that day and to some weeks after it. A test that depends on the date sets its own clock.
+- **Review the join, not only the parts** (`MASTER_PLAYBOOK.md`, new review rule R11): two reviewed parts can break together. The joined state has its own review, and whoever joined them lists every decision they made beyond the conflicts.
+- **A hold as narrow as the doubt** (`MASTER_PLAYBOOK.md`, new review rule R12): one item in doubt does not stop the nine beside it, and every hold says when it ends.
+- **"Cannot be read just now" is not "empty"** (`BOOTSTRAP/QUALITY_BASELINE.md`, T17): a file with unsent work stays where it is, new work is saved beside it, and the report says "not known", never "nothing".
+- **"Sent" needs the sender's word** (T8): a page never concludes it because a draft is gone.
+- **Changing an early step of a pinned chain** (`CONTROL/RELEASE_ENFORCEMENT.md`, new rule S11): the old chain is replayed first, then the new one.
+- **When a provider updates a service under you** (`OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`): the behaviours you rely on are on a list, and each one is compared and tried before you accept the new version.
+- `CONTROL/tests/test_heavy_run_queue.py`: one test waits until the whole job has ended before it stops the runner. The runner itself is unchanged.
+- `START_HERE.md` says that the Business OS playbooks are in use today, by Krystian, who created this project, on Krystian's own projects, in Krystian's own business and in businesses of friends.
+- `KNOWN_LIMITS.md` says what "Not run" means: there is no recorded result for that check on that version. It does not mean that nobody uses the playbooks.
+
+What gets stricter: Seven rules are new or sharper: waiting work is run again, a join has its own review, a hold is narrow and has an end, an unreadable file stays in place, "sent" needs the sender's word, a pinned chain is replayed old before new, and a provider's new version is compared before you accept it. How to go back: replace the folder with 8.6.0. Scripts and example files that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `a09407142a3be7197a237a1fe3274d3e0fced0ac6ea42030b65fc0a7271327a4` (a test; only the version number changed). Also changed: `CONTROL/tests/test_heavy_run_queue.py`, a test that now waits until the whole job has ended, SHA-256 `20069a80e5136f85441d4c2a60b95b891a5a5b3794d14f1bfc9740e614fb5d44`.
+
 Version v8.6.0, 30 December 2026. It builds on 8.5.0. New rule and text changes, nothing removed, so a minor version. What is new:
 
 - `CORE_RULES.md`, core rule 17, "Start with FOR YOU": a message meant for a person starts with `FOR YOU:`, says first what it means for them, and asks for one thing at most. Everything else, such as progress and talk between agents, never carries the mark.

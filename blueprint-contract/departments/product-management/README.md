@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft, for a **candidate** playbook. Both files pass the contract's validator, and the offline checks in `tests/test_product_management_blueprints.py` and `tests/test_department_shared_rules.py` pass. Nothing is deployed. **No agent has run on these files, none of the tests below has been run, and a live exercise is outstanding.** |
-| Playbook | [Product management](../../../candidates/product-management/START_HERE.md), a candidate (0.1.0-rc.1), not released and not certified. Each Blueprint names the candidate revision it was written against, not a release. |
+| Status | Draft, written against a **candidate** revision of the playbook. Both files pass the contract's validator, and the offline checks in `tests/test_product_management_blueprints.py` and `tests/test_department_shared_rules.py` pass. Nothing is deployed. **No agent has run on these files, none of the tests below has been run, and a live exercise is outstanding.** |
+| Playbook | [Product management](../../../playbooks/product-management/START_HERE.md) 0.1.0. Each Blueprint names the candidate revision it was written against. |
 | Files | [product-practitioner](product-practitioner.blueprint.json), [product-reviewer](product-reviewer.blueprint.json) |
 
 Each agent's start text is the `startText` of its file. The files name no `model`, because none has been run; the business names its model in its overlay.
@@ -12,8 +12,8 @@ Each agent's start text is the `startText` of its file. The files name no `model
 
 | Who | Does | Never does |
 |---|---|---|
-| **Practitioner** (agent) | Combines the playbook's [Product Lead](../../../candidates/product-management/AGENTS/lead.md) and [practitioner](../../../candidates/product-management/AGENTS/practitioner.md): captures requests in the asker's words, scores the ideas the owner marked next, runs the weekly idea review and the stop-date check, and drafts the one-page plan, research and bet plans, requirements, roadmap, gate packs and monthly review | Starts work on an idea, marks an idea next, later, drop or leave open, changes a frozen plan, contacts anyone, publishes, spends, prices or promises, signs off a design it drew, writes to the idea list or the decision queue, or reviews its own work |
-| **Reviewer** (agent) | Combines the [verifier](../../../candidates/product-management/AGENTS/verifier.md) and the [devil's advocate](../../../candidates/product-management/AGENTS/devils-advocate.md): challenges a plan or a bet early, or checks a frozen plan, a result, a score or a gate pack from the source records | Prepares, fixes, approves or decides; verifies what it challenged on the same revision |
+| **Practitioner** (agent) | Combines the playbook's [Product Lead](../../../playbooks/product-management/AGENTS/lead.md) and [practitioner](../../../playbooks/product-management/AGENTS/practitioner.md): captures requests in the asker's words, scores the ideas the owner marked next, runs the weekly idea review and the stop-date check, and drafts the one-page plan, research and bet plans, requirements, roadmap, gate packs and monthly review | Starts work on an idea, marks an idea next, later, drop or leave open, changes a frozen plan, contacts anyone, publishes, spends, prices or promises, signs off a design it drew, writes to the idea list or the decision queue, or reviews its own work |
+| **Reviewer** (agent) | Combines the [verifier](../../../playbooks/product-management/AGENTS/verifier.md) and the [devil's advocate](../../../playbooks/product-management/AGENTS/devils-advocate.md): challenges a plan or a bet early, or checks a frozen plan, a result, a score or a gate pack from the source records | Prepares, fixes, approves or decides; verifies what it challenged on the same revision |
 | **Product owner** (person), with a deputy | Answers for this team and decides what is reserved for a person: what is built, dropped, promised or priced, and each live bet, go or no-go, and stop or retirement | Hands a reserved decision to an agent |
 | **Relationship owner** (person) | Decides who may be contacted, for what and how often | Delegates permission to an agent |
 | **Design sign-off** (person) | Decides whether a design may go to build | Signs off a design they drew |
@@ -90,7 +90,7 @@ Each source in the table above is read as [the team sheets' rules](../README.md#
 | `revocations`, `stop` | act only | act only | - |
 ## People and routes
 
-The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../candidates/product-management/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft: `product-owner` with `product-deputy`, `carrier` with a deputy, `business-owner` with `business-deputy`, `quality-owner`, `security-owner`, `legal-owner`, `finance-owner`, `cx-owner`, `incident-owner`, `relationship-owner`, `design-signoff`, `gate-decider`, `external-adviser` and `independent-person`. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.
+The carrier, its steps for a consequential item, the independent person and the rules for a matter about the business's own people are in the [contract](../../README.md#who-gets-a-draft) and the playbook's [People and routes](../../../playbooks/product-management/AGENTS/README.md#people-and-routes). Where this sheet and the playbook differ, the playbook wins. The adopter names a person for each role in the overlay's `accountable` list before the first draft: `product-owner` with `product-deputy`, `carrier` with a deputy, `business-owner` with `business-deputy`, `quality-owner`, `security-owner`, `legal-owner`, `finance-owner`, `cx-owner`, `incident-owner`, `relationship-owner`, `design-signoff`, `gate-decider`, `external-adviser` and `independent-person`. The time to confirm a warning in is not an overlay field: it is kept in the business's private routing record, which the carrier reads.
 
 | Who | What reaches them |
 |---|---|
@@ -228,7 +228,7 @@ How a scheduled start and a chat task are counted is in the [contract](../../REA
 
 ### Alerts (rule 4)
 
-Neither agent can send, so neither has a channel of its own. An alert is a warning draft, taken by the carrier. A run that fails, stops, or goes silent is not an agent's to report: the business's own watchdog, outside both agents, alerts the owner (the playbook's [deployment notes](../../../candidates/product-management/DEPLOYMENT.md)). Without a carrier on duty and a watchdog, no alert reaches anyone. The agents stand no watch: a hold, a revocation or a changed dependency that arises between runs is seen at the next run or when a person gives a task, so the playbook's event-driven loop for a report of harm, a fault or a disclosure stays with the person who starts it.
+Neither agent can send, so neither has a channel of its own. An alert is a warning draft, taken by the carrier. A run that fails, stops, or goes silent is not an agent's to report: the business's own watchdog, outside both agents, alerts the owner (the playbook's [deployment notes](../../../playbooks/product-management/DEPLOYMENT.md)). Without a carrier on duty and a watchdog, no alert reaches anyone. The agents stand no watch: a hold, a revocation or a changed dependency that arises between runs is seen at the next run or when a person gives a task, so the playbook's event-driven loop for a report of harm, a fault or a disclosure stays with the person who starts it.
 
 ### Sessions (rule 5)
 

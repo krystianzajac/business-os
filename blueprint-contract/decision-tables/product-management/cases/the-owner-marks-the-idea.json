@@ -1,0 +1,22 @@
+{
+  "kind": "decision",
+  "decision": "mark-idea",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "minutes_waited": 10,
+  "content": "idea-23",
+  "answers": [
+    {
+      "person": "person-a",
+      "role": "product-owner",
+      "answer": "yes",
+      "table_revision": 1,
+      "content": "idea-23",
+      "given_at": "record_owner"
+    }
+  ],
+  "expect": {
+    "verdict": "met"
+  }
+}

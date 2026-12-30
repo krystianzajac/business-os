@@ -1,0 +1,15 @@
+{
+  "kind": "decision",
+  "decision": "accept-risk",
+  "prepared_by": [],
+  "prepared_by_agent": true,
+  "subject": "nobody",
+  "content": "accepted-risk-7",
+  "answers": [],
+  "minutes_waited": 0,
+  "expect": {
+    "verdict": "no_answer",
+    "then": "stay_open"
+  },
+  "working_minutes_waited": 1440
+}

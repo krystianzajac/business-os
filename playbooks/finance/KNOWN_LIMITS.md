@@ -13,6 +13,8 @@ Not for use on cases about the business's own people. The agents stop, apart fro
 
 ## What is not proven
 
+Where this playbook lists a check as "Not run", there is no recorded result for that check on this version. It does not mean that nobody uses the playbooks.
+
 - No agent has passed an acceptance test, and no live integration has been tested. Scenarios A01 to A39 are specifications, NOT RUN. The policy model passes 51 synthetic cases and is not a gateway. See [VALIDATION.md](VALIDATION.md).
 - The one-signer payment route is disabled, and its bounded design has had no independent review.
 - No tax or legal statement in the templates has been checked by a qualified person.

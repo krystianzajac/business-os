@@ -15,8 +15,8 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "8.6.0",
-      "status": "released",
+      "version": "8.7.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -50,13 +50,13 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "6e8938ee0bd097c8a34c4c1551666a53aa31c8d15017f21870207843bd376ff7"
+      "manifest_sha256": "c615b5342184d734ad6dbdcdb252ca63468f9c5c1d34cbea782e07de931ceb37"
     },
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "4.6.0",
-      "status": "released",
+      "version": "4.7.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -114,7 +114,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "4667413cafdbbca0cf0b8c72947e82148b7f55f6a4ea76aa37e0035d33528364"
+      "manifest_sha256": "80b082db0dd0c2c80dbf25c205466a09996a5e08fcb4258a99830e338669e783"
     },
     {
       "id": "design-kit",
@@ -750,13 +750,13 @@
     {
       "id": "customer-experience",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "05ad66fd3a7e55320409b9031440782ff899d78eb0708d087a881d0b426f0fa8",
+      "manifest_sha256": "fa5b00c2714fbc7cfdfe607ad086a22fc1e6c3331f1a542fcd161e1d7c77294f",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -785,13 +785,13 @@
     {
       "id": "executive-management",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/executive-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "7a94535afe08468256946007069e392ba80d8ad2199c6b787d59acf24b3dbc7b",
+      "manifest_sha256": "ef3e37ca92c3ba0f818327966a4fb932f3cff9635c3748f951f000db2a8785e6",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -819,13 +819,13 @@
     {
       "id": "finance",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/finance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "28a6494e47fcd51f669eaf536b25a95c41d01e22a83e89f8d0ed1ad27ca17ee2",
+      "manifest_sha256": "c9aba172c6175ebc4e78d167844d51c0d40f3078e789e93faeded335fd7561e7",
       "requires": [],
       "recipes": [
         "ai-opportunity-review",
@@ -857,13 +857,13 @@
     {
       "id": "it-cybersecurity",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/it-cybersecurity",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "4f9d891576b5e54bb6b5b03f70aa295c219563ecba80891734170e40d91d89f8",
+      "manifest_sha256": "9dd762f4b40b4977f06cd03d83cbe1628974b1624e121a701985498caeb0d847",
       "requires": [],
       "recipes": [
         "agent-runtime-upgrade",
@@ -891,13 +891,13 @@
     {
       "id": "legal-compliance",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/legal-compliance",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "9025eb7df337a7b4ee57ede8d817e170c0562c440953503e59ea491bfde18076",
+      "manifest_sha256": "c1888c871c7ee30217c7692e2a4ef1e52da9ce3dc3070b0297fa84f5dd9416e7",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -923,13 +923,13 @@
     {
       "id": "operations",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/operations",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "44b8fa759412a5821300bb4fecffd682612da0e82c2eb63715de4f2d01e604b8",
+      "manifest_sha256": "db119dcbb1400863c66516cba903c1c818683fa366753c4b9d4b5bc7ba818e69",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -954,13 +954,13 @@
     {
       "id": "people-culture",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/people-culture",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "7bacc0fc5eb6dd25f669ef280190d2e83b1df31d90b54e55e7036c2b2963ef33",
+      "manifest_sha256": "81c149ca6ef5dc9b9094cbfe3295f901ae99b2bfc17e23a213ff2ea6df4d7058",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -987,13 +987,13 @@
     {
       "id": "project-management",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/project-management",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "ee51394e9f92d20408441aff48dfb61b89c7b96b57749541071bf1a4eefc3ac6",
+      "manifest_sha256": "bb8614566975deca1e0eae0cfe349c9f42aaa2d798d048f6d778c34343c3d338",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1019,13 +1019,13 @@
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.7.0",
-      "status": "released",
+      "version": "1.7.1",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "bb99d55ebe08f48c52e81ac880175ba27dcb57b77a84293bdb605fd929da5bed",
+      "manifest_sha256": "063f18760a35c46a5d3ed72dcb5bec1f7ca723fc52e17197dd57bccaf59aefb6",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1050,40 +1050,13 @@
     {
       "id": "code-health",
       "type": "playbook",
-      "version": "0.1.0-rc.4",
-      "status": "candidate",
+      "version": "0.1.0",
+      "status": "release prepared",
       "repo": "business-os",
-      "path": "candidates/code-health",
+      "path": "playbooks/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "43cedf498a777b585e83a87fc675637c95528222ca98682f6d3acef100a7f63a",
-      "requires": [],
-      "common_contract": {
-        "id": "common-architecture-v0.2-candidate",
-        "revision": "2026-11-30",
-        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
-        "required": true,
-        "available_to_installers": false
-      },
-      "recipes": [
-        "durable-memory-and-resume",
-        "independent-parallel-verification",
-        "kpi-dashboard-and-review",
-        "merge-verified-candidate",
-        "register-recurring-responsibility",
-        "versioning"
-      ]
-    },
-    {
-      "id": "product-management",
-      "type": "playbook",
-      "version": "0.1.0-rc.1",
-      "status": "candidate",
-      "repo": "business-os",
-      "path": "candidates/product-management",
-      "entry": "START_HERE.md",
-      "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "ae6228398d9ce4667273807cc8a2f139210a895ffe461ecbb570933d0c1357c9",
+      "manifest_sha256": "1240a699203a68d37fbeb78a5c0408ddd7a963de022ac66e27be8affc34c8a70",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1094,11 +1067,52 @@
       },
       "recipes": [
         "brief-and-scope",
+        "company-knowledge-pages",
+        "copywriting",
+        "durable-memory-and-resume",
+        "independent-parallel-verification",
+        "kpi-dashboard-and-review",
+        "merge-verified-candidate",
+        "one-list-of-decisions",
+        "one-task-list",
+        "register-recurring-responsibility",
+        "stay-current",
+        "versioning",
+        "weekly-retro",
+        "work-with-other-agents"
+      ]
+    },
+    {
+      "id": "product-management",
+      "type": "playbook",
+      "version": "0.1.0",
+      "status": "release prepared",
+      "repo": "business-os",
+      "path": "playbooks/product-management",
+      "entry": "START_HERE.md",
+      "manifest": "SHA256SUMS.txt",
+      "manifest_sha256": "4c1e1fa09c62b1d64df8a376a0f96361a575a5cb7f7824a4393664ba716025ae",
+      "requires": [],
+      "common_contract": {
+        "id": "common-architecture-v0.2-candidate",
+        "revision": "2026-11-30",
+        "sha256": "c3586548ea6c58343a82fbe2b1c4945d27846e8b07bca31ac84d710771988d15",
+        "required": true,
+        "available_to_installers": false
+      },
+      "recipes": [
+        "brief-and-scope",
+        "company-knowledge-pages",
+        "copywriting",
         "durable-memory-and-resume",
         "kpi-dashboard-and-review",
+        "one-list-of-decisions",
+        "one-task-list",
         "register-recurring-responsibility",
+        "stay-current",
         "versioning",
-        "weekly-retro"
+        "weekly-retro",
+        "work-with-other-agents"
       ]
     },
     {

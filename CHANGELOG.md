@@ -2,6 +2,14 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Product management 0.1.0 (prepared, not yet published)
+
+First release of the playbook, moved from `candidates/product-management` to `playbooks/product-management`. It carries the rules and shared recipes of the other released playbooks. What changed is in its own CHANGELOG.md.
+
+## Code health and maintenance 0.1.0 (prepared, not yet published)
+
+First release of the playbook, moved from `candidates/code-health` to `playbooks/code-health`. It carries the rules and shared recipes of the other released playbooks. What changed is in its own CHANGELOG.md.
+
 ## Release tooling: a release candidate can be published as a pre-release
 
 The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `releases.json` and `packages.json` both mark "release prepared" at exactly that version, and requires the notes in `docs/release-notes/<tag>.md`. The draft it creates is a pre-release and never "Latest"; an ordinary release tag behaves as before, and any other `-rc` form is refused. A published candidate is recorded as `candidate_release` on its unpublished entry, never as released, and `scripts/check_versions.py` fails when a file of the package, of the shared recipes in its ZIP or of the licence files differs from its tag, because a handed-out number is fixed (the tag decides, not the record). A candidate is handed out with `scripts/hand_out_candidate.py`: clean checkout, the approved commit on `origin/main`, checks, a tag that exists nowhere yet, a build from that tag, then the push of exactly that tag and a read-back from the remote; it never forces, never deletes a remote tag and never publishes. Push at most three tags at a time. Release notes for the eleven candidates are in `docs/release-notes/`. The change logs of the eleven name the scripts that their ZIPs carry from the shared recipes, with SHA-256, and carry the date of their last change; Coding's lists the scripts and the example settings file it had left out.
@@ -9,6 +17,23 @@ The release workflow accepts the tag `<id>-vX.Y.Z-rc.N` for a package that `rele
 ## Finance on Hermes pre-release 0.13.1 (repair; not released)
 
 Repairs of the kit's scripts and checks for build 13 (0.13.0), with no change of purpose. A check that passed when a system command failed now fails. The hand-off to the owner is rechecked file by file before its receipt is shown. The tunnel, the inputs reader, the secret scan, the upgrade gate and the ingress policy fail closed on malformed or unexpected input. New `scripts/verify-existing.sh` checks an existing 0.13.0 installation without changing it. The kit's selftest now ends `SELFTEST PASS 273/273`. See `blueprints/UPDATES.md`, UPD-0004.
+
+## Coding 8.7.0, GTM 4.7.0 and nine department playbooks 1.7.1 (prepared, not yet published)
+
+**In use today, and seven new lessons.**
+
+- Every first page says who uses the playbooks today, and every limits page says what "Not run" means.
+- Coding: waiting work is run again with the clock moved, the join of two reviewed parts has its own review, a hold is as narrow as the doubt, and four more lessons.
+- GTM: how much to say, how many choices to show, and content in exchange for an address.
+- The nine department playbooks: wording only.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 8.7.0 | `coding-v8.7.0` | 8.6.0 |
+| Universal GTM playbook | 4.7.0 | `gtm-v4.7.0` | 4.6.0 |
+| Nine department playbooks | 1.7.1 | `<id>-v1.7.1` | 1.7.0 |
+
+Each is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. The `coding-8` plugin is rebuilt for Coding 8.7.0. Release notes with the way back are in `docs/release-notes/`.
 
 ## Coding 8.6.0, GTM 4.6.0 and nine department playbooks 1.7.0 (released 30 December 2026)
 

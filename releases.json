@@ -282,42 +282,54 @@
     {
       "id": "code-health",
       "name": "Code health and maintenance playbook",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "path": "playbooks/code-health",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "a69919675623ebff36cdd87d9512ac3030a60e5e18df1035604e5bcfb22f9b17",
+      "manifest_sha256": "d28686e7854e075741df928d7c0a682fa01850b719aaae947cb58c214b6d53f7",
       "file_count": 41,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-30",
-      "tag": "code-health-v0.1.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/code-health-v0.1.0",
-      "asset": {
-        "name": "Code-health-and-maintenance-playbook-v0.1.0.zip",
-        "sha256": "bbcd8e245e8e94923c96a16a162cc6877d861ffd5e9ac75c90d4e0a9f8b65d59"
-      },
-      "archive_root": "Code health and maintenance playbook v0.1.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "code-health-v1.0.0",
+      "archive_root": "Code health and maintenance playbook v1.0.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "0.1.0",
+        "tag": "code-health-v0.1.0",
+        "release_date": "2026-12-30",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/code-health-v0.1.0",
+        "asset": {
+          "name": "Code-health-and-maintenance-playbook-v0.1.0.zip",
+          "sha256": "bbcd8e245e8e94923c96a16a162cc6877d861ffd5e9ac75c90d4e0a9f8b65d59"
+        },
+        "manifest_sha256": "a69919675623ebff36cdd87d9512ac3030a60e5e18df1035604e5bcfb22f9b17",
+        "file_count": 41
+      }
     },
     {
       "id": "product-management",
       "name": "Product management playbook",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "path": "playbooks/product-management",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "096e1770c6e071dad9f48e8d4763f4d839bc241b70df482d4dea29e1deff347e",
+      "manifest_sha256": "4be42daceccc08cc71d3c6977696fe1a24038e4d684f0dd68783c380f240f37d",
       "file_count": 33,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-30",
-      "tag": "product-management-v0.1.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/product-management-v0.1.0",
-      "asset": {
-        "name": "Product-management-playbook-v0.1.0.zip",
-        "sha256": "6c7352dce14459a10a15289ee7f03dbe33fd5420eec866be1d9e764a70110c6c"
-      },
-      "archive_root": "Product management playbook v0.1.0",
-      "offline_tests": []
+      "status": "release prepared",
+      "published": false,
+      "tag": "product-management-v1.0.0",
+      "archive_root": "Product management playbook v1.0.0",
+      "offline_tests": [],
+      "last_published": {
+        "version": "0.1.0",
+        "tag": "product-management-v0.1.0",
+        "release_date": "2026-12-30",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/product-management-v0.1.0",
+        "asset": {
+          "name": "Product-management-playbook-v0.1.0.zip",
+          "sha256": "6c7352dce14459a10a15289ee7f03dbe33fd5420eec866be1d9e764a70110c6c"
+        },
+        "manifest_sha256": "096e1770c6e071dad9f48e8d4763f4d839bc241b70df482d4dea29e1deff347e",
+        "file_count": 33
+      }
     },
     {
       "id": "hardware-firmware",

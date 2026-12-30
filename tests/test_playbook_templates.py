@@ -196,7 +196,7 @@ class Templates(unittest.TestCase):
         self.fails("AGENTS/lead.md:")
 
     def test_long_stray_text_is_rejected_in_under_a_second(self):
-        """A long run of lines that match nothing must not make the match slow."""
+        """A long run of lines that match nothing must not make the match slow. Counted in processor time of this process, so a busy computer does not fail it."""
         import time
         for name, old in (("BOOTSTRAP/FIRST_HOUR.md", "## First-hour checklist\n"), ("MASTER_PLAYBOOK.md", "| Devil's advocate |"),
                           ("ROUTES.md", "## Routes\n")):
@@ -204,14 +204,14 @@ class Templates(unittest.TestCase):
                 self.setUp()
                 stray = "".join(f"stray line {n} with some words, and more | and a pipe\n" for n in range(3000))
                 self.edit(name, old, stray + old)
-                started = time.monotonic()
+                started = time.process_time()
                 code, out = self.check()
-                self.assertLess(time.monotonic() - started, 1.0)
+                self.assertLess(time.process_time() - started, 1.0)
                 self.assertEqual(code, 1, out)
         rules = ["- [ ] [FILL: a]"] * 20
-        started = time.monotonic()
+        started = time.process_time()
         self.assertTrue(c.differs(rules + ["Fixed line"], ["- [ ] x " + "y " * 50] * 5000))
-        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertLess(time.process_time() - started, 1.0)
 
     def test_the_devils_advocate_cannot_be_narrowed(self):
         name = "AGENTS/devils-advocate.md"

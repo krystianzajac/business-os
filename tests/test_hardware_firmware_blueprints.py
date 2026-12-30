@@ -706,6 +706,23 @@ def engineer_leaves(worker_text: str, asked_for_job: bool) -> str:
     return "a job" if asked_for_job else "the form and its evidence"
 
 
+RELEASE_CHANGES = ("# Hardware and firmware playbook v", "Hardware and firmware playbook v", "**Candidate: not released", "- **Check:** ", "- **Evidence and housekeeping:** ",
+                   "**Links in this playbook** ", "A recipe is a step-by-step procedure")
+
+
+def missing_lines(pinned: str, today: str) -> list:
+    """The lines of the pinned first page that today's page does not have, word for word and in the same order."""
+    rest, missing = today.splitlines(), []
+    for line in pinned.splitlines():
+        if not line.strip() or line.startswith(RELEASE_CHANGES):
+            continue
+        if line in rest:
+            rest = rest[rest.index(line) + 1:]
+        else:
+            missing.append(line)
+    return missing
+
+
 class ReviewRound(unittest.TestCase):
     def texts(self):
         return ex.texts(specs(), SHEET, "Engineer")
@@ -857,8 +874,15 @@ class ReviewRound(unittest.TestCase):
         self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", start)
         self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", form)
         self.assertIn("the two earlier records (the recovery test and, after it, the bench test of the file) are what an update needs, and that a recovery test and a bench test need fewer", log)
-        # What an adopter loads is what stands in the working tree. The release changed the first page, so it is no longer
-        # compared as a whole: the sentences on the narrow writes that the Blueprints rest on must still stand in the pages of today.
+        # What an adopter loads is what stands in the working tree. A release changes a few lines of the first page, named below by how they
+        # begin; every other line of the pinned page, each safety paragraph among them, must stand in today's page word for word and in order.
+        pinned = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:candidates/hardware-firmware/START_HERE.md"], capture_output=True, text=True).stdout
+        today = (PLAYBOOK / "START_HERE.md").read_text(encoding="utf-8")
+        self.assertEqual(missing_lines(pinned, today), [])
+        for line in (one for one in pinned.splitlines() if one.strip() and not one.startswith(RELEASE_CHANGES)):
+            self.assertEqual(missing_lines(pinned, today.replace(line, line[:-1], 1)), [line])
+        bench = "A named person who did not write the change is at the bench for every write."
+        self.assertEqual(len(missing_lines(pinned, today.replace(bench, ""))), 1)
         now = lambda path: " ".join((PLAYBOOK / path).read_text(encoding="utf-8").split())
         self.assertIn("a recovery test and a bench test, which are themselves small writes on a spare board, need fewer records: a recovery test none, and a bench test the recovery test first", now("START_HERE.md"))
         self.assertIn("A recovery test and a bench test need fewer earlier records: a recovery test none, and a bench test the recovery test first.", now("FORMS/FLASH_APPROVAL.md"))

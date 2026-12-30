@@ -1110,7 +1110,7 @@
       "path": "playbooks/hardware-firmware",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "aa7fe88810b67e1bd8abd8f56a7f3f79cc6d6b7255eded6763fb6d2b4e66376f",
+      "manifest_sha256": "d28ed8f39d2f3635214a6c8c1c2c4f37ffbaa310635ba3d171bfca4f6802066e",
       "requires": [],
       "recipes": [
         "brief-and-scope",

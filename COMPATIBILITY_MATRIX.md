@@ -306,7 +306,7 @@ The Blueprint pair for this function was written against an earlier revision of 
 | §2.1 authenticated approval, used once; standing limits; an approval is no security boundary | CONTROL_AND_INTERFACES.md:20, CORE_RULES.md:30 | agrees; was weaker |
 | §2.2 separate chats are no isolation; hold what is not isolated | CONTROL_AND_INTERFACES.md:17 | agrees; was silent |
 | §3 protected route past the lead | CORE_RULES.md:42, CONTROL_AND_INTERFACES.md:19 | stronger |
-| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:13 | narrower: the person is told, the step waits, is contained and no write goes on, but only the person reopens (rule 20) |
+| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:13 | agrees; was silent |
 | §3, XFI-05 one frozen intent and evidence pack, each approves their own part | CONTROL_AND_INTERFACES.md:19 | agrees; was weaker |
 | §4, XFI-03 a finished task is not the outcome | CORE_RULES.md:7, CONTROL_AND_INTERFACES.md:40 | agrees |
 | §4 an absent interface has a named person | CONTROL_AND_INTERFACES.md:59 | agrees; was silent |

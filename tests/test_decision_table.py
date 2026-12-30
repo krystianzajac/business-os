@@ -1439,8 +1439,8 @@ class TheDepartmentTables(unittest.TestCase):
         kinds = {r["id"]: r["kind"] for r in table["roles"]}
         d = table["decisions"][0]
         found = [] if d["deciders"] == ["flash-decider"] and kinds.get("flash-decider") == "person" else ["the decider is not the person"]
-        if "preparer" not in d["excluded"]:
-            found.append("the author may approve")
+        if not {"preparer", "subject"} <= set(d["excluded"]):
+            found.append("whoever prepared the form, or the author of the firmware, may approve")
         if table["max_level"] != "ask" or any(s["outcome"] in ("act", "act_and_tell") for s in table["situations"]):
             found.append("an agent may write without asking")
         if (d["risk"], d["reversible"], d["on_no_answer"]) != ("CONSEQUENTIAL", False, "stay_open"):
@@ -1451,6 +1451,7 @@ class TheDepartmentTables(unittest.TestCase):
         table = json.loads((TABLES / "hardware-firmware" / "flash-approval.table.json").read_text(encoding="utf-8"))
         self.assertEqual(self.flash_problems(table), [])
         for change in (lambda t: t["decisions"][0].update(deciders=["hardware-lead"]), lambda t: t["decisions"][0].update(excluded=[]),
+                       lambda t: t["decisions"][0].update(excluded=["preparer"]), lambda t: t["decisions"][0].update(excluded=["subject"]),
                        lambda t: t.update(max_level="act_and_tell"), lambda t: t["decisions"][0].update(reversible=True)):
             changed = copy.deepcopy(table)
             change(changed)

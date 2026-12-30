@@ -258,10 +258,13 @@ class Versions(unittest.TestCase):
         filled = (("# Acceptance evidence for v0.9.0\n", "a review record for v0.9.0"),
                   ("# Evidence\n\nReviewed: finance 0.9.0\n", "not this package"),
                   ("# Evidence\n\nWe tested Finance 0.9.0 on Monday.\n", "does not declare"),
-                  ("# Evidence\n\nWe tested the finance playbook v0.9.0.\n", "does not declare"))
+                  ("# Evidence\n\nWe tested the finance playbook v0.9.0.\n", "does not declare"),
+                  ("# Evidence\n\nFinance: 1.5 hours. Tested: Finance version 0.9.\n", "does not declare"))
         blank = ("# Evidence\n\nReviewed: finance VERSION\n\nDate: ____\n",
                  "# Management review\n\n| Goods-in, SOP-QMS-003 v1.1 | Y |\n",
-                 "# Evidence\n\nThe finance owner fills this in. Payment terms: 1.5 % a month.\n")
+                 "# Evidence\n\nThe finance owner fills this in. Payment terms: 1.5 % a month.\n",
+                 "# Review agenda\n\nDate: ____\n\nFinance: 1.5 hours\nFinance 2.25 days\n",
+                 "# Review agenda\n\nFinance: 30.12.2026\nFinance, 30.12.26\nFinance: 1.234.567 EUR\nFinance 1.20.300.4000\n")
         for folder in ("FORMS", "templates", "TEMPLATES/finance"):
             for body, needle in filled:
                 with self.subTest(folder=folder, body=body):
@@ -273,6 +276,12 @@ class Versions(unittest.TestCase):
                     self.reset(); d = self.tmp / "playbooks/finance" / folder; d.mkdir(parents=True, exist_ok=True)
                     (d / "ACCEPTANCE_EVIDENCE.md").write_text(body, encoding="utf-8")
                     rc, out = self.run_check(); self.assertEqual(rc, 0, out)
+
+    def test_a_package_with_two_words_is_known_by_either_spelling(self):
+        for text in ("quality-management 1.7.0", "Quality management 1.7.0", "the Quality management playbook v1.7"):
+            self.assertTrue(check_versions.names_package_version(text, "quality-management"), text)
+        for text in ("Quality management: 1.5 hours", "Quality management, clause 9.3.2", "prefinance 1.7.0"):
+            self.assertFalse(check_versions.names_package_version(text, "quality-management") or check_versions.names_package_version(text, "finance"), text)
 
 
 if __name__ == "__main__":

@@ -100,8 +100,19 @@ def is_blank_form(f: Path, base: Path, text: str, pid: str) -> bool:
         return False
     title = next((l for l in text.splitlines() if l.startswith("# ")), "")
     declared = any(re.match(r"v?[0-9]", v) for _, v in REVIEWED.findall(text))
-    package = re.search(rf"(?i)(?<![\w-]){re.escape(pid)}(?: playbook)?[ :,]+(?:version )?v?{N}\.{N}(?:\.{N})?(?![\w])", text)
-    return not (MENTION.search(title) or declared or package)
+    return not (MENTION.search(title) or declared or names_package_version(text, pid))
+
+
+def names_package_version(text: str, pid: str) -> bool:
+    """'Finance 1.5.0', 'Finance v1.5' or 'finance playbook version 1.5'. Without 'v' or 'version' only the full three-part
+    form counts, so 'Finance: 1.5 hours' is an amount; a date, a sum of money and a four-part number are no version either."""
+    name = rf"(?<![\w-]){re.escape(pid).replace(re.escape('-'), '[- ]')}(?: playbook)?[ :,]+"
+    for m in re.finditer(rf"(?i){name}(v|version )?([0-9]+(?:\.[0-9]+)+)", text):
+        parts = m[2].split(".")
+        short_date = len(parts) == 3 and 1 <= int(parts[0]) <= 31 and 1 <= int(parts[1]) <= 12 and len(parts[2]) == 2 and int(parts[2]) >= 20
+        if len(parts) <= 3 and all(re.fullmatch(N, p) and len(p) <= 2 for p in parts) and (m[1] or len(parts) == 3 and not short_date):
+            return True
+    return False
 
 
 def review_errors(base: Path, version: str, shown: str, pid: str) -> list[str]:

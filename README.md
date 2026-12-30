@@ -74,8 +74,9 @@ Adopt only what you need: each playbook stands on its own.
 | Kitchen Council | Better decisions through independent thinking and constructive disagreement | [recipe](recipes/council-session/RECIPE.md) |
 | A person's decision is final | It stands above every agent's idea, plan and note; the newest wins, and nobody overrides or re-asks it | [recipe](recipes/one-list-of-decisions/RECIPE.md) |
 | Agents talk to each other | Agents find, ask and agree with each other directly; a person is never the go-between | [recipe](recipes/work-with-other-agents/RECIPE.md), [set up in ten minutes](recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md) |
+| Start with FOR YOU | A message meant for a person is marked `FOR YOU:`, says first what it means for them and asks for one thing at most | [set up in ten minutes](recipes/work-with-other-agents/templates/SET_UP_IN_TEN_MINUTES.md) |
 
-Underneath all three: status follows evidence. Decisions are recorded in the decision register; completeness is measured against the completeness standard.
+Underneath all of them: status follows evidence.
 
 ## The playbooks
 

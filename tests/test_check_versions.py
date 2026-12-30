@@ -253,6 +253,27 @@ class Versions(unittest.TestCase):
         (self.tmp / "playbooks/finance/EVIDENCE.md").write_text("# Evidence v1.0.0-rc.1\n\nReviewed: finance 1.0.0-rc.1\n\nChecked against the common architecture v0.2.\n", encoding="utf-8")
         rc, out = self.run_check(); self.assertEqual(rc, 0, out)
 
+    # A filled-in record is one wherever it lies: a templates or forms folder does not hide it.
+    def test_a_filled_in_record_among_the_forms_is_refused_and_a_blank_form_is_not(self):
+        filled = (("# Acceptance evidence for v0.9.0\n", "a review record for v0.9.0"),
+                  ("# Evidence\n\nReviewed: finance 0.9.0\n", "not this package"),
+                  ("# Evidence\n\nWe tested Finance 0.9.0 on Monday.\n", "does not declare"),
+                  ("# Evidence\n\nWe tested the finance playbook v0.9.0.\n", "does not declare"))
+        blank = ("# Evidence\n\nReviewed: finance VERSION\n\nDate: ____\n",
+                 "# Management review\n\n| Goods-in, SOP-QMS-003 v1.1 | Y |\n",
+                 "# Evidence\n\nThe finance owner fills this in. Payment terms: 1.5 % a month.\n")
+        for folder in ("FORMS", "templates", "TEMPLATES/finance"):
+            for body, needle in filled:
+                with self.subTest(folder=folder, body=body):
+                    self.reset(); d = self.tmp / "playbooks/finance" / folder; d.mkdir(parents=True, exist_ok=True)
+                    (d / "ACCEPTANCE_EVIDENCE.md").write_text(body, encoding="utf-8")
+                    self.refused(needle)
+            for body in blank:
+                with self.subTest(folder=folder, blank=body):
+                    self.reset(); d = self.tmp / "playbooks/finance" / folder; d.mkdir(parents=True, exist_ok=True)
+                    (d / "ACCEPTANCE_EVIDENCE.md").write_text(body, encoding="utf-8")
+                    rc, out = self.run_check(); self.assertEqual(rc, 0, out)
+
 
 if __name__ == "__main__":
     unittest.main()

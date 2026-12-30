@@ -8,7 +8,8 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IDS = ("coding", "gtm", "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance",
        "operations", "people-culture", "project-management", "quality-management")
-USE = ("**In use today.**", "in businesses of friends", "The Coding playbook is at the core of all of that work")
+USE = ("**In use today.**", "The Coding playbook is at the core of all of that work")
+FRIENDS = ("in businesses of friends", "who have deployed them successfully in their businesses")  # the second wording replaces the first with each playbook's next release
 NOT_RUN = 'lists a check as "Not run", there is no recorded result for that check on'
 
 
@@ -22,6 +23,18 @@ class InUseToday(unittest.TestCase):
             for words in USE:
                 with self.subTest(path=path, words=words):
                     self.assertEqual(flat(path).count(words), 1)
+            with self.subTest(path=path, words="friends"):
+                self.assertEqual(sum(flat(path).count(w) for w in FRIENDS), 1)
+
+    def test_the_front_page_names_the_founder_once_and_explains_elevated_mode(self):
+        readme = flat("README.md")
+        for path in ("README.md", "KNOWN_LIMITS.md"):
+            self.assertIn(FRIENDS[1], flat(path))
+            self.assertNotIn("Krystian's", flat(path))
+        for words in ("## Elevated mode: more power for your agents", "(#elevated-mode-more-power-for-your-agents)",
+                      "(playbooks/coding/OPERATIONS/ELEVATED_MODE.md)", "The owner switches it on, never the agent."):
+            with self.subTest(words=words):
+                self.assertEqual(readme.count(words), 1)
 
     def test_every_limits_page_says_what_not_run_means(self):
         for path in ["KNOWN_LIMITS.md"] + [f"playbooks/{i}/KNOWN_LIMITS.md" for i in IDS]:

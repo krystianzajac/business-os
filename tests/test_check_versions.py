@@ -253,6 +253,48 @@ class Versions(unittest.TestCase):
         (self.tmp / "playbooks/finance/EVIDENCE.md").write_text("# Evidence v1.0.0-rc.1\n\nReviewed: finance 1.0.0-rc.1\n\nChecked against the common architecture v0.2.\n", encoding="utf-8")
         rc, out = self.run_check(); self.assertEqual(rc, 0, out)
 
+    # A filled-in record is one wherever it lies: a templates or forms folder does not hide it.
+    def test_a_filled_in_record_among_the_forms_is_refused_and_a_blank_form_is_not(self):
+        filled = (("# Acceptance evidence for v0.9.0\n", "a review record for v0.9.0"),
+                  ("# Evidence\n\nReviewed: finance 0.9.0\n", "not this package"),
+                  ("# Evidence\n\nWe tested Finance 0.9.0 on Monday.\n", "does not declare"),
+                  ("# Evidence\n\nWe tested the finance playbook v0.9.0.\n", "does not declare"),
+                  ("# Evidence\n\nFinance: 1.5 hours. Tested: Finance version 0.9.\n", "does not declare"))
+        blank = ("# Evidence\n\nReviewed: finance VERSION\n\nDate: ____\n",
+                 "# Management review\n\n| Goods-in, SOP-QMS-003 v1.1 | Y |\n",
+                 "# Evidence\n\nThe finance owner fills this in. Payment terms: 1.5 % a month.\n",
+                 "# Review agenda\n\nDate: ____\n\nFinance: 1.5 hours\nFinance 2.25 days\n",
+                 "# Review agenda\n\nFinance: 30.12.2026\nFinance, 30.12.26\nFinance: 1.234.567 EUR\nFinance 1.20.300.4000\n")
+        for folder in ("FORMS", "templates", "TEMPLATES/finance"):
+            for body, needle in filled:
+                with self.subTest(folder=folder, body=body):
+                    self.reset(); d = self.tmp / "playbooks/finance" / folder; d.mkdir(parents=True, exist_ok=True)
+                    (d / "ACCEPTANCE_EVIDENCE.md").write_text(body, encoding="utf-8")
+                    self.refused(needle)
+            for body in blank:
+                with self.subTest(folder=folder, blank=body):
+                    self.reset(); d = self.tmp / "playbooks/finance" / folder; d.mkdir(parents=True, exist_ok=True)
+                    (d / "ACCEPTANCE_EVIDENCE.md").write_text(body, encoding="utf-8")
+                    rc, out = self.run_check(); self.assertEqual(rc, 0, out)
+
+    def test_a_version_marked_as_one_is_seen_in_every_form_and_a_bare_number_only_when_it_is_no_date_or_amount(self):
+        sees = lambda text: check_versions.names_package_version(text, "finance")
+        for number in ("0.9", "0.9.0", "1.0.100", "1.100.0", "100.0.0", "1.0.0-rc.1", "1.0.0-rc.12", "1.234.567", "10.12.26"):
+            for mark in ("v", "V", "version ", "version v", "Version: ", "version: v"):
+                for name in ("Finance ", "finance playbook ", "Finance: "):
+                    self.assertTrue(sees(f"Tested {name}{mark}{number}."), (name, mark, number))
+        for text in ("Finance 1.0.100", "Finance 0.9.0", "Finance 1.0.0-rc.1", "Finance, 1.5.0, tested"):
+            self.assertTrue(sees(text), text)
+        for text in ("Finance: 1.5 hours", "Finance 30.12.2026", "Finance 30.12.26", "Finance: 1.234.567 EUR", "Finance 1.20.300.4000",
+                     "Finance versions differ", "Finance: version ____", "Finance version 2"):
+            self.assertFalse(sees(text), text)
+
+    def test_a_package_with_two_words_is_known_by_either_spelling(self):
+        for text in ("quality-management 1.7.0", "Quality management 1.7.0", "the Quality management playbook v1.7"):
+            self.assertTrue(check_versions.names_package_version(text, "quality-management"), text)
+        for text in ("Quality management: 1.5 hours", "Quality management, clause 9.3.2", "prefinance 1.7.0"):
+            self.assertFalse(check_versions.names_package_version(text, "quality-management") or check_versions.names_package_version(text, "finance"), text)
+
 
 if __name__ == "__main__":
     unittest.main()

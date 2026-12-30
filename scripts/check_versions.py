@@ -87,10 +87,35 @@ def named(version: str) -> re.Pattern:
 
 
 def is_record(f: Path, base: Path) -> bool:
-    """A review or evidence record. A blank form under a templates or FORMS folder is not a record of this package."""
+    """A review or evidence record, or the form for one."""
     up = f.name.upper()
-    in_templates = any(part.lower() in ("templates", "forms") for part in f.relative_to(base).parts[:-1])
-    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up) and not in_templates
+    return f.suffix.lower() == ".md" and ("REVIEW" in up or "EVIDENCE" in up)
+
+
+def is_blank_form(f: Path, base: Path, text: str, pid: str) -> bool:
+    """A form in a templates or FORMS folder, not filled in for a package. It may name versions of other things, such as
+    an SOP. It is filled in once its title names a version, it has a 'Reviewed:' line with a version, or its text names
+    this package with a version."""
+    if not any(part.lower() in ("templates", "forms") for part in f.relative_to(base).parts[:-1]):
+        return False
+    title = next((l for l in text.splitlines() if l.startswith("# ")), "")
+    declared = any(re.match(r"v?[0-9]", v) for _, v in REVIEWED.findall(text))
+    return not (MENTION.search(title) or declared or names_package_version(text, pid))
+
+
+def names_package_version(text: str, pid: str) -> bool:
+    """'Finance 1.5.0', 'Finance v1.5' or 'finance playbook version 1.5'. Without 'v' or 'version' only the full three-part
+    form counts, so 'Finance: 1.5 hours' is an amount; a date, a sum of money and a four-part number are no version either."""
+    name = rf"(?i)(?<![\w-]){re.escape(pid).replace(re.escape('-'), '[- ]')}(?: playbook)?[ :,]+"
+    end = r"(?![\w]|\.[0-9])"
+    if re.search(rf"{name}(?:version:? v?|v){N}(?:\.{N}){{1,2}}(?:-rc\.[0-9]+)?{end}", text) or re.search(rf"{name}{N}\.{N}\.{N}-rc\.[0-9]+{end}", text):
+        return True                                  # marked as a version: any number in the version grammar
+    for m in re.finditer(rf"{name}({N})\.({N})\.({N}){end}", text):
+        a, b, c = m.groups()
+        date = 1 <= int(a) <= 31 and 1 <= int(b) <= 12 and (len(c) == 4 or len(c) == 2 and int(c) >= 20)
+        if not date and not (len(b) == 3 and len(c) == 3):       # 1.234.567 is a sum of money
+            return True
+    return False
 
 
 def review_errors(base: Path, version: str, shown: str, pid: str) -> list[str]:
@@ -99,14 +124,17 @@ def review_errors(base: Path, version: str, shown: str, pid: str) -> list[str]:
     for f in sorted(p for p in base.rglob("*") if p.is_file() and is_record(p, base)):
         rel = f"{shown}/{f.relative_to(base).as_posix()}"
         text = f.read_text(encoding="utf-8")
+        if is_blank_form(f, base, text, pid):
+            continue
         titles = [l for l in text.splitlines() if l.startswith("# ")]
         wrong = sorted({v for v in MENTION.findall(titles[0] if titles else "") if full(v) != full(version)})
         if wrong:
             errs.append(f"{rel}: a review record for v{', v'.join(wrong)} in a package at {version} (review records live under docs/reviews/)")
             continue
-        if not MENTION.search(text):
-            continue
         decl = REVIEWED.findall(text)
+        in_form = any(part.lower() in ("templates", "forms") for part in f.relative_to(base).parts[:-1])
+        if not (MENTION.search(text) or in_form):
+            continue
         if len(decl) != 1:
             errs.append(f"{rel}: names a version but does not declare exactly one 'Reviewed: {pid} {version}' line")
         elif decl[0][0] != pid or full(decl[0][1]) != full(version):

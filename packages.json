@@ -1050,13 +1050,13 @@
     {
       "id": "code-health",
       "type": "playbook",
-      "version": "0.2.0",
+      "version": "1.0.0",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "b5a265b8f1bd09c38d490c3fa54b3362ce3034a51246edb893b72a106dad9158",
+      "manifest_sha256": "d28686e7854e075741df928d7c0a682fa01850b719aaae947cb58c214b6d53f7",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -1078,13 +1078,13 @@
     {
       "id": "product-management",
       "type": "playbook",
-      "version": "0.2.0",
+      "version": "1.0.0",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "09626d0597ddae155ce110d318463bed9efa66e94aa68e49e3f184e409997d7b",
+      "manifest_sha256": "4be42daceccc08cc71d3c6977696fe1a24038e4d684f0dd68783c380f240f37d",
       "requires": [],
       "recipes": [
         "brief-and-scope",

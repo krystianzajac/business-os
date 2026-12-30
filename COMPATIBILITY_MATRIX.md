@@ -157,7 +157,7 @@ Each playbook's COMMON_PIN.md names the three files by SHA-256. The rows below a
 | §2.1 authenticated approval, used once; standing limits | CONTROL_AND_INTERFACES.md:20 | agrees; was silent |
 | §2.2 separate chats are no isolation; hold what is not isolated | CONTROL_AND_INTERFACES.md:17, CONTROL_AND_INTERFACES.md:5 | agrees; was weaker |
 | §3 protected route past the lead | CORE_RULES.md:13, CONTROL_AND_INTERFACES.md:19 | stronger |
-| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:12 | agrees from 0.2.0: the decision is recorded as open again and what to decide stays with the person (rule 18); was narrower |
+| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:12 | agrees from 1.0.0: the decision is recorded as open again and what to decide stays with the person (rule 18); was narrower |
 | §3, XFI-05 one frozen intent and evidence pack, each approves their own part | CONTROL_AND_INTERFACES.md:19 | agrees; was weaker |
 | §4, XFI-03 a finished task is not the outcome | CORE_RULES.md:8, CONTROL_AND_INTERFACES.md:39 | agrees; was weaker |
 | §4 an absent interface has a named person | CONTROL_AND_INTERFACES.md:65 | agrees |
@@ -226,7 +226,7 @@ Each playbook's COMMON_PIN.md names the three files by SHA-256. The rows below a
 | §2.1 authenticated approval, used once; standing limits | CONTROL_AND_INTERFACES.md:20 | agrees; was silent |
 | §2.2 separate chats are no isolation; hold what is not isolated | CONTROL_AND_INTERFACES.md:17, CONTROL_AND_INTERFACES.md:5 | agrees; was weaker |
 | §3 protected route past the lead | CORE_RULES.md:14, CONTROL_AND_INTERFACES.md:19 | stronger |
-| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:13 | agrees from 0.2.0: the decision is recorded as open again and what to decide stays with the person (rule 18); was narrower |
+| §3 new evidence, changed circumstances or serious risk after a decision | CONTROL_AND_INTERFACES.md:19, CORE_RULES.md:13 | agrees from 1.0.0: the decision is recorded as open again and what to decide stays with the person (rule 18); was narrower |
 | §3, XFI-05 one frozen intent and evidence pack, each approves their own part | CONTROL_AND_INTERFACES.md:19 | agrees; was weaker |
 | §4, XFI-03 a finished task is not the outcome | CORE_RULES.md:7, CONTROL_AND_INTERFACES.md:39 | agrees; was weaker |
 | §5, XFI-02 quality hold: current record, last reversible step, proof that it stopped, lift | CORE_RULES.md:27 | agrees; was weaker |

@@ -1,4 +1,4 @@
-# Product management playbook v0.2.0
+# Product management playbook v1.0.0
 
 Something stricter, nothing removed. It builds on 0.1.0.
 
@@ -6,6 +6,8 @@ Something stricter, nothing removed. It builds on 0.1.0.
 - **A decision opens again on the record.** When new evidence, changed circumstances or a serious risk goes back to the person who decided, the decision no longer counts as settled while the question stands.
 - **The person still decides.** An agent's own idea or preference is never a reason to open a decision.
 - No other rule, condition or limit changes.
+
+**What you do:** if you are on 0.1.0, record as open any decision where such a question is still waiting for its answer. That is why this is a major version.
 
 ### Details
 

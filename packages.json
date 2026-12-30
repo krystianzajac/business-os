@@ -1105,7 +1105,7 @@
       "id": "hardware-firmware",
       "type": "playbook",
       "version": "0.1.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/hardware-firmware",
       "entry": "START_HERE.md",

@@ -327,9 +327,15 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "d28ed8f39d2f3635214a6c8c1c2c4f37ffbaa310635ba3d171bfca4f6802066e",
       "file_count": 26,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2026-12-30",
       "tag": "hardware-firmware-v0.1.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/hardware-firmware-v0.1.0",
+      "asset": {
+        "name": "Hardware-and-firmware-playbook-v0.1.0.zip",
+        "sha256": "307852c3eed8385606663df49050ac26c78de0771c5b18539537966e121562d4"
+      },
       "archive_root": "Hardware and firmware playbook v0.1.0",
       "offline_tests": []
     }

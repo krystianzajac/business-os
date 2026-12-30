@@ -13,9 +13,9 @@ Run from the repository root on 30 December 2026 by the agent that prepared this
 | `python3 -I scripts/check_playbook_templates.py --base origin/main` | PASS | Headings, fixed text, versions, links and empty fields follow the current templates |
 | `python3 -I scripts/validate.py` | RESULT PASS | Manifests, paths and configuration of the repository |
 | `python3 -I scripts/check_versions.py` | RESULT PASS | Version and status |
-| `python3 -B -m unittest tests.test_reconciled_pins` | OK, 8 tests | Each pinned contract file has the SHA-256 written beside it, and each file and line in the comparison tables exists. It does not judge the comparison |
+| `python3 -B -m unittest tests.test_reconciled_pins` | OK, 9 tests | Each of the three files is pinned once with the SHA-256 written beside it, and each file and line in the comparison tables exists. It does not judge the comparison |
 | `python3 -I -B scripts/package_release.py product-management --dry-run` with the commit given | DRY RUN PASS | The ZIP builds and its manifest matches inside it |
-| `python3 -B -m unittest` on the 82 test files that name the changed files, one file per process | 82 files, 2034 tests, 0 skipped, all passed | Stated rules, packaging and decision tables, with controls that must be refused |
+| `python3 -B -m unittest` on the 54 test files that touch these playbooks or the build, one file per process | 54 files, 1491 tests, 0 skipped, all passed | Stated rules, packaging and decision tables, with controls that must be refused |
 
 The whole `tests/` folder was not run on these files.
 

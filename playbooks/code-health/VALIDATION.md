@@ -14,7 +14,7 @@ Run from the repository root on 30 December 2026 by the agent that prepared this
 | `python3 -I scripts/check_versions.py` | RESULT PASS | Version and status |
 | `node check-package.js --contract ../../core/COMMON_ARCHITECTURE.md` (in this folder) | DIGEST OK | The named contract file has the pinned SHA-256. Compatibility is not asserted |
 | `python3 -I -B scripts/package_release.py code-health --dry-run` with the commit given | DRY RUN PASS | The ZIP builds and its manifest matches inside it |
-| `python3 -B -m unittest` on the 82 test files that name the changed files, one file per process | 82 files, 2034 tests, 0 skipped, all passed | Stated rules, packaging and decision tables, with controls that must be refused |
+| `python3 -B -m unittest` on the 54 test files that touch these playbooks or the build, one file per process | 54 files, 1491 tests, 0 skipped, all passed | Stated rules, packaging and decision tables, with controls that must be refused |
 
 The whole `tests/` folder was not run on these files.
 

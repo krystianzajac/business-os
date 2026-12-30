@@ -65,6 +65,18 @@ class Copy(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.out = self.tmp / "out"
 
+    def assert_names_its_contract(self, p, source):
+        """SOURCE.txt in the ZIP names what the package requires: the pin in packages.json, or else the files that its own
+        COMMON_PIN.md pins."""
+        if "common_contract" in p:
+            self.assertIn(p["common_contract"]["sha256"], source)
+            return
+        pins = package_release.own_pins(self.root, p)
+        self.assertEqual([n for n, _ in pins], ["core/COMMON_ARCHITECTURE.md", "core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"], p["id"])
+        for name, digest in pins:
+            self.assertEqual(digest, sha(ROOT / name), name)
+            self.assertIn(f"Requires, not included here: {name}, SHA-256 {digest}\n", source)
+
     def build(self, pid, *extra):
         return run(package_release.main, [pid, "--root", str(self.root), "--out", str(self.out), "--commit", COMMIT, *extra])
 
@@ -142,8 +154,7 @@ class DryRun(Copy):
                 self.assertIn("CHANGELOG.md", names)
                 self.assertIn("Candidate: not released, no release tag", source)
                 self.assertNotIn("Release tag:", source)
-                if "common_contract" in p:  # the released contract is named by the playbook itself, in COMMON_PIN.md
-                    self.assertIn(p["common_contract"]["sha256"], source)
+                self.assert_names_its_contract(p, source)
                 self.assertEqual(self.build(p["id"], "--dry-run")[0], 0)
                 self.assertEqual(sha(z), first)
 
@@ -182,10 +193,7 @@ class DryRun(Copy):
                     for n, data in want.items():
                         self.assertIn(f"{hashlib.sha256(data).hexdigest()}  {n}", source)
                     self.assertIn(f"`{rid}`" if rid not in p["recipes"] and rid != "recipe-contract" else f"`RECIPES/{rid}/", first)
-                # SOURCE.txt speaks of links that leave the folder beside the contract it names in packages.json. A playbook that
-                # names the released contract in its own files has no such line, and the note on changed files says it instead.
-                self.assertIn("except links to ../../recipes/, see below" if "common_contract" in p
-                              else "A link to a recipe that is here leads to the RECIPES folder.", source)
+                self.assertIn("except links to ../../recipes/, see below", source)
                 for rid in packed - {"recipe-contract"}:
                     self.assertRegex(source, rf"(?m)^- {rid}, v[^;]+; draft-only, not independently checked$")
                 for rid in p["recipes"]:
@@ -255,8 +263,7 @@ class Release(Copy):
                 with zipfile.ZipFile(self.built()) as zf:
                     source = zf.read(next(n for n in zf.namelist() if n.endswith("/SOURCE.txt"))).decode("utf-8")
                 self.assertIn(f"Release tag: {p['id']}-v{version}", source)
-                if "common_contract" in p:  # the released contract is named by the playbook itself, in COMMON_PIN.md
-                    self.assertIn(p["common_contract"]["sha256"], source)
+                self.assert_names_its_contract(p, source)
         for fn in (validate.main, check_versions.main):
             code, out = run(fn, ["--root", str(self.root)])
             self.assertEqual(code, 0, out)

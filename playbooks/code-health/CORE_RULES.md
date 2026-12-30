@@ -23,7 +23,7 @@ Template: CORE_RULES v2
 
 ## Checks and separate duties
 
-- **8.** Every fix-lane pull request is reviewed by a second agent on the exact frozen commit, and the author never reviews or merges its own work. Any repair after review invalidates that review. Separate chats and local checks are not separate identities, and a model verdict is not a release credential.
+- **8.** Every fix-lane pull request is reviewed by a second agent on the exact frozen commit, and the author never reviews or merges its own work. Any repair after review invalidates that review. Separate chats and local checks are not separate identities, and a model verdict is not a release credential. Other routine work has one fresh reviewer where that is appropriate, and low-impact work has checks that give the same answer every time.
 - **9.** Findings from the whole-estate review are challenged by the devil's advocate, on a different model from the one that produced them, before anyone acts on them. Until challenged they are labelled unchallenged and nothing is routed or fixed because of them alone. An exposed secret, an actively exploited vulnerability or a suspected compromise is never held for a challenge, or for a second model that is not available: it goes to the human owner at once (rule 12).
 
 ## Actions and unknown results

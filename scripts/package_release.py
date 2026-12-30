@@ -393,6 +393,15 @@ def candidate_tag_errors(pkg: dict, reg: dict, expect: str | None) -> list[str]:
     return errs
 
 
+OWN_PIN = re.compile(r"^- Pinned file: .*\(\[(core/[^\]]+)\]\([^)]*\).*\n- SHA-256: ([0-9a-f]{64})$", re.M)
+
+
+def own_pins(root: Path, pkg: dict) -> list[tuple[str, str]]:
+    """(file, digest) of each contract file that a package names in its own COMMON_PIN.md and does not carry."""
+    page = root / pkg["path"] / "COMMON_PIN.md"
+    return OWN_PIN.findall(page.read_text(encoding="utf-8")) if page.is_file() else []
+
+
 def release_files(root: Path, pkg: dict, repository: str, commit: str, contract: dict | None = None,
                   recipes: list[str] | None = None, tagged: bool = False, old: dict[str, str] | None = None) -> dict[str, bytes]:
     """The licence material and source identification added beside the package, by archive-relative path."""
@@ -412,9 +421,11 @@ def release_files(root: Path, pkg: dict, repository: str, commit: str, contract:
         f"Commit: {commit}",
         f"Folder in the repository: {pkg['path']}",
     ]
-    if contract:
-        lines += [f"Requires, not included here: {contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}",
-                  "Links that leave this folder (../../) open in the repository, at the commit above" + (", except links to ../../recipes/, see below." if shared else ".")]
+    requires = [f"{contract['id']}, revision {contract['revision']}, SHA-256 {contract['sha256']}"] if contract else \
+        [f"{name}, SHA-256 {digest}" for name, digest in own_pins(root, pkg)]
+    if requires:
+        lines += [f"Requires, not included here: {r}" for r in requires]
+        lines += ["Links that leave this folder (../../) open in the repository, at the commit above" + (", except links to ../../recipes/, see below." if shared else ".")]
     if shared:
         lines += recipe_lines(root, recipes or [], shared, bool(old))
     lines += changed_lines(pkg["manifest"], old or {})

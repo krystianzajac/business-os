@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/krystianzajac/business-os/blob/main/"
 RECONCILED = {"Code health and maintenance": "playbooks/code-health", "Product management": "playbooks/product-management"}
 PINNED = re.compile(r"^- Pinned file: .*\(\[[^\]]*\]\(" + re.escape(REPO) + r"([^)]+)\).*\n- SHA-256: ([0-9a-f]{64})$", re.M)
+CANONICAL = ["core/COMMON_ARCHITECTURE.md", "core/DURABLE_MEMORY.md", "core/STOPS_AND_GATES.md"]
 PLACE = re.compile(r"([A-Za-z0-9_/.-]+\.md):([0-9]+)")
 
 
@@ -17,6 +18,8 @@ def pin_problems(root: Path, folder: str) -> list[str]:
     text = (root / folder / "COMMON_PIN.md").read_text(encoding="utf-8")
     pins = PINNED.findall(text)
     problems = [] if pins and len(pins) == text.count("Pinned file:") == text.count("SHA-256: ") else ["a pin is not a file with its digest"]
+    if folder in RECONCILED.values() and sorted(n for n, _ in pins) != CANONICAL:
+        problems.append(f"{folder}: the three canonical files are not each pinned exactly once")
     for name, digest in pins:
         f = root / name
         if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != digest:
@@ -101,6 +104,17 @@ class Refused(unittest.TestCase):
     def test_a_digest_without_its_file_line_is_refused(self):
         self.change(f"{self.FOLDER}/COMMON_PIN.md", "- Pinned file: the stops", "- The stops")
         self.assertTrue(pin_problems(self.tmp, self.FOLDER))
+
+    def test_a_whole_declaration_taken_out_or_given_twice_is_refused(self):
+        pin = self.tmp / self.FOLDER / "COMMON_PIN.md"
+        before = pin.read_text(encoding="utf-8")
+        found = [m.group(0) + "\n" for m in PINNED.finditer(before)]
+        self.assertEqual(len(found), len(CANONICAL))
+        for name, block in zip(CANONICAL, found):
+            for what, text in (("removed", before.replace(block, "")), ("twice", before.replace(block, block + block))):
+                with self.subTest(name=name, what=what):
+                    pin.write_text(text, encoding="utf-8")
+                    self.assertTrue(pin_problems(self.tmp, self.FOLDER))
 
     def test_a_row_naming_a_line_or_file_that_is_not_there_is_refused(self):
         for new in ("CORE_RULES.md:9999", "NO_SUCH_FILE.md:1", "CORE_RULES.md:2", "CORE_RULES.md"):

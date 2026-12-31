@@ -32,9 +32,15 @@
       "manifest": "MANIFEST.sha256",
       "manifest_sha256": "24108e60d9c4a7bdd65dba11cb7bd9931deace49c366ff2e4fb75b23e1199a76",
       "file_count": 151,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2026-12-31",
       "tag": "coding-v9.0.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v9.0.0",
+      "asset": {
+        "name": "Coding-Playbook-v9.0.0.zip",
+        "sha256": "5831be934ca59ea2f0daa3917b50ce3c93104c4f3f500c16e478026fcc1edc56"
+      },
       "archive_root": "Coding Playbook v9.0.0",
       "offline_tests": [
         [
@@ -44,19 +50,7 @@
           "-s",
           "CONTROL/tests"
         ]
-      ],
-      "last_published": {
-        "version": "8.8.0",
-        "tag": "coding-v8.8.0",
-        "release_date": "2026-12-31",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v8.8.0",
-        "asset": {
-          "name": "Coding-Playbook-v8.8.0.zip",
-          "sha256": "7c907c064d600c9a63dfae527ba5f3e9163f85fbba0fa4cccc01c69b62548f27"
-        },
-        "manifest_sha256": "6358dfc21d89811bfc1aab5e3ceb0be14d06cfc49843d9db5c687b7344f46af2",
-        "file_count": 151
-      }
+      ]
     },
     {
       "id": "gtm",

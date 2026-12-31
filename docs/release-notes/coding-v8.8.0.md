@@ -4,8 +4,8 @@ Something new, off until you turn it on, nothing removed. It builds on 8.7.0.
 
 ## What is new
 - **Elevated mode has a second, separate switch: no permission prompts** (`OPERATIONS/ELEVATED_MODE.md`, "Second switch"; in Claude Code `--dangerously-skip-permissions`). The agent works on without its tool asking "may I run this?". The owner turns each switch on separately, neither brings the other, and this one is off until the owner turns it on in the same record.
-- **What must be in place first:** a place of its own, only the keys it needs, checks that can still block, and the owner's record. Auto mode, where the tool offers it, is the starting point.
-- **The form** (`FORMS/ELEVATED_MODE.md`) has a line for the new switch; no is the default. The risks to accept gain a sixth.
+- **What must be in place first:** a place of its own, only the keys it needs, checks that can still block and that the agent cannot switch off, and the owner's record. Auto mode, where the tool offers it, is the starting point.
+- **The form** (`FORMS/ELEVATED_MODE.md`) has a line for the new switch; no is the default, and a short record serves an owner who wants only this switch. The risks to accept gain a sixth.
 - `START_HERE.md`, `BOOTSTRAP/MOBILE_DELIVERY.md` and `CONTROL/WATCHDOG_SETUP.md` point to the new switch.
 
 An installation that changes nothing works as before, and an earlier owner's record does not include the new switch. The "Always ask first" list, tests and separate review stay. Scripts and example files that changed: 1, listed below.

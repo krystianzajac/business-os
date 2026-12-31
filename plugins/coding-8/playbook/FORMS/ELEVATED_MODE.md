@@ -38,7 +38,16 @@ Risks I accept: (1) a lead-held identity may reach production and could be misus
 Revoke by closing this issue or commenting REVOKE.
 ```
 
-An owner who wants only one of the two leaves out the other line.
+An owner who wants only the releases keeps "no" in the second line. An owner who wants only the second switch uses this short record instead; it gives no right to merge, deploy or change DNS:
+
+```
+Project: [project]
+Decision: I do not accept elevated mode for releases. The agent may run without the tool's permission prompts, only in this place: [container, virtual machine, separate machine or separate user account, with its name].
+Keys it holds there: [names, never the keys themselves].
+Effective from: [date]. Date: [date], an expiry or a review date (unlabelled means expiry).
+Risk I accept: most actions run unreviewed, and a mistake or a misleading text can act on everything the agent's account reaches.
+Revoke by closing this issue or commenting REVOKE.
+```
 
 It counts only under the conditions in OPERATIONS/ELEVATED_MODE.md. Set `elevated_decision_ref` to the issue URL.
 

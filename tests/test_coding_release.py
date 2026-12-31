@@ -977,12 +977,15 @@ class ElevatedModeSecondSwitch(GateAndSilenceRules):
             ("**Always ask first unless standing authority expressly already covers it:**", "**Ask when convenient:**"),
             ('**What does not change:** the "Always ask first" list above', '**What changes:** the "Always ask first" list above no longer applies'),
             ("An earlier record without this line does not include it.", "An earlier record without this line includes it."),
-            ("when it is missing, revoked or cannot be read, the session starts in auto mode.",
-             "when it is missing, revoked or cannot be read, the session starts with the flag."),
+            ("When it is missing, revoked or cannot be read, the session starts in auto mode,",
+             "When it is missing, revoked or cannot be read, the session starts with the flag,"),
+            ("Keep them where the agent's account cannot write", "Keep them where the agent's account can write"),
+            ("with outgoing connections only to the services the work needs", "with every outgoing connection open"),
         )),
         ("FORMS/ELEVATED_MODE.md", (
             ("Second switch, no permission prompts (yes or no; no is the default).", "Second switch, no permission prompts (yes or no; yes is the default)."),
             ("No permission prompts: [no; or yes:", "No permission prompts: [yes; or no:"),
+            ("it gives no right to merge, deploy or change DNS", "it gives the right to merge, deploy and change DNS"),
         )),
     )
 

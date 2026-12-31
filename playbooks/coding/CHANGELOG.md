@@ -4,6 +4,17 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Unreleased. It builds on 8.8.0. New and sharper rules, nothing removed. What is new:
+
+- **A page for testing by hand is read before it is used** (`BOOTSTRAP/QUALITY_BASELINE.md`, "Manual and exploratory testing"): an independent reader checks each step against the code; the page has a time limit, a "must" part and an "if there is time" part that names the tests.
+- **The second tap of a double tap** (T19): after the content moves, taps are ignored for a short, measured moment.
+- **A shared function has its contract asserted at the function** (T3, and review rule R11 points to it).
+- **One queue for all writers of a small local store** (T20), the clearing at a change of user included.
+- **Error and performance reports are built from an allow-list** and proved on the bytes that leave; **the app starts without its monitoring** (`OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, section 3).
+- **One wave or several** (`MASTER_PLAYBOOK.md`, section 6, step 6): a comparison before planning; whoever owns the release decides.
+
+What adopters do differently: they have a hand test page read before use; where content moves under the finger they hold taps for a moment; they assert a shared function's contract at the function; they give a small local store one queue; they build reports from an allow-list; they keep the start of an app free of its monitoring; they compare before they plan a queue of finished versions. How to go back: replace the folder with 8.8.0.
+
 Version v8.8.0, 31 December 2026. It builds on 8.7.0. A new capability, off by default, nothing removed, so a minor version. What is new:
 
 - **Elevated mode has a second, separate switch: no permission prompts** (`OPERATIONS/ELEVATED_MODE.md`, "Second switch"; in Claude Code `--dangerously-skip-permissions`). The agent works on without its tool asking "may I run this?". The owner turns each switch on separately, neither brings the other, and this one is off until the owner turns it on in the same record.

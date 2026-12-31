@@ -20,6 +20,14 @@ LESSONS = {
     "AGENTS/lead.md": (("A number from a helper is a claim until somebody has measured it",),),
     "BOOTSTRAP/QUALITY_BASELINE.md": (
         ("A test whose result depends on today's date sets its own clock",),
+        ("A page for testing by hand is read before it is used", "Somebody who did not write it", "the order, the state before the step, the role of the tester and the exact words",
+         "The page has a time limit", "reads that test, not only its name", "What neither a step nor a test covers is named as a risk",
+         "seed one step that needs a state which cannot arise"),
+        ("The second tap must not hit what moved under the finger", "taps are ignored for a short moment, in one wrapper", "presses by a screen reader are not held",
+         "About 600 ms is only a starting value: measure", "On a seeded build without the wrapper"),
+        ("A shared function of your own is pinned the same way", "write its contract at the function", "raised inside the real step, not before it",
+         "calls the callback three times; a test at the function fails"),
+        ("One queue for all writers of a small local store", "the clearing at a change of user included", "must not bring the earlier list back", "Without the queue, both fail"),
         ('says "sent" only when the sender says it was sent', "never because something else is gone"),
         ('"cannot be read just now" is a third state', "The file stays where it is, new work is saved beside it", 'is "not known", never "nothing"'),
     ),
@@ -30,9 +38,13 @@ LESSONS = {
     "MASTER_PLAYBOOK.md": (
         ("Review the join, not only the parts", "can an older answer be sent or saved over a newer one", "lists every decision they made beyond the conflicts"),
         ("A hold as narrow as the doubt", "says when the hold ends", "Where the doubt covers the whole group"),
+        ("compares one combined wave with several before any of them is planned", "what each wave proves for the next", "what the old version does with the files the new version saved",
+         "the way back", "the working days for one wave and for several", "not made until whoever owns the release has decided"),
     ),
     "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md": (
         ("Keep a short list of the behaviours you rely on", "run a small probe on the test environment before you accept the new version"),
+        ("Build reports from an allow-list", "Your own error code has a field of its own", "Prove it on the bytes that leave the device", "a made-up name and a made-up address"),
+        ("The app starts without its monitoring", "neither waits for monitoring nor depends on it", "kept and sent when it is ready", "make the set-up hang"),
     ),
 }
 RELEASE_DEFAULT = "Default: `protected_ci`."

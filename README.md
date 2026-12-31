@@ -130,6 +130,7 @@ Procedures used across functions or tools live in [recipes/](recipes/README.md).
 
 ## More to read
 
+- [Coding: from 6.11 or 6.12 to 9.0.0 in one step](docs/upgrade/coding-6-to-9.md) - what a team does differently, the order of the switch and the way back.
 - [Design kit v1.0](design-kit/README.md) - 12 commissioning prompts and master prompt. [Released 5 December 2026](https://github.com/krystianzajac/business-os/releases/tag/design-kit-v1.0).
 - [Evals](docs/EVALS.md) - what the first scored scenarios measured and showed, and what will be measured next. The scenarios and raw runs are private (open core).
 - [Compatibility matrix](COMPATIBILITY_MATRIX.md) - how each release lines up with the common contract, and the known gaps.

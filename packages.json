@@ -16,7 +16,7 @@
       "id": "coding",
       "type": "playbook",
       "version": "8.8.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",

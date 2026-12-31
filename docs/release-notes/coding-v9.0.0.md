@@ -5,12 +5,12 @@ New and sharper rules, nothing removed. It builds on 8.8.0. You have to do some 
 ## What is new
 - **A page for testing by hand is read before it is used** (`BOOTSTRAP/QUALITY_BASELINE.md`, "Manual and exploratory testing"): an independent reader checks each step against the code; the page has a time limit, a "must" part and an "if there is time" part that names the tests.
 - **The second tap of a double tap** (T19): after the content moves, taps are ignored for a short, measured moment. Assistive technology and keyboards are not held.
-- **A shared function has its contract asserted at the function** (T3, and review rule R11 points to it).
+- **A shared function has its contract asserted at the function, and a fault that a test injects is raised inside the real step, not before it** (T3, and review rule R11 points to it).
 - **One queue for all writers of a small local store** (T20), the clearing at a change of user included.
 - **Error and performance reports are built from an allow-list** and proved on the bytes that leave; **the app starts without its monitoring**, and reports kept from before it was ready pass the same list (`OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, section 3; the quality checklist points there).
 - **One wave or several** (`MASTER_PLAYBOOK.md`, section 6, step 6): a comparison before planning; whoever owns the release decides.
 
-**What you do differently:** have a hand test page read before it is used; where content moves under the finger, hold taps for a moment; assert a shared function's contract at the function; give a small local store one queue; build reports from an allow-list; keep the start of an app free of its monitoring; compare before you plan a queue of finished versions. That is why this is a major version. Nothing to migrate: no record, form, setting or script changes its shape. The plugin for this major version is `coding-9`; `coding-8` stays at 8.8.0. Scripts and example files that changed: 1, listed below.
+**What you do differently:** have a hand test page read before it is used; where content moves under the finger, hold taps for a moment; assert a shared function's contract at the function; raise a fault that a test injects inside the real step, not before it; give a small local store one queue; build reports from an allow-list; keep the start of an app free of its monitoring; compare before you plan a queue of finished versions. That is why this is a major version. Nothing to migrate: no record, form, setting or script changes its shape. The plugin for this major version is `coding-9`; `coding-8` stays at 8.8.0. Scripts and example files that changed: 1, listed below.
 
 ## What changed in scripts and example files
 | File | SHA-256 | What changed |

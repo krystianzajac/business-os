@@ -2,7 +2,7 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Coding 8.8.0 (prepared, not yet published)
+## Coding 8.8.0 (released 31 December 2026)
 
 **Elevated mode gets a second, separate switch: no permission prompts.** It is off until the owner turns it on in the same record, and it needs a place of its own, only the keys the agent needs, checks that can still block and that record. Auto mode is the starting point. An installation that changes nothing works as before.
 

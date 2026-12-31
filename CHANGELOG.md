@@ -2,7 +2,7 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Coding 9.0.0 (prepared, not yet published)
+## Coding 9.0.0 (released 31 December 2026)
 
 **New and sharper rules for hand test pages, double taps, shared functions, error reports, app start, local stores and release waves.** Adopters must change what they do, so it is a major version.
 

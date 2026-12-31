@@ -11,7 +11,7 @@ Version v8.8.0, 31 December 2026. It builds on 8.7.0. A new capability, off by d
 - **The form** (`FORMS/ELEVATED_MODE.md`) has a line for the new switch; no is the default, and a short record serves an owner who wants only this switch. The risks to accept gain a sixth.
 - `START_HERE.md`, `BOOTSTRAP/MOBILE_DELIVERY.md` and `CONTROL/WATCHDOG_SETUP.md` point to the new switch.
 
-An installation that changes nothing works as before, and an earlier owner's record does not include the new switch. The "Always ask first" list, tests and separate review stay. How to go back: replace the folder with 8.7.0, start sessions without the flag, and record the new switch as off. Scripts and example files that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `e2d4cec9a6a0af7d16c28ffc1ceccc75760434bf5d4668f3f29038ff0d724f25` (a test; only the version number changed).
+An installation that changes nothing works as before, and an earlier owner's record does not include the new switch. The "Always ask first" list, tests and separate review stay. How to go back: if you used the new switch, first switch it off as `OPERATIONS/ELEVATED_MODE.md` says under "How to switch it off" (end the sessions, clear the saved user setting, start with a named mode, look at the mode shown); then replace the folder with 8.7.0. Scripts and example files that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `e2d4cec9a6a0af7d16c28ffc1ceccc75760434bf5d4668f3f29038ff0d724f25` (a test; only the version number changed).
 
 Version v8.7.0, 30 December 2026. It builds on 8.6.0. New rules and text changes, nothing removed, so a minor version. What is new:
 

@@ -992,6 +992,18 @@ class ElevatedModeSecondSwitch(GateAndSilenceRules):
         )),
     )
 
+    def test_no_way_back_relies_on_leaving_the_flag_out(self):
+        """A saved user setting can bring the mode back, so every page that says how to go back names the whole procedure."""
+        pages = [ROOT / "docs" / "release-notes" / "coding-v8.8.0.md"]
+        for playbook in (PLAYBOOK, ROOT / "plugins" / "coding-8" / "playbook"):
+            pages += playbook.rglob("*.md")
+            line, = [x for x in (playbook / "CHANGELOG.md").read_text(encoding="utf-8").splitlines() if "replace the folder with 8.7.0" in x]
+            for needle in ("OPERATIONS/ELEVATED_MODE.md", "end the sessions", "clear the saved user setting", "start with a named mode", "look at the mode shown"):
+                self.assertIn(needle, line)
+        self.assertGreater(len(pages), 100)
+        for page in pages:
+            self.assertNotIn("without the flag", page.read_text(encoding="utf-8"), page)
+
     def test_each_record_has_every_field_that_the_check_reads(self):
         """The check compares the project, the approved actions and environments, the data class and scope, and the dates; a
         record without one of them could be completed and would still be denied."""

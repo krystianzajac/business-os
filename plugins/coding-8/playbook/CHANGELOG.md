@@ -4,6 +4,15 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v8.8.0, 31 December 2026. It builds on 8.7.0. A new capability, off by default, nothing removed, so a minor version. What is new:
+
+- **Elevated mode has a second, separate switch: no permission prompts** (`OPERATIONS/ELEVATED_MODE.md`, "Second switch"; in Claude Code `--dangerously-skip-permissions`). The agent works on without its tool asking "may I run this?". The owner turns each switch on separately, neither brings the other, and this one is off until the owner turns it on in the same record.
+- **What must be in place first:** a place of its own, only the keys it needs, checks that can still block, and the owner's record. Auto mode, where the tool offers it, is the starting point.
+- **The form** (`FORMS/ELEVATED_MODE.md`) has a line for the new switch; no is the default. The risks to accept gain a sixth.
+- `START_HERE.md`, `BOOTSTRAP/MOBILE_DELIVERY.md` and `CONTROL/WATCHDOG_SETUP.md` point to the new switch.
+
+An installation that changes nothing works as before, and an earlier owner's record does not include the new switch. The "Always ask first" list, tests and separate review stay. How to go back: replace the folder with 8.7.0, start sessions without the flag, and record the new switch as off. Scripts and example files that changed (high risk, because a script runs): `CONTROL/tests/test_v69_consistency.py`, SHA-256 `e2d4cec9a6a0af7d16c28ffc1ceccc75760434bf5d4668f3f29038ff0d724f25` (a test; only the version number changed).
+
 Version v8.7.0, 30 December 2026. It builds on 8.6.0. New rules and text changes, nothing removed, so a minor version. What is new:
 
 - **Waiting work gets old** (`CONTROL/RELEASE_ENFORCEMENT.md`, S6; `BOOTSTRAP/QUALITY_BASELINE.md`, T6): a finished change that waits for a later merge day is run again with the test clock moved to that day and to some weeks after it. A test that depends on the date sets its own clock.

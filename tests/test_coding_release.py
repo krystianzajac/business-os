@@ -94,7 +94,7 @@ class EverySectionIsThere(Words):
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         current = self.current_candidate()
-        self.assertRegex(current, r"^8\.(1\.0(-rc\.\d+)?|[234567]\.0)$")
+        self.assertRegex(current, r"^8\.(1\.0(-rc\.\d+)?|[2345678]\.0)$")
         for page in PLAYBOOK.rglob("*.md"):
             self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
 
@@ -957,6 +957,34 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
         self.assertIn('OPTIONAL = {"built"}', check)
         for page in ("MASTER_PLAYBOOK.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md"):
             self.assertIn("`built`", (PLAYBOOK / page).read_text(encoding="utf-8"), page)
+
+
+class ElevatedModeSecondSwitch(GateAndSilenceRules):
+    """The second switch of elevated mode, no permission prompts: the substance of it, on the front page, on its own page and in
+    the owner's form. Same check as above."""
+
+    RULES = (
+        ("../../README.md", (
+            ("**Elevated mode** has two switches, and you turn on each one yourself.", "**Elevated mode** has one switch for everything."),
+            ("**1. Releases:** the lead agent holds the release keys itself.", "**1. Releases:** the lead agent asks before each release."),
+            ("**2. No permission prompts:** the agent works on without its tool asking", "**2. Permission prompts stay:** the agent stops while its tool is asking"),
+            ("You are still asked about new spending, deleting for good, contact with real people and contracts.",
+             "You are no longer asked about new spending, deleting for good, contact with real people or contracts."),
+        )),
+        ("OPERATIONS/ELEVATED_MODE.md", (
+            ("## Second switch: no permission prompts", "## Permission prompts come with elevated mode"),
+            ("The owner turns each one on separately, neither brings the other", "The owner turns both on together, either brings the other"),
+            ("**Always ask first unless standing authority expressly already covers it:**", "**Ask when convenient:**"),
+            ('**What does not change:** the "Always ask first" list above', '**What changes:** the "Always ask first" list above no longer applies'),
+            ("An earlier record without this line does not include it.", "An earlier record without this line includes it."),
+            ("when it is missing, revoked or cannot be read, the session starts in auto mode.",
+             "when it is missing, revoked or cannot be read, the session starts with the flag."),
+        )),
+        ("FORMS/ELEVATED_MODE.md", (
+            ("Second switch, no permission prompts (yes or no; no is the default).", "Second switch, no permission prompts (yes or no; yes is the default)."),
+            ("No permission prompts: [no; or yes:", "No permission prompts: [yes; or no:"),
+        )),
+    )
 
 
 class Guards(unittest.TestCase):

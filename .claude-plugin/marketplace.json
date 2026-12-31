@@ -17,6 +17,12 @@
       "source": "./plugins/coding-8",
       "description": "How a team of people and AI agents plans, builds, reviews and releases software. Opens the playbook's own pages when they are needed.",
       "category": "playbook"
+    },
+    {
+      "name": "coding-9",
+      "source": "./plugins/coding-9",
+      "description": "How a team of people and AI agents plans, builds, reviews and releases software. Opens the playbook's own pages when they are needed.",
+      "category": "playbook"
     }
   ]
 }

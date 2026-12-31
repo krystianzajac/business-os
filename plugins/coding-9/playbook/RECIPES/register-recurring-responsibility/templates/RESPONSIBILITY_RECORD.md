@@ -1,0 +1,22 @@
+# Responsibility record: [ID] [title]
+
+- Function and class (confirmed obligation or optional routine): [ ]
+- Owner and deputy (from the role register; human or qualified owner for protected obligations): [ ]
+- Entity, jurisdiction, timezone (IANA name): [ ]
+- Authoritative source (contract clause, official registry, regulator, decision record) and retrieval date: [ ]
+- Schedule rule (calendar, business-day with holiday calendar, fixed statutory, relative to event, event-driven, one-off) or verified due date: [ ]
+- Date status (CONFIRMED by whom and when, or PROVISIONAL with open question): [ ]
+- Canonical schedule location (native calendar, task or scheduler reference): [ ]
+- Lead time (preparation start) and alert time: [ ]
+- Holiday, DST, month-end and overlap handling: [ ]
+- Dependencies and their owners: [ ]
+- Route and mandate (preparation authority; execution authority, kept separate): [ ]
+- Acceptance evidence (what proves the outcome): [ ]
+- Maximum activity gap while running (default PT2H): [ ]
+- Automation status: AUTOMATED (scheduler reference, independent missed-run check with its interval and last run time read from outside the checker, last drill date and result) or NOT AUTOMATED (human who starts it, fallback calendar entry): [ ]
+- Retry limit, catch-up policy (latest only, each missed, or escalate): [ ]
+- Escalation path by consequence (owner, deputy, accountable human, intervals): [ ]
+- Protected (agents may propose but never drop, defer or rebaseline without a recorded decision): [yes or no]
+- Review date; retirement condition and decision reference when retired: [ ]
+
+This record points to authoritative sources; it does not replace them and carries no authority of its own.

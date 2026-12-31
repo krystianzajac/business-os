@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "project_id": "example-project",
+  "checks": {
+    "pr-secrets": {
+      "status": "pass", "completed_at": "2026-11-21T12:00:00Z", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "report_ref": "external-ci:example-run-100", "blocking_findings": 0
+    },
+    "pr-source-and-deps": {
+      "status": "pass", "completed_at": "2026-11-21T12:00:00Z", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "report_ref": "external-ci:example-run-101", "blocking_findings": 0
+    },
+    "daily-deployed-advisories": {
+      "status": "pass", "completed_at": "2026-11-21T12:00:00Z", "revision": "deployed-asset-inventory-2026-11-21",
+      "report_ref": "external-monitor:example-run-102", "blocking_findings": 0
+    },
+    "weekly-full-inventory": {
+      "status": "pass", "completed_at": "2026-11-21T12:00:00Z", "revision": "deployed-asset-inventory-2026-11-21",
+      "report_ref": "external-monitor:example-run-103", "blocking_findings": 0
+    }
+  }
+}

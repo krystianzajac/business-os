@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 60,
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/copies_report.py",
+              "--hook"
+            ]
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 60,
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/copies_report.py",
+              "--hook"
+            ]
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 60,
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/copies_report.py",
+              "--hook"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

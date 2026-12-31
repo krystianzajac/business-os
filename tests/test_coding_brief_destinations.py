@@ -39,7 +39,7 @@ class Destinations(unittest.TestCase):
         self.assertIn("RECIPES/brief-and-scope/RECIPE.md", pages)
 
     def test_the_built_plugin_has_the_three_records_and_the_skill_names_them(self):
-        base = ROOT / "plugins/coding-8"
+        base = ROOT / "plugins/coding-9"
         present = {p.relative_to(base / "playbook").as_posix() for p in (base / "playbook/FORMS").rglob("*.md")}
         self.assertEqual(missing(present), [])
         text = (base / "skills/coding-brief/SKILL.md").read_text(encoding="utf-8")

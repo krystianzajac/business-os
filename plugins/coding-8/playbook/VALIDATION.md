@@ -17,6 +17,13 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
+### This revision, 8.8.0 (31 December 2026)
+Run on the working branch of the release by the engineer who prepared it. 8.8.0 adds the second switch of elevated mode, no permission prompts, to `OPERATIONS/ELEVATED_MODE.md`, `FORMS/ELEVATED_MODE.md`, `START_HERE.md`, `BOOTSTRAP/MOBILE_DELIVERY.md` and `CONTROL/WATCHDOG_SETUP.md`. No script changes, apart from the version number in `CONTROL/tests/test_v69_consistency.py`.
+
+- **Repository checks:** `scripts/validate.py`, `scripts/check_versions.py`, `scripts/check_candidate.py --all`, `scripts/check_playbook_templates.py` and `scripts/build_plugin.py --check`, and a package dry run: PASS. The plugin `coding-8` is rebuilt for 8.8.0.
+- **Wording test:** `tests/test_coding_release.py` checks the decisive words of the second switch on the front page, on its page and in the form, and that each check fails when they are removed or reversed.
+- **Not tried:** no session was run with the second switch as the page describes it.
+
 ### This revision, 8.7.0 (30 December 2026)
 Run on the working branch of the release by the engineer who prepared it. 8.7.0 changes the text of `MASTER_PLAYBOOK.md`, `BOOTSTRAP/QUALITY_BASELINE.md`, `CONTROL/RELEASE_ENFORCEMENT.md`, `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, `START_HERE.md` and `KNOWN_LIMITS.md`. No script changes, apart from one test, `CONTROL/tests/test_heavy_run_queue.py`, and the version number in `CONTROL/tests/test_v69_consistency.py`.
 

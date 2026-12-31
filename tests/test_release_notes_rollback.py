@@ -22,7 +22,7 @@ REGISTER = {"last_id": 1, "last_retro": "2026-12-07", "changes": [
 RELEASES = {"coding": ("8.1.0", "8.0.1"), "gtm": ("4.1.0", "4.0.1"), **{d: ("1.2.0", "1.1.1") for d in (
     "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture", "project-management", "quality-management")}}
 
-# the later sets of eleven, oldest first: each follows the one before it, and its notes say what is new. A set is added in the line before the marker.
+# the later sets, oldest first: each names all eleven, or is declared in SMALLER, and follows the one before it, and its notes say what is new. A set is added in the line before the marker.
 # The earlier release already has the retro recipe, so the notes keep the register and name the file to take back.
 LATER = []
 LATER.append(({"coding": ("8.2.0", "8.1.0"), "gtm": ("4.2.0", "4.1.0"), "customer-experience": ("1.3.0", "1.2.0"), "executive-management": ("1.3.0", "1.2.0"), "finance": ("1.3.0", "1.2.0"), "it-cybersecurity": ("1.3.0", "1.2.0"), "legal-compliance": ("1.3.0", "1.2.0"), "operations": ("1.3.0", "1.2.0"), "people-culture": ("1.3.0", "1.2.0"), "project-management": ("1.3.0", "1.2.0"), "quality-management": ("1.3.0", "1.2.0")}, ("A person's decision is final", "one-list-of-decisions")))
@@ -31,9 +31,11 @@ LATER.append(({"coding": ("8.4.0", "8.3.0"), "gtm": ("4.4.0", "4.3.0"), "custome
 LATER.append(({"coding": ("8.5.0", "8.4.0"), "gtm": ("4.5.0", "4.4.0"), "customer-experience": ("1.6.0", "1.5.0"), "executive-management": ("1.6.0", "1.5.0"), "finance": ("1.6.0", "1.5.0"), "it-cybersecurity": ("1.6.0", "1.5.0"), "legal-compliance": ("1.6.0", "1.5.0"), "operations": ("1.6.0", "1.5.0"), "people-culture": ("1.6.0", "1.5.0"), "project-management": ("1.6.0", "1.5.0"), "quality-management": ("1.6.0", "1.5.0")}, ("One list for the work, one worker for each task", "one-task-list")))
 LATER.append(({"coding": ("8.6.0", "8.5.0"), "gtm": ("4.6.0", "4.5.0"), "customer-experience": ("1.7.0", "1.6.0"), "executive-management": ("1.7.0", "1.6.0"), "finance": ("1.7.0", "1.6.0"), "it-cybersecurity": ("1.7.0", "1.6.0"), "legal-compliance": ("1.7.0", "1.6.0"), "operations": ("1.7.0", "1.6.0"), "people-culture": ("1.7.0", "1.6.0"), "project-management": ("1.7.0", "1.6.0"), "quality-management": ("1.7.0", "1.6.0")}, ("Start with FOR YOU", "does not stop an agent from asking")))
 LATER.append(({"coding": ("8.7.0", "8.6.0"), "gtm": ("4.7.0", "4.6.0"), "customer-experience": ("1.7.1", "1.7.0"), "executive-management": ("1.7.1", "1.7.0"), "finance": ("1.7.1", "1.7.0"), "it-cybersecurity": ("1.7.1", "1.7.0"), "legal-compliance": ("1.7.1", "1.7.0"), "operations": ("1.7.1", "1.7.0"), "people-culture": ("1.7.1", "1.7.0"), "project-management": ("1.7.1", "1.7.0"), "quality-management": ("1.7.1", "1.7.0")}, ("In use today", "\"Not run\"")))
+LATER.append(({"coding": ("8.8.0", "8.7.0")}, ("no permission prompts", "neither brings the other")))
 # end of the later sets
+SMALLER = ({"coding": "8.8.0"},)   # the sets that release only some of the eleven, each declared here in full
 NEW_IN = tuple(LATER)
-NEWEST_RELEASES = LATER[-1][0]
+NEWEST_RELEASES = {pid: pair for releases, _ in LATER for pid, pair in releases.items()}   # each package's newest
 
 
 class Rollback(unittest.TestCase):
@@ -102,16 +104,27 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
         for releases, _ in NEW_IN:
             self.way_back(releases)
 
+    def whole(self, releases):
+        """A set names all eleven, or it is declared in SMALLER exactly as it is."""
+        if {pid: version for pid, (version, _) in releases.items()} not in SMALLER:
+            self.assertEqual(set(releases), set(RELEASES))
+
+    def test_a_package_missing_from_any_set_is_noticed(self):
+        for releases, _ in LATER:
+            for pid in releases:
+                with self.subTest(pid=pid, version=releases[pid][0]), self.assertRaises(AssertionError):
+                    self.whole({k: v for k, v in releases.items() if k != pid})
+
     def way_back(self, releases):
         entries = self.entries()
-        self.assertEqual(len(releases), 11)
+        self.whole(releases)
         for pid, (version, earlier) in releases.items():
             with self.subTest(pid):
                 text = (ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md").read_text(encoding="utf-8")
                 self.assertIn(version, text.splitlines()[0])
                 self.assertEqual(re.findall(r"(?m)^## (.+)$", text), ["What is new", "What changed in scripts and example files", "How to go back"])
                 back = text.split("## How to go back\n", 1)[1]
-                if releases is NEWEST_RELEASES:
+                if NEWEST_RELEASES[pid] == (version, earlier):
                     last = self.release_before(entries[pid], f"{pid}-v{version}")
                     self.assertEqual(last["version"], earlier)
                     needles = (last["asset"]["name"], last["asset"]["sha256"], last["release_url"], f"Go back to {earlier}")
@@ -126,15 +139,15 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
     def test_each_set_is_the_next_step_of_the_same_eleven(self):
         before = RELEASES
         for releases, _ in LATER:
-            self.assertEqual(set(releases), set(RELEASES))
-            for pid in RELEASES:
+            self.whole(releases)
+            for pid in releases:
                 self.assertEqual(before[pid][0], releases[pid][1])
-            before = releases
+            before = {**before, **releases}
 
     def test_each_new_note_says_the_rule_and_lists_its_changed_files_with_the_checksum_of_each(self):
         import hashlib
         for releases, phrases in NEW_IN:
-            for pid, (version, _) in releases.items():
+            for pid, (version, earlier) in releases.items():
                 text = (ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md").read_text(encoding="utf-8")
                 with self.subTest(pid=pid, version=version):
                     for phrase in phrases:
@@ -142,7 +155,7 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
                     rows = re.findall(r"(?m)^\| `([^`]+)` \| `([0-9a-f]{64})` \|", text)
                     said = re.search(r"Scripts and example files that changed: (\d+)", text)
                     self.assertEqual(int(said.group(1)), len(rows))
-                    if releases is NEWEST_RELEASES:               # the files are in the state of the newest release only
+                    if NEWEST_RELEASES[pid] == (version, earlier):   # the files are in the state of the newest release only
                         for path, digest in rows:
                             self.assertEqual(hashlib.sha256((ROOT / "recipes" / path[8:] if path.startswith("RECIPES/") else ROOT / "playbooks" / pid / path).read_bytes()).hexdigest(), digest, path)
 

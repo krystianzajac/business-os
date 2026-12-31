@@ -22,6 +22,28 @@ Both profiles can **merge and ship unattended**. Standard mode is not manual-rel
 - At least an externally administered branch/ruleset restriction and a base-controlled risk check are required before using the lead's merge rights. A candidate-owned `pull_request` workflow cannot be the sole high-risk gate. See `CONTROL/RELEASE_ENFORCEMENT.md`.
 - An owner-controlled spend envelope and service boundaries remain in force. No new billable plan or expanded rights without authorisation.
 
+## Second switch: no permission prompts
+
+Your approvals and the tool's own permission prompts are two different things. The release profiles above are about approvals: who may merge and deploy. This switch is about the tool asking "may I run this?" before a command. The owner turns each one on separately, neither brings the other, and this one works with either release profile.
+
+| Step | What happens before an action (Claude Code) | Who switches it on |
+|---|---|---|
+| Auto mode, the starting point | A second model checks actions in place of most prompts | Nobody has to: use it where the tool offers it |
+| No permission prompts (`--dangerously-skip-permissions`) | Most actions run at once: no prompt and no second model. A few still ask, and deny rules and hooks still block | The owner, in the record below |
+
+It is for agents that work for hours or through the night with nobody there to answer. For most work auto mode is enough. The tool's documentation has the details, and it changes: [permission modes](https://code.claude.com/docs/en/permission-modes). For another agent, use its equivalent.
+
+**What must be in place first:**
+
+- **A place of its own.** A container, a virtual machine or a separate machine, with outgoing connections only to the services the work needs. The tool's documentation asks for an isolated place without internet access; every open connection is a way out for what the agent can read. If the owner accepts less, the minimum is a separate user account without administrator rights that holds no personal files and no logins of a person. That is weaker, because the agent shares the machine: the record names it. Never as root.
+- **Only the keys it needs.** Each with the smallest rights that do the job, and none of the owner's own. The canary test in [MASTER_PLAYBOOK.md](../MASTER_PLAYBOOK.md) shows what the agent cannot reach. What its account can reach, count as reachable by a mistake or by a text that misleads it.
+- **Checks that can still block.** At least a hook that stops a key from leaving, set so that a crash or a timeout blocks too, and deny rules for what must never run. Keep them where the agent's account cannot write (in Claude Code: managed settings), because in this mode the agent can change the settings in its own project. Prove each with a harmless fake in a new session that was started in this mode. They catch mistakes; the place and the keys are the boundary.
+- **The owner's record,** in the same issue as elevated mode, on a line of its own that names the place ([FORMS/ELEVATED_MODE.md](../FORMS/ELEVATED_MODE.md)). An earlier record without this line does not include it. An owner who wants only this switch uses the short record in the form; it gives no release rights. The same limits on data apply, and so does the check under "The one-click GitHub record".
+
+**What does not change:** the "Always ask first" list above, tests, separate review, and the rule that a refusal by a check is a stop. Without prompts the agent asks less often, not about less important things.
+
+**How to switch it off.** The owner revokes the record. The mode stays for as long as a session runs, so also end the running sessions and start them again in a mode named at the start (in Claude Code `--permission-mode auto`). Leaving the flag out is not enough: a saved user setting can bring the mode back, so take it out there too (`permissions.defaultMode`). Then look at the mode that the new session shows. Whoever starts a session, a person or a script, checks the record first. When it is missing, revoked or cannot be read, the session starts in auto mode, or with the normal prompts where the tool has no auto mode, and the start names that mode. The playbook brings no start script of its own.
+
 ## Operational authority in this mode
 
 Read `CAPABILITIES.md` on each session start and before every owner request. Within recorded limits, the lead may choose reversible technical implementations, queue and merge PRs that passed the gates, deploy authorised revisions, make narrowly delegated non-destructive DNS edits with before/after read-back, inspect production read-only and repair verified defects. It reports significant choices after the fact on the existing board. New product ideas go to the backlog unless explicitly urgent.
@@ -58,6 +80,7 @@ This does not replace the eligibility rules or technical prerequisites on this p
 3. A human might not inspect each release. Automation may create regressions between deploys, so monitored smoke/rollback is essential.
 4. Vendor billing and quota data can lag. A scheduled read is not a spending cap.
 5. A base-only tier checker is better than a candidate-editable workflow, but **not** equivalent to separate protected service credentials and a governance repository.
+6. Only with the second switch: without permission prompts most actions run unreviewed. A wrong command, or a text that misleads the agent, can act on everything its account reaches.
 
 Never treat acceptance of these risks as a blanket security waiver. Ineligible data, protected checks, T1 findings and out-of-mandate work remain blocked.
 

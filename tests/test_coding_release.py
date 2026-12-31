@@ -94,7 +94,7 @@ class EverySectionIsThere(Words):
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         current = self.current_candidate()
-        self.assertRegex(current, r"^8\.(1\.0(-rc\.\d+)?|[234567]\.0)$")
+        self.assertRegex(current, r"^8\.(1\.0(-rc\.\d+)?|[2345678]\.0)$")
         for page in PLAYBOOK.rglob("*.md"):
             self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
 
@@ -957,6 +957,64 @@ class ReplayCleanupOriginRetroAndWaiting(GateAndSilenceRules):
         self.assertIn('OPTIONAL = {"built"}', check)
         for page in ("MASTER_PLAYBOOK.md", "OPERATIONS/LESSONS_AND_IMPROVEMENT.md"):
             self.assertIn("`built`", (PLAYBOOK / page).read_text(encoding="utf-8"), page)
+
+
+class ElevatedModeSecondSwitch(GateAndSilenceRules):
+    """The second switch of elevated mode, no permission prompts: the substance of it, on the front page, on its own page and in
+    the owner's form. Same check as above."""
+
+    RULES = (
+        ("../../README.md", (
+            ("**Elevated mode** has two switches, and you turn on each one yourself.", "**Elevated mode** has one switch for everything."),
+            ("**1. Releases:** the lead agent holds the release keys itself.", "**1. Releases:** the lead agent asks before each release."),
+            ("**2. No permission prompts:** the agent works on without its tool asking", "**2. Permission prompts stay:** the agent stops while its tool is asking"),
+            ("You are still asked about new spending, deleting for good, contact with real people and contracts.",
+             "You are no longer asked about new spending, deleting for good, contact with real people or contracts."),
+        )),
+        ("OPERATIONS/ELEVATED_MODE.md", (
+            ("## Second switch: no permission prompts", "## Permission prompts come with elevated mode"),
+            ("The owner turns each one on separately, neither brings the other", "The owner turns both on together, either brings the other"),
+            ("**Always ask first unless standing authority expressly already covers it:**", "**Ask when convenient:**"),
+            ('**What does not change:** the "Always ask first" list above', '**What changes:** the "Always ask first" list above no longer applies'),
+            ("An earlier record without this line does not include it.", "An earlier record without this line includes it."),
+            ("When it is missing, revoked or cannot be read, the session starts in auto mode,",
+             "When it is missing, revoked or cannot be read, the session starts with the flag,"),
+            ("Leaving the flag out is not enough: a saved user setting can bring the mode back", "Leaving the flag out is enough"),
+            ("Then look at the mode that the new session shows.", "The mode need not be looked at."),
+            ("Keep them where the agent's account cannot write", "Keep them where the agent's account can write"),
+            ("with outgoing connections only to the services the work needs", "with every outgoing connection open"),
+        )),
+        ("FORMS/ELEVATED_MODE.md", (
+            ("Second switch, no permission prompts (yes or no; no is the default).", "Second switch, no permission prompts (yes or no; yes is the default)."),
+            ("No permission prompts: [no; or yes:", "No permission prompts: [yes; or no:"),
+            ("nothing else is approved by this record", "everything else is approved by this record"),
+            ("it gives no right to merge, deploy or change DNS", "it gives the right to merge, deploy and change DNS"),
+        )),
+    )
+
+    def test_no_way_back_relies_on_leaving_the_flag_out(self):
+        """A saved user setting can bring the mode back, so every page that says how to go back names the whole procedure."""
+        pages = [ROOT / "docs" / "release-notes" / "coding-v8.8.0.md"]
+        for playbook in (PLAYBOOK, ROOT / "plugins" / "coding-8" / "playbook"):
+            pages += playbook.rglob("*.md")
+            line, = [x for x in (playbook / "CHANGELOG.md").read_text(encoding="utf-8").splitlines() if "replace the folder with 8.7.0" in x]
+            for needle in ("OPERATIONS/ELEVATED_MODE.md", "end the sessions", "clear the saved user setting", "start with a named mode", "look at the mode shown"):
+                self.assertIn(needle, line)
+        self.assertGreater(len(pages), 100)
+        for page in pages:
+            self.assertNotIn("without the flag", page.read_text(encoding="utf-8"), page)
+
+    def test_each_record_has_every_field_that_the_check_reads(self):
+        """The check compares the project, the approved actions and environments, the data class and scope, and the dates; a
+        record without one of them could be completed and would still be denied."""
+        page = (PLAYBOOK / "OPERATIONS" / "ELEVATED_MODE.md").read_text(encoding="utf-8")
+        self.assertIn("the project, the approved actions and environments, the data class and scope, and today is within the effective date", page)
+        records = re.findall(r"(?ms)^```\n(Project: .+?)^```$", (PLAYBOOK / "FORMS" / "ELEVATED_MODE.md").read_text(encoding="utf-8"))
+        self.assertEqual(2, len(records))
+        for record in records:
+            for field in ("Project: [", "Decision: ", "Eligible data class: [low_sensitivity or named class, with its scope", "Approved actions: ",
+                          "Approved environments: [", "Effective from: [date]. Date: [date], an expiry or a review date", "Revoke by closing this issue"):
+                self.assertEqual(1, len(re.findall("(?m)^" + re.escape(field), record)), (field, record[:80]))
 
 
 class Guards(unittest.TestCase):

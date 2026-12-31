@@ -10,7 +10,7 @@
 4. On alert, the supervisor **reconciles** the actual process, Git locks, PR/CI status and last durable resume point before attempting restart. Never run two writers for the same worktree. Never blindly `kill -9` or delete a lock from an expired transcript alone.
 5. Test host reboot, sleeping Mac, network disconnect, quota exhaustion, watcher crash and controller restart. The scheduler is required in the first hour. If it cannot be installed yet, mark `WATCHDOG_NOT_AUTOMATED` as an open first-hour gap with an owner and a date: the first hour is not complete, and no 24/7 recovery is claimed.
 
-Do not put `claude --dangerously-skip-permissions` under a privileged system service with broad owner credentials merely to avoid prompts. Use an isolated unprivileged service identity and protected release machinery where possible.
+Do not put `claude --dangerously-skip-permissions` under a privileged system service with broad owner credentials merely to avoid prompts. Use an isolated unprivileged service identity and protected release machinery where possible. When the owner has switched permission prompts off, the conditions are in [OPERATIONS/ELEVATED_MODE.md](../OPERATIONS/ELEVATED_MODE.md), "Second switch"; a start script that you add checks the record before it uses the flag.
 
 ## Disk policy
 

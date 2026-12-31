@@ -3,7 +3,7 @@ name: coding-new-agent
 description: "Use to give a new agent its own identity and access. Opens the recipe for onboarding an agent. Only when the project's AGENTS.md or CLAUDE.md says it uses the Coding Playbook; otherwise do not use this skill."
 ---
 
-Open these pages of the Coding Playbook 8.7.0, in this order, and follow them:
+Open these pages of the Coding Playbook 8.8.0, in this order, and follow them:
 
 1. `RECIPES/onboard-agent-identity/RECIPE.md`
 

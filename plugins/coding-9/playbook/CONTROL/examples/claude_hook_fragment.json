@@ -1,0 +1,36 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Write|Edit|MultiEdit|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 5,
+            "onFailure": "block",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/pretool_guard.py"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "timeout": 5,
+            "onFailure": "block",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/playbook/pretool_guard.py",
+              "--connectors",
+              "${CLAUDE_PROJECT_DIR}/.playbook/connector_tools.json"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

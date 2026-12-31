@@ -2,6 +2,16 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Coding 9.0.0 (prepared, not yet published)
+
+**New and sharper rules for hand test pages, double taps, shared functions, error reports, app start, local stores and release waves.** Adopters must change what they do, so it is a major version.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 9.0.0 | `coding-v9.0.0` | 8.8.0 |
+
+It is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. The plugin for this major version is `coding-9`; `coding-8` stays as its tag holds it. Release notes with the way back are in `docs/release-notes/`.
+
 ## Coding 8.8.0 (released 31 December 2026)
 
 **Elevated mode gets a second, separate switch: no permission prompts.** It is off until the owner turns it on in the same record, and it needs a place of its own, only the keys the agent needs, checks that can still block and that record. Auto mode is the starting point. An installation that changes nothing works as before.

@@ -187,7 +187,7 @@ class Builder(unittest.TestCase):
 
     def test_every_published_skill_says_what_the_first_step_of_its_recipe_says(self):
         seen = set()
-        for page in sorted((ROOT / "plugins/coding-8").glob("skills/*/SKILL.md")):
+        for page in sorted((ROOT / "plugins/coding-9").glob("skills/*/SKILL.md")):
             for line in re.findall(r"(?m)^\*\*Draft-only:\*\*.*$", page.read_text(encoding="utf-8")):
                 for name in re.findall(r"`RECIPES/([a-z0-9-]+)/RECIPE\.md`", line):
                     with self.subTest(skill=page.parent.name, recipe=name):

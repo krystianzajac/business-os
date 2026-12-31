@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "project_id": "CHANGE_ME",
+  "release_sha": "CHANGE_ME",
+  "personal_data": true,
+  "controls": {
+    "audit_events": {"status":"pending","proof_ref":""},
+    "independent_audit_custody": {"status":"pending","proof_ref":""},
+    "log_redaction": {"status":"pending","proof_ref":""},
+    "log_collection_failure_alert": {"status":"pending","proof_ref":""},
+    "error_event_and_owner": {"status":"pending","proof_ref":""},
+    "incident_alert_delivery": {"status":"pending","proof_ref":""},
+    "offsite_backup_isolation": {"status":"pending","proof_ref":""},
+    "isolated_restore_proof": {"status":"pending","proof_ref":""},
+    "rpo_rto_measured": {"status":"pending","proof_ref":""},
+    "privacy_owner_roles": {"status":"pending","proof_ref":""},
+    "processing_lawful_basis": {"status":"pending","proof_ref":""},
+    "vendor_ai_transfer_review": {"status":"pending","proof_ref":""},
+    "rights_request_drill": {"status":"pending","proof_ref":""},
+    "retention_erasure_restore_drill": {"status":"pending","proof_ref":""},
+    "dpia_screen": {"status":"pending","proof_ref":""},
+    "breach_escalation_drill": {"status":"pending","proof_ref":""}
+  }
+}

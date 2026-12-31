@@ -1,0 +1,62 @@
+# EXAMPLE ONLY, NOT A PRODUCTION RELEASE CONTROLLER.
+# WARNING: This pull_request workflow is read from the PR's candidate tree.
+# A PR can remove or disable THIS JOB even though the checker and policy are
+# fetched from the base commit. A required-check name alone is not proof that
+# workflow definitions are independent. Prefer a protected organisation ruleset
+# required workflow or CONTROL/examples/risk-tier-base-only.yml when supported.
+# See CONTROL/RELEASE_ENFORCEMENT.md before autonomous release.
+# Install this from the trusted target branch, adapt it to the repository,
+# and make 'risk-tier' a required, source-pinned status check.
+# Its checker/policy are read from target-base, NOT the untrusted PR.
+name: Playbook tier check
+on:
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  risk-tier:
+    # Bounded job prevents a stalled Git/checker process consuming minutes indefinitely.
+    # Review the limit for exceptionally large repositories as part of the CI cost policy.
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      # Production: pin third-party actions to a full verified commit digest.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check declared tier against target-base policy
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          QUEUE_REF: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            # Fetch the pull-request ref even when the author comes from a fork.
+            git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/playbook-pr/${PR_NUMBER}"
+            resolved="$(git rev-parse "refs/remotes/origin/playbook-pr/${PR_NUMBER}")"
+            test "$resolved" = "$HEAD_SHA" || { echo "PR head advanced; rerun on its latest event"; exit 1; }
+            mode="pull_request"
+          elif [ "$EVENT_NAME" = "merge_group" ]; then
+            # Fetch the GitHub-owned queue ref, then verify the immutable SHA.
+            case "$QUEUE_REF" in
+              refs/heads/gh-readonly-queue/*) ;;
+              *) echo "Unexpected queue ref" >&2; exit 1 ;;
+            esac
+            git fetch --no-tags origin "+${QUEUE_REF}:refs/remotes/origin/playbook-queue"
+            resolved="$(git rev-parse refs/remotes/origin/playbook-queue)"
+            test "$resolved" = "$HEAD_SHA" || { echo "Queue head advanced; rerun"; exit 1; }
+            mode="merge_group"
+          else
+            echo "Unexpected event $EVENT_NAME" >&2
+            exit 1
+          fi
+          python3 tools/playbook/risk_tier.py \
+            --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --mode "$mode" --policy-path .playbook/risk_policy.json

@@ -20,10 +20,11 @@ LESSONS = {
     "AGENTS/lead.md": (("A number from a helper is a claim until somebody has measured it",),),
     "BOOTSTRAP/QUALITY_BASELINE.md": (
         ("A test whose result depends on today's date sets its own clock",),
+        ("Error reports and monitoring at start", "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md`, section 3"),
         ("A page for testing by hand is read before it is used", "Somebody who did not write it", "the order, the state before the step, the role of the tester and the exact words",
          "The page has a time limit", "reads that test, not only its name", "What neither a step nor a test covers is named as a risk",
-         "seed one step that needs a state which cannot arise"),
-        ("The second tap must not hit what moved under the finger", "taps are ignored for a short moment, in one wrapper", "presses by a screen reader are not held",
+         "seed one step that needs a state which cannot arise", "the order in which the product itself does things"),
+        ("The second tap must not hit what moved under the finger", "taps are ignored for a short moment, in one wrapper", "presses from assistive technology and keyboards, are not held", "a screen whose content really moves",
          "About 600 ms is only a starting value: measure", "On a seeded build without the wrapper"),
         ("A shared function of your own is pinned the same way", "write its contract at the function", "raised inside the real step, not before it",
          "calls the callback three times; a test at the function fails"),
@@ -44,7 +45,7 @@ LESSONS = {
     "OPERATIONS/OBSERVABILITY_AND_RECOVERY.md": (
         ("Keep a short list of the behaviours you rely on", "run a small probe on the test environment before you accept the new version"),
         ("Build reports from an allow-list", "Your own error code has a field of its own", "Prove it on the bytes that leave the device", "a made-up name and a made-up address"),
-        ("The app starts without its monitoring", "neither waits for monitoring nor depends on it", "kept and sent when it is ready", "make the set-up hang"),
+        ("The app starts without its monitoring", "neither waits for monitoring nor depends on it", "pass the same allow-list and are sent when it is ready", "arrives afterwards without them", "make the set-up hang"),
     ),
 }
 RELEASE_DEFAULT = "Default: `protected_ci`."

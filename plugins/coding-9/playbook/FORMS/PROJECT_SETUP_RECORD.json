@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "project_id": "CHANGE_ME",
+  "company_legal_entity": "CHANGE_ME",
+  "repository": "CHANGE_ME",
+  "authority_ref": "CHANGE_ME_PROTECTED_MANDATE_REF",
+  "platforms": [
+    "web"
+  ],
+  "temp_space_budget_gb": null,
+  "controls": {
+    "company_boundary": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "authorised_mandate": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "repo_scoped_access": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "tech_profile": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "agent_isolation": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "spend_envelope": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "base_reuse_assessed": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "disk_budget": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "required_ci": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "required_security_scans": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "scheduled_vulnerability_monitor": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "security_alert_delivery": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "staging_release_separation": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "staging_build_test": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "staging_smoke": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "billing_observer": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "protected_production_mandate": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "protected_critical_da_findings_gate": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "independent_review_evidence_gate": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "production_deploy_identity": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "production_revision_readback": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "rollback_exercised": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "alerts_exercised": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "restore_drill": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "revocation_exercised": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "ios_toolchain": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "ios_company_signing": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "ios_headless_signed_upload": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "ios_testflight_install": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "android_toolchain": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "android_company_signing": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "android_headless_internal_upload": {
+      "status": "pending",
+      "proof_ref": ""
+    },
+    "android_internal_install": {
+      "status": "pending",
+      "proof_ref": ""
+    }
+  },
+  "release_mode": "protected_ci",
+  "elevated_decision_ref": "",
+  "elevated_data_class": "not_assessed",
+  "elevated_named_data_class": "",
+  "elevated_allowed_customers_ref": "",
+  "elevated_excluded_customers_ref": "",
+  "elevated_exclusion_enforcement_ref": "",
+  "elevated_read_only_access_proof_ref": "",
+  "elevated_offsite_backup_ref": "",
+  "elevated_restore_proof_ref": ""
+}

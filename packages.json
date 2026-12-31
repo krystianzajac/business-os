@@ -15,8 +15,8 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "8.8.0",
-      "status": "released",
+      "version": "9.0.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -50,7 +50,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "6358dfc21d89811bfc1aab5e3ceb0be14d06cfc49843d9db5c687b7344f46af2"
+      "manifest_sha256": "1b17fe36a7f5518589449826d645c126d931d65135f7f59549574282628d77d3"
     },
     {
       "id": "gtm",

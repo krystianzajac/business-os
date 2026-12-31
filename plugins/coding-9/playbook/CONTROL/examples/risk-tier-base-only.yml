@@ -1,0 +1,49 @@
+# TEMPLATE: trusted-base-only minimum-tier check for PRs.
+# This workflow itself MUST live on a protected base branch; install with a
+# required, source-restricted check and confirm all bypass identities.
+# `pull_request_target` is a privileged event: NEVER check out or execute PR code,
+# run PR scripts, pass secrets to PR code, or use untrusted artifacts here.
+# GitHub policies may disallow pull_request_target for public repos.
+# Preferred stronger alternative: organisation ruleset required workflow
+# stored in a separately protected governance repository.
+name: Trusted-base minimum risk
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  trusted-risk-tier:
+    name: Trusted-base risk tier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Pin actions to a verified full commit SHA before production use.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: true # read-only GITHUB_TOKEN for fetch only
+      - name: Fetch PR Git objects as untrusted data (never run them)
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'git config --local --unset-all http.https://github.com/.extraheader || true' EXIT
+          git fetch --no-tags --no-recurse-submodules origin \
+            "refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr-candidate"
+          # Drop persisted checkout credentials BEFORE inspecting untrusted PR objects.
+          # Also clean up on any early failure in this step.
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          if git config --local --get-all http.https://github.com/.extraheader >/dev/null; then
+            echo "Checkout token header still present" >&2
+            exit 1
+          fi
+          head_sha="$(git rev-parse refs/remotes/pr-candidate)"
+          test "$head_sha" = "${{ github.event.pull_request.head.sha }}"
+          base_sha="$(git rev-parse HEAD)"
+          test -f .playbook/risk_tier.py
+          test -f .playbook/risk_policy.json
+          # Scripts from trusted base, NOT PR branch; the checker reads policy
+          # from --base as well. Never use PR-controlled PYTHONPATH/scripts.
+          python3 -I .playbook/risk_tier.py --base "$base_sha" \
+            --head "$head_sha" --policy-path .playbook/risk_policy.json

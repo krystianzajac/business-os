@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "authoritative_note": "Machine-readable states are a closed vocabulary. Human prose severity and evidence levels are separate, never a release credential.",
+  "probe_statuses": [
+    "PASS", "FAIL", "ALERT", "CLEAR", "ERROR", "INVALID", "INCOMPLETE",
+    "READY_SELF_ATTESTED", "CLEAR_SELF_ATTESTED", "WATCHDOG_ALERT", "WATCHDOG_CLEAR_LOCAL", "WATCHDOG_UNKNOWN"
+  ],
+  "agent_and_release_statuses": [
+    "VERIFIED", "FAILED", "BLOCKED", "PAUSED", "LIMIT_REACHED", "NO_MATERIAL_OBJECTION",
+    "GAPS_OPEN", "REQUIREMENTS_COVERED", "NOT_VERIFIED", "RELEASE_NOT_ENFORCED",
+    "RELEASE_ENFORCED", "ELEVATED_ACCEPTED", "ELEVATED_NOT_ACTIVE", "REVIEWER_WRITE_NOT_ISOLATED",
+    "WATCHDOG_NOT_AUTOMATED", "OWNER_UNCONFIRMED", "SPEND_NOT_ENFORCED",
+    "SPEND_VISIBILITY_LOST", "SECURITY_NOT_ENFORCED", "NOT_ENFORCED", "NOT_AUTOMATED"
+  ],
+  "input_agent_states": ["READY", "RUNNING", "BLOCKED", "PAUSED", "DONE", "FAILED", "IDLE"],
+  "input_pr_states": ["OPEN", "MERGED", "CLOSED"],
+  "severity": ["critical", "high", "medium", "low", "informational"],
+  "evidence_levels": ["SPECIFIED", "TESTED LOCALLY", "INTEGRATED", "EXTERNALLY ENFORCED", "OBSERVED IN OPERATION"]
+}

@@ -42,7 +42,7 @@ It is for agents that work for hours or through the night with nobody there to a
 
 **What does not change:** the "Always ask first" list above, tests, separate review, and the rule that a refusal by a check is a stop. Without prompts the agent asks less often, not about less important things.
 
-**How to switch it off.** The owner revokes the record. The mode stays for as long as a session runs, so also end the running sessions and start them again without the flag. Whoever starts a session, a person or a script, checks the record first. When it is missing, revoked or cannot be read, the session starts in auto mode, or with the normal prompts where the tool has no auto mode. The playbook brings no start script of its own.
+**How to switch it off.** The owner revokes the record. The mode stays for as long as a session runs, so also end the running sessions and start them again in a mode named at the start (in Claude Code `--permission-mode auto`). Leaving the flag out is not enough: a saved user setting can bring the mode back, so take it out there too (`permissions.defaultMode`). Then look at the mode that the new session shows. Whoever starts a session, a person or a script, checks the record first. When it is missing, revoked or cannot be read, the session starts in auto mode, or with the normal prompts where the tool has no auto mode, and the start names that mode. The playbook brings no start script of its own.
 
 ## Operational authority in this mode
 

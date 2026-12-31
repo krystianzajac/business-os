@@ -979,15 +979,30 @@ class ElevatedModeSecondSwitch(GateAndSilenceRules):
             ("An earlier record without this line does not include it.", "An earlier record without this line includes it."),
             ("When it is missing, revoked or cannot be read, the session starts in auto mode,",
              "When it is missing, revoked or cannot be read, the session starts with the flag,"),
+            ("Leaving the flag out is not enough: a saved user setting can bring the mode back", "Leaving the flag out is enough"),
+            ("Then look at the mode that the new session shows.", "The mode need not be looked at."),
             ("Keep them where the agent's account cannot write", "Keep them where the agent's account can write"),
             ("with outgoing connections only to the services the work needs", "with every outgoing connection open"),
         )),
         ("FORMS/ELEVATED_MODE.md", (
             ("Second switch, no permission prompts (yes or no; no is the default).", "Second switch, no permission prompts (yes or no; yes is the default)."),
             ("No permission prompts: [no; or yes:", "No permission prompts: [yes; or no:"),
+            ("nothing else is approved by this record", "everything else is approved by this record"),
             ("it gives no right to merge, deploy or change DNS", "it gives the right to merge, deploy and change DNS"),
         )),
     )
+
+    def test_each_record_has_every_field_that_the_check_reads(self):
+        """The check compares the project, the approved actions and environments, the data class and scope, and the dates; a
+        record without one of them could be completed and would still be denied."""
+        page = (PLAYBOOK / "OPERATIONS" / "ELEVATED_MODE.md").read_text(encoding="utf-8")
+        self.assertIn("the project, the approved actions and environments, the data class and scope, and today is within the effective date", page)
+        records = re.findall(r"(?ms)^```\n(Project: .+?)^```$", (PLAYBOOK / "FORMS" / "ELEVATED_MODE.md").read_text(encoding="utf-8"))
+        self.assertEqual(2, len(records))
+        for record in records:
+            for field in ("Project: [", "Decision: ", "Eligible data class: [low_sensitivity or named class, with its scope", "Approved actions: ",
+                          "Approved environments: [", "Effective from: [date]. Date: [date], an expiry or a review date", "Revoke by closing this issue"):
+                self.assertEqual(1, len(re.findall("(?m)^" + re.escape(field), record)), (field, record[:80]))
 
 
 class Guards(unittest.TestCase):

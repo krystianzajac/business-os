@@ -30,7 +30,7 @@ For an eligible project, also set `release_mode: lead_held_keys_accepted`, `elev
 Project: [project]
 Decision: I accept elevated mode (lead_held_keys_accepted) for this project.
 No permission prompts: [no; or yes: the agent may run without the tool's permission prompts, only in this place: container, virtual machine, separate machine or separate user account, with its name].
-Eligible data class: [low_sensitivity or named class]
+Eligible data class: [low_sensitivity or named class, with its scope]
 Approved actions: [merge, deploy, DNS edit, others named; anything not listed is not approved]
 Approved environments: [for example staging, production, named services]
 Effective from: [date]. Date: [date], an expiry or a review date as the owner stated (unlabelled means expiry; a passed expiry ends this approval; a passed review date pauses it until the owner records `REVIEWED <new date>`).
@@ -42,9 +42,12 @@ An owner who wants only the releases keeps "no" in the second line. An owner who
 
 ```
 Project: [project]
-Decision: I do not accept elevated mode for releases. The agent may run without the tool's permission prompts, only in this place: [container, virtual machine, separate machine or separate user account, with its name].
+Decision: I do not accept elevated mode for releases. The agent may run without the tool's permission prompts in the place named below.
+Eligible data class: [low_sensitivity or named class, with its scope: which data may be in that place]
+Approved actions: work on this project without permission prompts; nothing else is approved by this record.
+Approved environments: [only this place: container, virtual machine, separate machine or separate user account, with its name]
 Keys it holds there: [names, never the keys themselves].
-Effective from: [date]. Date: [date], an expiry or a review date (unlabelled means expiry).
+Effective from: [date]. Date: [date], an expiry or a review date as the owner stated (unlabelled means expiry; a passed expiry ends this approval; a passed review date pauses it until the owner records `REVIEWED <new date>`).
 Risk I accept: most actions run unreviewed, and a mistake or a misleading text can act on everything the agent's account reaches.
 Revoke by closing this issue or commenting REVOKE.
 ```

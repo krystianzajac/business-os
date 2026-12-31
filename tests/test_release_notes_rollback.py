@@ -22,7 +22,7 @@ REGISTER = {"last_id": 1, "last_retro": "2026-12-07", "changes": [
 RELEASES = {"coding": ("8.1.0", "8.0.1"), "gtm": ("4.1.0", "4.0.1"), **{d: ("1.2.0", "1.1.1") for d in (
     "customer-experience", "executive-management", "finance", "it-cybersecurity", "legal-compliance", "operations", "people-culture", "project-management", "quality-management")}}
 
-# the later sets, oldest first: each names those of the eleven that it releases, follows their release before, and its notes say what is new. A set is added in the line before the marker.
+# the later sets, oldest first: each names all eleven, or is declared in SMALLER, and follows the one before it, and its notes say what is new. A set is added in the line before the marker.
 # The earlier release already has the retro recipe, so the notes keep the register and name the file to take back.
 LATER = []
 LATER.append(({"coding": ("8.2.0", "8.1.0"), "gtm": ("4.2.0", "4.1.0"), "customer-experience": ("1.3.0", "1.2.0"), "executive-management": ("1.3.0", "1.2.0"), "finance": ("1.3.0", "1.2.0"), "it-cybersecurity": ("1.3.0", "1.2.0"), "legal-compliance": ("1.3.0", "1.2.0"), "operations": ("1.3.0", "1.2.0"), "people-culture": ("1.3.0", "1.2.0"), "project-management": ("1.3.0", "1.2.0"), "quality-management": ("1.3.0", "1.2.0")}, ("A person's decision is final", "one-list-of-decisions")))
@@ -33,6 +33,7 @@ LATER.append(({"coding": ("8.6.0", "8.5.0"), "gtm": ("4.6.0", "4.5.0"), "custome
 LATER.append(({"coding": ("8.7.0", "8.6.0"), "gtm": ("4.7.0", "4.6.0"), "customer-experience": ("1.7.1", "1.7.0"), "executive-management": ("1.7.1", "1.7.0"), "finance": ("1.7.1", "1.7.0"), "it-cybersecurity": ("1.7.1", "1.7.0"), "legal-compliance": ("1.7.1", "1.7.0"), "operations": ("1.7.1", "1.7.0"), "people-culture": ("1.7.1", "1.7.0"), "project-management": ("1.7.1", "1.7.0"), "quality-management": ("1.7.1", "1.7.0")}, ("In use today", "\"Not run\"")))
 LATER.append(({"coding": ("8.8.0", "8.7.0")}, ("no permission prompts", "neither brings the other")))
 # end of the later sets
+SMALLER = ({"coding": "8.8.0"},)   # the sets that release only some of the eleven, each declared here in full
 NEW_IN = tuple(LATER)
 NEWEST_RELEASES = {pid: pair for releases, _ in LATER for pid, pair in releases.items()}   # each package's newest
 
@@ -103,10 +104,20 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
         for releases, _ in NEW_IN:
             self.way_back(releases)
 
+    def whole(self, releases):
+        """A set names all eleven, or it is declared in SMALLER exactly as it is."""
+        if {pid: version for pid, (version, _) in releases.items()} not in SMALLER:
+            self.assertEqual(set(releases), set(RELEASES))
+
+    def test_a_package_missing_from_any_set_is_noticed(self):
+        for releases, _ in LATER:
+            for pid in releases:
+                with self.subTest(pid=pid, version=releases[pid][0]), self.assertRaises(AssertionError):
+                    self.whole({k: v for k, v in releases.items() if k != pid})
+
     def way_back(self, releases):
         entries = self.entries()
-        self.assertTrue(releases)
-        self.assertLessEqual(set(releases), set(RELEASES))
+        self.whole(releases)
         for pid, (version, earlier) in releases.items():
             with self.subTest(pid):
                 text = (ROOT / "docs" / "release-notes" / f"{pid}-v{version}.md").read_text(encoding="utf-8")
@@ -128,8 +139,7 @@ class RollbackOfTheLaterEleven(unittest.TestCase):
     def test_each_set_is_the_next_step_of_the_same_eleven(self):
         before = RELEASES
         for releases, _ in LATER:
-            self.assertTrue(releases)
-            self.assertLessEqual(set(releases), set(RELEASES))
+            self.whole(releases)
             for pid in releases:
                 self.assertEqual(before[pid][0], releases[pid][1])
             before = {**before, **releases}

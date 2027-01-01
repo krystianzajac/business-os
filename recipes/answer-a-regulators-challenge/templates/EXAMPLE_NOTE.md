@@ -39,7 +39,7 @@ The request: "Ask our tax adviser how clause 7 meets the relief."
 |---|---|
 | The right returns only the price paid and gives no share of the surplus ahead of others. | "first repaid" is a preferred right to assets, whatever its size. |
 
-Example 1 does not help: clause 7 is about assets, not votes. Example 2 looks helpful and cuts the other way: the company's assets were worth 900,000 crowns and the price paid was 50,000 [F1], so the right is not disregarded.
+Example 1 does not help: clause 7 is about assets, not votes. Example 2 looks helpful and cuts the other way: on the day of issue the company's assets were worth 900,000 crowns and the price paid was 50,000 [F1], so the assets could be worth more than the price, and the right is not disregarded.
 
 ## Timing
 
@@ -77,5 +77,5 @@ The time limit for an assessment; whether investors have already claimed the rel
 - E1: tax adviser's email, 2026-03-03.
 - E2: drafting lawyer's letter, 2026-02-20. Not to be used in the reply until the lawyer agrees.
 - V1, V2: constitution as adopted and as amended.
-- F1: valuation by the company's accountant, 2026-05-20.
+- F1: valuation by the company's accountant, signed 2026-06-20, of the assets as at 2026-06-01, the day of issue.
 - D1: draft reply by the finance lead, 2027-09-03.

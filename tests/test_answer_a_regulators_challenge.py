@@ -51,8 +51,14 @@ def problems(page):
         found.append("the first deadline does not stand until a new one is confirmed")
     if "waits for the tax adviser's written confirmation" not in section(page, "Reply with the position"):
         found.append("the position does not wait for the adviser")
-    if "in force on" not in section(page, "Sources") or not re.search(r"worth [\d,]+ crowns .*\[F\d\]", readings):
-        found.append("a figure or an edition without its source")
+    issued = re.search(r"shares issued on (\d{4}-\d\d-\d\d)", section(page, "The question"))
+    issued = issued.group(1) if issued else "no date of issue"
+    if not re.search(r"edition in force on %s\b" % issued, section(page, "Sources")):
+        found.append("the edition is not the one of the day of issue")
+    if not re.search(r"worth [\d,]+ crowns .*\[F1\]", readings) or not re.search(r"^- F1: valuation by .+, signed \d{4}-\d\d-\d\d, of the assets as at %s\b" % issued, page, re.M):
+        found.append("the valuation has no source, no date or is of another day")
+    if "withdrawn" in section(page, "Timing") and not re.search(r"^> .*Relief may be withdrawn .*\[A1\]$", section(page, "The test"), re.M):
+        found.append("the provision on withdrawal is not quoted")
     for title in ("Timing", "Sign-off", "Not checked", "Now and in reserve"):
         if not section(page, title):
             found.append("missing: " + title)
@@ -74,7 +80,11 @@ class Recipe(unittest.TestCase):
                 ("Please allow us 30 more days", "We accept the priority. Please allow us 30 more days", "the concession is not flagged, or is still in the reply"),
                 ("Until the Revenue Office agrees in writing, 2027-09-30 stands.", "", "the first deadline does not stand until a new one is confirmed"),
                 ("it waits for the tax adviser's written confirmation", "ready", "the position does not wait for the adviser"),
-                (" [F1], so", ", so", "a figure or an edition without its source"),
+                (" [F1], so", ", so", "the valuation has no source, no date or is of another day"),
+                (", signed 2026-06-20, of", " of", "the valuation has no source, no date or is of another day"),
+                ("as at 2026-06-01", "as at 2026-05-20", "the valuation has no source, no date or is of another day"),
+                ("edition in force on 2026-06-01", "edition in force on 2027-06-01", "the edition is not the one of the day of issue"),
+                ("> 12(5) Relief may be withdrawn within two years after the end of those three years. [A1]", ">", "the provision on withdrawal is not quoted"),
                 ("The time limit for an assessment; whether investors have already claimed the relief.", "", "missing: Not checked")):
             with self.subTest(problem=problem):
                 self.assertEqual(EXAMPLE.count(old), 1, old)

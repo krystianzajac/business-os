@@ -34,6 +34,8 @@ For facts that more than one person or agent relies on. What a project asked, te
 8. [agent] **Two pages disagree:** say so, show both with their dates, use neither, and ask both owners. A newer date does not settle it.
 9. [agent] **No page has the answer:** say so and ask the person named for the subject. Never fill the gap with a guess, another business's practice or what a model knows.
 10. [agent, person decides] **Withdraw** a page that no longer holds: its top says withdrawn, when, why and which page replaces it. It keeps its name, so an old link finds that and not the old words, and nobody quotes it.
+11. [agent] **Look back before giving a view.** Read the earlier exchanges you may read and the reader may know about, and quote the person's own words where useful. Finish the research and challenge the person asked for first; they carry over to a follow-up that changes the subject or the decision, while a small question on the same matter may get a short answer marked "preliminary, not checked again".
+12. [agent] **Check cited claims blind.** A second check sees only the cited passages and the draft and marks each claim supported or unsupported; an unsupported claim goes out of the draft, because with the surrounding text in view a figure from outside the cited passage slips in.
 
 ## Human touchpoints
 

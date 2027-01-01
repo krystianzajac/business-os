@@ -276,6 +276,26 @@ class Builder(unittest.TestCase):
         self.release(published=True)
         self.refused("no release tag holds this version", "--check")
 
+    def test_a_version_named_as_without_a_plugin_gets_none_before_and_after_its_tag(self):
+        self.publish()
+        before = self.tree()
+        self.version = "8.0.0"
+        self.release()
+        self.differs("plugins/demo-8")                          # without the entry the missing plugin is a fault
+        skills = json.loads((self.repo / "plugins/skills.json").read_text())
+        skills["demo"]["no_plugin_for"] = ["8.0.0"]
+        self.put("plugins/skills.json", json.dumps(skills))
+        self.assertEqual(self.run_it("--check").returncode, 0)
+        self.refused("gets no plugin")
+        self.assertEqual({k: v for k, v in self.tree().items() if k != "skills.json"}, {k: v for k, v in before.items() if k != "skills.json"})
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "8.0.0")
+        self.git("tag", "demo-v8.0.0")
+        self.assertEqual(self.run_it("--check").returncode, 0)
+        shutil.rmtree(self.repo / "plugins/demo-7")             # the last plugin and the catalogue gone together are still a fault
+        shutil.rmtree(self.repo / ".claude-plugin")
+        self.differs("plugins/demo-7")
+
     def test_a_release_candidate_gets_no_plugin_and_the_last_release_stays(self):
         self.publish()
         before = self.tree()
@@ -408,7 +428,9 @@ class PathsAsGitRecords(unittest.TestCase):
         import build_plugin
         pkg, about, reg = build_plugin.package(ROOT, "coding")
         # a candidate gets no plugin and a released one stays as its tag holds it; any other version is built from the folder
-        files, entry = (build_plugin.published(ROOT, build_plugin.major(pkg)) if build_plugin.candidate(pkg) or build_plugin.tagged(ROOT, pkg)
+        # a version without a plugin leaves the last one, coding-9, as its tag holds it
+        name = "coding-9" if pkg["version"] in about.get("no_plugin_for", []) else build_plugin.major(pkg)
+        files, entry = (build_plugin.published(ROOT, name) if name == "coding-9" or build_plugin.candidate(pkg) or build_plugin.tagged(ROOT, pkg)
                         else build_plugin.plugin(ROOT, pkg, about, reg))
         folder = "plugins/%s/" % entry["name"]
         made = {n for n in files if n.startswith(folder)}

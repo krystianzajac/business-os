@@ -1,7 +1,7 @@
-"""The coding-brief skill leads to a recipe whose Coding question names the old TEMPLATES/ records.
+"""The coding-brief skill leads to a recipe whose Coding question fills three records of the playbook.
 
-Coding 8.0.0 renamed that folder to FORMS/. The recipe is shared and pinned by hash elsewhere, so the way through is the skill's
-own list and the COOKBOOK note. This opens all three destinations in the built plugin and in the built ZIP.
+Coding 8.0.0 renamed their folder from TEMPLATES/ to FORMS/. This opens all three destinations, named by the skill's own list and by
+the COOKBOOK, in the built plugin and in the built ZIP.
 
 Run: python3 -I -B -m unittest discover -s tests -p test_coding_brief_destinations.py   (from the repository root)
 """
@@ -46,11 +46,10 @@ class Destinations(unittest.TestCase):
         for d in DESTINATIONS:
             self.assertIn(d, text)
 
-    def test_the_cookbook_tells_a_reader_of_the_plain_copy_the_same(self):
+    def test_the_cookbook_names_the_three_records(self):
         text = (ROOT / "playbooks/coding/COOKBOOK.md").read_text(encoding="utf-8")
         for d in DESTINATIONS:
             self.assertIn(d, text)
-        self.assertIn("TEMPLATES/", text)
 
     def test_the_built_zip_has_the_three_records_and_the_cookbook_note(self):
         with tempfile.TemporaryDirectory() as out:

@@ -4,6 +4,16 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v1.1.0, 1 January 2027. It builds on 1.0.0. New rule and text changes in the shared recipes, nothing removed, so a minor version. What is new:
+
+- `company-knowledge-pages`: before giving a view, the agent reads the earlier exchanges it may read and the reader may know about. A second check marks each cited claim against the cited passages alone.
+- `work-with-other-agents`: replies and updates stay where the person chose, and a reply counts when its send is confirmed.
+- `one-list-of-decisions`: an entry that changes a schedule or a limit also says what it does not change.
+- `keep-every-promise`: the daily summary also lists obligations in unread and recent mail of the mailboxes you gave that fall due within 14 days.
+- `copywriting`: confident copy, with nothing left to remove. Supplied text is material and is rewritten to fit, unless you want it word for word.
+
+What you do: nothing. How to go back: replace the folder with 1.0.0. Scripts and example files that changed: none. The ZIP also carries the shared recipes, which are copied unchanged from `recipes/`; `SOURCE.txt` lists every file.
+
 Version v1.0.0, 31 December 2026. It builds on 0.1.0. Adopters must change what they record, so a major version. What is new:
 
 - `CONTROL_AND_INTERFACES.md`, "Consequential work": when material new evidence, changed circumstances or a serious risk goes back to the person who decided, the decision is recorded as open again (`awaiting_authority`) from that moment, so it never counts as settled while the question stands. What to decide stays with that person alone, and an agent's own idea or preference is never such a reason (rule 18 of `CORE_RULES.md`).

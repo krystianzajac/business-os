@@ -1,10 +1,10 @@
-# Product management playbook v1.0.0
+# Product management playbook v1.1.0
 
 Template: START_HERE v2
 
-Product management playbook v1.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Product management playbook v1.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-**Version 1.0.0, release tag `product-management-v1.0.0`.** It helps an owner decide what to offer or build next, and what to stop. Every route starts switched off or in shadow mode, and the playbook grants no authority by itself: a person switches on what the agents may do. What is new is in [CHANGELOG.md](CHANGELOG.md), what was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md), and what to watch for is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md). It requires the Common Architecture v0.1 as released in core 0.1.2, SHA-256 `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`, with its two modules; [COMMON_PIN.md](COMMON_PIN.md) names all three. The contract is a separate page: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/COMMON_ARCHITECTURE.md).
+**Version 1.1.0, release tag `product-management-v1.1.0`.** It helps an owner decide what to offer or build next, and what to stop. Every route starts switched off or in shadow mode, and the playbook grants no authority by itself: a person switches on what the agents may do. What is new is in [CHANGELOG.md](CHANGELOG.md), what was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md), and what to watch for is in [KNOWN_LIMITS.md](KNOWN_LIMITS.md). It requires the Common Architecture v0.1 as released in core 0.1.2, SHA-256 `89f2ecaba43142a575ea8f4ff2661387ddc58f441eaba6624df033ed74d9f34b`, with its two modules; [COMMON_PIN.md](COMMON_PIN.md) names all three. The contract is a separate page: [read it in the repository](https://github.com/krystianzajac/business-os/blob/main/core/COMMON_ARCHITECTURE.md).
 
 **What it does for an owner.** It keeps you working on the right thing. You say what you want this quarter, which customer problem stands in the way, and what small, cheap test would show whether your idea helps. The agent drafts, tracks and reminds. It tells you on a date you set when something is not working, so that you can stop it. You decide: nothing starts on an idea until you mark it *next*.
 

@@ -29,7 +29,9 @@ RULE_MARKS = ("**Give the reader their reason.**", "never state it as a fact",
               "**No long dashes.**", "Never an em dash or an en dash.",
               "**A shortened text is never stronger than its source.**", 'Keep "can" and "may".',
               'Add no "most", no time and no group that the source does not have',
-              "**After a correction, search the whole text.**", "companion texts", "Tick off each requested fix.")
+              "**After a correction, search the whole text.**", "companion texts", "Tick off each requested fix.",
+              "**Confident copy: nothing left to remove.**", "Say what it offers, and stop.",
+              "**Supplied text is material.**", "unless they want it word for word")
 LONG_DASH = re.compile("[\u2013\u2014]")
 
 

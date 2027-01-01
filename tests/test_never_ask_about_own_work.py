@@ -47,7 +47,7 @@ class NoCompliancePolice(unittest.TestCase):
     def test_the_writing_rules_say_it_too(self):
         folder = PLAYBOOKS.parent / "recipes" / "copywriting"
         for name in ("SKILL.md", "RECIPE.md"):
-            self.assertIn("**No unrequested caveats.**", (folder / name).read_text(encoding="utf-8"), name)
+            self.assertIn("**Confident copy: nothing left to remove.**", (folder / name).read_text(encoding="utf-8"), name)
 
 
 if __name__ == "__main__":

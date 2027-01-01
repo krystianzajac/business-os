@@ -1,6 +1,6 @@
 # Scouting before implementation
 
-Added in v6.12.0. This page, [FORMS/SCOUT_BRIEF.md](../FORMS/SCOUT_BRIEF.md), [AGENTS/scout.md](../AGENTS/scout.md), `CONTROL/scripts/list_test_collaborators.py` and its tests describe one Build step. They grant no authority. It is a trial: it is kept only if the measurement below shows it helps.
+Added in v6.12.0. This page, [FORMS/SCOUT_BRIEF.md](../FORMS/SCOUT_BRIEF.md), [AGENTS/scout.md](../AGENTS/scout.md), `CONTROL/scripts/list_test_collaborators.py` and its tests describe one Build step. They grant no authority. The step is required where section 1 says; section 4 measures whether it helps.
 
 Source: a contributor suggested the method. Before a medium or large change, a separate run builds the context, and a fresh implementer gets only that brief. With a good brief, a smaller model implements well.
 
@@ -46,19 +46,19 @@ The detail lives in the on-demand files, not in the always-loaded rules. No core
 
 ## 4. Measure it, then keep or revert
 
-Run scouting as a bounded experiment under [`OPERATIONS/LESSONS_AND_IMPROVEMENT.md`](LESSONS_AND_IMPROVEMENT.md#the-improvement-loop), not as a standing rule:
+Scouting is the standing rule of section 1. Each project measures what it costs and gives, under [`OPERATIONS/LESSONS_AND_IMPROVEMENT.md`](LESSONS_AND_IMPROVEMENT.md#the-improvement-loop):
 
-- **Trial.** The next eligible T1 and T2 changes in one project, with a limit on count and time set before the start.
-- **Baseline.** Comparable changes made without scouting, in the same project and period where possible.
+- **Sample.** The first T1 and T2 changes that need a scout brief, with a limit on count and time set before the start.
+- **Baseline.** Comparable changes made before scouting, in the same project and period where possible.
 - **Three metrics** ([what to measure](LESSONS_AND_IMPROVEMENT.md#what-to-measure)): rework rounds to an accepted change; time from ready task to accepted change; cost, counting the Scout's run as well as the implementer's. Also record how many scout brief errors the implementers flagged.
-- **Thresholds, agreed before the start.** Keep scouting if rework rounds or total cost (Scout included) falls, neither rises, quality does not fall, and the median time from ready task to accepted change rises by no more than 25%. Otherwise revert. The lead records these thresholds, or stricter ones, on the trial card before the first scouted task.
-- **Decision.** The lead proposes keep, revert or more evidence against those thresholds; the DA challenges it. If it lowers review coverage or test scope, revert it whatever it saves. No numbers are claimed before the trial.
+- **Thresholds, agreed before the start.** Keep scouting if rework rounds or total cost (Scout included) falls, neither rises, quality does not fall, and the median time from ready task to accepted change rises by no more than 25%. Otherwise revert. The lead records these thresholds, or stricter ones, on the measurement card before the first scouted task.
+- **Decision.** The lead proposes keep, revert or more evidence against those thresholds; the DA challenges it. If it lowers review coverage or test scope, revert it whatever it saves. A revert takes effect only when the owner has decided it; until then scouting stays. No numbers are claimed before the measurement.
 
 ## 5. Optional helper: list test collaborators
 
 `CONTROL/scripts/list_test_collaborators.py FILE ...` lists, for each given file, the test files that import it, and what else each of those tests imports. It reads Python imports and JavaScript and TypeScript imports with literal relative paths. It is read-only and writes nothing. It gives the Scout leads, not proof: it does not see run-time imports, fixtures or path aliases, and only direct imports count. Python tests are parsed; JavaScript and TypeScript results are literal import matches, syntax unchecked, and say so. It says "none found" only after a complete scan with no unreadable file and no unlistable folder. Exit 0 complete, 2 bad target, 3 incomplete: a test file could not be read or parsed, or a folder could not be listed; it then names each one and never says "none found". Its tests in `CONTROL/tests/test_list_test_collaborators.py` run it as a process and check every exit code and the absence of misleading text.
 
-Success: the trial's three metrics, against the baseline. Rollback: remove the scouting sentence, the lines that name the scout brief and these files; nothing else depends on them.
+Success: the three metrics, against the baseline. Rollback: remove the scouting sentence, the lines that name the scout brief and these files; nothing else depends on them.
 
 ## Limits
 

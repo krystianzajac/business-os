@@ -232,10 +232,20 @@ class Rehearsal(unittest.TestCase):
     """A test starts from the smallest state it needs: the world below holds the tools' empty folders, the invented records and the control
     records. Each step of the path is a method, and a case calls only the steps up to the hand-over it tests."""
 
+    built = None  # the rendered files, made once for all classes of a run: every case only reads them
+
     @classmethod
     def setUpClass(cls):
-        cls.shared = Path(tempfile.mkdtemp(prefix="rehearsal-")).resolve()
-        cls.addClassCleanup(shutil.rmtree, cls.shared, True)
+        if Rehearsal.built is None:
+            shared = Path(tempfile.mkdtemp(prefix="rehearsal-")).resolve()
+            unittest.addModuleCleanup(shutil.rmtree, shared, True)
+            unittest.addModuleCleanup(setattr, Rehearsal, "built", None)
+            Rehearsal.built = cls.render_all(shared)
+        cls.rendered = Rehearsal.built
+        cls.render = {r: json.loads(p.read_text()) for r, p in cls.rendered.items()}
+
+    @staticmethod
+    def render_all(shared):
         base = CONTRACT / "examples" / "base.json"
         checked = run([BLUEPRINT, "validate", base, FINANCE])  # the two real Finance Blueprints validate with the example Base
         assert checked.returncode == 0, checked.stdout
@@ -244,13 +254,13 @@ class Rehearsal(unittest.TestCase):
 
         def systems(caps):
             return [{"id": s, "kind": "records", "endpointRef": f"system://example-ltd/{s}"} for s in sorted({c.rsplit('.', 1)[0] for c in caps})]
-        cls.rendered = {r: build_and_render(cls.shared / r, f"finance-{r}", paths[r], base, systems(allow[r]), allow[r]) for r in paths}
-        poster = cls.shared / "finance-poster-test.blueprint.json"
+        rendered = {r: build_and_render(shared / r, f"finance-{r}", paths[r], base, systems(allow[r]), allow[r]) for r in paths}
+        poster = shared / "finance-poster-test.blueprint.json"
         poster_blueprint(poster)
-        cls.rendered["poster"] = build_and_render(
-            cls.shared / "poster", "finance-poster-test", poster, base, [{"id": "test-connector", "kind": "test-connector", "endpointRef": "test://example-ltd/connector"}],
+        rendered["poster"] = build_and_render(
+            shared / "poster", "finance-poster-test", poster, base, [{"id": "test-connector", "kind": "test-connector", "endpointRef": "test://example-ltd/connector"}],
             ["test-connector.ledger.read", "test-connector.ledger.write", "test-connector.mail.send"], writes=True)
-        cls.render = {r: json.loads(p.read_text()) for r, p in cls.rendered.items()}
+        return rendered
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="rehearsal-case-")).resolve()

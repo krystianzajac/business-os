@@ -51,6 +51,74 @@ LESSONS = {
          "move the clock past the limit"),
     ),
 }
+# A second set on the same pages: added to the entries above, so each rule is one more tuple.
+MORE = {
+    "CONTROL/RELEASE_ENFORCEMENT.md": (
+        ("What runs on real parts", "before it is named ready and before the owner's first step", "stand-ins hide faults that stop the real start", "the record lists what stayed simulated",
+         "watched at the first real start", "a file only its author can read", "the stand-in suite passes, this run fails"),
+        ("A setting is read the way the running part reads it", "for each part", "a part that reads its own file, even in the same process", "turn it off where one part reads it"),
+    ),
+    "BOOTSTRAP/QUALITY_BASELINE.md": (
+        ("Nor does a fixed wait show that nothing happens", "count the program's own rounds", "its first trace, not its last effect", "delay the forbidden start"),
+        ("A last line that says PASS is not a result", "against the number expected", "denied (its own exit code), let through, did not run; only denied passes", "withhold one input, then remove the probed command"),
+        ("An installer or package is run from the form in which it is delivered", "not only from the working folder", "lock a file in the packing step"),
+        ("An upgrade script may stop anywhere", "Each progress marker names its item", "written whole beside the old one, then swapped in", "one list of open windows",
+         "An undo saves the logs first", "by a relative path from another folder", "stop after the first item and resume", "stop in mid-write: the old file is whole", "run the scripts in both orders"),
+        ("A tool the agent has is not yet a tool it finds", "the words people use for the job", "each search returns the tool", 'fails a search for "spreadsheet"'),
+        ("A freeze of the thread that times the moment uses it up", "each started when the one before ends", "hold that thread 40, 250 and 450 ms", "One timer for the whole moment fails"),
+        ("gets no retry loop", "until it fails 3 times of 3", "a temporary detector that reports writes into a deleted folder", "a test the detector did not run fails this"),
+        ("a worker thread in it raised an exception", "a hook for uncaught thread exceptions makes that test fail", "a planted worker that raises turns its test red"),
+    ),
+    "MASTER_PLAYBOOK.md": (
+        ("is tested only when somebody has run it in that order", "a README included", "a written way back that works after its window is closed", "A way back compares first",
+         "refuses, or saves the present state, before it changes anything", "the change is not lost"),
+    ),
+    "OPERATIONS/SCOUTING.md": (
+        ("The step is required where section 1 says",),
+        ("Scouting is the standing rule of section 1",),
+        ("A revert takes effect only when the owner has decided it",),
+    ),
+    "AGENTS/lead.md": (
+        ("No run without a budget", "a named model, a named effort and a budget", "counted after each run", "warn at half, stop at the limit", "found known faults in several old changes and stayed quiet on a clean one",
+         "settings that name no model or effort are found", "a run past the budget is reported and no other starts", "not a subscription's tokens or allowance"),
+    ),
+    "OPERATIONS/AGENT_TEAM_CONVENTIONS.md": (
+        ("Work goes to review finished and tested", "the repaired places and their neighbours", "the author first searches for the whole class of the fault"),
+    ),
+    "OPERATIONS/DISK.md": (("End only processes you started yourself, by their number (PID), never by name", "a second process of the same name; after your clean-up it still runs"),
+        ("Measure the whole account", "job and session temporary folders outside the projects", "cleared only by its owner", "with an end date", "a gap above 10 per cent"),),
+    "BOOTSTRAP/SERVICE_ACCESS.md": (("share one account at a provider", "Design advice", "for sending only and for its own domain", "delete the old key last", "not in the days before a release",
+        "a leaked key is revoked at once", "project A's key cannot read what project B sent"),),
+    "START_HERE.md": (("end only processes you started, by PID, never by name",), ("What each version changed, and what an adopter then does differently",),),
+    "COOKBOOK.md": (("For the record that the recipe's Coding question fills",),),
+    "CHANGELOG.md": (
+        ("not the two that the first hour requires, the disk watchdog and the copies report hook",),
+        ("where only one provider's model is available, the review says so and the owner accepts that gap",),
+        ("released since, tag `coding-v8.0.0`",),
+        ("released since, tag `coding-v7.0.0`",),
+        ("names the `FORMS/` records",),
+    ),
+}
+# Coding 10.0.0, the last set: recovery code, proof behind a report, a wish that becomes a rule, old states and security reports.
+for page, more in {
+    "BOOTSTRAP/QUALITY_BASELINE.md": (("Recovery, stop and permission code starts from its states", "Before the first review", "healthy, half finished, a part missing, access expired", "what happens in each",
+        "every writer of each shared file and the lock they share", "makes the n-th outside call fail, for every n until none is left", 'Each "X is refused" has a test that tries X and sees it refused'),),
+    "CONTROL/RELEASE_ENFORCEMENT.md": (('"sent" is reported with the message\'s address', '"pushed" with the commit read back from the remote', '"tests pass" and "ready" with the exit code of that exact commit', "Without the result the word is not used"),),
+    "AGENTS/lead.md": (("come from the result, never from the command given",),
+        ("its own line in the project's core rules", "a pointer in the role that makes and in the role that judges", "Search for texts that ask for the opposite", "add one test", "look at real output a week later"),),
+    "AGENTS/implementer.md": (("no support for an old state or version unless you can name a real place where it exists", "the states, the writers and their locks before the first review", "T23"),),
+    "AGENTS/independent-verifier.md": (("with no real place named is a finding", "T23 asks"),),
+    "AGENTS/combined-reviewer.md": (("with no real place named is a finding", "T23 asks"),),
+    "SECURITY/CONTINUOUS_SECURITY.md": (("A security report is closed together with its repair", "a regular check counts the reports still open after a few days"),),
+}.items():
+    MORE[page] = MORE.get(page, ()) + more
+for page, more in MORE.items():
+    LESSONS[page] = LESSONS.get(page, ()) + more
+GONE = {
+    "OPERATIONS/SCOUTING.md": ("not as a standing rule", "It is a trial"),
+    "START_HERE.md": ("This version also sharpens", "It builds on 8.0.1"),
+    "COOKBOOK.md": ("still names the old",),
+}
 RELEASE_DEFAULT = "Default: `protected_ci`."
 
 
@@ -78,6 +146,14 @@ class Lessons(unittest.TestCase):
                 for word in words:
                     with self.subTest(word[:40]):
                         self.assertNotEqual(missing(text.replace(word, ""), words), [])
+
+    def test_the_older_sentences_are_gone(self):
+        for page, sentences in GONE.items():
+            text = flat(page)
+            self.assertEqual(missing(text, sentences), list(sentences), page)
+            for sentence in sentences:
+                with self.subTest(sentence):
+                    self.assertNotEqual(missing(text + " " + sentence, sentences), list(sentences))
 
     def test_the_release_rule_still_names_the_default_and_the_rules_stay_short(self):
         core = (CODING / "CORE_RULES.md").read_text(encoding="utf-8")

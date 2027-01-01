@@ -39,7 +39,7 @@ SLOW = {
     "tests/test_validate_packages.py": 60,
     "tests/test_finance_rehearsal.py": 211,
     "tests/test_checked_actions.py": 155,
-    "tests/test_figures_safeguards.py": 560,
+    "tests/test_figures_safeguards.py": 160,
     "tests/test_quotes_safeguards.py": 110,
     "tests/test_figures.py": 112,
     "tests/test_test_connector_operations.py": 71,
@@ -53,7 +53,7 @@ SLOW = {
     "tests/test_shared_memory.py": 23,
     "tests/test_department_packages.py": 21,
     "tests/test_invoice_rehearsal.py": 20,
-    "tests/test_agent_github_app_auth.py": 143,
+    "tests/test_agent_github_app_auth.py": 40,
     "tests/test_check_versions.py": 17,
     "tests/test_operations_blueprints.py": 16,
 }

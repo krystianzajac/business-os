@@ -384,6 +384,11 @@ class Recipe(unittest.TestCase):
             r = run("add", reg, "--to", "customer, order 1", "--where", "message-77", "--what", "send it", "--made", "9999-12-31")
             self.assertEqual((r.returncode, "Traceback" in r.stderr, reg.read_bytes()), (2, False, before))
 
+    def test_the_recipe_covers_dated_obligations_in_unread_mail(self):
+        for words in ("obligations in unread and recent mail", "mailboxes you were given", "fall due within 14 days, task or no task", "when first found, again 7 and 2 working days before, and otherwise not",
+                      "a claim until the sender is known", "a payment link is never followed, only named"):
+            self.assertIn(words, self.TEXT)
+
     def test_the_recipe_states_its_rules(self):
         for words, why in (("| Status | draft-only |", "not draft-only"), ("never promises money", "money is not excluded"),
                            ("recorded when it is approved", "the approval rule is missing"),

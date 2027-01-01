@@ -12,7 +12,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 RECIPE_DIR="$HERE/../../../recipes/agent-github-app-auth"
 TOOL="$RECIPE_DIR/bin/app-gh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/app-gh-test.XXXXXX")"
-PORT=$((20000 + RANDOM % 20000))
+PORT="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"   # a free port: several runs may be side by side
 PASS=0; FAIL=0
 BACKENDS="file"; [ "${1:-}" = "--keychain" ] && BACKENDS="file keychain"
 

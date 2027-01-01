@@ -53,11 +53,11 @@ def problems(page):
         found.append("the position does not wait for the adviser")
     issued = re.search(r"shares issued on (\d{4}-\d\d-\d\d)", section(page, "The question"))
     issued = issued.group(1) if issued else "no date of issue"
-    if not re.search(r"edition in force on %s\b" % issued, section(page, "Sources")):
+    if not re.search(r"^- A1: .*edition in force on %s\b" % issued, section(page, "Sources"), re.M):
         found.append("the edition is not the one of the day of issue")
     if not re.search(r"worth [\d,]+ crowns .*\[F1\]", readings) or not re.search(r"^- F1: valuation by .+, signed \d{4}-\d\d-\d\d, of the assets as at %s\b" % issued, page, re.M):
         found.append("the valuation has no source, no date or is of another day")
-    if "withdrawn" in section(page, "Timing") and not re.search(r"^> .*Relief may be withdrawn .*\[A1\]$", section(page, "The test"), re.M):
+    if not re.search(r"^> .*Relief may be withdrawn .*\[A1\]$", section(page, "The test"), re.M):
         found.append("the provision on withdrawal is not quoted")
     for title in ("Timing", "Sign-off", "Not checked", "Now and in reserve"):
         if not section(page, title):
@@ -84,6 +84,7 @@ class Recipe(unittest.TestCase):
                 (", signed 2026-06-20, of", " of", "the valuation has no source, no date or is of another day"),
                 ("as at 2026-06-01", "as at 2026-05-20", "the valuation has no source, no date or is of another day"),
                 ("edition in force on 2026-06-01", "edition in force on 2027-06-01", "the edition is not the one of the day of issue"),
+                ("sections 12(2) and 12(5), edition in force on 2026-06-01, unchanged to 2027-09-02, the day it was read.\n- G1:", "sections 12(2) and 12(5), edition in force on 2027-06-01.\n- G1: edition in force on 2026-06-01,", "the edition is not the one of the day of issue"),
                 ("> 12(5) Relief may be withdrawn within two years after the end of those three years. [A1]", ">", "the provision on withdrawal is not quoted"),
                 ("The time limit for an assessment; whether investors have already claimed the relief.", "", "missing: Not checked")):
             with self.subTest(problem=problem):

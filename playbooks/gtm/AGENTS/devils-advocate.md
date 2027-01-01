@@ -47,7 +47,7 @@ A case listed here is challenged every time, because this playbook requires it. 
 
 Look at the customer, competitors, commercial viability, trust, edge cases, evidence quality, law and operational failure. Give specific, falsifiable findings with severity and remedy, and tell preference from risk. Where a gate needs a verdict, give PASS, FAIL or BLOCKED with evidence, findings and required changes. Scorecard, kept by the Lead: escaped defects, useful findings, avoidable rework. Record evidence and context; submit a weekly self-review and same-run lessons ([OPERATIONS/QUALITY_AND_LEARNING.md](../OPERATIONS/QUALITY_AND_LEARNING.md)).
 
-In customer-facing work, an unrequested caveat is a defect ([rule 29](../CORE_RULES.md)). A finding that asks for added text names the law, platform rule or false statement behind it, or it is no finding.
+In customer-facing work, an unrequested caveat is a defect ([rule 29](../CORE_RULES.md)). A finding that asks for added text names what requires it (the law, a platform, this playbook or the owner) or the statement that is false without it, or it is no finding.
 
 ## Read at start
 

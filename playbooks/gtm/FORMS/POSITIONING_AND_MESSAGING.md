@@ -156,7 +156,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Qualifiers, including dates and limits from the claims register, are written inside the claim's sentence, not beside it or in a footnote.
 - [ ] Each claim's basis column says whether it rests on a confirmed outcome, an observed indicator (usage, survey, trial signal) or a fact, and the wording matches.
 - [ ] Anything not yet released is labelled as planned, with no date unless approved.
-- [ ] Illustrative images are labelled as such.
+- [ ] No image shows a product, screen or result that does not exist.
 - [ ] Comparison claims are about verifiable facts, dated, and scheduled for re-checking.
 - [ ] No invented testimonials, statistics, customer names or logos.
 - [ ] Objection wording in quotation marks is verbatim with a source ID; anything else is written as a paraphrase, and a persona is named only if a persona document defines it; otherwise the attribution is marked assumption.
@@ -297,5 +297,5 @@ For a new adopter with no register, item 1 would be "Name the claims approver", 
 - **Using PROPOSED claims because they sound good.** The status exists to stop exactly that.
 - **Testimonials without permission.** Interview consent is not permission to publish.
 - **One message for everyone.** The owner and the engineer need different pillars emphasised.
-- **Waiting for a register that does not exist.** Draft the starter register, label the pitches, and make naming the approver the first open decision.
+- **Waiting for a register that does not exist.** Draft the starter register, name the pitches as drafts in the handover note, and make naming the approver the first open decision.
 - **Ignoring the blocked list.** Tell the team what not to say; regulated claims cause the most damage.

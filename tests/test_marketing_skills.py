@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 IDS = (
     "ideal-customer-profile",  # recipe
     "customer-journey-map",  # recipe
+    "offer-and-landing-page",  # recipe
 )
 FOUNDATION = ("ideal-customer-profile", "customer-journey-map")
 SHARED = ("## Inputs", "## Steps", "## What you hand over", "## The one number", "## Worked example")
@@ -55,7 +56,7 @@ def faults(root, rid):
         made = "".join((root / "recipes" / source / "SKILL.md").read_text(encoding="utf-8") for source in FOUNDATION)
         errs += [f"Inputs do not start from {source}" for source in FOUNDATION if f"`{source}`" not in inputs]
         errs += [f"Inputs name a field nobody hands over: {field}" for field in re.findall(r"(?<!\*)\*([^*\n]+)\*(?!\*)", inputs)
-                 if not re.search(rf"(?m)(^|\| ){re.escape(field)}( \||:)", made)]
+                 if not re.search(rf"(?m)(^|\| ){re.escape(field)}( \||:|$)", made)]
     registry = {p["id"]: p for p in json.loads((root / "packages.json").read_text(encoding="utf-8"))["packages"]}
     if registry.get(rid, {}).get("path") != f"recipes/{rid}":
         errs.append("not in packages.json")

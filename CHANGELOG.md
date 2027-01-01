@@ -23,13 +23,13 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 Each playbook's own CHANGELOG.md has the details; release notes with the way back are in `docs/release-notes/`.
 
-## Coding 10.1.0 (prepared, not yet published)
+## Coding 11.0.0 (prepared, not yet published)
 
 **A change is released as fast as possible, in production at a pre-agreed time.** No release day and no collecting of changes; the checks stay and run in parallel.
 
 | Package | Version | Tag | Follows |
 |---|---|---|---|
-| Coding playbook | 10.1.0 | `coding-v10.1.0` | 10.0.0 |
+| Coding playbook | 11.0.0 | `coding-v11.0.0` | 10.0.0 |
 
 It is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. This version has no plugin.
 

@@ -94,7 +94,7 @@ class EverySectionIsThere(Words):
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         current = self.current_candidate()
-        self.assertRegex(current, r"^(8\.(1\.0(-rc\.\d+)?|[2345678]\.0)|9\.0\.0|10\.[01]\.0)$")
+        self.assertRegex(current, r"^(8\.(1\.0(-rc\.\d+)?|[2345678]\.0)|9\.0\.0|1[01]\.0\.0)$")
         for page in PLAYBOOK.rglob("*.md"):
             self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
 

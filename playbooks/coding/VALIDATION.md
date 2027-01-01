@@ -17,9 +17,9 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
-### This revision, 10.1.0 (1 January 2027)
+### This revision, 11.0.0 (1 January 2027)
 
-10.1.0 changes text only: when a ready change is released, before and after the product is in production.
+11.0.0 changes text only: when a ready change is released, before and after the product is in production.
 
 - **Repository checks:** `tests/test_release_when_ready.py` holds the rule in each of its places. No script checks that a team releases when it is ready. No independent review.
 

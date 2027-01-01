@@ -15,7 +15,7 @@
     {
       "id": "coding",
       "type": "playbook",
-      "version": "10.1.0",
+      "version": "11.0.0",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/coding",
@@ -50,7 +50,7 @@
         },
         "on_demand": "START_HERE.md names the bootstrap (BOOTSTRAP/), route (ROUTES/) and operations (OPERATIONS/) files; read them only when the task needs them."
       },
-      "manifest_sha256": "588508820d55ea04aadf9804fca31fef20fe4d1b25ce4f82d9e9d143f255fd90"
+      "manifest_sha256": "2ae4402d83e16cb9399873247b54a4016f1610a0c7fb1d8e9b26b4d644e9a4fb"
     },
     {
       "id": "gtm",

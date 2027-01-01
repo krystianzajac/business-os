@@ -1,6 +1,6 @@
 {
   "coding": {
-    "no_plugin_for": ["10.0.0", "10.1.0"],
+    "no_plugin_for": ["10.0.0", "11.0.0"],
     "title": "Coding Playbook",
     "description": "How a team of people and AI agents plans, builds, reviews and releases software. Opens the playbook's own pages when they are needed.",
     "tested": [

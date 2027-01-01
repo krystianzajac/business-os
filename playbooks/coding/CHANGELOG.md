@@ -4,7 +4,7 @@ Template: CHANGELOG v1
 
 ## Changes
 
-Version v10.1.0, 1 January 2027 (release prepared, not yet published). It builds on 10.0.0.
+Version v11.0.0, 2 January 2027 (release prepared, not yet published). It builds on 10.0.0. Adopters must change how they schedule releases, so by `core/VERSIONING.md` this is a major version.
 
 - **A change is released as fast as possible, in production at a pre-agreed time** (`CORE_RULES.md`, rule 10; `MASTER_PLAYBOOK.md`, section 6, step 6; `AGENTS/lead.md`).
 - **The start-up decisions ask whether the product is in production and which times suit** (`START_HERE.md`).

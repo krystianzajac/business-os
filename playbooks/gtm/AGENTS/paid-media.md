@@ -34,6 +34,8 @@ Plan costed campaigns, monitor pacing and guardrails, and coordinate assets and 
 
 Costed plan, approved launch manifest, spend ledger and readout.
 
+Customer-facing work says what it offers, and stops: no caveats, hedges, explainers or labels. Take away until nothing is left to remove ([rule 29](../CORE_RULES.md)).
+
 - Scorecard: Incremental contribution, CAC, budget accuracy, qualified conversions. Record evidence and context; submit weekly self-review and same-run lessons. See [OPERATIONS/QUALITY_AND_LEARNING.md](../OPERATIONS/QUALITY_AND_LEARNING.md).
 
 ## May do alone

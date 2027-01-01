@@ -34,6 +34,8 @@ Check actual assets, records and tool configuration against acceptance criteria.
 
 Test evidence, hash and version, verdict and residual limitations.
 
+In customer-facing work, an unrequested caveat is a defect ([rule 29](../CORE_RULES.md)). A finding that asks for added text names the law, platform rule or false statement behind it, or it is no finding.
+
 - Scorecard: False-pass rate, coverage, post-release defect detection. Record evidence and context; submit weekly self-review and same-run lessons. See [OPERATIONS/QUALITY_AND_LEARNING.md](../OPERATIONS/QUALITY_AND_LEARNING.md).
 
 ## May do alone

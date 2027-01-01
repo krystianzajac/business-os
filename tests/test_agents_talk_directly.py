@@ -73,6 +73,9 @@ def departments():
     return sorted(p.parent.name for p in PLAYBOOKS.glob("*/CORE_RULES.md") if p.parent.name != "coding")
 
 
+ADDED_SINCE = {"gtm": {29}}      # rules a playbook gained after these two; they keep their numbers
+
+
 def rules_after_decision(text):
     """(number of the decision rule, number and text of the rule right after it) in the Authority section."""
     section = text.split("## Authority\n", 1)[1]
@@ -89,7 +92,7 @@ class Present(unittest.TestCase):
                 n1, body1, n2, body2 = rules_after_decision(text)
                 self.assertIn("A person's decision is final", body1)
                 self.assertEqual(missing(body2, DEPARTMENT_WORDS), [])
-                numbers = [int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text)]
+                numbers = [int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text) if int(n) not in ADDED_SINCE.get(name, ())]
                 self.assertEqual(n2 + 1, max(numbers), "only the rule on the mark came after it")
                 self.assertEqual(n1, n2 - 1)
                 self.assertEqual(numbers.count(n2), 1)
@@ -105,7 +108,7 @@ class Present(unittest.TestCase):
             with self.subTest(name):
                 number, body = rule_of(name, FOR_HEAD)
                 text = (PLAYBOOKS / name / "CORE_RULES.md").read_text(encoding="utf-8")
-                self.assertEqual(number, max(int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text)))
+                self.assertEqual(number, max(int(n) for n in re.findall(r"(?m)^- \*\*(\d+)\.\*\*", text) if int(n) not in ADDED_SINCE.get(name, ())))
                 self.assertIn(FOR_HEAD, text.split("## Authority\n", 1)[1].split("\n## ", 1)[0])
                 self.assertEqual(missing(body, FOR_CORE_WORDS if name == "coding" else FOR_WORDS), [])
 

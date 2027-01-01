@@ -4,6 +4,20 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v5.0.0 | 1 January 2027
+##### If you are on 4.7.0
+Stop writing a draft label or status on pages, ads, emails and pitches. Record it in the claims table and the handover note. Nothing unapproved is published, as before. To keep a label on copy, say so in your private profile.
+
+##### What is different
+- Core rule 29, "Confident copy, nothing left to remove": no disclaimer, hedge or label that the law, a platform or the owner does not require. The making and reviewing roles point to it, and an unrequested caveat is a defect.
+- Forms no longer ask for a draft label on copy.
+
+##### What is stricter
+A reviewer who asks for added text names the law, platform rule or false statement behind it.
+
+##### Scripts and example files that changed
+None.
+
 #### v4.7.0 | 30 December 2026
 ##### If you are on 4.6.0
 Nothing breaks if you change nothing. New briefs and persona cards have one more point each.

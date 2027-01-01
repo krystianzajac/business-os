@@ -36,7 +36,7 @@ Do not use it:
 
 The playbook's claims rules apply to everything here: material product, performance, comparison, pricing, guarantee, customer and testimonial statements go into the claims register with evidence, date, source owner, audience, approved wording, qualifiers, limits, approver and expiry. No external use until the entry is APPROVED or APPROVED_WITH_LIMITS.
 
-**Drafting before a claims register exists.** A new adopter usually has no claims register and no named claims approver. Do not stop. Create a starter claims register as part of the draft (section 8), with every claim PROPOSED and its evidence, or Unknown with how and from whom it will be obtained. Use those claims in the draft message house, pitches and objection responses, and label each of those sections "draft: claims not yet approved". List naming the claims approver as the first entry in open decisions and next actions (section 10). The pitches stay unusable externally until each claim they use is APPROVED or APPROVED_WITH_LIMITS by that approver.
+**Drafting before a claims register exists.** A new adopter usually has no claims register and no named claims approver. Do not stop. Create a starter claims register as part of the draft (section 8), with every claim PROPOSED and its evidence, or Unknown with how and from whom it will be obtained. Use those claims in the draft message house, pitches and objection responses, naming those sections as drafts in the handover note, not in them. List naming the claims approver as the first entry in open decisions and next actions (section 10). The pitches stay unusable externally until each claim they use is APPROVED or APPROVED_WITH_LIMITS by that approver.
 
 **Service businesses.** Read "product owner" as whoever can confirm what the business actually delivers (often the founder or service lead), "features" as the components of the service, and "usage data" as delivery records such as bookings, jobs or engagements.
 
@@ -129,12 +129,12 @@ If no claims approver is named, item 1 is "Name the claims approver". Missing pr
 ## How an agent runs it
 
 1. **Confirm brief and inputs.** Check the authorised task, accountable owner, and versions of the ICP, personas and competitor analysis being used. Note any missing input as a risk.
-2. **If prerequisites are missing.** If any of these is missing (the ICP, personas, competitor analysis, confirmed product (or service) facts, a claims register or a named claims approver), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. Without a claims register, follow "Drafting before a claims register exists" under Inputs and evidence. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the ICP, personas, competitor analysis, confirmed product (or service) facts, a claims register or a named claims approver), proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist. Without a claims register, follow "Drafting before a claims register exists" under Inputs and evidence. If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Gather product facts.** Ask the product owner to confirm the feature list, known limits and what is not yet released. Never describe roadmap items as available, and never invent features or product screens.
 4. **Mine customer language.** Pull verbatim phrases from the evidence log for pains, value and objections. Use them to choose words, not as public quotes.
 5. **Draft the canvas** in order, marking evidence and assumptions.
 6. **Build the claims list.** For every proof point, create or reuse a claims register entry with status PROPOSED, evidence reference, sample size and date, and define every evidence and assumption ID in section 9. Ask data owners for anything missing. If evidence does not exist, the proof point stays PROPOSED or is dropped. If no register exists, section 8 becomes the starter register (see "Drafting before a claims register exists").
-7. **Draft the message house, pitches and objection handling.** Final versions use only claims that are APPROVED or APPROVED_WITH_LIMITS for the intended surfaces. Until then, draft them with PROPOSED claims and label each section "draft: claims not yet approved"; they are not for external use. Never use a BLOCKED claim.
+7. **Draft the message house, pitches and objection handling.** Final versions use only claims that are APPROVED or APPROVED_WITH_LIMITS for the intended surfaces. Until then, draft them with PROPOSED claims and name each draft section in the handover note; they are not for external use. Never use a BLOCKED claim.
 8. **Independent challenge.** Devil's Advocate review: would a sceptical customer believe this, is any comparison misleading, do qualifiers sit inside the sentence they qualify, is anything over-promised?
 9. **Message testing.** Propose tests with legitimate evidence (interviews, a landing page experiment, sales call trials). Tests that reach the public are external work and follow the approval route for that channel.
 10. **What the agent may do alone.** Research, drafting, register entries in PROPOSED status, internal analysis (tier T0).
@@ -152,7 +152,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every unique attribute is stated as a verifiable fact, not an adjective, and marked evidence or assumption.
 - [ ] Every proof point has a claim ID; every claim ID has evidence (or Unknown, with how it will be obtained), date, source owner and status.
 - [ ] The value proposition, message house, pitches and objection responses use each claim's register wording, word for word (another wording needs its own entry), and every claim they use has an ID shown beside it.
-- [ ] Any pitch, message house text or objection response that uses a PROPOSED claim is labelled "draft: claims not yet approved"; no BLOCKED claim appears outside the claims register and words to avoid.
+- [ ] Any pitch, message house text or objection response that uses a PROPOSED claim is listed as draft in the handover note; no BLOCKED claim appears outside the claims register and words to avoid.
 - [ ] Qualifiers, including dates and limits from the claims register, are written inside the claim's sentence, not beside it or in a footnote.
 - [ ] Each claim's basis column says whether it rests on a confirmed outcome, an observed indicator (usage, survey, trial signal) or a fact, and the wording matches.
 - [ ] Anything not yet released is labelled as planned, with no date unless approved.
@@ -176,7 +176,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 ## Worked example
 
-*Fictional example. Fernhill, its customers, data, claims and approvals are invented for illustration. Evidence, assumption and claim IDs come from Fernhill's single evidence register and claims register, so they match the other templates' examples. Every claim used below is APPROVED or APPROVED_WITH_LIMITS, so no section needs the "draft: claims not yet approved" label.*
+*Fictional example. Fernhill, its customers, data, claims and approvals are invented for illustration. Evidence, assumption and claim IDs come from Fernhill's single evidence register and claims register, so they match the other templates' examples. Every claim used below is APPROVED or APPROVED_WITH_LIMITS, so no section is a draft.*
 
 ### 1. Positioning canvas
 
@@ -286,7 +286,7 @@ Objections are paraphrases unless marked verbatim with a source ID; personas are
 | 4 | Re-check Platform A's price page by 2 Jan 2027 | Head of Growth | FH-C-011 and the positioning statement's comparison | OPEN |
 | 5 | Find a dated public source for A5, or drop the trend | Head of Growth | Trends row | OPEN |
 
-For a new adopter with no register, item 1 would be "Name the claims approver", every claim in section 8 would be PROPOSED, and the value proposition, message house, pitches and objection handling would each carry the label "draft: claims not yet approved".
+For a new adopter with no register, item 1 would be "Name the claims approver", every claim in section 8 would be PROPOSED, and the value proposition, message house, pitches and objection handling would be named as drafts in the handover note.
 
 ## Common mistakes
 

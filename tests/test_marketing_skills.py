@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IDS = (
     "ideal-customer-profile",  # recipe
+    "customer-journey-map",  # recipe
 )
 FOUNDATION = ("ideal-customer-profile", "customer-journey-map")
 SHARED = ("## Inputs", "## Steps", "## What you hand over", "## The one number", "## Worked example")

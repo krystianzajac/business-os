@@ -664,6 +664,18 @@
       ]
     },
     {
+      "id": "customer-journey-map",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/customer-journey-map",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "ask-for-public-reviews",
       "type": "recipe",
       "version": "0.1.0-rc.1",

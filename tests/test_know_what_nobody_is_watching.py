@@ -111,6 +111,10 @@ class Recipe(unittest.TestCase):
         self.assertEqual(sorted(p.relative_to(FOLDER).as_posix() for p in FOLDER.rglob("*") if p.is_file()),
                          ["NOTICE.md", "RECIPE.md", "scripts/watched.py", "templates/EXAMPLE_LIST.md"])
 
+    def test_a_warning_goes_to_the_owner_once_with_a_date_to_ask_again(self):
+        for words in ("also one that passed, goes to the owner the first time", "a date to ask again", "repeat it only if it changes or gets worse"):
+            self.assertIn(words, RECIPE)
+
     def test_the_rules_are_stated(self):
         text = RECIPE.replace("**", "")
         for phrase in ("A row with no check stays on the list and is shown as a gap and counted", "retirement notices", "Warn early",

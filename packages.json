@@ -56,7 +56,7 @@
       "id": "gtm",
       "type": "playbook",
       "version": "5.0.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -394,6 +394,18 @@
       "status": "candidate",
       "repo": "business-os",
       "path": "recipes/regulatory-content-fact-check",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "answer-a-regulators-challenge",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/answer-a-regulators-challenge",
       "entry": "RECIPE.md",
       "requires": [
         "recipe-contract"

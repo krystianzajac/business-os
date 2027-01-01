@@ -1,8 +1,8 @@
 # Notice
 
-GTM playbook v5.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+GTM playbook v6.0.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `playbooks/gtm`. Release: tag gtm-v5.0.0; the exact commit is in SOURCE.txt in the release ZIP.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/gtm`. Release: tag gtm-v6.0.0; the exact commit is in SOURCE.txt in the release ZIP.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 
@@ -13,5 +13,7 @@ Licences (`LICENSING.md` at the top of the repository explains the scope; the li
 Attribution: please keep this notice, or credit the project in the way the applicable licence allows. Keeping NOTICE.md and the title credit is the project's preferred method. Name AI Business OS, the repository and the revision you copied, and the licence, and when you share an adaptation, say what you changed.
 
 Contributor credit: the buyer lens method (the `buyer-lens-check` recipe and the matching additions to the ideal customer profile, buyer personas and pricing forms) was contributed by JonGardeniaTech, an outside tester, who agreed to its inclusion under CC BY-SA 4.0.
+
+Method credit: what validates a buyer's choice, in the customer journey map, follows the seven principles of persuasion described by Robert Cialdini: reciprocity, commitment and consistency, social proof, authority, liking, scarcity and unity. The wording is our own.
 
 These licences grant no permission to access a business system or to take a business action.

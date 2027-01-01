@@ -3,7 +3,7 @@
 Accountable AI role: growth-experiments (see AGENTS/growth-experiments.md). Lead coordinates.
 
 ## Inputs
-Approved goal, metric definitions, economics, testable hypothesis and baseline.
+Approved goal, metric definitions, economics, testable hypothesis, and a baseline where one exists; without one, the first run sets it.
 
 ## Route graph
 Brief and feasibility -> specialist work -> self-check -> risk/compliance where relevant -> independent DA and verification as required -> approval or standing authority -> executor preflight -> commit -> read-back -> monitor -> close/learn. Internal-only tasks do not require external release.

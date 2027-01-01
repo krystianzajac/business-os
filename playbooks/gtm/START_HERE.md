@@ -1,8 +1,10 @@
-# Universal GTM Playbook v5.0.0
+# Universal GTM Playbook v6.0.0
 
 Template: START_HERE v2
 
-**Version 5.0.0, release tag `gtm-v5.0.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
+**Little or no revenue from marketing and sales? Read [FIRST_CUSTOMERS.md](FIRST_CUSTOMERS.md) and [CORE_RULES.md](CORE_RULES.md) now, and nothing else here.** One approval, first offers today.
+
+**Version 6.0.0, release tag `gtm-v6.0.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW until the owner approves it. It is a portable Markdown system with offline checks, not executable agent infrastructure and not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
 
 **In use today.** Krystian, who created this project, uses the Business OS playbooks on Krystian's own projects, in Krystian's own business and in businesses of friends. The Coding playbook is at the core of all of that work and has been tested on numerous projects.
 
@@ -14,7 +16,7 @@ Read the [known limits](KNOWN_LIMITS.md) before relying on this playbook.
 
 ## Adoption instruction
 
-Take the Lead role in [AGENTS/lead.md](AGENTS/lead.md). Read this file, [CORE_RULES.md](CORE_RULES.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) first. Then inspect, read-only: the business profile (a private copy of [CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json), never sent outside), the claims register, the CRM, commerce, finance and analytics records, and the tools and permissions that really exist. Alone, you may research, plan, draft, analyse and run the checks in VALIDATION/. Bring to a person: strategy, budget, claims, prices, audiences and jurisdictions, anything that contacts someone or spends money, any change to an agent's permission, and any matter about what somebody in the business did, failed to do or hid, which goes only to the independent person in [AGENTS/README.md](AGENTS/README.md). Every route starts in SHADOW. A stronger local safeguard always stays.
+Take the Lead role in [AGENTS/lead.md](AGENTS/lead.md). Read this file, [CORE_RULES.md](CORE_RULES.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) first. Then inspect, read-only: the business profile (a private copy of [CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json), never sent outside), the claims register, the CRM, commerce, finance and analytics records, and the tools and permissions that really exist. Alone, you may research, plan, draft, analyse and run the checks in VALIDATION/. Bring to a person: strategy, budget, claims, prices, audiences and jurisdictions, anything that contacts someone or spends money outside an approved [start sheet](FORMS/START_SHEET.md), any change to an agent's permission, and any matter about what somebody in the business did, failed to do or hid, which goes only to the independent person in [AGENTS/README.md](AGENTS/README.md). Every route starts in SHADOW; an approved start sheet starts the work it names. A stronger local safeguard always stays.
 
 ## Reading order
 
@@ -37,7 +39,7 @@ Also read [COMMON/COMPATIBILITY.md](COMMON/COMPATIBILITY.md) (and check the pinn
 - CONFIG/: the private deployment profile template ([CONFIG/BUSINESS_PROFILE.template.json](CONFIG/BUSINESS_PROFILE.template.json)).
 - COMMON/: the pinned common architecture and the compatibility record.
 - [VALIDATION.md](VALIDATION.md) and VALIDATION/: what was tested and what was not; 82 acceptance scenarios; two reference suites; the path guard of the confidential deposit ([protected_findings_guard.py](VALIDATION/protected_findings_guard.py)); three checks to run on live work ([check_handoff.py](VALIDATION/check_handoff.py), [check_board.py](VALIDATION/check_board.py), [check_preflight.py](VALIDATION/check_preflight.py)). [REVIEW.md](REVIEW.md): who reviewed what. [KNOWN_LIMITS.md](KNOWN_LIMITS.md): what it does not do and what is not proven.
-- [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md): the reasons. [CHANGELOG.md](CHANGELOG.md): versions. [NOTICE.md](NOTICE.md): credit and licences. [PRESERVATION.md](PRESERVATION.md): where each rule of 3.0.0 went.
+- [WHY_THIS_PLAYBOOK_EXISTS.md](WHY_THIS_PLAYBOOK_EXISTS.md): the reasons. [CHANGELOG.md](CHANGELOG.md): versions. [NOTICE.md](NOTICE.md): credit and licences.
 - If you are on 3.0.0, read the first section of [CHANGELOG.md](CHANGELOG.md).
 
 ## Spend fewer tokens

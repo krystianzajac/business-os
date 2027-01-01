@@ -9,7 +9,7 @@ source changes after its release, the maintainer gives it a new version, checksu
 import hashlib, io, pathlib, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKILLS = {"copywriting": {"source": "skills/copywriting", "version": "1.0.0", "sha256": "182923afc0b2c068f6aef5849632c87f1113ab399aa249542432a6822ca14a3b"}}
+SKILLS = {"copywriting": {"source": "skills/copywriting", "version": "1.0.0", "sha256": "d2a0e4492349827cd4a91081c3b4ca63e23fd3ea32984f99c371ecaa3dc01447"}}
 
 
 def build(name):

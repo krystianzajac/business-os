@@ -36,7 +36,7 @@ Work in your assigned isolated branch/worktree, one writer per task; remove it a
 
 Heavy jobs run through `heavy_run.py`. Run your checks in the foreground, never detached (`AGENTS/lead.md`, "Stop a silent agent").
 
-Implement the smallest authorised change with real tests, including failure cases.
+Implement the smallest authorised change with real tests, including failure cases. Write no support for an old state or version unless you can name a real place where it exists. For recovery, stop or permission code, write the states, the writers and their locks before the first review (`BOOTSTRAP/QUALITY_BASELINE.md`, T23).
 
 Limit context by retaining canonical facts in state files; no duplicate messages after automatic idle summaries.
 

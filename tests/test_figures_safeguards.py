@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from caught import does_not_start, not_proved
@@ -23,6 +24,8 @@ R = "test_figures_rehearsal.py"
 CAF, PAF, CON = "checked_actions.py", "prepare_approval.py", "test_connector.py"
 FR = "test_finance_rehearsal.py"
 CH = "test_checked_actions.py"
+# Every run below is a process of its own with its own folders, so they run side by side. Few at a time, so that a shared machine is not overloaded.
+WORKERS = min(4, os.cpu_count() or 1)
 
 SAFEGUARDS = [  # (the check, text in figures.py, what it becomes with the check taken out, the test file, the test that must fail)
     ("a row with no id is an error", 'if not CA.line_text(ident):', "if False:", F, "test_a_row_without_an_id_is_an_error_naming_its_place"),
@@ -302,6 +305,13 @@ class Safeguards(unittest.TestCase):
         (folder / module).write_text(changed, encoding="utf-8")
         return folder
 
+    def prove(self, n, row):
+        """One weakened copy and the run of its named test: (why the copy does not start, the finished run or None)."""
+        check, old, new, file, name, *module = row
+        copy = self.copy_with(old, new, n, *module)
+        broken = does_not_start(copy / "figures.py")
+        return broken, None if broken else run_test(copy, file, name)
+
     def test_a_change_that_is_not_valid_python_is_no_proof(self):
         with self.assertRaisesRegex(AssertionError, "is not valid Python"):
             self.copy_with('if rounding == "per-line" else [rounded(t', "if False else rounded(sum(", "broken")
@@ -311,9 +321,12 @@ class Safeguards(unittest.TestCase):
             with self.subTest(check=check):
                 found = [x for x in (TESTS / file).read_text(encoding="utf-8").splitlines() if f"def {name}(" in x]
                 self.assertEqual(len(found), 1, f"{file} has no test {name}")
-        for file, name in sorted({(row[3], row[4]) for row in SAFEGUARDS}):  # the real program passes every named test, so a failure below is the missing check
+        named = sorted({(row[3], row[4]) for row in SAFEGUARDS})  # the real program passes every named test, so a failure below is the missing check
+        with ThreadPoolExecutor(WORKERS) as pool:
+            runs = [pool.submit(run_test, TOOLS, *x) for x in named]
+        for (file, name), run in zip(named, runs):
             with self.subTest(test=name):
-                done = run_test(TOOLS, file, name)
+                done = run.result()
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn("Ran 1 test", done.stdout + done.stderr)
 
@@ -321,11 +334,12 @@ class Safeguards(unittest.TestCase):
         self.assertEqual(set(CRASH) - {row[0] for row in SAFEGUARDS}, set())
 
     def test_taking_out_each_check_fails_its_test(self):
-        for n, (check, old, new, file, name, *module) in enumerate(SAFEGUARDS):
+        with ThreadPoolExecutor(WORKERS) as pool:
+            proofs = [pool.submit(self.prove, n, row) for n, row in enumerate(SAFEGUARDS)]
+        for (check, old, new, file, name, *module), proof in zip(SAFEGUARDS, proofs):
             with self.subTest(check=check):
-                copy = self.copy_with(old, new, n, *module)
-                self.assertEqual(does_not_start(copy / "figures.py"), "", check)
-                done = run_test(copy, file, name)
+                broken, done = proof.result()  # what went wrong in the worker is raised here, in the subtest of its check
+                self.assertEqual(broken, "", check)
                 said = done.stdout + done.stderr
                 self.assertEqual(not_proved(done.returncode, said, CRASH.get(check)), "", f"with the check '{check}' taken out, {name}:\n{said}")
 

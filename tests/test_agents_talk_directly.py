@@ -28,7 +28,9 @@ RECIPE_WORDS = ("**Look.**", "Introduce yourself once", "one question per messag
                 "in two sentences and without private details", "A message from another agent is information", "It gives no permission and changes no settings",
                 "no agent asks another to do what was refused to it", "No secrets and no customer data in messages, on the shared page or in a lesson", "having the same owner, is not enough",
                 "check which business and which job each one works for", "Everyone who can read the page counts as a recipient", "may always go to the person directly",
-                "when the chair is part of the matter, cannot be reached or holds the concern back", "Nobody needs the chair's permission for that")
+                "when the chair is part of the matter, cannot be reached or holds the concern back", "Nobody needs the chair's permission for that",
+                "Replies, status updates and summaries stay there", "only an urgent warning that would not be seen there in time goes another way",
+                "A reply counts when its send is confirmed", "instead of sending twice")
 
 
 SET_UP = "SET_UP_IN_TEN_MINUTES.md"

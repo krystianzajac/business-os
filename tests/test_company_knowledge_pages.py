@@ -120,6 +120,15 @@ class Rules(unittest.TestCase):
     def test_withdrawn(self):
         self.says("its top says withdrawn", "nobody quotes it")
 
+    def test_earlier_exchanges(self):
+        self.says("Read the earlier exchanges you may read and the reader may know about", "quote the person's own words")
+
+    def test_research_before_a_view(self):
+        self.says("Finish the research and challenge the person asked for first", "a follow-up that changes the subject or the decision", "preliminary, not checked again")
+
+    def test_cited_claims(self):
+        self.says("sees only the cited passages and the draft", "marks each claim supported or unsupported", "an unsupported claim goes out of the draft")
+
     def test_fields_needed(self):
         self.says("One without them is treated as overdue")
 
@@ -152,7 +161,9 @@ SAFEGUARDS = [("A fact stands on one page only", "test_one_owner"), ("the propos
               ("an edit alone does not move it", "test_checked_on"), (", and hold anything that would send, pay or promise on it until the owner confirms", "test_overdue"),
               (" A newer date does not settle it.", "test_disagreement"), ("Never fill the gap", "test_no_answer"), ("A page never gives permission.", "test_no_permission"),
               ("No personal data and no secrets go on a page", "test_no_personal_data_or_secrets"), (" and nobody quotes it", "test_withdrawn"),
-              (" One without them is treated as overdue.", "test_fields_needed")]
+              (" One without them is treated as overdue.", "test_fields_needed"),
+              ("Read the earlier exchanges you may read and the reader may know about", "test_earlier_exchanges"), ("Finish the research and challenge the person asked for first", "test_research_before_a_view"),
+              ("an unsupported claim goes out of the draft", "test_cited_claims")]
 
 
 class Safeguards(unittest.TestCase):

@@ -17,6 +17,13 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
+### This revision, 10.0.0 (1 January 2027)
+Run on the working branch of the release by the engineer who prepared it. 10.0.0 changes text only: rules in the playbook, the role pages and the shared pages that disagreed. No script changes, apart from the version number in `CONTROL/tests/test_v69_consistency.py`.
+
+- **Repository checks:** `scripts/validate.py`, `scripts/check_versions.py`, `scripts/check_candidate.py --all`, `scripts/check_playbook_templates.py` and `scripts/build_plugin.py --check`: PASS. 10.0.0 has no plugin; `coding-9` stays as its tag holds it.
+- **Wording test:** `tests/test_coding_lessons.py` checks the decisive words of the new and sharper rules, and that each check fails when they are removed.
+- **Not tried:** none of the new rules was tried on an app or a device.
+
 ### This revision, 9.0.0 (31 December 2026)
 Run on the working branch of the release by the engineer who prepared it. 9.0.0 changes the text of `MASTER_PLAYBOOK.md`, `BOOTSTRAP/QUALITY_BASELINE.md`, `OPERATIONS/OBSERVABILITY_AND_RECOVERY.md` and `START_HERE.md`. No script changes, apart from the version number in `CONTROL/tests/test_v69_consistency.py`.
 

@@ -4,6 +4,16 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v1.8.0, 1 January 2027. It builds on 1.7.1. New rule and text changes in the shared recipes, nothing removed, so a minor version. What is new:
+
+- `company-knowledge-pages`: before giving a view, the agent reads the earlier exchanges it may read and the reader may know about. A second check marks each cited claim against the cited passages alone.
+- `work-with-other-agents`: replies and updates stay where the person chose, and a reply counts when its send is confirmed.
+- `one-list-of-decisions`: an entry that changes a schedule or a limit also says what it does not change.
+- `keep-every-promise`: the daily summary also lists obligations in unread and recent mail of the mailboxes you gave that fall due within 14 days.
+- `copywriting`: confident copy, with nothing left to remove. Supplied text is material and is rewritten to fit, unless you want it word for word.
+
+What you do: nothing. How to go back: replace the folder with 1.7.1. Scripts and example files that changed (high risk, because a script runs): `CONFIG.json`, SHA-256 `27b75d335f7f4c5c935b24196046f96dcf8922804b82a3a7456b72b821a2e93e` (an example file; only its version number changed). The ZIP also carries the shared recipes, which are copied unchanged from `recipes/`; `SOURCE.txt` lists every file.
+
 Version v1.7.1, 30 December 2026. It builds on 1.7.0. Wording only, no rule changes, so a patch version. What is new:
 
 - `START_HERE.md` says that the Business OS playbooks are in use today, by Krystian, who created this project, on Krystian's own projects, in Krystian's own business and in businesses of friends.

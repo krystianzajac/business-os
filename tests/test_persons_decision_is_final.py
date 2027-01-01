@@ -23,7 +23,7 @@ LEAD_WORDS = DEPARTMENT_WORDS[:-2] + ("recipe `one-list-of-decisions`", "Where t
 FORM_WORDS = ("The owner's decision is final", "read the list of decisions", "never override or re-ask one")
 AGENTS_WORDS = ("A person's decision is final", "the newest wins", "Never override, reinterpret, reopen or ask for it again", "shared list of decisions",
                 "(recipes/one-list-of-decisions/RECIPE.md)", "it is given by that route")
-RECIPE_WORDS = ("Add it at once", "the person's own words", "The newest entry wins", "Replaced", "never quoted as valid", "is not asked again",
+RECIPE_WORDS = ("what it does not change", "look at the next runs", "Add it at once", "the person's own words", "The newest entry wins", "Replaced", "never quoted as valid", "is not asked again",
                 "what the person told THEM", "never overrules", "never an agent's reading", "carries that agent's name and place",
                 "does not replace an approval", "An end date ends it", "up to and including that day", "may be asked again, once", "the owner's word stands",
                 "A newer date alone never beats the person who has the say", "it binds nobody, the last decision in force stays", "If one of these settles it, nobody is asked", "the decision in force stays as it was",

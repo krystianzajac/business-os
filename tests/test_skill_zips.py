@@ -13,24 +13,32 @@ class SkillZips(unittest.TestCase):
             self.assertEqual(s["sha256"], hashlib.sha256(b.build(name)).hexdigest(),
                              name + " changed: if it is released, new version, checksum, link and release")
 
-    RENAMED = {"No unrequested caveats": "Confident copy: nothing left to remove", "Read it aloud": "Read it aloud, from start to finish"}
+    CARRIED = ("Confident copy: nothing left to remove", "Supplied text is material")
 
     def missing(self, skill):
-        """Rule headings of the recipe, under their present names, that the skill does not have. It compares headings, not their text."""
+        """Rule headings of the recipe that the skill does not have. It compares headings, not their text."""
         bold = lambda text: set(re.findall(r"(?m)^(?:\d+\.|-) \*\*(.+?)[.:]?\*\*", text))
         recipe = bold((ROOT / "recipes/copywriting/SKILL.md").read_text(encoding="utf-8"))
         self.assertGreater(len(recipe), 10)
-        return {self.RENAMED.get(h, h) for h in recipe} - bold(skill)
+        return recipe - bold(skill)
 
     def test_the_skill_has_every_rule_heading_of_the_recipe(self):
         """The skill may run ahead of the recipe's copy, which changes with the playbooks that carry it."""
         skill = (ROOT / "skills/copywriting/SKILL.md").read_text(encoding="utf-8")
         self.assertEqual(self.missing(skill), set())
-        for heading in self.RENAMED.values():
+        for heading in self.CARRIED:
             with self.subTest(heading):
                 without = re.sub(r"(?m)^\d+\. \*\*%s.*\n" % re.escape(heading), "", skill)
                 self.assertNotEqual(without, skill)
                 self.assertEqual(self.missing(without), {heading})
+
+    def test_the_recipe_carries_confident_copy_and_supplied_text_in_the_skills_words(self):
+        skill = (ROOT / "skills/copywriting/SKILL.md").read_text(encoding="utf-8")
+        for heading in self.CARRIED:
+            rule, = re.findall(r"(?m)^\d+\. \*\*%s.*$" % re.escape(heading), skill)
+            for name in ("SKILL.md", "RECIPE.md"):
+                with self.subTest(heading=heading, file=name):
+                    self.assertIn(rule, (ROOT / "recipes/copywriting" / name).read_text(encoding="utf-8"))
 
     def test_shape_that_the_apps_take(self):
         for name in b.SKILLS:

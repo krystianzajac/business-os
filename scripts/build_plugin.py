@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build one playbook's plugin from its folder in this repository, or check that the committed plugin is up to date.
-(A release candidate, X.Y.Z-rc.N, gets no plugin: the last release's plugin stays as its tag holds it.)
+(A release candidate, X.Y.Z-rc.N, and a version named in `no_plugin_for` of plugins/skills.json get no plugin: the last release's plugin
+stays as its tag holds it.)
 
     python3 -I -B scripts/build_plugin.py ID        write plugins/ID-MAJOR and its entry in the catalogue
     python3 -I -B scripts/build_plugin.py --check   change nothing; exit 1 if a committed plugin is not what it should be
@@ -202,14 +203,13 @@ def tagged(root, pkg):
 
 
 def latest_release(root, playbook):
-    """The plugin that the newest release tag of a playbook (ID-vX.Y.Z, no -rc) holds, or None when it holds none."""
+    """The plugin of the newest release tag of a playbook (ID-vX.Y.Z, no -rc) that holds one, or None when none does."""
     tags = re.findall(r"(?m)^%s-v(\d+\.\d+\.\d+)$" % re.escape(playbook), git(root, "tag", "--list", playbook + "-v*").decode())
-    if not tags:
-        return None
-    latest = max(tags, key=number)
-    name = "%s-%s" % (playbook, latest.split(".")[0])
-    held = git(root, "ls-tree", "-r", "--name-only", "refs/tags/%s-v%s" % (playbook, latest), "--", "plugins/" + name)
-    return name if held.strip() else None           # a release from before plugins existed holds none, and none is expected
+    for latest in sorted(tags, key=number, reverse=True):       # a release may have no plugin: then the one before it is still expected
+        name = "%s-%s" % (playbook, latest.split(".")[0])
+        if git(root, "ls-tree", "-r", "--name-only", "refs/tags/%s-v%s" % (playbook, latest), "--", "plugins/" + name).strip():
+            return name
+    return None                                     # releases from before plugins existed hold none, and none is expected
 
 
 def published(root, name):
@@ -261,7 +261,7 @@ def check(root):
             return ["%s is a submodule" % m for m in modules]
     for name in load(root, "plugins/skills.json"):
         pkg, about, reg = package(root, name)
-        if candidate(pkg):                                          # no plugin is built for a release candidate: the last release's stays as its tag holds it
+        if candidate(pkg) or pkg["version"] in about.get("no_plugin_for", []):   # no plugin is built for these: the last release's stays as its tag holds it
             continue
         files, entry = published(root, major(pkg)) if tagged(root, pkg) else plugin(root, pkg, about, reg)
         if not entry:
@@ -292,6 +292,8 @@ def build(root, name):
     pkg, about, reg = package(root, name)
     if candidate(pkg):
         raise Stop("%s %s is a release candidate; a plugin is built for a release, and the last release's plugin stays" % (name, pkg["version"]))
+    if pkg["version"] in about.get("no_plugin_for", []):
+        raise Stop("%s %s gets no plugin: plugins/skills.json says so" % (name, pkg["version"]))
     if tagged(root, pkg):
         raise Stop("%s %s is released; a change needs a new version" % (name, pkg["version"]))
     files, entry = plugin(root, pkg, about, reg)

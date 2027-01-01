@@ -94,7 +94,7 @@ class EverySectionIsThere(Words):
 
     def test_no_page_still_calls_itself_a_candidate_or_names_the_old_folder(self):
         current = self.current_candidate()
-        self.assertRegex(current, r"^(8\.(1\.0(-rc\.\d+)?|[2345678]\.0)|9\.0\.0|10\.0\.0)$")
+        self.assertRegex(current, r"^(8\.(1\.0(-rc\.\d+)?|[2345678]\.0)|9\.0\.0|1[01]\.0\.0)$")
         for page in PLAYBOOK.rglob("*.md"):
             self.assertFalse(self.stale_in(page.name, page.read_text(encoding="utf-8"), current), page.name)
 
@@ -161,12 +161,12 @@ class Reviews(Words):
 
 
 class NotMoreThanNeeded(Words):
-    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_two_of_the_leads_lines_are_duties(self):
+    def test_three_breaks_are_for_t1_support_is_told_where_there_is_one_and_three_of_the_leads_lines_are_duties(self):
         self.has(part("MASTER_PLAYBOOK.md", "Reviews that find the gaps"), "**R1. At least three mutations for T1.**", "For T2, the negative control")
         self.has(part("CONTROL/RELEASE_ENFORCEMENT.md", "Releases that ship what was tested"), "Only where there is a support team")
         text = part("AGENTS/lead.md", "A lead that keeps moving")
         duty, advice = text.split("Advice, not a duty")
-        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker.", "Stop a silent agent."])
+        self.assertEqual(re.findall(r"(?m)^- \[ \] \*\*(.+?)\*\*", duty), ["Never idle on one blocker.", "Release what is ready.", "Stop a silent agent."])
         self.has(duty, "a written queue", "has started the next item")
         self.assertNotIn("- [ ]", advice)
         self.assertEqual(len(re.findall(r"(?m)^- \*\*", advice)), 4)
@@ -466,7 +466,7 @@ class GateAndSilenceRules(Words):
         ("AGENTS/lead.md", (
             ("A helper runs its checks in the foreground", "A helper runs its checks in the background"),
             ("every helper job has a hard deadline agreed in its brief", "no helper job has a hard deadline"),
-            ("Two duties at every routine check;", "One duty at every routine check;"),
+            ("Three duties at every routine check;", "One duty at every routine check;"),
             ("- [ ] **Stop a silent agent.**", "- **Stop a silent agent.**"),
             ("within a period the team sets (30 minutes is a starting point)", "within a period the helper sets (30 minutes is a starting point)"),
             ("by looking for progress on the job itself", "by looking at the helper's own report of progress"),

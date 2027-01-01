@@ -2,7 +2,7 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Nine department playbooks 1.8.0, Code health and maintenance 1.1.0, Product management 1.1.0 and Hardware and firmware 0.2.0 (prepared, not yet published)
+## Nine department playbooks 1.8.0, Code health and maintenance 1.1.0, Product management 1.1.0 and Hardware and firmware 0.2.0 (released 1 January 2027)
 
 **Newer shared recipes.** Looking back before giving a view, replying where the person chose, decisions that say what they leave alone, dated obligations in mail and confident copy. Nothing is removed and nobody has to change anything, so these are minor versions.
 
@@ -21,9 +21,19 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Product management playbook | 1.1.0 | `product-management-v1.1.0` | 1.0.0 |
 | Hardware and firmware playbook | 0.2.0 | `hardware-firmware-v0.2.0` | 0.1.0 |
 
-They are "release prepared" in `packages.json` and `releases.json` until their tags are published, and keep the last published version in `last_published`. Each playbook's own CHANGELOG.md has the details; release notes with the way back are in `docs/release-notes/`.
+Each playbook's own CHANGELOG.md has the details; release notes with the way back are in `docs/release-notes/`.
 
-## Coding 10.0.0 (prepared, not yet published)
+## Coding 11.0.0 (prepared, not yet published)
+
+**A change is released as fast as possible, in production at a pre-agreed time.** No release day and no collecting of changes; the checks stay and run in parallel.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 11.0.0 | `coding-v11.0.0` | 10.0.0 |
+
+It is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. This version has no plugin.
+
+## Coding 10.0.0 (released 1 January 2027)
 
 **New and sharper rules for recovery and permission code, for proof behind "ready", for real-part runs, upgrade scripts and budgets of outside tools.** Adopters must change what they do and record, so it is a major version.
 
@@ -31,7 +41,7 @@ They are "release prepared" in `packages.json` and `releases.json` until their t
 |---|---|---|---|
 | Coding playbook | 10.0.0 | `coding-v10.0.0` | 9.0.0 |
 
-It is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. This version has no plugin; `coding-9` stays as its tag holds it. Release notes with the way back are in `docs/release-notes/`; the page for a team on 6.11 or 6.12 is [in one step](docs/upgrade/coding-6-to-10.md).
+This version has no plugin; `coding-9` stays as its tag holds it. Release notes with the way back are in `docs/release-notes/`; the page for a team on 6.11 or 6.12 is [in one step](docs/upgrade/coding-6-to-10.md).
 
 ## GTM 5.0.0 (released 1 January 2027)
 

@@ -1,6 +1,6 @@
 # Coding 6.11 or 6.12 to 10.0.0: the full list
 
-Everything a team does differently at 10.0.0 (prepared, not yet published), to read after [the one page](coding-6-to-10.md). You do not need to stop at 7, 8 or 9 on the way. Only the end state is listed: a rule that came in and changed later appears once.
+Everything a team does differently at 10.0.0, to read after [the one page](coding-6-to-10.md). You do not need to stop at 7, 8 or 9 on the way. Only the end state is listed: a rule that came in and changed later appears once.
 
 Files and sections are those of the tag [`coding-v10.0.0`](https://github.com/krystianzajac/business-os/tree/coding-v10.0.0/playbooks/coding), with paths inside `playbooks/coding` (in the ZIP, the package root). The release records and the [changelog](https://github.com/krystianzajac/business-os/blob/coding-v10.0.0/playbooks/coding/CHANGELOG.md) stay the source; this page grants nothing.
 

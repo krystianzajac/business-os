@@ -1,6 +1,6 @@
 # Coding playbook: from 6.11 or 6.12 to 10.0.0 in one step
 
-10.0.0 is prepared, not yet published: its links and download work once it is. For a Coding 6.11 or 6.12 lead. The [playbook](https://github.com/krystianzajac/business-os/blob/coding-v10.0.0/playbooks/coding/START_HERE.md) is the source.
+For a Coding 6.11 or 6.12 lead. The [playbook](https://github.com/krystianzajac/business-os/blob/coding-v10.0.0/playbooks/coding/START_HERE.md) is the source.
 
 ## What changes
 
@@ -28,7 +28,7 @@ Agents settle working matters among themselves.
 
 1. Save the playbook folder, instructions, settings, scripts and role files.
 2. Settle all ten points.
-3. Download [the 10.0.0 ZIP](https://github.com/krystianzajac/business-os/releases/download/coding-v10.0.0/Coding-Playbook-v10.0.0.zip). `shasum -a 256` on the ZIP must give the value in [its checksum file](https://github.com/krystianzajac/business-os/releases/download/coding-v10.0.0/Coding-Playbook-v10.0.0.zip.sha256); if not, stop. Unpack into an empty folder; run `shasum -a 256 -c MANIFEST.sha256`, then through your installed queue `python3 -I PATH/heavy_run.py -- python3 -I -m unittest discover -s CONTROL/tests`. Done: all pass.
+3. Download [the 10.0.0 ZIP](https://github.com/krystianzajac/business-os/releases/download/coding-v10.0.0/Coding-Playbook-v10.0.0.zip). `shasum -a 256` on the ZIP must give the value in [its checksum file](https://github.com/krystianzajac/business-os/releases/download/coding-v10.0.0/Coding-Playbook-v10.0.0.zip.sha256); if not, stop. The ZIP's `MANIFEST.sha256` differs from the one pinned in `releases.json`: the ZIP adds the shared recipes, the licence files and `SOURCE.txt`, and points links in four pages at what opens from there, so its manifest holds those pages' new checksums. Check the ZIP against its `.sha256` file, and the folder at tag `coding-v10.0.0` against `manifest_sha256` in that tag's `releases.json`. Unpack into an empty folder; run `shasum -a 256 -c MANIFEST.sha256`, then through your installed queue `python3 -I PATH/heavy_run.py -- python3 -I -m unittest discover -s CONTROL/tests`. Done: all pass.
 4. Hand over the queue, on each account:
    - `heavy_run.py --hold --who NAME --why TEXT`. This pauses every project's new starts; keep it.
    - Wait until every running job has ended.

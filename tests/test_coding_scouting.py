@@ -110,7 +110,7 @@ class LinksInsteadOfDuplicating(unittest.TestCase):
         "ROUTES/EXISTING_SOFT.md": ("Inspect only the affected paths, current behaviour, interfaces, tests and "
                                     "relevant downstream consumers.",),
         "AGENTS/implementer.md": ("Read only the relevant original task, charter, dependencies and affected modules.",),
-        "CORE_RULES.md": ("- **3.** **Roles:**", "- **8.** **Throughput:** short always-loaded rules, on-demand detailed documents"),
+        "CORE_RULES.md": ("- **3.** **Roles:**", "- **8.** **Throughput:** short always-loaded rules, on-demand details"),
     }
 
     def test_quoted_text_still_released(self) -> None:

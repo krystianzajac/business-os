@@ -4,7 +4,12 @@ Template: CHANGELOG v1
 
 ## Changes
 
-Version v10.0.0, 1 January 2027 (release prepared, not yet published). It builds on 9.0.0. New and sharper rules, nothing removed. Adopters must change what they do and record, so by `core/VERSIONING.md` this is a major version. What is new:
+Version v10.1.0, 1 January 2027 (release prepared, not yet published). It builds on 10.0.0.
+
+- **A change is released as fast as possible, in production at a pre-agreed time** (`CORE_RULES.md`, rule 10; `MASTER_PLAYBOOK.md`, section 6, step 6; `AGENTS/lead.md`).
+- **The start-up decisions ask whether the product is in production and which times suit** (`START_HERE.md`).
+
+Version v10.0.0, 1 January 2027. It builds on 9.0.0. New and sharper rules, nothing removed. Adopters must change what they do and record, so by `core/VERSIONING.md` this is a major version. What is new:
 
 - **Recovery, stop and permission code starts from its states** (`BOOTSTRAP/QUALITY_BASELINE.md`, new T23; the implementer and both reviewer pages point to it).
 - **"Sent", "pushed", "tests pass" and "ready" are reported from the result** (`CONTROL/RELEASE_ENFORCEMENT.md`, S9; `AGENTS/lead.md`).

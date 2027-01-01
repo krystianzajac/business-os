@@ -16,6 +16,7 @@ IDS = (
     "ideal-customer-profile",  # recipe
     "customer-journey-map",  # recipe
     "offer-and-landing-page",  # recipe
+    "search-ads-that-bring-buyers",  # recipe
 )
 FOUNDATION = ("ideal-customer-profile", "customer-journey-map")
 SHARED = ("## Inputs", "## Steps", "## What you hand over", "## The one number", "## Worked example")

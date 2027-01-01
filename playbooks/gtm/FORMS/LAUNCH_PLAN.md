@@ -102,7 +102,7 @@ Adoption, activation, conversion, revenue where relevant, support contacts, coun
 ## How an agent runs it
 
 1. **Confirm the brief.** Owner, what ships, launch size, and whether any part is T3 (new price, plan, market, budget). T3 items need their own human decision before the launch plan can rely on them.
-2. **If prerequisites are missing.** If any of these is missing (the positioning, campaign brief, content calendar or written product facts), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the positioning, campaign brief, content calendar or written product facts), proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Confirm product facts** with the product owner in writing: release date, scope, limits. Use real screenshots on dummy data; never mock up screens that do not exist.
 4. **Draft message and claims**, creating PROPOSED claims for anything new, with evidence from QA or data.
 5. **Build the readiness gates and channel plan**, linking each channel to its route (newsletter, organic social, paid campaign, website) and its approval.
@@ -122,7 +122,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 
 - [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Launch size chosen and justified.
-- [ ] Every launch claim has an ID and its status shown; anything using a claim not yet approved is labelled "draft: claims not yet approved".
+- [ ] Every launch claim has an ID and its status shown; the handover note lists what is still draft.
 - [ ] Every readiness gate has an owner and states the evidence it needs.
 - [ ] Support capacity covers forecast demand.
 - [ ] Channel plan lists approval type and frequency check for each item.

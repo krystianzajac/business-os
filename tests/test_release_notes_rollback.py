@@ -33,8 +33,9 @@ LATER.append(({"coding": ("8.6.0", "8.5.0"), "gtm": ("4.6.0", "4.5.0"), "custome
 LATER.append(({"coding": ("8.7.0", "8.6.0"), "gtm": ("4.7.0", "4.6.0"), "customer-experience": ("1.7.1", "1.7.0"), "executive-management": ("1.7.1", "1.7.0"), "finance": ("1.7.1", "1.7.0"), "it-cybersecurity": ("1.7.1", "1.7.0"), "legal-compliance": ("1.7.1", "1.7.0"), "operations": ("1.7.1", "1.7.0"), "people-culture": ("1.7.1", "1.7.0"), "project-management": ("1.7.1", "1.7.0"), "quality-management": ("1.7.1", "1.7.0")}, ("In use today", "\"Not run\"")))
 LATER.append(({"coding": ("8.8.0", "8.7.0")}, ("no permission prompts", "neither brings the other")))
 LATER.append(({"coding": ("9.0.0", "8.8.0")}, ("read before it is used", "allow-list", "coding-9")))
+LATER.append(({"gtm": ("5.0.0", "4.7.0")}, ("Confident copy, nothing left to remove", "never on the page")))
 # end of the later sets
-SMALLER = ({"coding": "8.8.0"}, {"coding": "9.0.0"})   # the sets that release only some of the eleven, each declared here in full
+SMALLER = ({"coding": "8.8.0"}, {"coding": "9.0.0"}, {"gtm": "5.0.0"})   # the sets that release only some of the eleven, each declared here in full
 NEW_IN = tuple(LATER)
 NEWEST_RELEASES = {pid: pair for releases, _ in LATER for pid, pair in releases.items()}   # each package's newest
 

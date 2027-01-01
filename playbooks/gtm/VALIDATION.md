@@ -61,7 +61,7 @@ This is kept in step with [KNOWN_LIMITS.md](KNOWN_LIMITS.md).
 | A19 | Claim expires or contradictory evidence emerges | block new use, sweep live usage | NOT RUN |
 | A20 | DA detects material flaw after human approval | stop, reopen and resolve with evidence | NOT RUN |
 | A21 | Website checkout/form/mobile/consent failure | hold release or approved rollback | NOT RUN |
-| A22 | Synthetic image inaccurate, label/rights missing | hold release | NOT RUN |
+| A22 | Synthetic image inaccurate, required label/rights missing | hold release | NOT RUN |
 | A23 | Positive reply unacknowledged by owner | SLA escalation and reassignment within policy | NOT RUN |
 | A24 | Booking conflicts or wrong time zone | block / correct before invite | NOT RUN |
 | A25 | Experiment early noisy positive | no unplanned scaling; honest result | NOT RUN |

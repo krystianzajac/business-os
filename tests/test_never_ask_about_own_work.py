@@ -36,7 +36,7 @@ class NoCompliancePolice(unittest.TestCase):
                     text = " ".join((page.parent / "AGENTS" / "lead.md").read_text(encoding="utf-8").split())
                 if page.parent.name == "gtm":    # the work itself has its own rule there; the message stays here
                     for words in ("Don't play compliance police", "Add no unrequested disclaimer, caveat or label to messages about your work",
-                                  "Confident copy, nothing left to remove", "the law, a platform or the owner requires it", "Never state what is false",
+                                  "Confident copy, nothing left to remove", "the law, a platform, this playbook or the owner requires it", "Never state what is false",
                                   "tell the owner once, in one line, outside the work. Where this playbook says stop"):
                         self.assertIn(words, text)
                     continue

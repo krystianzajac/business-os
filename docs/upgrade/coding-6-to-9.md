@@ -13,13 +13,13 @@ Agents settle working matters among themselves.
 ## Before you switch
 
 1. Give the agent its own GitHub App; [until proved, hold authenticated work](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/BOOTSTRAP/FIRST_HOUR.md#first-check-prove-which-identity-this-agent-uses). Done: its comment is authored by the App's bot.
-2. Name a person for every row of [People and routes](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/AGENTS/README.md#people-and-routes), with fallbacks and acknowledgement times. Done: recorded. No live draft before this and step 6.
+2. Name a person for every row of [People and routes](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/AGENTS/README.md#people-and-routes), with fallbacks and acknowledgement times. Done: recorded. No live draft before the [confidential handoff test](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/AGENTS/README.md#people-and-routes) passes.
 3. Ask the owner once for [the start-up decisions](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/START_HERE.md#first-10-minutes-for-the-adopting-agent). Done: answers recorded.
 4. Name who agrees designs and who decides architecture. Done: recorded.
 5. Give each project [its own secret guard and required CI scan](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/SECURITY/CONTINUOUS_SECURITY.md#every-project-keeps-its-own-secret-guard). Done: both refuse a fake and refuse when they fail.
 6. Where a session cannot be guarded, the agent gets no access to real credentials, and a person checks any text before it leaves the machine. Done: [recorded as not qualified](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/SECURITY/CONTINUOUS_SECURITY.md#if-the-session-cannot-be-guarded).
 7. List every project on the account with a heavy-job runner; they change together. Done: listed.
-8. On 6.11, list jobs closed with `--accept`. A person confirms each really ended. Done: all confirmed, or no switch.
+8. Run a small job through your installed queue. If an open job record makes it refuse, a person confirms that job ended, then `--accept RUNID --who NAME`. On 6.11, also list every job closed with `--accept`, this one included, and have a person confirm each ended. Done: a small job runs and all are confirmed, or no switch.
 9. Heavy jobs are refused under 10% free or unreadable memory. Done: the owner keeps or changes the figure; change it only after step 4.
 10. Only the owner labels an elevated-mode date expiry or review; unlabelled is an expiry. Past expiry needs a new approval; past review pauses the mode. [All conditions](https://github.com/krystianzajac/business-os/blob/coding-v9.0.0/playbooks/coding/OPERATIONS/ELEVATED_MODE.md#eligibility-and-non-negotiable-prerequisites). Done: met, or the mode is off.
 

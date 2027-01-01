@@ -15,6 +15,7 @@
 **Cost.** The pages are free to use under the licence in [LICENSING.md](LICENSING.md). What an AI assistant costs depends on your own arrangement with its provider.
 
 - **Run a business? [Try it in ten minutes](docs/TRY_IT.md).**
+- **Want better writing today? [Add the copywriting skill](skills/README.md) to Claude or ChatGPT.**
 - **Want to help build it? [Start here](#start-here-new-contributors).**
 
 The aim: AI that works almost entirely unsupervised, 24 hours a day, safely, across the whole business and not only in code, with people approving only what matters. This is a design goal, not yet a measured result.

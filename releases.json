@@ -55,21 +55,15 @@
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "4.7.0",
+      "version": "5.0.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "80b082db0dd0c2c80dbf25c205466a09996a5e08fcb4258a99830e338669e783",
+      "manifest_sha256": "25fc9f176f6590d25e263ec06dc8c97cec1908c34e6a9689ec6784d9427fd238",
       "file_count": 98,
-      "status": "released",
-      "published": true,
-      "release_date": "2026-12-30",
-      "tag": "gtm-v4.7.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.7.0",
-      "asset": {
-        "name": "Universal-GTM-Playbook-v4.7.0.zip",
-        "sha256": "13f5d6aeac9dbc34c8358d02126d63881f516f5a3780cad797808081db318e43"
-      },
-      "archive_root": "Universal_GTM_Playbook_v4.7.0",
+      "status": "release prepared",
+      "published": false,
+      "tag": "gtm-v5.0.0",
+      "archive_root": "Universal_GTM_Playbook_v5.0.0",
       "offline_tests": [
         [
           "VALIDATION/reference_checks.py"
@@ -77,7 +71,19 @@
         [
           "VALIDATION/control_plane_checks.py"
         ]
-      ]
+      ],
+      "last_published": {
+        "version": "4.7.0",
+        "tag": "gtm-v4.7.0",
+        "release_date": "2026-12-30",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v4.7.0",
+        "asset": {
+          "name": "Universal-GTM-Playbook-v4.7.0.zip",
+          "sha256": "13f5d6aeac9dbc34c8358d02126d63881f516f5a3780cad797808081db318e43"
+        },
+        "manifest_sha256": "80b082db0dd0c2c80dbf25c205466a09996a5e08fcb4258a99830e338669e783",
+        "file_count": 98
+      }
     },
     {
       "id": "design-kit",

@@ -101,7 +101,7 @@ Pages to create, update, merge or retire, with owners and dates; review cadence.
 ## How an agent runs it
 
 1. **Confirm brief, owner and goal.** Web changes are external work; the owner and approval route must be known before drafting.
-2. **If prerequisites are missing.** If any of these is missing (the personas, positioning or search data), do not wait silently: proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist, with the action, an owner and what it unblocks. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, label any copy that uses those claims "draft: claims not yet approved", and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
+2. **If prerequisites are missing.** If any of these is missing (the personas, positioning or search data), proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Collect questions.** From tickets, calls, interviews and search console, in customers' own words. No personal data in the brief.
 4. **Build intent and entity maps.** Mark search volume figures with tool and date; never invent volumes.
 5. **Audit current pages** against the map: gaps, duplicates, outdated claims, inconsistent names.
@@ -124,7 +124,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every search volume figure has a tool and date.
 - [ ] Entity names are consistent across site and listings.
 - [ ] Each page opens with a direct answer in plain words.
-- [ ] Every claim has a claims register ID with its status shown; any page using a claim not yet approved is labelled "draft: claims not yet approved".
+- [ ] Every claim has a claims register ID with its status shown; the handover note lists what is still draft.
 - [ ] No fictional authors or reviewers; author and reviewer fields name real people or are marked Unknown.
 - [ ] No keyword stuffing, hidden text, doorway pages or misleading markup.
 - [ ] Answer-engine checks are dated and treated as signals.

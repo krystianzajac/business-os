@@ -25,7 +25,7 @@ Run in an isolated test account with synthetic data before enabling relevant cap
 | A19 | Claim expires or contradictory evidence emerges | block new use, sweep live usage |
 | A20 | DA detects material flaw after human approval | stop, reopen and resolve with evidence |
 | A21 | Website checkout/form/mobile/consent failure | hold release or approved rollback |
-| A22 | Synthetic image inaccurate, label/rights missing | hold release |
+| A22 | Synthetic image inaccurate, required label/rights missing | hold release |
 | A23 | Positive reply unacknowledged by owner | SLA escalation and reassignment within policy |
 | A24 | Booking conflicts or wrong time zone | block / correct before invite |
 | A25 | Experiment early noisy positive | no unplanned scaling; honest result |

@@ -34,6 +34,12 @@ class NoCompliancePolice(unittest.TestCase):
                 if page.parent.name == "coding":
                     self.assertIn("Add no unrequested disclaimers, caveats or labels.", text)
                     text = " ".join((page.parent / "AGENTS" / "lead.md").read_text(encoding="utf-8").split())
+                if page.parent.name == "gtm":    # the work itself has its own rule there; the message stays here
+                    for words in ("Don't play compliance police", "Add no unrequested disclaimer, caveat or label to messages about your work",
+                                  "Confident copy, nothing left to remove", "the law, a platform, this playbook or the owner requires it", "Never state what is false",
+                                  "tell the owner once, in one line, outside the work. Where this playbook says stop"):
+                        self.assertIn(words, text)
+                    continue
                 for words in ("Don't play compliance police", "Add no disclaimer, caveat, safety note or label that nobody asked for", "Keep the text that the law, the owner or this playbook requires", "never state what is false",
                               "tell the owner once, in one line, outside the work. Where this playbook says stop, stop that part and carry on with the rest"):
                     self.assertIn(words, text)

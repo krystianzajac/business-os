@@ -7,7 +7,7 @@ For every T2 or T3 work item that people outside the business will see, the auth
 ## The rules
 
 1. **Claims, word for word.** Each claim is one whole sentence, exactly as approved in the claims register, with its qualifier inside it. The hand-off names the register revision. A paraphrase fails. To use other words, first get them approved in the register.
-2. **One gate per request.** Wording, publishing, and sending or spending are three approvals, as [core/STOPS_AND_GATES.md](https://github.com/krystianzajac/business-os/blob/main/core/STOPS_AND_GATES.md) says. A yes to one is never a yes to another, and it covers one version only.
+2. **One gate per request.** Wording, publishing, and sending or spending are three approvals, as [core/STOPS_AND_GATES.md](https://github.com/krystianzajac/business-os/blob/main/core/STOPS_AND_GATES.md) says. A yes to one is never a yes to another, and it covers one version only. A [start sheet](../FORMS/START_SHEET.md) asks each of the three on its own line and covers the work inside it; there the verifier's record replaces the hand-off file.
 3. **Look at what the audience will see.** Open the page, the image at full and thumbnail size, or the email preview. The challenger opens it too. Reading the source file is not a review of the result.
 4. **Checks first, then the challenge, then the approver.** Run the check, then get an independent challenge. Nothing reaches an approver without both, however small it looks. Only the latest checks of this version count: a later fail cancels an earlier pass, and a corrected version is checked again.
 5. **`PASS_WITH_CONDITIONS` counts as a fail.** It lists its conditions, and it becomes a pass only when the same reviewer has confirmed each one on the corrected version.

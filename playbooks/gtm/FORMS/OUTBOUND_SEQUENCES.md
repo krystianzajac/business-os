@@ -108,7 +108,7 @@ Each suggested number is only a start. The owner confirms or changes it, and wit
 
 ### 6. Reply handling
 
-Any reply first stops every automated message to that person. The agent may do what the second column says and draft an answer; a person sends it. Unsure between two types: take the more serious one. Times are our starting point, not measured.
+Any reply first stops every automated message to that person. The agent may do what the second column says and draft an answer; a person sends it, unless an approved start sheet lets the agent answer. Unsure between two types: take the more serious one. Times are our starting point, not measured.
 
 | Reply type | What the agent does alone | Who answers (name) | Suggested time |
 |---|---|---|---|
@@ -127,14 +127,14 @@ Positive reply rate, meetings held, qualified opportunities, opt-out rate, compl
 
 ## How an agent runs it
 
-1. **Check authority first.** Is there a T3 strategy approval for outbound to this segment, jurisdiction and channel, and a reviewed channel matrix? Message copy counts as outbound work. Without the T3 approval and channel matrix, prepare the decision request with options and no message copy. An owner's request for sample copy does not replace that approval.
-2. **If prerequisites are missing.** If any of these is missing (the ICP, positioning or brand voice), proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist. This fallback never overrides step 1: without the T3 approval and channel matrix, only the decision request is prepared: no message copy, no list and no message sent. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting, except for message copy under step 1.
+1. **Check authority before sending.** Is there a T3 strategy approval for outbound to this segment, jurisdiction and channel, and a reviewed channel matrix? An approved [start sheet](START_SHEET.md) is both, for what it names. Draft at any time; without them, nothing is sent.
+2. **If prerequisites are missing.** If any of these is missing (the ICP, positioning or brand voice), proceed with labelled assumptions in its place, and list each missing prerequisite under "Open decisions and next actions", just before the completed checklist. This fallback never overrides step 1: without the T3 approval and channel matrix, nothing is sent. If no claims register or named claims approver exists yet, draft a starter claims register in the output with every claim PROPOSED, and list naming the claims approver as the first open decision; nothing built on them is used externally until the claims are approved (see POSITIONING_AND_MESSAGING.md). If no independent reviewer is available, record your own challenge notes and list independent review as a next action with an owner; self-review never closes the adoption gate. An assumption never stands in for an approval: a missing approval blocks use, not drafting.
 3. **Build the candidate list** only from approved lawful sources, with source and date per record. Deduplicate against the CRM. Classify recipient type; anything unknown is excluded.
 4. **Exclude** active customers, open deals, open support cases, suppressed contacts and disqualified accounts.
 5. **Draft the sequence** using approved claims and the brand voice. Draft personalised lines from lawful business facts and mark them for human check.
-6. **Sample review.** A human checks a sample per segment (at least 10 records or 10%, whichever is larger) for fit, classification, source and personalisation accuracy.
+6. **Sample review.** A human checks a sample per segment (at least 10 records or 10%, whichever is larger) for fit, classification, source and personalisation accuracy. Under a start sheet the verifier checks every record instead.
 7. **Independent challenge.** Devil's Advocate and risk review: classification errors, legitimate interests balance, tone that could mislead (fake familiarity, false urgency, "Re:" subject lines), claims.
-8. **Approval.** The sequence copy is new external work (T2, exact approval). The batch manifest (recipients, window, total maximum) is approved as an immutable batch at autonomy L1 for a first run.
+8. **Approval.** The sequence copy is new external work (T2, exact approval). The batch manifest (recipients, window, total maximum) is approved as an immutable batch at autonomy L1 for a first run. Under a start sheet, the sheet is the approval and the verifier checks each batch against it.
 9. **Executor preflight before each send.** Re-check suppression, eligibility, sender identity and account, frequency, rate limits; log message IDs; stop on thresholds.
 10. **Process replies** the same day: opt-outs to central suppression across all channels, interested replies to the named seller, complaints and rights requests to the accountable human.
 11. **What the agent may never do.** Start a sequence without approval, add recipients after approval, change copy after approval, buy or scrape lists, use a different identity or domain to avoid filters, re-contact someone who opted out, or continue after a stop threshold.
@@ -149,7 +149,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Every section of the template is present; a section that does not apply says why. The output ends with this checklist, filled in: PASS, FAIL or UNKNOWN for each line.
 - [ ] Sequence copy uses only claims register IDs, each with its status shown and its approved sentence word for word; the handover note lists what is still draft.
 - [ ] Sender identity, opt-out and privacy notice are in every message.
-- [ ] No message copy without the T3 approval reference and channel matrix from section 1.
+- [ ] Nothing is sent without the T3 approval reference and channel matrix from section 1.
 - [ ] The opt-out uses a word that cannot answer any question in the message, such as "stop".
 - [ ] Each step falls on a day when its named owner works, and each review date falls after the last step it reviews.
 - [ ] How long prospects' data is kept, and who answers access and erasure requests, are both filled in.

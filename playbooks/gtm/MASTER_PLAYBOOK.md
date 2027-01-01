@@ -1,4 +1,4 @@
-# Master playbook v5.0.0
+# Master playbook v6.0.0
 
 Template: MASTER_PLAYBOOK v1
 
@@ -35,11 +35,11 @@ Highest applicable tier wins. These are the local tiers; map them to the common 
 |---|---|---|
 | T0 internal | Research, a draft, analytics, task planning | Autonomous within approved access |
 | T1 bounded routine | A pre-approved response template, a repeat of an approved campaign, pausing approved ads | Autonomous only under an active standing authority and working enforcement |
-| T2 new external work | New copy, a landing page, a new nurture variant, a website change | Exact approval, unless an earned policy expressly delegates narrowly bounded work |
+| T2 new external work | New copy, a landing page, a new nurture variant, a website change | Exact approval, unless an earned policy or an approved [start sheet](FORMS/START_SHEET.md) expressly delegates bounded work |
 | T3 material or high risk | New strategy or budget, a new audience or jurisdiction, regulated claims, contracts, price changes, public crisis response | An authorised human; qualified review where necessary; never promoted automatically |
 | T4 prohibited | Deception, unapproved export of personal data, bypassing suppression, self-granted permission, exposing a secret | Never executed |
 
-Modes (autonomy levels, set for each role, route and channel, never for the whole team): L0 shadow, simulate and draft, no live effect; L1 supervised, an approval for each action or finite batch; L2 bounded repeats of approved work; L3 elevated, bounded new variants. Every route starts in L0. Where the owner must choose a limit (a cost ceiling, a freeze limit, the sending limits, an inactivity period), it is a named field in the private profile and the playbook suggests no value. Full rules: [OPERATIONS/AUTHORITY.md](OPERATIONS/AUTHORITY.md).
+Modes (autonomy levels, set for each role, route and channel, never for the whole team): L0 shadow, simulate and draft, no live effect; L1 supervised, an approval for each action or finite batch; L2 bounded repeats of approved work; L3 elevated, bounded new variants. Every route starts in L0; an approved start sheet starts the work it names at L3. Where the owner must choose a limit (a cost ceiling, a freeze limit, the sending limits, an inactivity period), it is a named field in the private profile and the playbook suggests no value. Full rules: [OPERATIONS/AUTHORITY.md](OPERATIONS/AUTHORITY.md).
 
 ## GOALS, LOOPS and GRAPHS
 
@@ -82,11 +82,11 @@ Research -> strategy brief -> {creative, copy, audience, tracking plan, fulfilme
 4. **Dry run.** Take one real item through the whole sequence in SHADOW, with the challenge, the check and the read-back. Change nothing outside the workspace.
 5. **Review.** The Lead shows the owner the goals, the loop states, the board and the dry run. The owner decides what may start.
 
-Start with the first goal area the owner approves, usually the main commercial bottleneck. Set up the loops above in this order: inbox and replies, measurement, then pacing. Use as the dry run one real item the business already has, such as an approved reply template or a draft newsletter, taken through challenge, check and read-back in SHADOW. The first-hour questions are in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md), and the installation steps in [OPERATIONS/DEPLOYMENT_RUNBOOK.md](OPERATIONS/DEPLOYMENT_RUNBOOK.md).
+Start with the first goal area the owner approves, usually the main commercial bottleneck. Set up the loops above in this order: inbox and replies, measurement, then pacing. Use as the dry run one real item the business already has, such as an approved reply template or a draft newsletter, taken through challenge, check and read-back in SHADOW. The first-hour questions are in [BOOTSTRAP/FIRST_HOUR.md](BOOTSTRAP/FIRST_HOUR.md), and the installation steps in [OPERATIONS/DEPLOYMENT_RUNBOOK.md](OPERATIONS/DEPLOYMENT_RUNBOOK.md). With little or no revenue, [FIRST_CUSTOMERS.md](FIRST_CUSTOMERS.md) comes first and waits for none of this.
 
 ## Priorities and decision queue
 
-Order of work: urgent safety and incidents first; then customer follow-ups and retention; then work already approved and ready; then experiments; then new acquisition. Prioritise by impact, evidence confidence, effort, time to learn, customer risk and dependencies. The Lead batches ordinary decisions into one queue. Each entry has the question, options, a recommendation, the evidence, the deadline and the effect of delay. Silence is never consent. Urgent safety matters use a separate alert, never the queue.
+Order of work: urgent safety and incidents first; then a waiting buyer; then customer follow-ups and retention; then work already approved and ready; then experiments; then new acquisition. With few or no customers, new acquisition follows incidents, waiting buyers and promises already made. Prioritise by impact, evidence confidence, effort, time to learn, customer risk and dependencies. The Lead batches ordinary decisions into one queue. Each entry has the question, options, a recommendation, the evidence, the deadline and the effect of delay. Silence is never consent. Urgent safety matters use a separate alert, never the queue.
 
 ## Safe action protocol
 

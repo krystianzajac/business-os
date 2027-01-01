@@ -2,6 +2,16 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## GTM 6.0.0 (prepared, not yet published)
+
+**One page, one approval, first offers the same day.** A front door for a business with no or little revenue from marketing and sales, with three paths, a start sheet and a weekly scoreboard.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Universal GTM playbook | 6.0.0 | `gtm-v6.0.0` | 5.0.0 |
+
+Details in the playbook's CHANGELOG.md; the way back is in `docs/release-notes/gtm-v6.0.0.md`.
+
 ## Nine department playbooks 1.8.0, Code health and maintenance 1.1.0, Product management 1.1.0 and Hardware and firmware 0.2.0 (released 1 January 2027)
 
 **Newer shared recipes.** Looking back before giving a view, replying where the person chose, decisions that say what they leave alone, dated obligations in mail and confident copy. Nothing is removed and nobody has to change anything, so these are minor versions.

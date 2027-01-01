@@ -140,7 +140,7 @@ BANNED = (r"(?i)\b(first|second|third|final|last) round\b", r"(?i)\breview (was|
 
 def disclosure(root, banned=BANNED):
     errs = []
-    for rel in ("REVIEW.md", "PRESERVATION.md", "VALIDATION.md", "CHANGELOG.md", "KNOWN_LIMITS.md"):
+    for rel in ("REVIEW.md", "VALIDATION.md", "CHANGELOG.md", "KNOWN_LIMITS.md"):
         for pattern in banned:
             if re.search(pattern, read(root, rel)):
                 errs.append(f"{rel} recounts how a review went: {pattern}")
@@ -267,7 +267,7 @@ class Contract(unittest.TestCase):
 
     def test_an_account_of_a_review_in_a_public_page_fails(self):
         # wholly fictional sentences, made up for this test, to show that the patterns catch such a sentence
-        for rel, text in (("REVIEW.md", "The Zorbian panel sat the second round on Tuesday."), ("PRESERVATION.md", "Quality was judged by a person who sat nearby."),
+        for rel, text in (("REVIEW.md", "The Zorbian panel sat the second round on Tuesday."), ("VALIDATION.md", "Quality was judged by a person who sat nearby."),
                           ("CHANGELOG.md", "Its findings were fixed by the gardener."), ("KNOWN_LIMITS.md", "A review was requested from the moon base.")):
             r = self.copy(); p = r / rel; p.write_text(p.read_text(encoding="utf-8") + "\n" + text + "\n", encoding="utf-8")
             self.assertTrue(disclosure(r), rel)

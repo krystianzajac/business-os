@@ -1,5 +1,25 @@
 # Ideal customer profile
 
+## Quick version: one page, one hour
+
+Write it from what exists: customers, won and lost deals, the owner's answers, reviews, search words. With no customers, date it and call each line a guess.
+
+| Line | Fill in | Source or guess |
+|---|---|---|
+| Buyer | Who pays, and what kind of business or household | |
+| Trigger | What happens that makes them look | |
+| Problem, in their words | | |
+| What they use now | Nothing included | |
+| Why they bought, or would | | |
+| Who they ask and trust before buying | | |
+| Where they first hear of firms like us | | |
+| Where to reach them | Channels, places, search words | |
+| Turn away | Two reasons to say no | |
+| Confirm or kill | The number of conversations or orders that decides, and by when | |
+| First ten to approach | Ten companies or people by name, or for consumers the three places where buyers already are | |
+
+It decides who is contacted, what the offer says and where it shows. Update it each week from real buyers and refusals. The full profile below is for later.
+
 ## Purpose
 
 An ideal customer profile (ICP) describes the organisations or households that get the most value from what you sell and that are worth the most to you in return. It answers two questions with evidence: who should we spend sales and marketing effort on, and who should we politely turn away. Every other GTM template depends on it: personas describe people inside the ICP, positioning is written for the ICP, and campaigns target it.
@@ -10,14 +30,14 @@ A good ICP is narrow enough to change behaviour (which leads you chase, which ad
 
 Use it when:
 
-- you are starting GTM work and have at least a handful of paying customers or serious prospects to learn from;
+- you have at least a handful of paying customers or serious prospects and want the full profile;
 - win rates, retention or payback differ sharply between customer types and nobody has written down why;
 - you are about to choose a channel, a campaign audience or an outbound list;
 - the business has moved upmarket or downmarket and the old profile no longer matches the deals you close.
 
 Do not use it:
 
-- as a substitute for talking to customers. If you have fewer than five customer conversations, run interviews first and treat this file as a hypothesis list;
+- in full before the first sales: use the quick version above;
 - to describe the whole addressable market. That is a market sizing exercise; the ICP is the best-fit slice of it;
 - to justify a decision already made. If the evidence points elsewhere, the evidence wins.
 

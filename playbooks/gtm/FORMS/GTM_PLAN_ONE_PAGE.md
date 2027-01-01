@@ -26,7 +26,7 @@ Channel and budget choice: for each channel in row 6, put the share of the money
 
 ## How an agent runs it
 
-Show the outline first, ask one question per message, and write nothing as the plan before the owner says yes to the whole draft. Then stop: each document in the Hands to column is a separate task with its own approvals.
+With little or no revenue, use the [start sheet](START_SHEET.md) instead. Send the draft with its open questions together, and write nothing as the plan before the owner says yes to the whole draft. Then stop: each document in the Hands to column is a separate task with its own approvals.
 
 ## Quality checklist
 

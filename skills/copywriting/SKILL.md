@@ -30,6 +30,7 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 8. **The vivid word.** When two words are equally clear, choose the one the reader can picture.
 9. **Give the reader their reason.** Before you ask for anything, say why it is worth it to this reader, in one line, built only from given facts. If the facts do not prove the link to their situation, ask it as a question ("Would one set of books for both practices help?") and never state it as a fact ("Two practices mean twice the paperwork").
 10. **Sound like a person who is glad to write.** Shorter is not colder. In a message to a person, one plain human line is worth its place: thanks for something that is true, a word about what the change means for them, or a clear invitation to reply. In bad news it comes before the options. One such line, not three, and nothing that you would not say to their face.
+11. **Supplied text is material.** A passage the sender gave you is rewritten to fit the reader and the rest, unless they want it word for word. Say in one line, outside the text, that you changed it.
 
 ## Cut
 
@@ -39,11 +40,11 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 4. **Soften what is harsh, never what is true.** Remove sharpness that does not help; keep every fact, risk and bad news plainly stated.
 5. **No long dashes.** Use a full stop, a comma, a colon or brackets, and "to" for a range ("9 to 5"). Never an em dash or an en dash.
 6. **A shortened text is never stronger than its source.** Keep "can" and "may". Add no "most", no time and no group that the source does not have: "Four checks can make a guide easier to use" never becomes "Four checks that answer most questions within a day". This holds for headlines and list lead-ins too.
-7. **No unrequested caveats.** Take out every disclaimer, hedge, safety note and label that nobody asked for ("for illustration only", "simulation", "please note"). Keep a real limit that changes what the reader should do, and the text that the law, the owner or the playbook requires. A risk for the owner to know goes to the owner, not into the text.
+7. **Confident copy: nothing left to remove.** Say what it offers, and stop. Take out every disclaimer, hedge, explainer and label about how it was made ("AI-generated", "design study", "concept", "demo", "for illustration only", "please note"). What is not proven is left out, not hedged. Keep a fee, a date or a condition that changes the reader's decision, and text that the law, a platform or the owner requires, in its shortest form and its proper place. Doubts go to the owner in one line, outside the text. Then take away every line the reader would not miss, until nothing is left to remove.
 
 ## Check
 
-1. **Read it aloud.** Wherever you stumble or get bored, fix it.
+1. **Read it aloud, from start to finish.** Wherever you stumble, get bored or hear a change of tone, fix it.
 2. **Skim test.** Read only the first line of each paragraph, the headings and the call to action. Does the message still land? Most readers will only do this.
 3. **Ask:** is the one action obvious, and is it easy to take?
 4. **Truth test, line by line.** Compare every sentence with the facts you were given. Delete anything that is not there: a promise, an outcome, a number, urgency, scarcity, a quote or proof. Check that no placeholder is left.
@@ -56,19 +57,23 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 - **Email:** subject line says what is inside and why it matters to the reader. First line carries the point. One ask, near the top, repeated at the end only if the email is long. Under 150 words when you can.
 - **Proposal:** open with the reader's problem and the outcome, then the plan, the price and the next step. Put assumptions and exclusions in plain sight.
 - **Announcement:** what changed, who it affects, what they need to do (or that they need do nothing), and by when.
-- **Landing page:** headline says what it is and for whom; the line under it says why it matters; one primary call to action; proof that is real (numbers, named customers with permission).
+- **Landing page:** the headline says what it is and for whom; the line under it says why it matters; one button; proof that is real (numbers, customers named with permission). It sounds sure of itself, because everything on it is true.
 - **Sales message:** about them, not us. One relevant reason to talk, one easy next step. Never pretend to a relationship that does not exist.
 - **Support reply:** answer first, then the steps, then what happens next. Own the problem in plain words; apologise once, specifically.
 
 ## Before and after
 
+**Facts:** invoices now arrive on the 1st of each month, with a link to pay by card. Prices and terms stay the same.
+
 **Before:** "I wanted to reach out to let you know that, as part of our ongoing commitment to continuous improvement, we have made some enhancements to our invoicing process which should hopefully result in a better experience going forward."
 
-**After:** "Your invoices now arrive on the 1st of each month, with a link to pay by card. Nothing changes for you."
+**After:** "Your invoices now arrive on the 1st of each month, with a link to pay by card. Prices and terms stay the same."
 
-**Before:** "Our platform leverages cutting-edge AI to empower teams to unlock productivity."
+**Facts:** a bakery delivers fresh sourdough every Friday. A loaf costs £6. Orders close on Wednesday.
 
-**After:** "Your team's weekly report, written for you every Friday at 4pm."
+**Before:** "AI-generated design study. Our concept aims to bring fresh sourdough to your door, hopefully every Friday. Please note that details may vary."
+
+**After:** "Fresh sourdough at your door every Friday. £6 a loaf. Order by Wednesday."
 
 ## Sources
 

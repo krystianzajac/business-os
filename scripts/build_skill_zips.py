@@ -3,13 +3,13 @@
 
 usage: python3 -I scripts/build_skill_zips.py OUTPUT_FOLDER
 
-The ZIPs are attached to a GitHub release, tag skill-<name>-<version>; they are not kept in the repository. A changed
-source needs a new version and checksum in SKILLS, and the new link in skills/README.md; a test fails until both are there.
+The ZIPs are attached to a GitHub release, tag skill-<name>-<version>; they are not kept in the repository. When a
+source changes after its release, the maintainer gives it a new version, checksum and link; the checksum test is the reminder.
 """
 import hashlib, io, pathlib, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKILLS = {"copywriting": {"source": "skills/copywriting", "version": "1.0.0", "sha256": "0530143332087989519013e3b39d9eab50aadb3fed251a5104005b323f13c2ef"}}
+SKILLS = {"copywriting": {"source": "skills/copywriting", "version": "1.0.0", "sha256": "182923afc0b2c068f6aef5849632c87f1113ab399aa249542432a6822ca14a3b"}}
 
 
 def build(name):

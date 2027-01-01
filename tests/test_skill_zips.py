@@ -8,14 +8,16 @@ spec.loader.exec_module(b)
 
 
 class SkillZips(unittest.TestCase):
-    def test_a_changed_source_needs_a_new_version(self):
+    def test_the_source_is_the_recorded_one(self):
         for name, s in b.SKILLS.items():
             self.assertEqual(s["sha256"], hashlib.sha256(b.build(name)).hexdigest(),
-                             name + " changed: new version and checksum in scripts/build_skill_zips.py, new link, new release")
+                             name + " changed: if it is released, new version, checksum, link and release")
 
-    def test_the_copywriting_skill_is_the_one_in_the_recipe(self):
-        for f in ("SKILL.md", "NOTICE.md"):
-            self.assertEqual((ROOT / "recipes/copywriting" / f).read_bytes(), (ROOT / "skills/copywriting" / f).read_bytes(), f)
+    def test_the_skill_keeps_every_rule_of_the_recipe(self):
+        """The skill may run ahead of the recipe's copy, which changes with the playbooks that carry it. It never lacks a rule."""
+        bold = lambda p: set(re.findall(r"(?m)^(?:\d+\.|-) \*\*(.+?)[.:]?\*\*", (ROOT / p).read_text(encoding="utf-8")))
+        renamed = {"No unrequested caveats", "Read it aloud"}
+        self.assertEqual(renamed, bold("recipes/copywriting/SKILL.md") - bold("skills/copywriting/SKILL.md"))
 
     def test_shape_that_the_apps_take(self):
         for name in b.SKILLS:

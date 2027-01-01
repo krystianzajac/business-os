@@ -1,6 +1,6 @@
 # Skills you can add to your assistant
 
-A skill teaches your assistant one job. Add it once, and it is used whenever the job comes up.
+A skill teaches your assistant one job. Add it once, and your assistant can use it whenever the job comes up.
 
 | Skill | What you get | Add it |
 |---|---|---|
@@ -10,10 +10,10 @@ A skill teaches your assistant one job. Add it once, and it is used whenever the
 ## Claude
 
 1. Download the ZIP. Do not unpack it.
-2. Open **Customize**, then **Skills**, choose **Add** and upload the ZIP.
+2. Open **Plugins** in the sidebar, choose **Add**, then **Upload plugin**. If you see **Customize** instead: **Skills**, **+**, **Create skill**, **Upload a skill**.
 3. Check that it is switched on.
 
-Code execution must be on in your settings ([Claude's guide](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills)).
+Code execution must be on in your settings ([Claude's guide](https://support.claude.com/en/articles/12512180-use-skills-in-claude)).
 
 ## ChatGPT
 
@@ -21,7 +21,7 @@ Code execution must be on in your settings ([Claude's guide](https://support.cla
 2. Open **Plugins** in the sidebar, then the **Skills** tab.
 3. Choose **Add**, then **Upload from your computer**.
 
-Skills are in ChatGPT Business, Enterprise, Healthcare and Edu ([ChatGPT's guide](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)). On another plan, create a project and add [SKILL.md](copywriting/SKILL.md) to its files.
+Skills are in ChatGPT Business, Enterprise, Healthcare and Edu. If **Upload** is missing there, ask your workspace admin to allow it ([ChatGPT's guide](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)). On another plan, create a project and add [SKILL.md](copywriting/SKILL.md) to its files.
 
 ## Claude Code and other agents
 

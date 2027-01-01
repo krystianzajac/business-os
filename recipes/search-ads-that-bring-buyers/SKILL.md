@@ -17,16 +17,16 @@ From `ideal-customer-profile`: *Worth*, *Problem in their words*, *Trigger*, *Tu
 
 1. [agent] **Set the ceiling.** Most you pay for one customer = gross profit per new customer times the share the owner gives up to win one. Most you pay per click = that ceiling times the share of clicks that become customers (start with 2 in 100 until measured).
 2. [agent] **Collect words** from *Problem in their words*, *Trigger*, *Asks*, customer emails, call notes, reviews and the keyword planner. If a click costs more than your most, narrow the phrase. Sort by intent: ready to buy (product plus price, supplier, order, near me), comparing (best, against, alternative), learning. Test only the first two.
-3. [agent] **Prove tracking.** Count one real action, a sale or a qualified enquiry, and test it end to end. Where sales close offline, feed closed sales back to the account.
+3. [agent] **Prove tracking.** Count one real action, a sale or a qualified enquiry, and test it end to end. Feed offline sales back to the account.
 4. [agent] **Build.** Search network only. One campaign per budget and area, one ad group per need, exact and phrase match. Add broad match only when sales are tracked. Exclude jobs, free, course, what *Turn away* names and what you do not sell, with each plural and variant: [excluded words do not match close variants](https://support.google.com/google-ads/answer/2453972).
 5. [agent] **Write ads** with [copywriting](../copywriting/RECIPE.md): the searched words, the offer, one proof, the action. Switch automatically written ad text off.
 6. [agent] **Match the page** to the ad: same words, same offer, one next step (`offer-and-landing-page`).
 7. [agent] **Size the test** at three to five times the ceiling, over at most four weeks. Daily budget = test sum divided by the days; [a single day can cost twice that](https://support.google.com/google-ads/answer/10486637).
-8. [person] **Approve the plan:** budget, claims, go.
+8. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Budget, claims and launch are covered by it; ask only if they aren't.
 9. [agent] **Launch and read back** every setting.
 10. [agent] **Weekly:** read the real searches and exclude the wasted ones; pause any phrase that spent one ceiling with no customer; change one ad or page element; match enquiries to sales.
 
-The agent does everything but step 8 alone.
+The agent does all of it.
 
 ## What you hand over
 
@@ -44,10 +44,10 @@ Cost per new customer = ad spend divided by new customers from the ads.
 - Over it, with customers: fix the weakest step (searches, ad, page) and run one more round inside the approved sum.
 - Three ceilings spent and no customer: stop.
 
-Where a sale takes months, use cost per qualified enquiry: ceiling times the share of such enquiries that buy.
+Long sales: use cost per qualified enquiry, ceiling times the share that buy.
 
 ## Worked example
 
-**B2B.** Brightwell services office coffee machines. A new contract earns £600 gross profit; the owner gives up a third, so the ceiling is £200. One qualified enquiry in four buys: £50 an enquiry. Test £800. Ad group "breakdown": "office coffee machine repair company". Excluded: job, jobs, domestic, manual.
+**B2B.** Brightwell services office coffee machines. A contract earns £600; a third is £200, the ceiling. One qualified enquiry in four buys: £50 an enquiry. Test £800. Ad group "breakdown": "office coffee machine repair company". Excluded: job, jobs, domestic, manual.
 
-**D2C.** Marrow and Pine sells wool slippers. A first order earns £24; the ceiling is £12. If 3 clicks in 100 buy, a click is worth at most £0.36. "Slippers" costs too much; "wool slippers with rubber sole" is the test.
+**D2C.** Marrow and Pine sells wool slippers: ceiling £12. At 3 buyers in 100 clicks, a click is worth £0.36, so test "wool slippers with rubber sole", not "slippers".

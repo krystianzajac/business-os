@@ -8,7 +8,7 @@
 | Checked by | missing |
 | Record | missing |
 | Status | draft-only |
-| Owner, approver | An agent writes and runs it; the business owner approves the plan |
+| Owner, approver | An agent writes and runs it within the start sheet; the business owner gives the sheet |
 | Capabilities | `workspace.read` for the list and sales records; the email tool within the approved plan; `workspace.write` for drafts and reports |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1 |
 
@@ -20,7 +20,7 @@ More of the people who sign up buy, without losing their trust or your place in 
 
 ## When to use, and not
 
-Use it for people who asked to hear from you, or who the law lets you write to. Not for cold email: see [cold email](../cold-email-send-watch-and-resume/RECIPE.md). With the GTM playbook, its [newsletter and lifecycle route](../../playbooks/gtm/ROUTES/newsletter-lifecycle.md) and stronger controls apply.
+For people who asked to hear from you, or whom the law lets you write to. Not for cold email: see [cold email](../cold-email-send-watch-and-resume/RECIPE.md). With the GTM playbook, its [newsletter and lifecycle route](../../playbooks/gtm/ROUTES/newsletter-lifecycle.md) and stronger controls apply.
 
 ## Inputs
 
@@ -34,11 +34,11 @@ From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Why us*, *W
 4. [agent] **Write the sequence** with [copywriting](../copywriting/RECIPE.md), one action each: at once, what was promised; day 2, help with *Problem in their words*; day 4, proof; day 7, the offer; day 10, the main *Why not* answered. Purchase or reply ends it.
 5. [agent] **Add follow-ups** triggered by behaviour: left basket, quote or price page without a purchase. Two at most.
 6. [agent] **Split by behaviour:** bought, showed intent, neither. Use a name or detail only from a checked field.
-7. [person] **Approve the plan:** messages, offer, price, claims, frequency, triggers.
+7. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Messages, offer, price, claims, frequency and triggers are covered by it; ask only for what isn't.
 8. [agent] **Send and test** one change at a time, both versions at once. Judge on purchases or clicks, never opens: mail apps load images by themselves. Under 100 clicks a version, call the result a lean.
 9. [agent] **Quiet readers:** no click, order, reply or visit in 90 days: ask once whether they want it, then stop marketing to them.
 
-The agent does everything but step 7 alone.
+The agent does all of it.
 
 ## What you hand over
 
@@ -52,17 +52,17 @@ Report: sign-ups | buyers within 30 days | gross profit | unsubscribes | complai
 
 Buyers per 100 sign-ups within 30 days of joining. B2B: qualified conversations per 100.
 
-Compare each month's joiners with the month before. Two groups of at least 100 with no rise: change the offer or the promise, before subject lines. Stop marketing mail at 0.1% complaints, a jump in bounces or a broken unsubscribe, and repair first.
+Look weekly. Decide at every 100 sign-ups; two such groups with no rise: change the offer or the promise, before subject lines. Stop marketing mail at 0.1% complaints, a jump in bounces or a broken unsubscribe, and repair first.
 
 ## Worked example
 
 **D2C.** Little Furrow sells seed boxes. The form says: "Five short notes in your first ten days, then two a month on what to sow." Note 1 is this month's sowing list; day 7 offers the first box at the approved price; a left basket gets one note next day. Of 200 sign-ups, 6 buy: 3 per 100.
 
-**B2B.** Tallis runs payroll for small firms. The form offers a month-end checklist. The messages come from a named person, and the offer is a 20 minute payroll review. A reply stops the sequence and goes to a person that day.
+**B2B.** Tallis runs payroll for small firms. The form offers a month-end checklist. A named person writes; the offer is a 20 minute payroll review. A reply stops the sequence and goes to a person that day.
 
 ## Human touchpoints
 
-Approve the plan (step 7). Approve again for a new offer, price, claim, trigger or more frequent mail.
+The start sheet. Ask only for a new offer, price, claim, trigger or more frequent mail.
 
 ## Authority and limits
 

@@ -8,7 +8,7 @@
 | Checked by | missing |
 | Record | missing |
 | Status | draft-only |
-| Owner, approver | An agent drafts and tests; the business owner approves offer, price and claims |
+| Owner, approver | An agent drafts, publishes and tests within the start sheet; the business owner gives the sheet |
 | Capabilities | `workspace.read` for facts, proof and analytics; `workspace.write` for drafts; publishing within the approved plan |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1 |
 
@@ -34,10 +34,10 @@ From `ideal-customer-profile`: *Who*, *Problem in their words*, *Why us*, *Why n
 4. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md), in this order: headline (what it is, for whom); why it matters; the button; the problem; how it works; proof beside each claim; price; the *Asks* and doubts answered; the same button. A big, careful purchase gets the facts in full; a small one stays short.
 5. [agent] **Cut choices.** One action. Several plans: mark the one to take. Show a limit or deadline only if it is real.
 6. [agent] **Check** on a phone: fast, readable, shortest form that still sells, images described, button and payment work. Run [AI ready website](../ai-ready-website/RECIPE.md).
-7. [person] **Approve** offer, price, guarantee and claims, and show the page to three buyers: what is this, who is it for, what do you do next?
+7. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date)** for offer, price, guarantee and claims; ask only for what it doesn't cover. Show the page to three buyers: what is this, who is it for, what do you do next?
 8. [agent] **Publish and test,** one change at a time, biggest first: what they get, headline, proof, form or checkout, button words. Under 100 sales a version, call the result a lean. With few visitors, test only big changes and compare whole weeks.
 
-The agent does everything but step 7 alone.
+The agent does all of it.
 
 ## What you hand over
 
@@ -63,7 +63,7 @@ Keep a change that raises it without raising refunds, complaints or unfit enquir
 
 ## Human touchpoints
 
-Step 7, and any later change of price, offer or claim.
+The start sheet. Ask only for what it does not cover: a new price, offer, claim or way of contacting people.
 
 ## Authority and limits
 

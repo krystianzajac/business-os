@@ -18,14 +18,14 @@ From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Where to re
 1. [agent] **List real questions** from *Asks*, doubts, support messages and search data. Sort: ready to buy, comparing, learning.
 2. [agent] **Search each** and read what answers it now. Pick those near a purchase that you can answer better.
 3. [agent] **Plan** one page per question group: address, title, own evidence, next step, who may want to link or share. Improve an existing page before adding one.
-4. [person] **Approve** the plan, claims, prices and anyone new to contact.
+4. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Plan, claims, prices and new contacts are covered by it; ask only if they aren't. First page live the same week.
 5. [agent] **Write** with [copywriting](../copywriting/RECIPE.md): the answer first, your evidence, who wrote it and when, one next step. Never mass-produce near-copies. Keep prices, safety and help open; ask for an email only for a tool or template worth it.
 6. [agent] **Make it findable:** indexable, clear title, linked from related pages, [AI ready website](../ai-ready-website/RECIPE.md). Google's AI answers need [no special file or markup](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
 7. [agent] **Publish and spread:** your list, your channels, and people with a reason to cite it, such as suppliers, trade bodies or local press. Never [buy or trade links](https://developers.google.com/search/docs/essentials/spam-policies).
 8. [agent] **Reuse** each page as an email, short posts and a sales reply.
-9. [agent] **Monthly:** run the [search visibility report](../monthly-search-visibility-report/RECIPE.md); refresh what slipped or went stale; merge overlaps.
+9. [agent] **Weekly:** check new pages are indexed and read the numbers; monthly, run the [search visibility report](../monthly-search-visibility-report/RECIPE.md), refresh what slipped, merge overlaps.
 
-The agent does everything but step 4 alone.
+The agent does all of it.
 
 ## What you hand over
 
@@ -38,7 +38,7 @@ Monthly: page | times shown | visits | next steps | sales | action (keep, refres
 
 Sales or qualified enquiries from visitors whose first visit was one of these pages. Where analytics cannot tell, count buyers who saw one, and say which you counted.
 
-At 90 days: a page never shown gets rewritten or merged; a page read but not acted on gets a better next step. At six months, if the gross profit from these buyers is below what the pages cost in money and hours, and visits are not rising, stop new pages and only keep the best ones current.
+Look weekly. A page not indexed in a week gets fixed. Decide a page once 100 visitors have read it: too few act, change the next step. A page hardly shown after four weeks gets a link, a rewrite or a merge. Once twenty pages cost more in money and hours than their buyers earn, and visits are flat, stop new pages and keep the best current.
 
 ## Worked example
 

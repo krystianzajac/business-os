@@ -16,16 +16,16 @@ From `ideal-customer-profile`: *Who*, *Problem in their words*, *Trigger*, *Wher
 ## Steps
 
 1. [agent] **Lay out seven stages:** trigger, first contact, decision, purchase, use, repeat, recommendation. Use the form's finer stages inside them.
-2. [person] **Approve** the test purchase, test enquiry and any customer contact.
+2. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Test purchase, enquiry and customer contact are covered by it; ask only if they aren't.
 3. [agent] **Walk it as the buyer** on a phone: search the problem, land, compare, enquire, buy, read every message, wait for the reply. Time each answer.
 4. [agent] **Walk the unhappy path:** a wrong item, a return, a cancellation, a complaint, finding a person. Count the steps.
 5. [agent] **Fill each stage** from records and the walk: evidence or guess. Keep only detail someone can act on.
 6. [agent] **Check the promise holds:** the ad, page, message, product and reply say the same thing.
 7. [agent] **Count the loss** from each stage to the next, and price it in gross profit. Note what works well and must be kept.
 8. [agent] **Show the map to a few customers,** where approved, and record what they change.
-9. [agent, person decides] **Propose three repairs** that should earn most for the effort, each with owner and number.
+9. [agent] **Choose three repairs** that should earn most for the effort, each with owner and number. Make those the start sheet covers; ask for the rest.
 
-The agent does everything else alone.
+The agent does all of it; the owner sees changes in the weekly scoreboard.
 
 ## What you hand over
 
@@ -40,7 +40,7 @@ Repair | Owner | Number now | Target | Gross profit at stake | Check on (date)
 
 The share lost at the biggest leak.
 
-Change that step first. Check after one full buying cycle, at least two weeks: keep it if the share lost falls without more refunds or complaints; otherwise undo it and take the next. Where nothing is counted yet, the first repair is counting.
+Repair that leak the same week and look at the number weekly. Decide once 100 buyers (B2B: 20) have reached the step: keep the change if the share lost falls without more refunds or complaints; otherwise undo it and take the next. Where nothing is counted yet, the first repair is counting.
 
 ## Worked example
 

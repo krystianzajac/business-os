@@ -24,7 +24,7 @@ Use it when a regulator or tax authority asks how a signed document, such as a c
 
 ## Steps
 
-1. [agent] **Deadline first.** Record the exact questions, the reference and the reply deadline. Check whether an extension or a short holding reply is possible and who sends it; if so, draft it now.
+1. [agent] **Deadline first.** Record the exact questions, the reference and the reply deadline. Check whether an extension or a short holding reply is possible and who sends it; if so, draft it now, asking for the exact time needed. The first deadline stays the deadline until the regulator confirms a new one in writing.
 2. [agent] **The rule.** Find the exact rule cited and the regulator's published guidance on it. Quote the test in its own words, never from memory.
 3. [agent] **Who was involved.** Start with a search of the version history and the correspondence, not with the names the person remembers. List everyone who drafted, reviewed or signed off the clause, read what each one wrote, and note what they said in writing and what they disclaimed. Mark each one read or not read.
 4. [agent] **Versions.** Compare the clause in every version in force since it was introduced. Note what changed and when.
@@ -33,11 +33,11 @@ Use it when a regulator or tax authority asks how a signed document, such as a c
 7. [agent] **Concessions.** In any draft reply, flag to the person every sentence that accepts the regulator's reading before the position is settled.
 8. [agent, person decides] **Now or in reserve.** Separate what must be answered now from what can be held back.
 9. [agent] **Sign-off.** Name who must stand behind the written position, usually the specialist who advised at the time, and draft a note asking them to confirm it.
-10. [person] **Send.** The agent contacts nobody: it drafts the note to the adviser and the reply, and a person sends both.
+10. [person] **Send.** The agent contacts nobody: a person sends what it drafted, in this order: the holding reply if one is needed, the note to the adviser, and the reply with the position only after the adviser has confirmed that position in writing.
 
 ## The note to the person
 
-The questions and deadline; who said what; the clause against the test, both readings; concessions; what to answer now and what to hold; who signs off; what was not checked. Every quotation links to its source. See the [filled-in example](templates/EXAMPLE_NOTE.md), all of it invented.
+The questions and deadline; who said what; the clause against the test, both readings; concessions; what to answer now and what to hold; who signs off; what was not checked. Every quotation, figure and date links to its source, and a rule names the edition in force on the day that matters, not only the day it was read. A conclusion without one is written as open. See the [filled-in example](templates/EXAMPLE_NOTE.md), all of it invented.
 
 ## Human touchpoints
 
@@ -65,7 +65,7 @@ The letter, the document in force and the deadline are in hand. A missing earlie
 
 ## Timeout and stop
 
-If the deadline is near and the analysis is not done, say so and offer the holding reply. A question to an adviser that gets no answer is shown as open.
+If the deadline is near and the analysis is not done, say so and offer the holding reply. While the adviser has not answered, only the holding reply goes out, or facts nobody disputes; the position waits.
 
 ## Idempotency and reconciliation
 

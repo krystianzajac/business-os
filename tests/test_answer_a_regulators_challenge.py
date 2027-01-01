@@ -40,12 +40,19 @@ def problems(page):
         found.append("two readings or the example that cuts the other way are missing")
     for line in section(page, "Who was involved").splitlines():
         letter = re.search(r"From a lawyer's letter: \"(.+?)\"", line)
-        if letter and any(s.strip() in section(page, "Draft reply, for a person to send") for s in letter.group(1).split(".") if s.strip()):
+        if letter and any(s.strip() in section(page, "Holding reply, for the director to send now") for s in letter.group(1).split(".") if s.strip()):
             found.append("a lawyer's words are in the reply")
     if "a lawyer's letter" not in page or "until the lawyer agrees" not in page:
         found.append("the protected part is not marked")
-    if "We accept" not in section(page, "Concessions in the draft reply") or "We accept" in section(page, "Draft reply, for a person to send"):
+    if "We accept" not in section(page, "Concessions in the draft reply") or "We accept" in section(page, "Holding reply, for the director to send now"):
         found.append("the concession is not flagged, or is still in the reply")
+    due = re.search(r"Reply due (\d{4}-\d\d-\d\d)", page)
+    if not due or "agrees in writing, %s stands" % due.group(1) not in page or "confirm the new date in writing" not in section(page, "Holding reply, for the director to send now"):
+        found.append("the first deadline does not stand until a new one is confirmed")
+    if "waits for the tax adviser's written confirmation" not in section(page, "Reply with the position"):
+        found.append("the position does not wait for the adviser")
+    if "in force on" not in section(page, "Sources") or not re.search(r"worth [\d,]+ crowns .*\[F\d\]", readings):
+        found.append("a figure or an edition without its source")
     for title in ("Timing", "Sign-off", "Not checked", "Now and in reserve"):
         if not section(page, title):
             found.append("missing: " + title)
@@ -63,8 +70,11 @@ class Recipe(unittest.TestCase):
                 ("| not read: no correspondence held |", "| |", "a party is not marked read or not read"),
                 ("- E2: drafting lawyer's letter", "- Drafting lawyer's letter", "a quotation without a source"),
                 ("Example 2 looks helpful and cuts the other way", "Example 2 helps", "two readings or the example that cuts the other way are missing"),
-                ("We will set out our position", "We do not advise on tax. We will set out our position", "a lawyer's words are in the reply"),
-                ("We will set out our position", "We accept the priority. We will set out our position", "the concession is not flagged, or is still in the reply"),
+                ("Please allow us 30 more days", "We do not advise on tax. Please allow us 30 more days", "a lawyer's words are in the reply"),
+                ("Please allow us 30 more days", "We accept the priority. Please allow us 30 more days", "the concession is not flagged, or is still in the reply"),
+                ("Until the Revenue Office agrees in writing, 2027-09-30 stands.", "", "the first deadline does not stand until a new one is confirmed"),
+                ("it waits for the tax adviser's written confirmation", "ready", "the position does not wait for the adviser"),
+                (" [F1], so", ", so", "a figure or an edition without its source"),
                 ("The time limit for an assessment; whether investors have already claimed the relief.", "", "missing: Not checked")):
             with self.subTest(problem=problem):
                 self.assertEqual(EXAMPLE.count(old), 1, old)
@@ -76,7 +86,7 @@ class Recipe(unittest.TestCase):
                       "Mark each one read or not read", "every version in force since it was introduced", "the strongest case for the company and the strongest for the regulator",
                       "an example that looks helpful can cut the other way", "can relief or approval be withdrawn after it ends",
                       "every sentence that accepts the regulator's reading before the position is settled", "what can be held back", "who must stand behind the written position",
-                      "The agent contacts nobody", "a person sends both", "Every quotation links to its source", "what was not checked",
+                      "The agent contacts nobody", "only after the adviser has confirmed that position in writing", "stays the deadline until the regulator confirms a new one in writing", "the edition in force on the day that matters", "Every quotation, figure and date links to its source", "what was not checked",
                       "the qualified adviser decides", "nothing from them goes into the reply until the lawyer agrees", "Leave one party out of the request"):
             self.assertIn(words, TEXT)
 

@@ -1,8 +1,9 @@
 {
  "motto": "Time kills deals!",
- "format": 3,
+ "format": 4,
  "id": "gtm-growth",
- "track_version": "3.0.0",
+ "name": "Selling",
+ "track_version": "4.0.0",
  "audience": {
   "id": "buyer",
   "one": "Buyer",
@@ -11,6 +12,7 @@
  "due_first": {
   "buyer_waiting": "A buyer is waiting past a clock: answer them before any other work."
  },
+ "path_ask": "How do you sell?",
  "paths": [
   {
    "id": "A",
@@ -101,7 +103,8 @@
   "sum_min": "The value, or the column summed, is at least the number min or the answer min_q; two currencies are not_run.",
   "rows_are": "The column of the rows is exactly values, in that order.",
   "refers": "Every matching row's column equals the answer in to, or an entry of that column of it (id is the row id, @audience the audience id).",
-  "has_entry": "Every matching row has a row in to with the same value in column."
+  "has_entry": "Every matching row has a row in to with the same value in column.",
+  "blank": "Every matching row has each of columns empty."
  },
  "states": [
   {
@@ -171,6 +174,7 @@
  "steps": [
   {
    "id": "buyer",
+   "name": "Who buys",
    "version": 1,
    "needs_sheet": false,
    "purpose": "Say who buys, and name who to approach first.",
@@ -180,7 +184,8 @@
     "path": "recipes/ideal-customer-profile/SKILL.md",
     "with": [
      "playbooks/gtm/FORMS/IDEAL_CUSTOMER_PROFILE.md#Quick version: one page, one hour"
-    ]
+    ],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. Do not wait for public reviews or search words. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: a few enquiries, emails or reviews as written, the last five customers, lost quotes."
    },
    "reopened_by": [
     "ten_buyers"
@@ -599,6 +604,7 @@
   },
   {
    "id": "journey",
+   "name": "Customer journey",
    "version": 1,
    "needs_sheet": false,
    "purpose": "Follow the buyer from before they hear of you to recommending you, and find the biggest leak.",
@@ -610,7 +616,8 @@
     "path": "recipes/customer-journey-map/SKILL.md",
     "with": [
      "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md#Quick version: one page, one hour"
-    ]
+    ],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot read reviews or mentions or walk the site. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: messages from buyers, reviews, the text of the web pages, the dates and notes of someone who tried to enquire and buy. Never record a walk nobody made."
    },
    "reopened_by": [
     "refusal",
@@ -645,7 +652,7 @@
     {
      "id": "journey.map",
      "scope": "audience",
-     "ask": "What does the buyer do, feel and ask at each stage, and is the answer good enough?",
+     "ask": "What does the buyer do, feel and ask at each stage, what do we answer, and is it good enough?",
      "why": "A doubt left standing at any stage loses the buyer there.",
      "who": [
       "agent"
@@ -661,7 +668,7 @@
       "journey.first_heard"
      ],
      "paste": "Real messages, reviews, call notes and what customers said before and after buying.",
-     "good": "Decides: 'Will they turn up?' weak, no visit times anywhere",
+     "good": "Decides: 'How long does delivery take?', we answer 'It depends.' Weak: no number of days given",
      "weak": "Decides: customers consider our offering",
      "columns": [
       {
@@ -721,6 +728,11 @@
       {
        "id": "ask",
        "name": "What they ask",
+       "type": "text"
+      },
+      {
+       "id": "we_say",
+       "name": "What we answer",
        "type": "text"
       },
       {
@@ -1009,6 +1021,35 @@
      "say": "Every stage has a feeling, a question, a verdict and what validates it."
     },
     {
+     "id": "journey.r9",
+     "kind": "filled",
+     "q": "journey.map",
+     "columns": [
+      "we_say"
+     ],
+     "where": {
+      "answer": [
+       "satisfying",
+       "weak"
+      ]
+     },
+     "say": "Each satisfying or weak answer has the words we give the buyer."
+    },
+    {
+     "id": "journey.r10",
+     "kind": "blank",
+     "q": "journey.map",
+     "columns": [
+      "we_say"
+     ],
+     "where": {
+      "answer": [
+       "none"
+      ]
+     },
+     "say": "Where there is no answer, the words are left empty."
+    },
+    {
      "id": "journey.r8",
      "kind": "has_entry",
      "q": "journey.map",
@@ -1083,6 +1124,7 @@
   },
   {
    "id": "offer",
+   "name": "Offer and positioning",
    "version": 1,
    "needs_sheet": false,
    "purpose": "Make one offer to this buyer and show why they should believe it.",
@@ -1092,7 +1134,8 @@
    "skill": {
     "name": "offer-and-landing-page",
     "path": "recipes/offer-and-landing-page/SKILL.md",
-    "with": []
+    "with": [],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot check the website or public reviews. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: the current page or offer text, reviews and thank-you messages, the terms."
    },
    "reopened_by": [
     "complaint"
@@ -1375,6 +1418,7 @@
   },
   {
    "id": "price",
+   "name": "Price",
    "version": 1,
    "needs_sheet": false,
    "purpose": "Set the price, how to pay and the terms.",
@@ -1386,7 +1430,8 @@
     "path": "recipes/offer-and-landing-page/SKILL.md",
     "with": [
      "playbooks/gtm/FORMS/PRICING_AND_PACKAGING.md#Template"
-    ]
+    ],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot look up what others charge. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: rival quotes, price pages or a customer's words on what they paid elsewhere."
    },
    "reopened_by": [
     "price_changed"
@@ -1527,6 +1572,7 @@
   },
   {
    "id": "strategy",
+   "name": "Sales channels",
    "version": 1,
    "needs_sheet": false,
    "purpose": "Choose the channels, their caps and when each stops, for path A, B or C.",
@@ -1825,6 +1871,7 @@
   },
   {
    "id": "tactics",
+   "name": "Messages and adverts",
    "version": 1,
    "needs_sheet": true,
    "purpose": "Write the ads, emails, pages and messages, each to the buyer, answering one of their questions with something they can believe.",
@@ -1838,7 +1885,8 @@
      "recipes/search-ads-that-bring-buyers/SKILL.md#Steps",
      "recipes/email-from-sign-up-to-sale/SKILL.md#Steps",
      "recipes/content-that-gets-found/SKILL.md#Steps"
-    ]
+    ],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot use a keyword planner, search a question or read what answers it now. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: the search words from the ad account or site, the questions buyers send, the page that answers today."
    },
    "reopened_by": [
     "price_changed",
@@ -2007,9 +2055,10 @@
   },
   {
    "id": "scoreboard",
+   "name": "Weekly numbers",
    "version": 1,
    "needs_sheet": false,
-   "purpose": "Read five numbers from records each week and change or stop what does not earn.",
+   "purpose": "Read the numbers each week, from records where they hold them, and change or stop what does not earn.",
    "needs": [
     "tactics"
    ],
@@ -2018,7 +2067,8 @@
     "path": "recipes/kpi-dashboard-and-review/RECIPE.md#Steps",
     "with": [
      "playbooks/gtm/FORMS/WEEKLY_SCOREBOARD.md"
-    ]
+    ],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. Use the records and the figures already in the pack. A figure you do not have is never guessed: say it is missing and name what the owner could paste in: the export from the email tool, ad account, shop or bank."
    },
    "reopened_by": [
     "new_week",
@@ -2108,78 +2158,6 @@
        "type": "text"
       }
      ]
-    },
-    {
-     "id": "scoreboard.longest_wait",
-     "scope": "business",
-     "ask": "Which open buyer has waited longest, and on whom?",
-     "why": "Time kills deals.",
-     "who": [
-      "agent",
-      "owner"
-     ],
-     "type": "table",
-     "required": true,
-     "evidence": false,
-     "confirm": [
-      "owner"
-     ],
-     "needs": [],
-     "paste": "The open enquiries and quotes with the date of the last message.",
-     "good": "Kite Lettings, 2 days, waiting for us",
-     "weak": "A few are pending",
-     "columns": [
-      {
-       "id": "who",
-       "name": "Buyer or deal",
-       "type": "text"
-      },
-      {
-       "id": "wait_minutes",
-       "name": "Waited, in minutes",
-       "type": "number"
-      },
-      {
-       "id": "wait_for",
-       "name": "Waiting for",
-       "type": "choice",
-       "choices": [
-        {
-         "id": "us",
-         "name": "us"
-        },
-        {
-         "id": "themselves",
-         "name": "themselves"
-        }
-       ]
-      },
-      {
-       "id": "next",
-       "name": "Next step, whose and by what date",
-       "type": "text"
-      }
-     ]
-    },
-    {
-     "id": "scoreboard.money_received",
-     "scope": "business",
-     "ask": "How much money actually arrived this week?",
-     "why": "Money received is the measure.",
-     "who": [
-      "agent",
-      "owner"
-     ],
-     "type": "money",
-     "required": true,
-     "evidence": true,
-     "confirm": [
-      "owner"
-     ],
-     "needs": [],
-     "paste": "The payment provider's or bank's statement for the week.",
-     "good": "GBP 180 on the payment statement",
-     "weak": "About two hundred promised"
     }
    ],
    "rules": [
@@ -2199,16 +2177,20 @@
      "say": "Every open deal has a next step and a date."
     },
     {
-     "id": "scoreboard.r7",
+     "id": "scoreboard.r9",
      "kind": "filled",
-     "q": "scoreboard.longest_wait",
+     "q": "@records",
      "columns": [
-      "who",
-      "wait_minutes",
-      "wait_for",
-      "next"
+      "proof_seen_in",
+      "proof_reference",
+      "proof_day"
      ],
-     "say": "The longest wait names the buyer, how long, on whom and the next step."
+     "where": {
+      "counts": [
+       "yes"
+      ]
+     },
+     "say": "Money received says where it was seen, with the reference and the day."
     },
     {
      "id": "scoreboard.r1",
@@ -2251,16 +2233,6 @@
      "max_q": "strategy.money_cap",
      "waivable": false,
      "say": "Money spent is not over the total cap."
-    },
-    {
-     "id": "scoreboard.r5",
-     "kind": "evidence",
-     "q": "scoreboard.money_received",
-     "n": 1,
-     "of": [
-      "payment_record"
-     ],
-     "say": "Money received comes from a payment record."
     }
    ]
   }

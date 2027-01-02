@@ -1430,5 +1430,404 @@
    }
   },
   "expected": "failed"
+ },
+ {
+  "name": "same_by one amount a day",
+  "rule": {
+   "kind": "same_by",
+   "q": "x",
+   "column": "told",
+   "by": "day"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "day": "2027-01-02",
+       "told": {
+        "amount": 5,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "day": "2027-01-02",
+       "told": {
+        "amount": 5,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "day": "2027-01-03",
+       "told": {
+        "amount": 4,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "same_by two amounts one day",
+  "rule": {
+   "kind": "same_by",
+   "q": "x",
+   "column": "told",
+   "by": "day"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "day": "2027-01-02",
+       "told": {
+        "amount": 5,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "day": "2027-01-02",
+       "told": {
+        "amount": 4,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_min plus a record that is on no row is counted",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "plus": {
+    "q": "y",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Ann",
+       "amount": {
+        "amount": 60,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Bo",
+       "amount": {
+        "amount": 40,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "who": "Cy",
+       "amount": {
+        "amount": 1,
+        "currency": "GBP"
+       },
+       "stage": "signed"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "sum_min plus a signed row counts once, however the name is spelled",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "plus": {
+    "q": "y",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Ann",
+       "amount": {
+        "amount": 60,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Bo",
+       "amount": {
+        "amount": 40,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "who": "ann.",
+       "amount": {
+        "amount": 59,
+        "currency": "GBP"
+       },
+       "stage": "signed",
+       "row": "i1"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_min plus a dropped row does not count",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "plus": {
+    "q": "y",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Ann",
+       "amount": {
+        "amount": 60,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Bo",
+       "amount": {
+        "amount": 40,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "who": "Bo",
+       "amount": {
+        "amount": 40,
+        "currency": "GBP"
+       },
+       "stage": "no",
+       "row": "i2"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_min plus only the stages it names are added",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "plus": {
+    "q": "y",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Ann",
+       "amount": {
+        "amount": 60,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Bo",
+       "amount": {
+        "amount": 40,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "who": "Cy",
+       "amount": {
+        "amount": 500,
+        "currency": "GBP"
+       },
+       "stage": "talking",
+       "row": "i1"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
  }
 ]

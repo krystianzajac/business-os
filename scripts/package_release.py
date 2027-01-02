@@ -327,6 +327,10 @@ def check_tag_build(root: Path, pkg: dict, repository: str, commit: str, tagged:
     if pkg.get("published") is True:
         return []
     base, errs = root / pkg["path"], []
+    unknown, note = "0" * 64, root / "docs" / "release-notes" / f"{pkg['id']}-v{pkg['version']}.md"
+    entry = ((pkg.get("last_published") or {}).get("asset") or {}).get("sha256")
+    if entry == unknown or (note.is_file() and unknown in note.read_text(encoding="utf-8")):
+        errs.append(f"{pkg['id']}: a checksum of 64 zeros stands where that of the published release belongs: put the real value in releases.json and the release note")
     for f in sorted(p for p in base.rglob("*") if p.is_file() and p.name != "CHANGELOG.md"):
         try:
             found = STALE.search(f.read_text(encoding="utf-8"))

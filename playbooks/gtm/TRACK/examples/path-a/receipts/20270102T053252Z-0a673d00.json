@@ -1,0 +1,210 @@
+{
+ "format": 4,
+ "run": "20270102T053252Z-0a673d00",
+ "business": "Redfern Print Care (invented)",
+ "audience": "office-managers",
+ "track": {
+  "version": "4.0.0",
+  "sha256": "ce002781ac0d6220f030e5f55ca486dad12acbc6f62da7afcfb37e77495ed049"
+ },
+ "step": {
+  "id": "journey",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "customer-journey-map",
+  "version": "v0.1.0-rc.1",
+  "sha256": "8d0d4f6b5ecb4cf02cec876927e6cdfcb752e4bf1d7a980de1c2573c85da1d8b"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/customer-journey-map/SKILL.md",
+   "sha256": "b1484eae086432100e54539cb023fd6b0dd4f5df74ff3311e76b3fb5fa0cdb9c"
+  },
+  {
+   "path": "repo:playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",
+   "sha256": "33ba9f36cc32d4cd6825f87c4fa296b6fecb7b1a4bca06e425186d3e55ae3394"
+  }
+ ],
+ "answers": [
+  {
+   "id": "buyer.approach",
+   "version": 1,
+   "sha256": "9601bf83500ff855209b87d2e604e2828128b7ad6461e7da5bc7ae7784e56c85"
+  },
+  {
+   "id": "buyer.asks_first",
+   "version": 1,
+   "sha256": "f55de5acef73b340c6bb17525416f48721166786e2294bb85c203ebce7b30278"
+  },
+  {
+   "id": "buyer.deciders",
+   "version": 1,
+   "sha256": "49eb10bded2e039edd25e4c18223d91dcd6f79b90aae25827b3a5b16b675f4ae"
+  },
+  {
+   "id": "buyer.first_hear",
+   "version": 1,
+   "sha256": "b3bc67e12659c68fcc396429aeb31f4336e23184ee9baf92f69283f0861a5a76"
+  },
+  {
+   "id": "buyer.instead",
+   "version": 1,
+   "sha256": "9f15839d74be7f8fbe509595d265a72aa3435440a1cdece30bc273883f6470df"
+  },
+  {
+   "id": "buyer.problem",
+   "version": 1,
+   "sha256": "a3feb5977c4aae1a9046a69f147f641c3e19e68dbf34301cefe9646e82b4d735"
+  },
+  {
+   "id": "buyer.segment",
+   "version": 1,
+   "sha256": "36995c892bc525eef1b011107b18f60c923e6d86874700f8e4d2ddfa844d5da3"
+  },
+  {
+   "id": "buyer.trigger",
+   "version": 1,
+   "sha256": "3c964afb753f42b591b94bc2ae5869ee5e2b646b52f559ee1a34c8e5a2a36322"
+  },
+  {
+   "id": "buyer.turn_away",
+   "version": 1,
+   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
+  },
+  {
+   "id": "buyer.where",
+   "version": 1,
+   "sha256": "e9a28b7db82bab1633e1d9cc294bcf80e40508cb4da486858fc2b0de0009eac0"
+  },
+  {
+   "id": "buyer.why_not",
+   "version": 1,
+   "sha256": "26eeee8bf35cdc31b925cbc427c76ce072fd13e168179581eb7e4a54c42c7ea5"
+  },
+  {
+   "id": "buyer.why_us",
+   "version": 1,
+   "sha256": "ed9f1c7d9ba1e6fd898c6974f3115022e9ad860f8020f49f6ef0a5f847b34773"
+  },
+  {
+   "id": "buyer.worth",
+   "version": 1,
+   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
+  },
+  {
+   "id": "journey.first_heard",
+   "version": 1,
+   "sha256": "d88154e1d2c5bfd0a9ae78120fa5dc60ba8c26820a5d1618286675221423fdc7"
+  }
+ ],
+ "limits": {
+  "end_date": "2027-02-28"
+ },
+ "may_act": false,
+ "day": "2027-01-02",
+ "start": "2027-01-02T05:32:52Z",
+ "end": "2027-01-02T05:32:52Z",
+ "result": {
+  "path": "receipts/20270102T053252Z-0a673d00.output.json",
+  "sha256": "f29f225ce0b8ef418783b2d4bef0c24d99fd0d040ed0770247378c95c7ca9daf"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:journey.map",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:journey.repairs",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:journey.walks",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:journey.first_heard",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:journey.map",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:journey.repairs",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:journey.walks",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "journey.r1",
+   "outcome": "passed",
+   "why": "The map has every stage in order, beginning before the website."
+  },
+  {
+   "rule": "journey.r2",
+   "outcome": "passed",
+   "why": "Every stage has a feeling, a question, a verdict and what validates it."
+  },
+  {
+   "rule": "journey.r9",
+   "outcome": "passed",
+   "why": "Each satisfying or weak answer has the words we give the buyer."
+  },
+  {
+   "rule": "journey.r10",
+   "outcome": "passed",
+   "why": "Where there is no answer, the words are left empty."
+  },
+  {
+   "rule": "journey.r8",
+   "outcome": "passed",
+   "why": "Each stage where nothing validates it yet has a repair or a reason."
+  },
+  {
+   "rule": "journey.r3",
+   "outcome": "passed",
+   "why": "Each weak or missing answer has a repair or a reason."
+  },
+  {
+   "rule": "journey.r4",
+   "outcome": "passed",
+   "why": "Each repair or reason says what it is."
+  },
+  {
+   "rule": "journey.r5",
+   "outcome": "passed",
+   "why": "Each repair has an owner and a number."
+  },
+  {
+   "rule": "journey.r6",
+   "outcome": "passed",
+   "why": "The biggest leak is marked."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

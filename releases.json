@@ -55,15 +55,15 @@
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "6.0.0",
+      "version": "6.1.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "cbee452021b1f826f067d833db415bd9d1c2322d1f980f83045b60060f92ba44",
-      "file_count": 153,
+      "manifest_sha256": "98004f63eafc4b34992d22abce97cbb0f627badd3310a44a91707a6e55f0a18d",
+      "file_count": 173,
       "status": "release prepared",
       "published": false,
-      "tag": "gtm-v6.0.0",
-      "archive_root": "Universal_GTM_Playbook_v6.0.0",
+      "tag": "gtm-v6.1.0",
+      "archive_root": "Universal_GTM_Playbook_v6.1.0",
       "offline_tests": [
         [
           "VALIDATION/reference_checks.py"
@@ -73,16 +73,16 @@
         ]
       ],
       "last_published": {
-        "version": "5.0.0",
-        "tag": "gtm-v5.0.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v5.0.0",
+        "version": "6.0.0",
+        "tag": "gtm-v6.0.0",
+        "release_date": "2027-01-02",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.0.0",
         "asset": {
-          "name": "Universal-GTM-Playbook-v5.0.0.zip",
-          "sha256": "4d4c2b1a6329cdd0f99ec9ead960c6f6cdb363a3b8063f98c1d1a64c70e0c830"
+          "name": "Universal-GTM-Playbook-v6.0.0.zip",
+          "sha256": "80649591e24cae2b44dce1e87a8889bec4a8be37d9259cd8c7432c830b23451d"
         },
-        "manifest_sha256": "25fc9f176f6590d25e263ec06dc8c97cec1908c34e6a9689ec6784d9427fd238",
-        "file_count": 98
+        "manifest_sha256": "cbee452021b1f826f067d833db415bd9d1c2322d1f980f83045b60060f92ba44",
+        "file_count": 153
       }
     },
     {
@@ -113,23 +113,17 @@
       "manifest": "MANIFEST.sha256",
       "manifest_sha256": "d6576fc22b47d1e001ebedd14b44332533fc93eacd1d49fb1109714def72b3b8",
       "file_count": 47,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2027-01-02",
       "tag": "customer-experience-v1.9.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.9.0",
+      "asset": {
+        "name": "Customer-experience-playbook-v1.9.0.zip",
+        "sha256": "213451e154958f4d320778216ade0c552ccca8185ded511ecb1c9a4f3cfa02e7"
+      },
       "archive_root": "Customer experience playbook v1.9.0",
-      "offline_tests": [],
-      "last_published": {
-        "version": "1.8.0",
-        "tag": "customer-experience-v1.8.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/customer-experience-v1.8.0",
-        "asset": {
-          "name": "Customer-experience-playbook-v1.8.0.zip",
-          "sha256": "dda1439d655b9c5c04dadb8470875aea8bb391165923aa2acc51caf96221e9c8"
-        },
-        "manifest_sha256": "c6d059a618b20f237220cb39b610132959ebb22061717f8949bee7a41fba4f5f",
-        "file_count": 47
-      }
+      "offline_tests": []
     },
     {
       "id": "executive-management",
@@ -279,23 +273,17 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "5f1dc3282cd6e2af8742e4fae9f7bf8967e4c7d2d35f0ed63ba3bd6481591643",
       "file_count": 42,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2027-01-02",
       "tag": "quality-management-v1.9.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.9.0",
+      "asset": {
+        "name": "Quality-management-playbook-v1.9.0.zip",
+        "sha256": "7423a932608612c0110ae35d26930a93274e517190cf8b1655bf7386286410fd"
+      },
       "archive_root": "Quality management playbook v1.9.0",
-      "offline_tests": [],
-      "last_published": {
-        "version": "1.8.0",
-        "tag": "quality-management-v1.8.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/quality-management-v1.8.0",
-        "asset": {
-          "name": "Quality-management-playbook-v1.8.0.zip",
-          "sha256": "71f6682533e71cda131a2431b363cd3c01a98ec8e9a51d984b834c55ad7507dc"
-        },
-        "manifest_sha256": "e7fa2852fa83b3a3fdba4be854671c9a6655da206d2ef4e54eb8d25f33a45c05",
-        "file_count": 42
-      }
+      "offline_tests": []
     },
     {
       "id": "code-health",
@@ -305,23 +293,17 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "65adf22a8db151eb2bce5bc3e0d303bf2fd9a176fdf5b2b0a5156e2818f673ee",
       "file_count": 41,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2027-01-02",
       "tag": "code-health-v1.2.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/code-health-v1.2.0",
+      "asset": {
+        "name": "Code-health-and-maintenance-playbook-v1.2.0.zip",
+        "sha256": "044c1f65181dafec97d08d562f9523c8a711b726b77e653804e6a273fd0409ef"
+      },
       "archive_root": "Code health and maintenance playbook v1.2.0",
-      "offline_tests": [],
-      "last_published": {
-        "version": "1.1.0",
-        "tag": "code-health-v1.1.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/code-health-v1.1.0",
-        "asset": {
-          "name": "Code-health-and-maintenance-playbook-v1.1.0.zip",
-          "sha256": "56bc2ed8b41fe2b874ef06203c5b6b43950a9c79f980b1767d245c6a0186637b"
-        },
-        "manifest_sha256": "ab8a72bfd7525d269eb745cde6134e4722a8e1785162b0f2daa4f58c11ab096d",
-        "file_count": 41
-      }
+      "offline_tests": []
     },
     {
       "id": "product-management",
@@ -331,23 +313,17 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "615515db32e8fbb2641ecc79f9c62e320cc87480198157677839ca52072367f7",
       "file_count": 33,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2027-01-02",
       "tag": "product-management-v1.2.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/product-management-v1.2.0",
+      "asset": {
+        "name": "Product-management-playbook-v1.2.0.zip",
+        "sha256": "255157d0801f23ea4ae6686c807ddd0de9d695a578b6eec4c996c7850779d3e3"
+      },
       "archive_root": "Product management playbook v1.2.0",
-      "offline_tests": [],
-      "last_published": {
-        "version": "1.1.0",
-        "tag": "product-management-v1.1.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/product-management-v1.1.0",
-        "asset": {
-          "name": "Product-management-playbook-v1.1.0.zip",
-          "sha256": "21f856d5dcd8e4c363767872c994e7af7183e9991c081cc8d5de8155d17717df"
-        },
-        "manifest_sha256": "6a9607747b66095bbedacfa429de27554892c3dc813a13688a97b5a692fb28d9",
-        "file_count": 33
-      }
+      "offline_tests": []
     },
     {
       "id": "hardware-firmware",
@@ -357,23 +333,17 @@
       "manifest": "SHA256SUMS.txt",
       "manifest_sha256": "f1542b8092eca9d3e714a1d36247a7f868de4d99b8feb97d571e064e959f8f22",
       "file_count": 26,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2027-01-02",
       "tag": "hardware-firmware-v0.3.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/hardware-firmware-v0.3.0",
+      "asset": {
+        "name": "Hardware-and-firmware-playbook-v0.3.0.zip",
+        "sha256": "3380fc77acdd69fbfd13038bc17bccfad4cc96152cf553bfb4e4697c39be5614"
+      },
       "archive_root": "Hardware and firmware playbook v0.3.0",
-      "offline_tests": [],
-      "last_published": {
-        "version": "0.2.0",
-        "tag": "hardware-firmware-v0.2.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/hardware-firmware-v0.2.0",
-        "asset": {
-          "name": "Hardware-and-firmware-playbook-v0.2.0.zip",
-          "sha256": "3e508e2a540190acf7f6af7d8f8a2f657c1dd7a20557eaa5d748d801923dc711"
-        },
-        "manifest_sha256": "7b2f6630eaa2b1cf864a5dfe819ed126a0e15d192bf1433e7c4fe6663c669aac",
-        "file_count": 26
-      }
+      "offline_tests": []
     }
   ]
 }

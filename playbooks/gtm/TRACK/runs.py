@@ -23,18 +23,80 @@ def parts(step):
     return [step["skill"]["path"]] + step["skill"]["with"]
 
 
-def skill_bundle(step):
-    """The whole text an agent gets for a step, in one piece, with no link that has to be opened."""
+def in_repository():
+    """A copy of the whole repository, as opposed to the release ZIP, which holds the skill files and not recipes/."""
+    return t.HERE == t.REPO / "playbooks/gtm/TRACK" and (t.REPO / "recipes").is_dir()
+
+
+def skills_file(track):
+    path = t.track_path(track["id"])
+    return t.HERE / "skills" / ("sales.json" if path == t.HERE / "track.json" else path.name)
+
+
+def from_recipes(step):
     text = ""
     for part in parts(step):
         path, _, heading = part.partition("#")
         body = (t.REPO / path).read_text(encoding="utf-8")
         body = section(body, heading) if heading else body
         text += "===== %s =====\n%s\n" % (path, LINK.sub(r"\1", body).strip("\n"))
+    if "sending" in step["skill"]:
+        text += "===== Sending =====\n%s\n" % step["skill"]["sending"]
+    if "no_web" in step["skill"]:
+        text += "===== Without web access =====\n%s\n" % step["skill"]["no_web"]
     name = step["skill"]["name"]
     title = (t.REPO / "recipes" / name / "RECIPE.md").read_text(encoding="utf-8").split("\n", 1)[0]
     version = title.rsplit("(", 1)[-1].rstrip(")") if "(" in title else "unversioned"
     return {"name": name, "version": version, "sha256": sha(text.encode("utf-8")), "text": text}
+
+
+def skill_bundle(track, step):
+    """The whole text an agent gets for a step, in one piece, with no link that has to be opened."""
+    if in_repository():
+        return from_recipes(step)
+    file = skills_file(track)
+    held = json.loads(file.read_text(encoding="utf-8"))["steps"] if file.is_file() else []
+    item = next((x for x in held if x["id"] == step["id"]), None)
+    if item is None:
+        raise Refused("skills/%s has no text for the step %s" % (file.name, step["id"]))
+    if sha(item["text"].encode("utf-8")) != item["sha256"]:
+        raise Refused("skills/%s: the text for %s does not match its fingerprint" % (file.name, step["id"]))
+    return {"name": item["skill"], "version": item["version"], "sha256": item["sha256"], "text": item["text"]}
+
+
+def skill_file_texts():
+    """Each track's skill file as the repository's recipes and forms give it."""
+    out = {}
+    for name in t.track_files():
+        track = t.load_track(name)
+        steps = []
+        for step in track["steps"]:
+            made = from_recipes(step)
+            steps.append({"id": step["id"], "skill": made["name"], "version": made["version"], "sha256": made["sha256"], "text": made["text"]})
+        held = {"format": 4, "track": track["id"], "track_version": track["track_version"], "steps": steps}
+        out[skills_file(track)] = json.dumps(held, indent=1, ensure_ascii=False) + "\n"
+    return out
+
+
+def cmd_skill_files(args):
+    if not in_repository():
+        raise Refused("the skill files are made from recipes/, which is only in the repository")
+    made = skill_file_texts()
+    stale = sorted(f.name for f, text in made.items() if not f.is_file() or f.read_bytes() != text.encode("utf-8"))
+    if args.check and stale:
+        raise Refused("out of date: skills/%s. Make them again with the skill-files command" % ", skills/".join(stale))
+    if not args.check:
+        for file, text in made.items():
+            file.parent.mkdir(exist_ok=True)
+            file.write_bytes(text.encode("utf-8"))
+    names = sorted(f.name for f in made)
+    return {"files": names}, "%s: %s" % ("Up to date" if args.check else "Written", ", ".join(names))
+
+
+def changed_files(file, files):
+    """The files a receipt names that are no longer what it names. The release ZIP has no recipes/ to compare."""
+    held = in_repository()
+    return [f["path"] for f in files if (held or not f["path"].startswith("repo:")) and file_hash(place(file, f["path"])) != f["sha256"]]
 
 
 def limits_of(data, audience, step):
@@ -62,11 +124,12 @@ def authority(data, audience, step, today):
     """In words, from the sheet: what this run may do. The attached skills are parts of longer texts, so this says it."""
     why = draft_only(data, audience, step, today)
     if why:
-        return "Draft only: %s. This run sends, publishes and spends nothing, whatever a skill below says." % why
+        return "Draft only: %s. This run sends, publishes and spends nothing, whatever a skill below says. Keeping the business's own lists and records is always allowed." % why
     sheet, limits = data["sheet"], limits_of(data, audience, step)
     end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date)
     said = ["This run may: %s." % ", ".join(sheet["may"]),
             "Everything else a skill below tells you to do, switching an ad on or spending included, is draft only.",
+            "Draft only is about sending, publishing and spending. Keeping the business's own lists and records is always allowed.",
             "Writing and sending are two jobs: %s." % ("send what you write yourself, inside these limits, once the verifier has checked it against the sheet" if "send" in sheet["may"]
                                                       else "hand each message to the message owner to send")]
     if sheet["per_day"] is not None:
@@ -88,7 +151,7 @@ def build_pack(track, data, audience, step, today):
     def plain(value):
         return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
 
-    pack = {"format": 3, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
+    pack = {"format": 4, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
             "business": data["business"], "audience": audience, "path": seen["path"], "today": today.isoformat(),
             "step": step["id"], "purpose": step["purpose"], "number": step["number"],
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
@@ -96,13 +159,14 @@ def build_pack(track, data, audience, step, today):
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
             "records": data["audiences"][audience]["records"],
             "answers": {q: plain(a["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
-            "limits": limits, "authority": authority(data, audience, step, today), "skill": skill_bundle(step),
+            "limits": limits, "authority": authority(data, audience, step, today), "skill": skill_bundle(track, step),
             "hand_back": {"answers": {"<question id>": {"value": "...", "source": "...", "guess": None, "evidence": [
                               {"kind": "record", "source": "...", "date": "YYYY-MM-DD", "quote": "...", "checked_by": None}]}},
                           "effects": [{"kind": "send", "what": "...", "count": 1, "amount": None, "record": "where it is logged"}]},
             "how": "Answer only questions an agent may answer, never for the owner. Money is in the smallest unit. "
                    "Each answer has evidence, or a guess with its test and date. A table row is {id, cells}. "
-                   "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."}
+                   "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."
+                   + ("" if draft_only(data, audience, step, today) else " Always give effects: an empty list if nothing was sent, published or spent.")}
     size = len(json.dumps(pack, ensure_ascii=False).encode("utf-8"))
     if size >= track["limits"]["pack"]:
         raise Refused("the pack is %d bytes; the limit is %d" % (size, track["limits"]["pack"]))
@@ -114,7 +178,8 @@ def file_hash(path):
 
 
 def cmd_skill(args):
-    bundle = skill_bundle(t.step_of(t.load_track(args.track), args.step))
+    track = t.load_track(args.track)
+    bundle = skill_bundle(track, t.step_of(track, args.step))
     return bundle, bundle["text"]
 
 
@@ -165,10 +230,8 @@ def cmd_start(args):
         track, data = t.load(args.file)
         step, audience, today = t.step_of(track, args.step), t.pick(data, args.audience), t.day(args, data)
         states = {r["step"]: r for r in t.status(track, data, audience, today)}
-        if states[step["id"]]["state"] == "blocked" or not t.of_business(step):
-            for need in step["needs"]:
-                if states[need]["state"] != "confirmed":
-                    raise Refused("%s needs %s, which is %s: %s" % (step["id"], need, states[need]["state"].replace("_", " "), states[need]["why"]))
+        for need in states[step["id"]]["needs_open"]:
+            raise Refused("%s needs %s, which is %s: %s" % (step["id"], need, states[need]["state"].replace("_", " "), states[need]["why"]))
         sheet, name = data["sheet"], step["skill"]["name"]
         # a step that sends and spends nothing needs no approval to start; finish refuses any effect it reports
         if step["needs_sheet"]:
@@ -182,13 +245,13 @@ def cmd_start(args):
             raise Refused("an agent cannot run under the owner's name")
         pack = build_pack(track, data, audience, step, today)
         folder = Path(os.path.realpath(Path(args.file).parent))
-        files = [{"path": "repo:" + p, "sha256": file_hash(t.REPO / p)} for p in dict.fromkeys(x.partition("#")[0] for x in parts(step))]
+        files = [{"path": "repo:" + p, "sha256": file_hash(t.REPO / p)} for p in dict.fromkeys(x.partition("#")[0] for x in parts(step)) if in_repository()]
         for item in args.use:
             real = t.inside(folder, folder / item)
             files.append({"path": "business:" + real.relative_to(folder).as_posix(), "sha256": file_hash(real)})
         seen = t.view(data, audience)
         run = now().replace(":", "").replace("-", "") + "-" + secrets.token_hex(4)
-        receipt = {"format": 3, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
+        receipt = {"format": 4, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
@@ -219,7 +282,7 @@ def try_output(track, data, receipt, step, output, today):
         if isinstance(output, dict):
             shape(output.get("effects", []), {"type": "array", "maxItems": 200}, "output.effects")
 
-    effects = reported(output)
+    effects = reported(output, may_act(receipt))
     if not attempt("output:shape", whole):
         return merged, effects, checks
     mine = {q["id"]: q for q in step["questions"]}
@@ -258,16 +321,46 @@ def fault(effect):
     return None
 
 
-def reported(output):
-    """The effects exactly as reported. What a receipt cannot hold, such as a fraction, is held as its text."""
-    items = output.get("effects", []) if isinstance(output, dict) else [output]
+class Sent(float):
+    """A number with a fraction or an exponent, which remembers how it was written."""
+    def __new__(cls, text):
+        number = float.__new__(cls, text)
+        number.text = text
+        return number
+
+
+def as_sent(value):
+    """Canonical JSON: keys sorted, no spaces, text not escaped, every number as it was sent."""
+    if isinstance(value, dict):
+        return "{%s}" % ",".join("%s:%s" % (as_sent(key), as_sent(value[key])) for key in sorted(value))
+    if isinstance(value, list):
+        return "[%s]" % ",".join(map(as_sent, value))
+    return value.text if isinstance(value, Sent) else json.dumps(value, ensure_ascii=False)
+
+
+def values(effects):
+    """Two reports are compared as values: neither the order nor the way of writing counts."""
+    def one(item):
+        if isinstance(item, str):
+            try:
+                item = json.loads(item, parse_float=Sent)
+            except ValueError:
+                pass
+        return as_sent(item)
+    return sorted(map(one, effects))
+
+
+def reported(output, acting=False):
+    """The effects exactly as reported. What a receipt cannot hold, such as a fraction, is held as canonical text. A run
+    that may act and hands back no effects field has not said what it did: that is held as one empty, unclear effect."""
+    items = output.get("effects", [{}] if acting else []) if isinstance(output, dict) else [output]
     kept = []
     for item in items if isinstance(items, list) else [items]:
         try:
             portable(item, "effect")
             kept.append(item)
         except Refused:
-            kept.append(json.dumps(item))
+            kept.append(as_sent(item))
     return kept
 
 
@@ -320,7 +413,8 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
     if not effects:
         return checks
     for n, effect in enumerate(effects):
-        why = fault(effect)
+        why = ("the result says nothing: it has no effects field. Always give it; an empty list means nothing was done"
+               if effect == {} else fault(effect))
         if why:
             add("effect:valid", "failed", "effect %d: %s" % (n + 1, why))
         else:
@@ -353,8 +447,8 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
     # Money is told apart by its record, over the history the cap adds up; anything else by its whole text, per day.
     costs = [e for e in valid if e.get("amount")]
     paid, mine = [e for _, e in earlier if e.get("amount")], [reference(e) for e in costs]
-    said = [json.dumps(e, sort_keys=True) for e in valid if not e.get("amount")]
-    today_said = {json.dumps(e, sort_keys=True) for day, e in earlier if day == today.isoformat()}
+    said = [as_sent(e) for e in valid if not e.get("amount")]
+    today_said = {as_sent(e) for day, e in earlier if day == today.isoformat()}
     if set(mine) & set(map(reference, paid)) or len(set(mine)) < len(mine) or len(set(said)) < len(said) or today_said & set(said):
         add("effect:once", "not_run", "the same effect or record of money is reported twice; it counts twice until each is told apart")
     if costs:
@@ -380,15 +474,15 @@ def cmd_finish(args):
         if receipt["verdict"] != "open":
             # the first report counts; a second one changes nothing, and other effects in it are worth a look
             record = receipt.get("settled", receipt)["effects"] if receipt["result"] is None else receipt["effects"]
-            second = reported(t.read_json(args.output, track["limits"]["result"], "the result"))
+            second = reported(t.read_json(args.output, track["limits"]["result"], "the result", Sent), may_act(receipt))
             raise Refused("run %s is closed as %s; start a new run%s" % (args.run_id, receipt["verdict"].replace("_", " "),
-                          ". This report says other effects than the record: have somebody look" if second != record else ""))
+                          ". This report says other effects than the record: have somebody look" if values(second) != values(record) else ""))
         step, audience, today = t.step_of(track, receipt["step"]["id"]), t.pick(data, receipt["audience"]), t.day(args, data)
-        output = t.read_json(args.output, track["limits"]["result"], "the result")
+        output = t.read_json(args.output, track["limits"]["result"], "the result", Sent)
         raw = Path(args.output).read_bytes()
         seen = t.view(data, audience)
-        same = (receipt["track"]["sha256"] == file_hash(t.track_path(track["id"])) and receipt["skill"]["sha256"] == skill_bundle(step)["sha256"]
-                and all(file_hash(place(args.file, f["path"])) == f["sha256"] for f in receipt["files"])
+        same = (receipt["track"]["sha256"] == file_hash(t.track_path(track["id"])) and receipt["skill"]["sha256"] == skill_bundle(track, step)["sha256"]
+                and not changed_files(args.file, receipt["files"])
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
@@ -476,9 +570,9 @@ def cmd_verify(args):
         altered = []
         if receipt["track"]["sha256"] != file_hash(t.track_path(track["id"])):
             altered.append("track.json")
-        if receipt["skill"]["sha256"] != skill_bundle(t.step_of(track, receipt["step"]["id"]))["sha256"]:
+        if receipt["skill"]["sha256"] != skill_bundle(track, t.step_of(track, receipt["step"]["id"]))["sha256"]:
             altered.append("the skill " + receipt["skill"]["name"])
-        altered += [f["path"] for f in receipt["files"] if file_hash(place(args.file, f["path"])) != f["sha256"]]
+        altered += changed_files(args.file, receipt["files"])
         altered += ["answer " + a["id"] for a in receipt["answers"]
                     if a["id"] not in seen["answers"] or answer_hash(seen["answers"][a["id"]]) != a["sha256"]]
         result = receipt["result"]

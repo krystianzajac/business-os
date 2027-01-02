@@ -55,7 +55,7 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "6.0.0",
+      "version": "6.1.0",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/gtm",
@@ -120,7 +120,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "cbee452021b1f826f067d833db415bd9d1c2322d1f980f83045b60060f92ba44"
+      "manifest_sha256": "98004f63eafc4b34992d22abce97cbb0f627badd3310a44a91707a6e55f0a18d"
     },
     {
       "id": "design-kit",
@@ -841,7 +841,7 @@
       "id": "customer-experience",
       "type": "playbook",
       "version": "1.9.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
@@ -1110,7 +1110,7 @@
       "id": "quality-management",
       "type": "playbook",
       "version": "1.9.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
@@ -1141,7 +1141,7 @@
       "id": "code-health",
       "type": "playbook",
       "version": "1.2.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/code-health",
       "entry": "START_HERE.md",
@@ -1169,7 +1169,7 @@
       "id": "product-management",
       "type": "playbook",
       "version": "1.2.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/product-management",
       "entry": "START_HERE.md",
@@ -1195,7 +1195,7 @@
       "id": "hardware-firmware",
       "type": "playbook",
       "version": "0.3.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/hardware-firmware",
       "entry": "START_HERE.md",

@@ -21,7 +21,10 @@ Standard library only, read-only, no credentials. Rules:
   5a. An entry that is not published may keep a "last_published" record: the last published version of the package,
      with its tag, release URL, release date and asset (name and SHA-256), so that an installation on it still
      finds its upgrade path while the next version is a candidate (recipes/stay-current). The record is a final
-     version, older than the entry's own, with its own tag; a published entry holds none, because it is the record.
+     version, older than the entry's own, with its own tag; a published entry holds none, because it is the record. Its
+     values are the ones that release had: none is the entry's own manifest hash, its manifest hash, file count and tag
+     are those of the version's tag (without a tag: of the newest commit that had the version), and its ZIP SHA-256 is
+     the one the release notes give.
   5b. A candidate that has been handed out (its tag or ZIP is published) is recorded in "candidate_release" on its
      unpublished releases.json entry: version (the entry's own), tag, release URL, release date, the full commit the tag
      points at, and the ZIP (name and SHA-256). It never makes the entry "released" or published. The record may exist only
@@ -198,6 +201,56 @@ def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
 
 
+def entry_of_release(root: Path, pid: str, version) -> tuple[dict, str]:
+    """The package's releases.json entry as that version had it, and where it was read: at the version's tag, or else
+    in the newest commit of this history whose entry had the version. Nothing where the repository has neither."""
+    def entry_at(ref: str) -> dict:
+        shown = git(root, "show", f"{ref}:releases.json")
+        if shown.returncode:
+            return {}
+        try:
+            return next((p for p in json.loads(shown.stdout)["packages"] if p.get("id") == pid), {})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return {}
+
+    tag = f"{pid}-v{version}"
+    then = entry_at(f"refs/tags/{tag}")
+    if then:
+        return then, f"the tag {tag}"
+    for commit in git(root, "log", "--full-history", "--date-order", "--format=%H", "--", "releases.json").stdout.split():
+        then = entry_at(commit)
+        if then.get("version") == version:
+            return then, f"commit {commit[:8]}"
+    return {}, ""
+
+
+def last_published_value_errors(root: Path, pid: str, entry: dict) -> list[str]:
+    """Rule 5a, the values: "last_published" holds what that version's release really had. It is held to the entry as
+    that version had it (entry_of_release), and to the SHA-256 that the notes of that version and of the entry's give for its ZIP, where
+    the repository has them."""
+    rec = entry.get("last_published")
+    if not isinstance(rec, dict):
+        return []
+    where = f"releases.json {pid}: last_published"
+    asset = rec.get("asset") if isinstance(rec.get("asset"), dict) else {}
+    own, errs = entry.get("manifest_sha256"), []
+    for name, value in (("manifest_sha256", rec.get("manifest_sha256")), ("asset sha256", asset.get("sha256"))):
+        if own and value == own:
+            errs.append(f"{where} {name} is the manifest hash of {entry.get('version')}, not a value of {rec.get('version')}")
+    then, source = entry_of_release(root, pid, rec.get("version"))
+    for name in ("manifest_sha256", "file_count", "tag"):
+        if then.get(name) is not None and rec.get(name) != then[name]:
+            errs.append(f"{where} {name} {rec.get(name)!r} is not {then[name]!r}, which {source} has")
+    for version in (rec.get("version"), entry.get("version")):
+        note = root / "docs" / "release-notes" / f"{pid}-v{version}.md"
+        if not (asset.get("name") and note.is_file()):
+            continue
+        stated = re.findall(re.escape(str(asset["name"])) + r"`[^\n]*?SHA-256 `([0-9a-f]{64})`", note.read_text(encoding="utf-8"))
+        if any(value != asset.get("sha256") for value in stated):
+            errs.append(f"{where} asset sha256 differs from the one {note.name} gives for {asset['name']}")
+    return errs
+
+
 def candidate_release_errors(root: Path, pid: str, entry: dict, reg: dict, repository: str, readme: str) -> list[str]:
     """Rules 5b and 5c."""
     rec = entry.get("candidate_release")
@@ -349,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
             errs.append(f"releases.json {pid}: status {p.get('status')!r} with published {p.get('published')!r}; expected {status!r}")
         errs += form_errors("releases.json", pid, version, status, (pid, version) in LEGACY and status == "released")
         released[pid] = {"version": version, "status": status, "manifest": p.get("manifest")}
-        errs += last_published_errors(pid, p)
+        errs += last_published_errors(pid, p) + last_published_value_errors(root, pid, p)
         reg_entry = next((r for r in reg.get("packages", []) if r.get("id") == pid), {})
         if p.get("candidate_release") is not None:
             errs += candidate_release_errors(root, pid, p, reg_entry, str(rel.get("repository", "")), readme)

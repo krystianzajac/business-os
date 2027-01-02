@@ -6,7 +6,7 @@
   "format": {
    "type": "integer",
    "enum": [
-    3
+    4
    ]
   },
   "track": {
@@ -493,6 +493,12 @@
        ],
        "additionalProperties": false
       }
+     },
+     "confirmed_once": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
      }
     },
     "required": [
@@ -504,6 +510,12 @@
      "waived"
     ],
     "additionalProperties": false
+   }
+  },
+  "confirmed_once": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
    }
   }
  },
@@ -567,6 +579,35 @@
       "string",
       "null"
      ]
+    },
+    "proof": {
+     "type": "object",
+     "properties": {
+      "seen_in": {
+       "type": "string",
+       "enum": [
+        "bank",
+        "payment_provider",
+        "accounts"
+       ]
+      },
+      "reference": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seen_in",
+      "reference",
+      "day"
+     ],
+     "additionalProperties": false
+    },
+    "row": {
+     "type": "string"
     }
    },
    "required": [

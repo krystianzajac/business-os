@@ -1,0 +1,158 @@
+{
+ "format": 4,
+ "run": "20270102T053254Z-ffea2dab",
+ "business": "Hartwell Bicycle Lockers (invented)",
+ "audience": "main",
+ "track": {
+  "version": "2.0.0",
+  "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+ },
+ "step": {
+  "id": "waiting",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "copywriting",
+  "version": "v0.1.0-rc.1",
+  "sha256": "5580b9f98f173534782b87c4b269d34d9c2ba7750eb03890868d73cd4d653337"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/copywriting/RECIPE.md",
+   "sha256": "291d857d35eb859c3a5b5d4dfd0de1c9043fec86c906b7009d315bba807843fa"
+  },
+  {
+   "path": "repo:recipes/keep-every-promise/RECIPE.md",
+   "sha256": "f65de24d6c80490b76dc7a187e1a8eced8211d5e5184518330da6c0fa831c563"
+  }
+ ],
+ "answers": [
+  {
+   "id": "round.documents",
+   "version": 1,
+   "sha256": "260b608e44bb8f6618126cc3d2cefdb23c19b2c0c7463f5e80235c2b320b1557"
+  },
+  {
+   "id": "round.maximum",
+   "version": 1,
+   "sha256": "92e872cd7f4323ad6d1a697c82d01b5bebf5895bc602168827c18cc78c231314"
+  },
+  {
+   "id": "round.minimum",
+   "version": 1,
+   "sha256": "cb6a30331b0f0e6e13e62bbe1b5aea072cdc6873ef387091db15afc2f63543f9"
+  },
+  {
+   "id": "round.target",
+   "version": 1,
+   "sha256": "fe770a00148b16c4285a6f02582946d108733407eed341d13a00e87e5dcdc7ef"
+  },
+  {
+   "id": "round.valuation",
+   "version": 1,
+   "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
+  },
+  {
+   "id": "story.as_of",
+   "version": 1,
+   "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
+  },
+  {
+   "id": "story.facts",
+   "version": 1,
+   "sha256": "f775de3a254efa9cc10805011da2a74a6e49a47966fee9af578a2bf57fffeaf4"
+  },
+  {
+   "id": "story.hard",
+   "version": 1,
+   "sha256": "b3f64b36e5235d672fa9f6b49d93f469c81c89fe0c81071a654473303e54b91b"
+  }
+ ],
+ "limits": {
+  "may": [
+   "send",
+   "answer"
+  ],
+  "money_cap": null,
+  "per_day": 10,
+  "expires": "2027-03-31"
+ },
+ "may_act": true,
+ "day": "2027-01-04",
+ "start": "2027-01-02T05:32:54Z",
+ "end": "2027-01-02T05:32:54Z",
+ "result": {
+  "path": "receipts/20270102T053254Z-ffea2dab.output.json",
+  "sha256": "7deda6872d6c4a1f48f313a387e08ff1845f8f4dd73b8c79963a4ca7eb01a47a"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:waiting.questions",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:waiting.questions",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "waiting.r1",
+   "outcome": "passed",
+   "why": "Nobody is waiting for an answer from us."
+  },
+  {
+   "rule": "waiting.r2",
+   "outcome": "passed",
+   "why": "The oldest question is at the top."
+  },
+  {
+   "rule": "waiting.r3",
+   "outcome": "passed",
+   "why": "Each question says when, who and what."
+  },
+  {
+   "rule": "waiting.r4",
+   "outcome": "passed",
+   "why": "Each answered question has the answer and the day."
+  },
+  {
+   "rule": "effect:skill",
+   "outcome": "passed",
+   "why": "the start sheet names the skill"
+  },
+  {
+   "rule": "effect:in_time",
+   "outcome": "passed",
+   "why": "nothing is done after the end date"
+  },
+  {
+   "rule": "effect:allowed",
+   "outcome": "passed",
+   "why": "the start sheet allows answer"
+  }
+ ],
+ "effects": [
+  {
+   "kind": "answer",
+   "what": "two answers to investor questions",
+   "count": 2,
+   "record": "sent folder, 4 January"
+  }
+ ],
+ "verdict": "passed"
+}

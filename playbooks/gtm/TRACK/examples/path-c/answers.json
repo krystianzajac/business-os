@@ -1,9 +1,9 @@
 {
  "created": "2027-01-02",
- "format": 3,
+ "format": 4,
  "track": {
   "id": "gtm-growth",
-  "version": "3.0.0"
+  "version": "4.0.0"
  },
  "business": "Pawprint Liners (invented)",
  "owner": "Jo Reid",
@@ -269,74 +269,6 @@
     "date": "2027-01-02"
    }
   },
-  "scoreboard.longest_wait": {
-   "version": 1,
-   "value": [
-    {
-     "id": "l1",
-     "cells": {
-      "who": "A question about a hatchback",
-      "wait_minutes": 30,
-      "wait_for": "us",
-      "next": "Jo answers on 2 January"
-     },
-     "status": "confirmed",
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    }
-   ],
-   "status": "confirmed",
-   "evidence": [
-    {
-     "kind": "record",
-     "source": "invented inbox, job log and payment statement",
-     "date": "2027-01-02",
-     "quote": "",
-     "checked_by": null
-    }
-   ],
-   "guess": null,
-   "source": "run 20270102T011834Z-159df20f",
-   "date": "2027-01-02",
-   "given_by": {
-    "role": "agent",
-    "name": "example agent"
-   },
-   "confirmed_by": {
-    "name": "Jo Reid",
-    "date": "2027-01-02"
-   }
-  },
-  "scoreboard.money_received": {
-   "version": 1,
-   "value": {
-    "amount": 7800,
-    "currency": "GBP"
-   },
-   "status": "confirmed",
-   "evidence": [
-    {
-     "kind": "payment_record",
-     "source": "invented inbox, job log and payment statement",
-     "date": "2027-01-02",
-     "quote": "",
-     "checked_by": null
-    }
-   ],
-   "guess": null,
-   "source": "run 20270102T011834Z-159df20f",
-   "date": "2027-01-02",
-   "given_by": {
-    "role": "agent",
-    "name": "example agent"
-   },
-   "confirmed_by": {
-    "name": "Jo Reid",
-    "date": "2027-01-02"
-   }
-  },
   "scoreboard.rows": {
    "version": 1,
    "value": [
@@ -375,7 +307,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T011834Z-159df20f",
+   "source": "run 20270102T053253Z-2cbdd4a8",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -400,7 +332,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T011834Z-159df20f",
+   "source": "run 20270102T053253Z-2cbdd4a8",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -417,8 +349,6 @@
    "by": "Jo Reid",
    "date": "2027-01-02",
    "used": {
-    "scoreboard.longest_wait": "2a742719c226688f61d51fef0a7b7080571ffc7f57b1e40967bca3c96b82ecbb",
-    "scoreboard.money_received": "c825d06b452d4d05e3b3ab3f03089d5f9cf74d23daaf402f5d2879f2be89ccd9",
     "scoreboard.rows": "6585af517d6363f02bb3f65cd5d48cb04454860363337cd353b9f297f8b2aa79",
     "scoreboard.week": "4cb7f522c9ca5fb2d557edd6aafe1249e6f172ba5408c626ff527534e4267520",
     "strategy.capacity": "39fa9ec190eee7b6f4dff1100d6343e10918d044c75eac8f9e9a2596173f80c9",
@@ -429,6 +359,9 @@
     "strategy.never": "cb73b45461865f465700f29d5c123f400046dc4ea95a9feebf3003f882f11d7b"
    }
   }
+ },
+ "confirmed_once": {
+  "scoreboard": "2027-01-02"
  },
  "reopened": {},
  "waived": {},
@@ -445,7 +378,12 @@
      "since": "2027-01-02",
      "next_move": "us",
      "next_step": "",
-     "next_step_by": null
+     "next_step_by": null,
+     "proof": {
+      "seen_in": "payment_provider",
+      "reference": "statement line o1",
+      "day": "2027-01-02"
+     }
     }
    ],
    "answers": {
@@ -703,7 +641,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -730,7 +668,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -757,7 +695,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -819,7 +757,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -844,7 +782,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -869,7 +807,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -894,7 +832,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -922,7 +860,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -947,7 +885,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -972,7 +910,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b13cf5b6",
+     "source": "run 20270102T053253Z-65c0bb23",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1018,7 +956,8 @@
         "validates": "liking",
         "validates_what": "A neighbour's word",
         "loss": "Doubt left standing",
-        "leak": "yes"
+        "leak": "yes",
+        "we_say": "It fits most cars."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1038,7 +977,8 @@
         "validates": "social_proof",
         "validates_what": "A past customer",
         "loss": "Quotes lost",
-        "leak": "no"
+        "leak": "no",
+        "we_say": "Yes, on a cool wash."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1058,7 +998,8 @@
         "validates": "commitment",
         "validates_what": "30 days' notice in writing",
         "loss": "",
-        "leak": "no"
+        "leak": "no",
+        "we_say": "Yes, within 30 days."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1078,7 +1019,8 @@
         "validates": "authority",
         "validates_what": "A known payment provider",
         "loss": "",
-        "leak": "no"
+        "leak": "no",
+        "we_say": "By card or phone, at the checkout."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1098,7 +1040,8 @@
         "validates": "commitment",
         "validates_what": "A text with the time",
         "loss": "",
-        "leak": "no"
+        "leak": "no",
+        "we_say": "Yes, it clips to the headrests."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1118,7 +1061,8 @@
         "validates": "reciprocity",
         "validates_what": "The visit log",
         "loss": "",
-        "leak": "no"
+        "leak": "no",
+        "we_say": "Yes, the straps are replaced free for a year."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1138,7 +1082,8 @@
         "validates": "unity",
         "validates_what": "Sam's card",
         "loss": "",
-        "leak": "no"
+        "leak": "no",
+        "we_say": "We did, in our own workshop."
        },
        "status": "confirmed",
        "confirmed_by": {
@@ -1158,7 +1103,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-827d1196",
+     "source": "run 20270102T053253Z-0a586f4f",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1229,7 +1174,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-827d1196",
+     "source": "run 20270102T053253Z-0a586f4f",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1267,7 +1212,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-ad7cdd34",
+     "source": "run 20270102T053253Z-24a71d7a",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1292,7 +1237,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-ad7cdd34",
+     "source": "run 20270102T053253Z-24a71d7a",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1317,7 +1262,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-ad7cdd34",
+     "source": "run 20270102T053253Z-24a71d7a",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1358,7 +1303,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-ad7cdd34",
+     "source": "run 20270102T053253Z-24a71d7a",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1383,7 +1328,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-ad7cdd34",
+     "source": "run 20270102T053253Z-24a71d7a",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1410,7 +1355,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-b7f86afe",
+     "source": "run 20270102T053253Z-459c4d9f",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1438,7 +1383,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-7bf1555d",
+     "source": "run 20270102T053253Z-f4dd521e",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1482,7 +1427,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T011833Z-35bc9f44",
+     "source": "run 20270102T053253Z-bddac359",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1530,7 +1475,7 @@
       "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
       "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
       "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
-      "journey.map": "d0ab4c6d638d62d7461170aa7fa1eb93a3cc6fbe8e6a6f12658b13d5d62cc5bd",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
       "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164"
      }
     },
@@ -1551,7 +1496,7 @@
       "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
       "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
       "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
-      "journey.map": "d0ab4c6d638d62d7461170aa7fa1eb93a3cc6fbe8e6a6f12658b13d5d62cc5bd",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
       "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
       "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
       "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
@@ -1579,7 +1524,7 @@
       "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
       "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
       "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
-      "journey.map": "d0ab4c6d638d62d7461170aa7fa1eb93a3cc6fbe8e6a6f12658b13d5d62cc5bd",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
       "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
       "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
       "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
@@ -1612,7 +1557,7 @@
       "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
       "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
       "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
-      "journey.map": "d0ab4c6d638d62d7461170aa7fa1eb93a3cc6fbe8e6a6f12658b13d5d62cc5bd",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
       "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
       "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
       "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
@@ -1652,7 +1597,7 @@
       "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
       "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
       "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
-      "journey.map": "d0ab4c6d638d62d7461170aa7fa1eb93a3cc6fbe8e6a6f12658b13d5d62cc5bd",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
       "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
       "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
       "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
@@ -1676,6 +1621,14 @@
       "tactics.pieces": "87eaaf830029020d9a8a87f3c9814e30cb03b2f5f003fa976b5edd508628efbd"
      }
     }
+   },
+   "confirmed_once": {
+    "buyer": "2027-01-02",
+    "journey": "2027-01-02",
+    "offer": "2027-01-02",
+    "price": "2027-01-02",
+    "strategy": "2027-01-02",
+    "tactics": "2027-01-02"
    },
    "reopened": {},
    "waived": {}

@@ -4,16 +4,18 @@
 
 Start where the buyer first hears of us, long before the website. Walk the real way to payment and after, on the real site, phone and inbox. With no customers, that walk and what buyers say are the evidence.
 
-| Stage | Where they are, who they hear it from | What they do | What they feel | What they ask | Answer: satisfying, weak, none | What validates it | Loss | Leak |
-|---|---|---|---|---|---|---|---|---|
-| Life before us | | | | | | | | |
-| First hears of us | | | | | | | | |
-| Checks us out (friends, reviews, profiles, our site) | | | | | | | | |
-| Decides | | | | | | | | |
-| Buys | | | | | | | | |
-| Uses | | | | | | | | |
-| Comes back | | | | | | | | |
-| Recommends | | | | | | | | |
+| Stage | Where they are, who they hear it from | What they do | What they feel | What they ask | What we answer | Answer: satisfying, weak, none | What validates it | Loss | Leak |
+|---|---|---|---|---|---|---|---|---|---|
+| Life before us | | | | | | | | | |
+| First hears of us | | | | | | | | | |
+| Checks us out (friends, reviews, profiles, our site) | | | | | | | | | |
+| Decides | | | | | | | | | |
+| Buys | | | | | | | | | |
+| Uses | | | | | | | | | |
+| Comes back | | | | | | | | | |
+| Recommends | | | | | | | | | |
+
+**What we answer** is the words the buyer gets today, as we say them: they ask "How long does delivery take?", we answer "It depends." Write them for every satisfying or weak answer. Leave it empty where there is none.
 
 **What validates it:**
 

@@ -1,0 +1,221 @@
+{
+ "format": 4,
+ "run": "20270102T053252Z-7d151a06",
+ "business": "Redfern Print Care (invented)",
+ "audience": "office-managers",
+ "track": {
+  "version": "4.0.0",
+  "sha256": "ce002781ac0d6220f030e5f55ca486dad12acbc6f62da7afcfb37e77495ed049"
+ },
+ "step": {
+  "id": "offer",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "offer-and-landing-page",
+  "version": "v0.1.0-rc.1",
+  "sha256": "def82571340b51c30655617c050e7abc1f68e65b1886a11ffbabdc518e6493bd"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/offer-and-landing-page/SKILL.md",
+   "sha256": "93dc5deaea1d1b30ea9c0b8985bf1de76141dee3741d4712a5a03924d2cb1b41"
+  }
+ ],
+ "answers": [
+  {
+   "id": "buyer.approach",
+   "version": 1,
+   "sha256": "9601bf83500ff855209b87d2e604e2828128b7ad6461e7da5bc7ae7784e56c85"
+  },
+  {
+   "id": "buyer.asks_first",
+   "version": 1,
+   "sha256": "f55de5acef73b340c6bb17525416f48721166786e2294bb85c203ebce7b30278"
+  },
+  {
+   "id": "buyer.deciders",
+   "version": 1,
+   "sha256": "49eb10bded2e039edd25e4c18223d91dcd6f79b90aae25827b3a5b16b675f4ae"
+  },
+  {
+   "id": "buyer.first_hear",
+   "version": 1,
+   "sha256": "b3bc67e12659c68fcc396429aeb31f4336e23184ee9baf92f69283f0861a5a76"
+  },
+  {
+   "id": "buyer.instead",
+   "version": 1,
+   "sha256": "9f15839d74be7f8fbe509595d265a72aa3435440a1cdece30bc273883f6470df"
+  },
+  {
+   "id": "buyer.problem",
+   "version": 1,
+   "sha256": "a3feb5977c4aae1a9046a69f147f641c3e19e68dbf34301cefe9646e82b4d735"
+  },
+  {
+   "id": "buyer.segment",
+   "version": 1,
+   "sha256": "36995c892bc525eef1b011107b18f60c923e6d86874700f8e4d2ddfa844d5da3"
+  },
+  {
+   "id": "buyer.trigger",
+   "version": 1,
+   "sha256": "3c964afb753f42b591b94bc2ae5869ee5e2b646b52f559ee1a34c8e5a2a36322"
+  },
+  {
+   "id": "buyer.turn_away",
+   "version": 1,
+   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
+  },
+  {
+   "id": "buyer.where",
+   "version": 1,
+   "sha256": "e9a28b7db82bab1633e1d9cc294bcf80e40508cb4da486858fc2b0de0009eac0"
+  },
+  {
+   "id": "buyer.why_not",
+   "version": 1,
+   "sha256": "26eeee8bf35cdc31b925cbc427c76ce072fd13e168179581eb7e4a54c42c7ea5"
+  },
+  {
+   "id": "buyer.why_us",
+   "version": 1,
+   "sha256": "ed9f1c7d9ba1e6fd898c6974f3115022e9ad860f8020f49f6ef0a5f847b34773"
+  },
+  {
+   "id": "buyer.worth",
+   "version": 1,
+   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
+  },
+  {
+   "id": "journey.first_heard",
+   "version": 1,
+   "sha256": "d88154e1d2c5bfd0a9ae78120fa5dc60ba8c26820a5d1618286675221423fdc7"
+  },
+  {
+   "id": "journey.map",
+   "version": 1,
+   "sha256": "9951b612c6366722375ae4c4c5018c24fb556f1c5eecf8597ceef45d7494800a"
+  },
+  {
+   "id": "journey.repairs",
+   "version": 1,
+   "sha256": "51316545cb45bffbf115edeba977609caedec46561f778fe032018281cb22636"
+  },
+  {
+   "id": "journey.walks",
+   "version": 1,
+   "sha256": "b882b8225a91ef731f2f6e803065f956c15a74931ba9fa0f7c02b6ebf4653845"
+  },
+  {
+   "id": "offer.used_by",
+   "version": 1,
+   "sha256": "308b87fec90a262eadddd18e40397b1fec81422178f4d30663c1c3c942a87430"
+  },
+  {
+   "id": "offer.what",
+   "version": 1,
+   "sha256": "aa2b1f4ade94593c5035d37f9001d45195a706d0f361116fbfb44af8cd3d4ecc"
+  }
+ ],
+ "limits": {
+  "end_date": "2027-02-28"
+ },
+ "may_act": false,
+ "day": "2027-01-02",
+ "start": "2027-01-02T05:32:52Z",
+ "end": "2027-01-02T05:32:53Z",
+ "result": {
+  "path": "receipts/20270102T053252Z-7d151a06.output.json",
+  "sha256": "65ba136aec8b0aa988755c16f705fe31708dd680c9bbd980fc173d86c30a0c32"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:offer.claims",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:offer.message",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:offer.next_step",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:offer.proof",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:offer.risk",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:offer.what",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:offer.used_by",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:offer.risk",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:offer.message",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:offer.next_step",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:offer.proof",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:offer.claims",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "offer.r1",
+   "outcome": "passed",
+   "why": "There is at least one proof."
+  },
+  {
+   "rule": "offer.r2",
+   "outcome": "passed",
+   "why": "There is at least one claim to use on pages, ads and messages."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

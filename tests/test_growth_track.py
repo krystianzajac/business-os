@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,6 +81,23 @@ class Case(unittest.TestCase):
         return path
 
 
+REMAKE = "python3 -B tests/test_growth_track.py --remake-hashes"
+
+
+def made_hashes(held):
+    """vectors/hashes.json made again from the files as they are; the sample answers it hashes are kept."""
+    files = [TRACK / "track.json"] + sorted(TRACK.glob("tracks/*.json")) + sorted(TRACK.glob("schemas/*.json")) + sorted(TRACK.glob("skills/*.json"))
+    tracks = [track.load_track()] + [track.load_track(load(p)["id"]) for p in sorted(TRACK.glob("tracks/*.json"))]
+    # the whole of each skill file too: a bundle holds only the part an agent is handed
+    files += sorted({ROOT / part.partition("#")[0] for t in tracks for step in t["steps"] for part in runs.parts(step)})
+    return {
+        "answers": [dict(a, answer_sha256=rules.answer_hash(a["answer"]), content_sha256=rules.value_hash(a["answer"])) for a in held["answers"]],
+        "files": [{"path": p.relative_to(ROOT).as_posix(), "sha256": rules.sha(p.read_bytes())} for p in files],
+        "skill_bundles": [{"track": t["id"], "step": s["id"], "sha256": runs.skill_bundle(t, s)["sha256"]} for t in tracks for s in t["steps"]],
+        "refused_too_large": [{"what": name, "limit": tracks[0]["limits"][name]} for name in ("answer", "pack", "result")],
+    }
+
+
 def broken(rule, seen):
     """The smallest change to a good set of answers that the rule exists to catch."""
     answers = copy.deepcopy(seen["answers"])
@@ -102,6 +120,10 @@ def broken(rule, seen):
             answers[q]["value"] = huge
     elif kind == "refers":
         rows[0]["cells"][rule["column"]] = "nowhere"
+    elif kind == "blank":
+        for row in rows:
+            if all(row["cells"].get(c) in v for c, v in rule["where"].items()):
+                row["cells"].update({c: "x" for c in rule["columns"]})
     elif kind == "has_entry":
         answers[rule["to"]["q"]]["value"] = []
     elif kind == "not_older":
@@ -155,7 +177,88 @@ class Rules(Case):
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
             with self.subTest(vector["name"]):
-                self.assertEqual({r["step"]: r["state"] for r in track.status(self.track, data, buyer, day)}, vector["after"])
+                rows = track.status(self.track, data, buyer, day)
+                self.assertEqual({r["step"]: r["state"] for r in rows}, vector["after"])
+                if "needs_open" in vector:
+                    self.assertEqual({r["step"]: r["needs_open"] for r in rows if r["needs_open"]}, vector["needs_open"])
+
+    def test_effect_vectors(self):
+        held = load(TRACK / "vectors/effects.json")
+        self.assertEqual(held["format"], 4)
+        for n, vector in enumerate(held["vectors"]):
+            with self.subTest(vector["name"]):
+                made = track.load_track(None if vector["track"] == "gtm-growth" else vector["track"])
+                today = rules.as_date(vector["today"])
+                data = track.new_business(made, "X", "Sam Okafor", "Europe/London", "main", made["paths"][0]["id"], today)
+                data["sheet"] = vector["sheet"]
+                if vector["end_date_now"]:
+                    data["answers"]["strategy.end_date"] = {"value": vector["end_date_now"]}
+                file = self.tmp / str(n) / "answers.json"
+                (file.parent / "receipts").mkdir(parents=True)
+                for k, receipt in enumerate(vector["earlier"]):
+                    (file.parent / "receipts" / ("earlier-%d.json" % k)).write_text(json.dumps(receipt), encoding="utf-8")
+                step = track.step_of(made, vector["step"])
+                receipt = dict({"run": "now", "audience": "main", "limits": vector["frozen"]}, **{k: vector[k] for k in ("may_act",) if k in vector})
+                sent = json.loads(vector["sent"], parse_float=runs.Sent) if "sent" in vector else vector["effects"]
+                _, effects, checks = runs.try_output(made, data, receipt, step, {} if sent is None else {"effects": sent}, today)
+                checks += runs.effect_checks(file, data, step, receipt, effects, today, made["limits"]["file"])
+                self.assertEqual([{"rule": c["rule"], "outcome": c["outcome"]} for c in checks], vector["checks"])
+                outcomes = {c["outcome"] for c in checks}
+                self.assertEqual("failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed", vector["verdict"])
+                self.assertEqual(runs.withdrawn_authority(vector["frozen"], runs.limits_of(data, "main", step), data["sheet"], step), vector["withdrawn"])
+                self.assertEqual(effects, vector.get("kept", vector["effects"]))
+                self.assertEqual(any(map(runs.fault, effects)), vector["unsettled"])
+
+    def test_second_report_vectors(self):
+        for n, vector in enumerate(load(TRACK / "vectors/effects.json")["second_reports"]):
+            with self.subTest(vector["name"]):
+                shutil.copytree(TRACK / "examples/path-a", self.tmp / str(n))
+                file = self.tmp / str(n) / "answers.json"
+                run = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--json"))["run"]
+                def report(which):
+                    if which + "_sent" not in vector:
+                        return self.json_file({"effects": vector[which]})
+                    (self.tmp / "in.json").write_text('{"effects": %s}' % vector[which + "_sent"], encoding="utf-8")
+                    return self.tmp / "in.json"
+                if vector["first"] is None:
+                    self.ok("end", run, file, "--reason", "time was up")
+                else:
+                    self.run_cli("finish", run, report("first"), file)
+                if "kept" in vector:
+                    self.assertEqual(load(file.parent / "receipts" / (run + ".json"))["effects"], vector["kept"])
+                if vector["settled"] is not None:
+                    self.ok("settle", run, self.json_file(vector["settled"], "settled.json"), file, "--by", "Sam Okafor")
+                code, text = self.run_cli("finish", run, report("second"), file)
+                self.assertEqual((code, "have somebody look" in text), (1, vector["look"]), text)
+
+    def test_settle_and_end_vectors(self):
+        made = track.load_track()
+        for n, vector in enumerate(load(TRACK / "vectors/effects.json")["closings"]):
+            with self.subTest(vector["name"]):
+                data = track.new_business(made, "X", vector["owner"], "Europe/London", "main", made["paths"][0]["id"], rules.as_date(vector["today"]))
+                data["sheet"] = vector["sheet"]
+                file = self.tmp / str(n) / "answers.json"
+                (file.parent / "receipts").mkdir(parents=True)
+                track.save(made, file, data)
+                path = file.parent / "receipts" / "run-1.json"
+                path.write_text(json.dumps(vector["receipt"]), encoding="utf-8")
+                if vector["command"] == "end":
+                    args = ("end", "run-1", file, "--reason", vector["reason"])
+                else:
+                    args = ("settle", "run-1", self.json_file(vector["effects"]), file, "--by", vector["by"])
+                code, text = self.run_cli(*args, today=vector["today"])
+                after = load(path)
+                if "refusal" in vector:
+                    self.assertEqual((code, text.strip(), after), (1, "Refused: " + vector["refusal"], vector["receipt"]))
+                    continue
+                self.assertEqual(code, 0, text)
+                expected = vector["expected"]
+                if expected["end"] == "NOW":
+                    self.assertRegex(after["end"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+                    expected = dict(expected, end=after["end"])
+                for check in after.get("settled", {}).get("checks", []) + [c for c in after["checks"] if c["rule"] != "run:ended"]:
+                    check.pop("why")
+                self.assertEqual(after, expected)
 
     def test_hash_and_record_vectors(self):
         hashes = load(TRACK / "vectors/hashes.json")
@@ -169,15 +272,19 @@ class Rules(Case):
 
     def test_the_fingerprints_match_the_files(self):
         hashes = load(TRACK / "vectors/hashes.json")
+        now, remake = made_hashes(hashes), "Remake vectors/hashes.json: " + REMAKE
         self.assertTrue(hashes["files"] and hashes["skill_bundles"])
+        self.assertEqual([item["path"] for item in hashes["files"]], [item["path"] for item in now["files"]], remake)
         for item in hashes["files"]:
             with self.subTest(item["path"]):
-                self.assertEqual(hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest(), item["sha256"])
-        steps = {step["id"]: step for step in self.track["steps"]}
-        self.assertEqual([item["step"] for item in hashes["skill_bundles"]], [step["id"] for step in self.track["steps"]])
-        for item in hashes["skill_bundles"]:
-            with self.subTest(item["step"]):
-                self.assertEqual(runs.skill_bundle(steps[item["step"]])["sha256"], item["sha256"])
+                self.assertEqual(rules.sha((ROOT / item["path"]).read_bytes()), item["sha256"], remake)
+        # every step of both tracks has its skill here
+        self.assertEqual([(item["track"], item["step"]) for item in hashes["skill_bundles"]], [(item["track"], item["step"]) for item in now["skill_bundles"]], remake)
+        self.assertEqual({item["track"] for item in hashes["skill_bundles"]}, {"gtm-growth", "raise"})
+        for item, made in zip(hashes["skill_bundles"], now["skill_bundles"]):
+            with self.subTest(track=item["track"], step=item["step"]):
+                self.assertEqual(made["sha256"], item["sha256"], remake)
+        self.assertEqual(hashes, now, remake)
 
     def test_each_broken_example_is_refused_for_its_own_reason(self):
         expected = load(TRACK / "examples/broken/expected.json")
@@ -350,7 +457,7 @@ class Commands(Case):
             pack = json.loads(self.ok("pack", step["id"], file, "--json"))
             self.assertLess(len(json.dumps(pack["skill"])), 20000, step["id"])
             self.assertNotIn("](", pack["skill"]["text"])
-        self.assertIn(runs.skill_bundle(self.track["steps"][0])["sha256"], self.ok("skill", "buyer", "--json"))
+        self.assertIn(runs.skill_bundle(self.track, self.track["steps"][0])["sha256"], self.ok("skill", "buyer", "--json"))
         self.assertIn(self.track["track_version"], self.ok("version"))
 
 
@@ -817,6 +924,27 @@ class Settling(Acting):
                 checks = {(c["rule"], c["outcome"]) for c in json.loads(text)["checks"]}
                 self.assertIn(("effect:may_act", "failed"), checks)
 
+    def test_a_run_that_may_act_and_leaves_effects_out_is_unclear(self):
+        self.fresh()
+        self.assertIn("Always give effects", json.loads(self.ok("pack", "tactics", self.file, "--json"))["how"])
+        run = self.start_on("2027-01-02")
+        code, text = self.run_cli("finish", run, self.json_file({}), self.file)
+        self.assertEqual(code, 1, text)
+        self.assertIn("it has no effects field. Always give it; an empty list means nothing was done", text)
+        held = load(self.file.parent / "receipts" / (run + ".json"))
+        self.assertEqual((held["verdict"], held["effects"], self.waiting()), ("failed", [{}], [run]))
+        self.settled(run, [])
+        self.assertEqual(self.waiting(), [])
+
+    def test_a_draft_only_run_may_leave_effects_out(self):
+        step, day = self.draft_only("no action allowed")
+        self.assertNotIn("Always give effects", json.loads(self.ok("pack", step, self.file, "--json", today=day))["how"])
+        run = self.start_on(day)
+        _, text = self.run_cli("finish", run, self.json_file({}), self.file, "--json", today=day)
+        held = json.loads(text)
+        self.assertEqual((held["effects"], [c for c in held["checks"] if c["rule"].startswith("effect:")]), ([], []))
+        self.assertEqual(self.waiting("2027-06-01"), [])
+
     def test_a_second_report_for_one_run_is_refused_and_changes_nothing(self):
         self.fresh()
         receipt, _ = self.report(self.effect())
@@ -834,7 +962,7 @@ class Settling(Acting):
         self.assertEqual(self.report(dict(self.effect(), count=2))[0]["verdict"], "passed")
 
 
-class Format3(Case):
+class Format4(Case):
     def empty(self):
         file = self.tmp / "answers.json"
         self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "A")
@@ -900,13 +1028,34 @@ class Format3(Case):
             with self.assertRaisesRegex(rules.Refused, why):
                 track.check_events(dict(self.track, events=events))
 
+    def test_money_received_on_the_sales_track_has_its_payment_record(self):
+        file = self.business()
+        self.ok("check", "scoreboard", file)
+        data = load(file)
+        for record in next(iter(data["audiences"].values()))["records"]:
+            record.pop("proof", None)
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.refused("failed   scoreboard.r9", "check", "scoreboard", file)
+        proof = {"seen_in": "bank", "reference": "statement line 4", "day": "2027-01-02"}
+        paid = next(r for r in next(iter(data["audiences"].values()))["records"] if r["stage"] == "paid")
+        for bad, why in (("the bank shows it", "expected object"), (dict(proof, seen_in="a friend"), "is not one of"), (dict(proof, reference=" "), "names its reference"),
+                         (dict(proof, day="last week"), "is not a day"), ({"seen_in": "bank", "reference": "x"}, "day is missing")):
+            with self.subTest(why):
+                paid["proof"] = bad
+                file.write_text(json.dumps(data), encoding="utf-8")
+                self.refused(why, "status", file)
+        for place in ("bank", "payment_provider", "accounts"):
+            paid["proof"] = dict(proof, seen_in=place)
+            file.write_text(json.dumps(data), encoding="utf-8")
+            self.ok("check", "scoreboard", file)
+
     def test_status_gives_open_records_longest_wait_first_and_money_by_stage(self):
         file = self.business()
         data = load(file)
         record = {"amount": 100, "currency": "GBP", "stage": "talking", "next_move": "them", "next_step": "call", "next_step_by": "2027-01-09"}
         next(iter(data["audiences"].values()))["records"] = [
             dict(record, id="new", who="New", since="2027-01-02"), dict(record, id="old", who="Old", since="2026-12-01", next_move="us"),
-            dict(record, id="done", who="Done", since="2026-11-01", stage="paid", amount=250)]
+            dict(record, id="done", who="Done", since="2026-12-30", stage="paid", amount=250)]
         file.write_text(json.dumps(data), encoding="utf-8")
         out = json.loads(self.ok("status", file, "--json"))
         self.assertEqual([r["who"] for r in out["open_records"]], ["Old", "New"])
@@ -915,6 +1064,221 @@ class Format3(Case):
         text = self.ok("status", file)
         self.assertIn("To contact next, waiting longest first:\n  since 2026-12-01  Old", text)
         self.assertNotIn("New: call", text)
+        self.assertEqual((out["longest_wait"]["who"], out["longest_wait"]["days"], out["round"]), ("Old", 32, None))
+        self.assertEqual(next(iter(out["counted_7_days"].values())), {"GBP": 250})
+        later = json.loads(self.ok("status", file, "--json", today="2027-01-09"))
+        self.assertEqual(next(iter(later["counted_7_days"].values())), {})
+
+
+class Needs(Case):
+    def test_an_out_of_date_step_is_not_started_or_confirmed_while_a_step_it_needs_is_not(self):
+        # scoreboard is all business answers, tactics is the buyer's own: the rule is the same
+        for step, need, events in (("scoreboard", "tactics", ("price_changed", "new_week")), ("tactics", "strategy", ("sheet_expires_7d", "complaint"))):
+            with self.subTest(step):
+                shutil.rmtree(self.tmp / "path-a", ignore_errors=True)
+                file = self.business()
+                for event in events:
+                    self.ok("event", event, file)
+                self.assertEqual(self.states(file)[step], "out_of_date")
+                self.assertNotEqual(self.states(file)[need], "confirmed")
+                self.refused("%s needs %s" % (step, need), "start", step, file, "--agent", "helper", "--model", "m")
+                self.refused("confirm %s first" % need, "confirm", step, file, "--by", "Sam Okafor")
+
+
+class SkillFiles(Case):
+    """The whole text of each step's skill in one file per track, for where recipes/ is not there."""
+
+    def copy(self, *folders):
+        for folder in folders:
+            shutil.copytree(ROOT / folder, self.tmp / "repo" / folder)
+        return self.tmp / "repo/playbooks/gtm/TRACK/track.py"
+
+    def command(self, script, *args):
+        done = subprocess.run([sys.executable, "-I", "-B", str(script), *[str(a) for a in args], "--today", DAY.isoformat()], cwd=self.tmp, capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_the_skill_files_are_what_the_recipes_and_forms_give_today(self):
+        self.ok("skill-files", "--check")
+        for name, holds in (("sales", "gtm-growth"), ("raise", "raise")):
+            held = load(TRACK / ("skills/%s.json" % name))
+            steps = track.load_track(None if name == "sales" else name)["steps"]
+            self.assertEqual((held["track"], [x["id"] for x in held["steps"]]), (holds, [s["id"] for s in steps]))
+        script = self.copy("playbooks/gtm", "recipes")
+        self.assertEqual(self.command(script, "skill-files", "--check")[0], 0)
+        for changed in ("recipes/copywriting/RECIPE.md", "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md"):
+            with self.subTest(changed):
+                file = self.tmp / "repo" / changed
+                was = file.read_bytes()
+                at = was.index(b"e", was.index(b"## Steps" if "RECIPE" in changed else b"## Quick version") + 200)
+                file.write_bytes(was[:at] + b"E" + was[at + 1:])
+                code, text = self.command(script, "skill-files", "--check")
+                self.assertEqual(code, 1, text)
+                self.assertIn("out of date: skills/", text)
+                file.write_bytes(was)
+        self.assertEqual(self.command(script, "skill-files", "--check")[0], 0)
+
+    def test_the_release_zip_alone_runs_both_tracks(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import package_release
+        inventory = load(ROOT / "releases.json")
+        pkg = next(p for p in inventory["packages"] if p["id"] == "gtm")
+        registered = next(p for p in load(ROOT / "packages.json")["packages"] if p["id"] == "gtm")
+        recipes, errors = package_release.package_recipes(ROOT, pkg, registered)
+        self.assertEqual(errors, [])
+        added = package_release.release_files(ROOT, pkg, inventory["repository"], "0" * 40, recipes=recipes)
+        with zipfile.ZipFile(package_release.build(ROOT, pkg, self.tmp / "dist", added)) as built:
+            built.extractall(self.tmp / "unpacked")
+        unpacked = next(p.parent for p in (self.tmp / "unpacked").rglob("TRACK/track.py"))
+        self.assertFalse((unpacked.parents[2] / "recipes").exists())
+        script = unpacked / "track.py"
+
+        # the README's walk-through, from the unpacked files only
+        run = None
+        lines = (unpacked / "README.md").read_text(encoding="utf-8").split("\n## A run\n", 1)[1].split("\n```\n", 2)[1].splitlines()
+        for line in lines[1:]:
+            with self.subTest(line):
+                words = [word.replace("$TRACK", str(unpacked)) for word in shlex.split(line)]
+                if words[0] == "cp":
+                    shutil.copy(words[1], self.tmp / words[2])
+                elif words[0] == "echo":
+                    (self.tmp / words[3]).write_text(words[1], encoding="utf-8")
+                else:
+                    code, text = self.command(*[run if word == "RUN" else word for word in words[2:]])
+                    self.assertEqual(code, 0, text)
+                    if "start" in words:
+                        run = text.split()[1]
+        receipt = load(self.tmp / "receipts" / (run + ".json"))
+        self.assertEqual(receipt["files"], [])
+        self.assertEqual(receipt["skill"]["sha256"], runs.skill_bundle(self.track, self.track["steps"][0])["sha256"])
+
+        # the Raise track: start, finish and verify its first step
+        example = unpacked / "examples/raise"
+        old = next(load(p) for p in sorted((example / "receipts").glob("*.json")) if not p.name.endswith(".output.json") and load(p)["step"]["id"] == "round")
+        code, text = self.command(script, "init", "round.json", "--track", "raise", "--business", "Harbour Loaf", "--owner", "Ada")
+        self.assertEqual(code, 0, text)
+        code, text = self.command(script, "start", "round", "round.json", "--agent", "helper", "--model", "m", "--json")
+        self.assertEqual(code, 0, text)
+        run = json.loads(text)["run"]
+        shutil.copy(example / old["result"]["path"], self.tmp / "output.json")
+        self.command(script, "finish", run, "output.json", "round.json")
+        code, text = self.command(script, "verify", run, "round.json")
+        self.assertEqual(code, 0, text)
+
+        # a text that does not match its fingerprint is not handed over
+        held = unpacked / "skills/sales.json"
+        held.write_bytes(held.read_bytes().replace(b"Time kills deals", b"Time kills dealz", 1))
+        code, text = self.command(script, "skill", "buyer")
+        self.assertEqual(code, 1, text)
+        self.assertIn("does not match its fingerprint", text)
+        held.unlink()
+        self.assertIn("no text for the step buyer", self.command(script, "skill", "buyer")[1])
+
+    def test_the_pack_of_every_step_is_under_the_limit(self):
+        for example, name in (("path-a", None), ("path-c", None), ("raise", "raise")):
+            file = self.business(example)
+            held, data = track.load(file)
+            self.assertEqual(held["limits"]["pack"], 65536)
+            for audience in data["audiences"]:
+                for step in held["steps"]:
+                    with self.subTest(example=example, step=step["id"]):
+                        self.assertLess(runs.build_pack(held, data, audience, step, DAY)["bytes"], 65536)
+                        tight = dict(held, limits=dict(held["limits"], pack=1000))
+                        with self.assertRaisesRegex(rules.Refused, "the limit is 1000"):
+                            runs.build_pack(tight, data, audience, step, DAY)
+
+
+class Upgrade(Case):
+    """A file made by the growth track of GTM 6.0.0, kept as it was in tests/fixtures/track-6.0.0, is taken over."""
+
+    def old(self, example="path-a"):
+        folder = self.tmp / example
+        shutil.copytree(ROOT / "tests/fixtures/track-6.0.0" / example, folder)
+        return folder / "answers.json", folder / "new.json"
+
+    def test_both_6_0_0_examples_are_taken_over_and_brought_back_to_confirmed(self):
+        for example in ("path-a", "path-c"):
+            with self.subTest(example):
+                old, new = self.old(example)
+                was = old.read_bytes()
+                self.refused("track.py upgrade answers.json NEW-FILE", "status", old)
+                out = json.loads(self.ok("upgrade", old, new, "--json"))
+                self.assertEqual(old.read_bytes(), was)
+                self.assertEqual(out["dropped"], ["scoreboard.longest_wait", "scoreboard.money_received"])
+                self.assertTrue(out["needs_proof"])
+                first = out["open"][0]
+                self.assertEqual((first["step"], first["state"], first["next_question"]["id"]), ("journey", "out_of_date", "journey.map"))
+                before, data = json.loads(was.decode()), load(new)
+                (name, box), = data["audiences"].items()
+                kept = before["audiences"][name]
+                self.assertEqual(set(box["confirmations"]), set(kept["confirmations"]))
+                self.assertEqual(set(box["answers"]) | set(data["answers"]), (set(kept["answers"]) | set(before["answers"])) - set(out["dropped"]))
+                self.assertEqual(self.states(new)["buyer"], "confirmed")
+
+                rows = [{"id": r["id"], "cells": dict(r["cells"], **({} if r["cells"]["answer"] == "none" else {"we_say": "Yes, we can."}))}
+                        for r in box["answers"]["journey.map"]["value"]]
+                self.ok("answer", self.json_file({"journey.map": {"value": rows}}), new, "--by", data["owner"])
+                data = load(new)
+                for r in next(iter(data["audiences"].values()))["records"]:
+                    if r["stage"] == "paid":
+                        r["proof"] = {"seen_in": "bank", "reference": "line " + r["id"], "day": "2027-01-02"}
+                new.write_text(json.dumps(data), encoding="utf-8")
+                for step in self.track["steps"]:
+                    self.ok("confirm", step["id"], new, "--by", data["owner"])
+                self.assertEqual(set(self.states(new).values()), {"confirmed"})
+
+                receipts = [p for p in (new.parent / "receipts").glob("*.json") if not p.name.endswith(".output.json")]
+                self.assertTrue(receipts)
+                for receipt in receipts:
+                    code, text = self.run_cli("verify", receipt.stem, new)
+                    self.assertIn("since run", text, code)
+
+    def test_unclear_settled_and_open_runs_of_6_0_0_keep_counting(self):
+        old, new = self.old()
+        folder = old.parent / "receipts"
+        held = load(next(p for p in sorted(folder.glob("*.json")) if not p.name.endswith(".output.json") and load(p)["step"]["id"] == "tactics"))
+        may = {"may": ["send"], "money_cap": None, "per_day": 20, "expires": "2027-04-02"}
+        mail = {"kind": "send", "what": "mail", "count": 15, "record": "log"}
+        for run, change in (("unclear", {"effects": [{"kind": "send"}], "unsettled": True, "verdict": "failed"}),
+                            ("settled", {"effects": [{"kind": "send"}], "unsettled": True, "verdict": "failed",
+                                         "settled": {"by": "Sam Okafor", "day": "2027-01-02", "effects": [mail], "checks": []}}),
+                            ("open", {"effects": [], "verdict": "open", "result": None, "end": None})):
+            (folder / (run + ".json")).write_text(json.dumps(dict(held, run=run, day="2027-01-02", limits=may, may_act=True, **change)), encoding="utf-8")
+        self.ok("upgrade", old, new)
+        out = json.loads(self.ok("status", new, "--json"))
+        self.assertEqual(out["unsettled"], ["unclear"])
+        self.assertIn("Run open (tactics) is in progress.", self.ok("status", new))
+        self.assertEqual(json.loads(self.ok("status", new, "--json", today="2027-01-03"))["unsettled"], ["open", "unclear"])
+        for run in ("unclear", "settled", "open"):
+            self.assertIn("since run", self.run_cli("verify", run, new)[1], run)
+        data, (track_now, _) = load(new), track.load(new)
+        receipt = dict(held, run="now", limits=may, may_act=True, audience=next(iter(data["audiences"])))
+        checks = {c["rule"]: c["outcome"] for c in runs.effect_checks(new, dict(data, sheet=dict(data["sheet"], may=["send"], per_day=20)),
+                  track.step_of(track_now, "tactics"), receipt, [dict(mail, count=6, what="more")], DAY, track_now["limits"]["file"])}
+        self.assertEqual((checks["effect:settled"], checks["effect:per_day"]), ("not_run", "failed"))
+
+    def test_a_damaged_or_unfit_old_file_is_refused_and_nothing_is_written(self):
+        old, new = self.old()
+        good = old.read_bytes()
+        data = json.loads(good.decode())
+        broken_answer = copy.deepcopy(data)
+        next(iter(broken_answer["audiences"].values()))["answers"]["journey.map"]["value"] = "gone"
+        for name, raw, why in (("cut short", good[:len(good) // 2], "cannot read"),
+                               ("no audiences", json.dumps({k: v for k, v in data.items() if k != "audiences"}).encode(), "is damaged"),
+                               ("an answer of the wrong shape", json.dumps(broken_answer).encode(), "is damaged"),
+                               ("another track", json.dumps(dict(data, track={"id": "x", "version": "1"})).encode(), "not an answers file of the 6.0.0")):
+            with self.subTest(name):
+                old.write_bytes(raw)
+                self.refused(why, "upgrade", old, new)
+                self.assertEqual(old.read_bytes(), raw)
+                self.assertFalse(new.exists())
+        old.write_bytes(good)
+        self.refused("same folder", "upgrade", old, self.tmp / "elsewhere.json")
+        self.refused("exists already", "upgrade", old, old)
+
+    def test_draft_only_leaves_the_business_keeping_its_own_records(self):
+        file = self.business("path-c")
+        for step in ("price", "tactics"):
+            self.assertIn("own lists and records is always allowed", json.loads(self.ok("pack", step, file, "--json"))["authority"])
 
 
 class SecondTrack(Case):
@@ -926,14 +1290,14 @@ class SecondTrack(Case):
         shutil.copytree(ROOT / "recipes/ideal-customer-profile", self.tmp / "recipes/ideal-customer-profile")
         question = {"scope": "audience", "why": "w", "who": ["agent"], "required": True, "evidence": False, "confirm": ["owner"], "needs": [], "paste": "p", "good": "g", "weak": "w"}
         skill = {"name": "ideal-customer-profile", "path": "recipes/ideal-customer-profile/SKILL.md", "with": []}
-        step = {"version": 1, "needs_sheet": False, "purpose": "p", "skill": skill, "number": {"what": "w", "rule": "r"}}
+        step = {"name": "n", "version": 1, "needs_sheet": False, "purpose": "p", "skill": skill, "number": {"what": "w", "rule": "r"}}
         tiny = dict(self.track, id="tiny", audience={"id": "investor", "one": "Investor", "many": "Investors"}, paths=[{"id": "seed", "name": "Seed"}],
                     stages=[{"id": "met", "name": "Met", "counts": False, "open": True}, {"id": "friendly_yes", "name": "Friendly yes", "counts": False, "open": True},
                             {"id": "received", "name": "Money received", "counts": True, "open": False}],
                     steps=[dict(step, id="who", needs=[], reopened_by=[], questions=[dict(question, id="who.is", ask="Who invests?", type="text")], rules=[]),
                            dict(step, id="daily", needs=["who"], reopened_by=["new_day"], questions=[dict(question, id="daily.target", ask="Target?", type="money")],
                                 rules=[{"id": "daily.r1", "kind": "sum_min", "q": "@records", "column": "amount", "min_q": "daily.target", "where": {"counts": ["yes"]}, "say": "The money received reaches the target."}])])
-        (self.tmp / "playbooks/gtm/TRACK/tracks").mkdir()
+        (self.tmp / "playbooks/gtm/TRACK/tracks").mkdir(exist_ok=True)
         (self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json").write_text(json.dumps(tiny), encoding="utf-8")
         self.script = str(self.tmp / "playbooks/gtm/TRACK/track.py")
 
@@ -965,7 +1329,9 @@ class SecondTrack(Case):
         bare, unknown = copy.deepcopy(good), copy.deepcopy(good)
         bare["steps"][1]["rules"][0] = {"id": "daily.r1", "kind": "sum_min", "q": "daily.target", "min": 1, "say": "s"}
         unknown["steps"][1]["reopened_by"] = ["full_moon"]
-        for bad, why in ((bare, "bare number"), (unknown, "unknown event")):
+        rounded = copy.deepcopy(good)
+        rounded["round"] = {"target": "who.is", "maximum": "daily.target", "documents": {"q": "who.is", "allow_over": []}, "signed": [], "received": [], "words": [], "list": "who.is", "gone": []}
+        for bad, why in ((bare, "bare number"), (unknown, "unknown event"), (rounded, "not a money question")):
             path.write_text(json.dumps(bad), encoding="utf-8")
             self.refused(why, *init)
 
@@ -978,4 +1344,8 @@ class SecondTrack(Case):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--remake-hashes"]:
+        path = TRACK / "vectors/hashes.json"
+        path.write_text(json.dumps(made_hashes(load(path)), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    else:
+        unittest.main()

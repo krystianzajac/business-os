@@ -1,0 +1,199 @@
+{
+ "format": 4,
+ "run": "20270102T053254Z-af525076",
+ "business": "Hartwell Bicycle Lockers (invented)",
+ "audience": "main",
+ "track": {
+  "version": "2.0.0",
+  "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+ },
+ "step": {
+  "id": "ask",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "copywriting",
+  "version": "v0.1.0-rc.1",
+  "sha256": "bc24e7e49cb5ad9f850411cce238f3fe7c72010830ec93579d8f37c7bd839863"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/copywriting/RECIPE.md",
+   "sha256": "291d857d35eb859c3a5b5d4dfd0de1c9043fec86c906b7009d315bba807843fa"
+  }
+ ],
+ "answers": [
+  {
+   "id": "chain.date",
+   "version": 1,
+   "sha256": "dfc192c918cceaf5f329cce1ece25e79f0b501a8b9e6dee9d9e494bf1eb163fa"
+  },
+  {
+   "id": "chain.links",
+   "version": 1,
+   "sha256": "846bcac27ac89f0a3dcdf016c71c25ff06ce26a7ac5f46da7206bd604028fd50"
+  },
+  {
+   "id": "investors.if_no",
+   "version": 1,
+   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
+  },
+  {
+   "id": "investors.if_over",
+   "version": 1,
+   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
+  },
+  {
+   "id": "investors.list",
+   "version": 1,
+   "sha256": "5bb33c5919c759a3c93d4ea868884cca015bac09bc6dc9611c0b1f652c6f60f5"
+  },
+  {
+   "id": "round.documents",
+   "version": 1,
+   "sha256": "260b608e44bb8f6618126cc3d2cefdb23c19b2c0c7463f5e80235c2b320b1557"
+  },
+  {
+   "id": "round.maximum",
+   "version": 1,
+   "sha256": "92e872cd7f4323ad6d1a697c82d01b5bebf5895bc602168827c18cc78c231314"
+  },
+  {
+   "id": "round.minimum",
+   "version": 1,
+   "sha256": "cb6a30331b0f0e6e13e62bbe1b5aea072cdc6873ef387091db15afc2f63543f9"
+  },
+  {
+   "id": "round.target",
+   "version": 1,
+   "sha256": "fe770a00148b16c4285a6f02582946d108733407eed341d13a00e87e5dcdc7ef"
+  },
+  {
+   "id": "round.valuation",
+   "version": 1,
+   "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
+  },
+  {
+   "id": "story.as_of",
+   "version": 1,
+   "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
+  },
+  {
+   "id": "story.facts",
+   "version": 1,
+   "sha256": "f775de3a254efa9cc10805011da2a74a6e49a47966fee9af578a2bf57fffeaf4"
+  },
+  {
+   "id": "story.hard",
+   "version": 1,
+   "sha256": "b3f64b36e5235d672fa9f6b49d93f469c81c89fe0c81071a654473303e54b91b"
+  },
+  {
+   "id": "waiting.questions",
+   "version": 1,
+   "sha256": "58bfd50d9b3ab4ef4f62ae21cf878e80862b33f5ad45726a8eaa4e640c7ce7a8"
+  }
+ ],
+ "limits": {
+  "may": [
+   "send",
+   "answer"
+  ],
+  "money_cap": null,
+  "per_day": 10,
+  "expires": "2027-03-31"
+ },
+ "may_act": true,
+ "day": "2027-01-04",
+ "start": "2027-01-02T05:32:54Z",
+ "end": "2027-01-02T05:32:54Z",
+ "result": {
+  "path": "receipts/20270102T053254Z-af525076.output.json",
+  "sha256": "cc8ed986b7297be26bb26c44b025b025cbbd711fe1d41c30b43867b3dac8af0e"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:ask.messages",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:ask.messages",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "ask.r1",
+   "outcome": "passed",
+   "why": "At least one person has been asked."
+  },
+  {
+   "rule": "ask.r2",
+   "outcome": "passed",
+   "why": "Every message has gone out: a draft is not a step done."
+  },
+  {
+   "rule": "ask.r3",
+   "outcome": "passed",
+   "why": "Each message has a person, one question, a day and the open amount."
+  },
+  {
+   "rule": "ask.r4",
+   "outcome": "passed",
+   "why": "One message per person."
+  },
+  {
+   "rule": "ask.r5",
+   "outcome": "passed",
+   "why": "Each person is on the investor list."
+  },
+  {
+   "rule": "ask.r6",
+   "outcome": "passed",
+   "why": "Messages sent on one day quote the same open amount."
+  },
+  {
+   "rule": "effect:skill",
+   "outcome": "passed",
+   "why": "the start sheet names the skill"
+  },
+  {
+   "rule": "effect:in_time",
+   "outcome": "passed",
+   "why": "nothing is done after the end date"
+  },
+  {
+   "rule": "effect:allowed",
+   "outcome": "passed",
+   "why": "the start sheet allows send"
+  },
+  {
+   "rule": "effect:per_day",
+   "outcome": "passed",
+   "why": "no more than 10 a day"
+  }
+ ],
+ "effects": [
+  {
+   "kind": "send",
+   "what": "three messages to investors",
+   "count": 3,
+   "record": "sent folder, 4 January"
+  }
+ ],
+ "verdict": "passed"
+}

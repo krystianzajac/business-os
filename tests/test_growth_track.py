@@ -207,13 +207,24 @@ class Rules(Case):
                     track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
                 elif a["do"] == "event":
                     track.do_event(self.track, data, [buyer], a["name"], day)
+                elif a["do"] == "copy_audience":
+                    data["audiences"][a["name"]] = dict(copy.deepcopy(data["audiences"][buyer]), records=[])
+                elif a["do"] == "marks":
+                    records = data["audiences"][a.get("audience", buyer)]["confirmations"]
+                    held = {key: mark for record in records.values() for key, mark in record.get("stale", {}).items()}
+                    self.assertEqual({"waiting": sorted(k for k in held if "kept_by" not in held[k]), "kept": sorted(k for k in held if "kept_by" in held[k])},
+                                     {"waiting": a["waiting"], "kept": a["kept"]}, vector["name"])
+                elif a["do"] == "state":
+                    states = {r["step"]: r["state"] for r in track.status(made, data, a["audience"], day)}
+                    self.assertEqual(states[a["step"]], a["want"], vector["name"])
                 elif a["do"] == "records":
                     data["audiences"][buyer]["records"] = a["records"]
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
             with self.subTest(vector["name"]):
                 rows = track.status(made, data, buyer, day)
-                self.assertEqual({r["step"]: r["state"] for r in rows}, vector["after"])
+                if "after" in vector:
+                    self.assertEqual({r["step"]: r["state"] for r in rows}, vector["after"])
                 for row in rows:
                     wanted = vector.get("next_question", {}).get(row["step"])
                     if wanted:

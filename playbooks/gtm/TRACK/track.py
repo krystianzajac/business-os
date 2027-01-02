@@ -1385,6 +1385,30 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
             + (["already sent with the old value: %s" % ", ".join(sent)] if sent else []))
 
 
+def elsewhere(track, data, audience, before, business, today):
+    """A business-wide answer changed from one audience reaches the others the same way: only what carries the old value
+    waits there. A step that was already waiting on that answer goes on waiting. Returns words for the owner."""
+    known, said = questions(track), []
+    for other in sorted(set(data["audiences"]) - {audience}):
+        box = data["audiences"][other]
+        for step in track["steps"]:
+            record = box["confirmations"].get(step["id"])
+            if of_business(step) or not record:
+                continue
+            # what this audience's confirmation held as it was before the change
+            held = [q for q in business if known[q]["step"] in chain(track, step["id"])
+                    and (q not in before or all(record["used"].get(key) == h for key, h in decision_hashes(known[q], before[q]["value"]).items()))]
+            own = [q for q in held if known[q]["step"] == step["id"]]
+            if own:
+                if all(c["outcome"] in FINE for c in check_step(track, view(data, other, track), step["id"], today)):
+                    takes(track, data, other, record, step, own)
+                continue
+            earlier = [q for q in held if q in before]
+            if earlier:
+                said += ["%s: %s" % (other, words) for words in narrow(track, data, other, step, record, earlier, before, today)]
+    return said
+
+
 def ripple(track, data, audience, before, name, today):
     """After the owner's own decision: confirm the step it is in, where its rules pass, and go through the steps after it.
     Returns two lines, what changed and what it affects, or a line for what is still missing."""
@@ -1420,6 +1444,7 @@ def ripple(track, data, audience, before, name, today):
         earlier = [q for q in replaced if known[q]["step"] in chain(track, step["id"]) and (not of_business(step) or known[q]["scope"] == "business")]
         if earlier:
             affected += narrow(track, data, audience, step, record, earlier, before, today)
+    affected += elsewhere(track, data, audience, before, [q for q in replaced + added if known[q]["scope"] == "business"], today)
     if not changed and not missing:
         return []
     said = (["Changed, and it counts from now: %s." % "; ".join(dict.fromkeys(changed))] if changed and not missing else

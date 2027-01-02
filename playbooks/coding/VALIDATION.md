@@ -17,7 +17,14 @@ This page keeps two groups of results apart. **Inherited from 8.0.0** are the re
 - (8.0.0) **Scripts of `CONTROL/` at that release:** they were the 7.0.0 scripts, apart from the role write guard and one comment that names `FORMS/`. This is no longer true of 8.1.0-rc.1, which adds three scripts and their tests (below).
 
 
-### This revision, 11.0.0 (1 January 2027)
+### This revision, 12.0.0 (2 January 2027)
+
+12.0.0 changes text only: the check before a person is asked to test, the sign-in return address of each app variant, and the setting names compared before a release. The one script that changes is `CONTROL/tests/test_v69_consistency.py`, for the version number.
+
+- **Repository checks:** `scripts/check_versions.py`: PASS. The test suites were not run for this record. No independent review.
+- **Not tried:** none of the three rules, as written here, was tried on a project.
+
+### Earlier revision, 11.0.0 (1 January 2027)
 
 11.0.0 changes text only: when a ready change is released, before and after the product is in production.
 

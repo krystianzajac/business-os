@@ -2053,6 +2053,37 @@ class Names(Case):
         said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
         self.assertIn(".track-left", said.split("These files still name them")[1])
 
+    def test_what_cannot_be_read_is_said_from_the_last_look(self):
+        file = self.business("raise")
+        (file.parent / "note.json").write_text("{}", encoding="utf-8")
+        looked, real = [], records.names_them
+
+        def fails_the_second_time(named, path):
+            if path.name == "note.json":
+                looked.append(path)
+                if len(looked) == 2:
+                    raise OSError("gone")
+            return real(named, path)
+
+        with mock.patch.object(records, "names_them", fails_the_second_time):
+            said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertIn("These could not be read, please look yourself: note.json.", said.split("\n"))
+
+    def test_a_name_only_in_an_open_runs_receipt_is_not_called_unchanged(self):
+        file = self.business("raise")
+        run = json.loads(self.ok("start", "ask", file, "--agent", "Nobody Quell", "--model", "m", "--json"))["run"]
+        receipt = file.parent / "receipts" / (run + ".json")
+        before, answers = receipt.read_bytes(), file.read_bytes()
+        result = json.loads(self.ok("record", "erase", "Nobody Quell", file, "--by", OWNER, "--yes", "--json"))
+        self.assertNotEqual(receipt.read_bytes(), before)
+        self.assertEqual((file.read_bytes(), load(receipt)["erased_meanwhile"], result["files"]), (answers, True, ["receipts/%s.json" % run]))
+        shutil.rmtree(self.tmp / "raise")
+        file = self.business("raise")
+        run = json.loads(self.ok("start", "ask", file, "--agent", "Nobody Quell", "--model", "m", "--json"))["run"]
+        said = self.ok("record", "erase", "Nobody Quell", file, "--by", OWNER, "--yes")
+        self.assertIn("Rewritten, so that a run keeps nothing of what it was given: receipts/%s.json." % run, said)
+        self.assertNotIn("not changed", said)
+
     def test_nothing_found_anywhere_is_never_called_forgotten(self):
         file, receipt = self.open_run()
         self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)

@@ -821,18 +821,15 @@ def cmd_erase(args):
         here = len([where for where, _ in places if ".versions." not in where])
         folder, answers = Path(args.file).resolve().parent, Path(args.file).resolve()
         still, unread = beside(alike, folder, answers)
-        unseen = " These could not be read, please look yourself: %s." % ", ".join(unread) if unread else ""
+        nowhere, written = not places and not still, []
         if not places:
             close = closest(who, names)
             close = " The closest names here: %s. Say which one you mean." % ", ".join(close) if close else ""
             if not args.yes:
                 raise Refused('nothing here is called "%s", so nothing is forgotten.%s%s%s' % (
                     who, close, " Files beside this one name them: %s. If that is the name, add --yes." % ", ".join(still) if still else
-                    " If that is the name, and only a run still open holds it, add --yes.", unseen))
-            if not still:
-                return {"records": 0, "files": []}, ('Found nowhere: nobody called "%s" is written in this file or in the files beside it%s, so '
-                                                      'nothing is changed. If you erased them before, that is good news.%s%s'
-                                                      % (who, " that could be read" if unread else "", close, unseen))
+                    " If that is the name, and only a run still open holds it, add --yes.",
+                    " These could not be read, please look yourself: %s." % ", ".join(unread) if unread else ""))
         if one and not args.yes:
             lines = []
             for where, text in places:
@@ -841,60 +838,72 @@ def cmd_erase(args):
                     lines.append("  %s: %s" % (where, " ".join(text[max(0, start - 30):end + 30].split())))
             raise Refused("%s is one word, so look first. These places change:\n%s\nThen: python3 -I TRACK/track.py record erase %s %s%s --yes" % (
                 who, "\n".join(lines), shlex.quote(who), shlex.quote(args.file), " --by " + shlex.quote(args.by) if args.by else ""))
-        before = standing_on(track, data)
-        gone = [p["id"] for p in data.get("proposals", []) if pattern.spans(json.dumps(p["value"], ensure_ascii=False))]
-        data["proposals"] = [p for p in data.get("proposals", []) if p["id"] not in gone]
-        stamp = {"by": name, "at": t.moment()}
-        records = 0
-        for own in data["audiences"].values():
-            for r in own["records"]:
-                versions = r.get("versions") or [{"by": data["owner"], "at": t.moment(), "why": "as found", "value": t.value_of(r)}]
-                if "erased" in r or not any(name_key(v["value"].get("who", "")) == name_key(who) for v in versions):
-                    continue
-                records += 1
-                for held in [r] + [v["value"] for v in versions]:
-                    for key in ("who", "next_step"):
-                        held.pop(key, None)
-                    if "proof" in held:
-                        held["proof"] = {"day": held["proof"]["day"]}
-                for v in versions:
-                    v.pop("why", None)
-                    v["erased"] = stamp
-                r.update(erased=stamp, versions=versions)
-        data.update(scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, []))
-        gone = sorted(gone + t.clear_forgotten(track, data))
-        forget_replaced(track, data, word)
-        clear_words(track, data)
-        carry_over(track, data, before)
-        receipts = runs.forget_in_open_runs(track, data, folder)
-        trial = json.loads(json.dumps(data))  # what cannot be saved is refused before any receipt is touched
-        t.check_answers(track, trial)
-        t.drop_marks(track, trial)
-        t.rendered(trial, track["limits"]["file"])
+        records, gone, receipts = 0, [], []
+        if places:
+            before = standing_on(track, data)
+            gone = [p["id"] for p in data.get("proposals", []) if pattern.spans(json.dumps(p["value"], ensure_ascii=False))]
+            data["proposals"] = [p for p in data.get("proposals", []) if p["id"] not in gone]
+            stamp = {"by": name, "at": t.moment()}
+            for own in data["audiences"].values():
+                for r in own["records"]:
+                    versions = r.get("versions") or [{"by": data["owner"], "at": t.moment(), "why": "as found", "value": t.value_of(r)}]
+                    if "erased" in r or not any(name_key(v["value"].get("who", "")) == name_key(who) for v in versions):
+                        continue
+                    records += 1
+                    for held in [r] + [v["value"] for v in versions]:
+                        for key in ("who", "next_step"):
+                            held.pop(key, None)
+                        if "proof" in held:
+                            held["proof"] = {"day": held["proof"]["day"]}
+                    for v in versions:
+                        v.pop("why", None)
+                        v["erased"] = stamp
+                    r.update(erased=stamp, versions=versions)
+            data.update(scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, []))
+            gone = sorted(gone + t.clear_forgotten(track, data))
+            forget_replaced(track, data, word)
+            clear_words(track, data)
+            carry_over(track, data, before)
+        if not nowhere:
+            receipts = runs.forget_in_open_runs(track, data, folder)
+        if places:
+            trial = json.loads(json.dumps(data))  # what cannot be saved is refused before any receipt is touched
+            t.check_answers(track, trial)
+            t.drop_marks(track, trial)
+            t.rendered(trial, track["limits"]["file"])
         for path, receipt in receipts:
             runs.save_receipt(path, receipt)
-        if not places:
-            return {"records": 0, "files": still}, ('"%s" is not written in this file, which is unchanged. These files name them and are not '
-                                                     'changed; you can delete them: %s.%s' % (who, ", ".join(still), unseen))
-        t.save(track, args.file, data)
-        # the files that name them still, now that the receipts are rewritten
-        still, unread = beside(alike, folder, answers)
-        lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file (%d place%s). The sums stay."
-                 % (who, records, here, "" if here == 1 else "s")]
-        # the file itself, read once more as it will be saved
-        left = where_named(alike, data)
-        if left:
-            lines.append("The name, or a word spelled like it, still stands in this file at: %s. Read these and change them yourself." % ", ".join(left))
-        read = to_read(data, who)
-        if read:
-            lines.append("Please read these yourself: %s." % ", ".join(read))
+            written.append(path.relative_to(folder).as_posix())
+        if places:
+            t.save(track, args.file, data)
+        # everything said is formed here, after the last write, from the files as they now are and what was really written
+        if not nowhere:
+            still, unread = beside(alike, folder, answers)
+        if nowhere:
+            lines = ['Found nowhere: nobody called "%s" is written in this file or in the files beside it%s, so nothing is changed. '
+                     'If you erased them before, that is good news.%s' % (who, " that could be read" if unread else "", close)]
+        elif not places:
+            lines = ['"%s" is not written in the answers file, which is unchanged.' % who]
+        else:
+            lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file (%d place%s). The sums stay."
+                     % (who, records, here, "" if here == 1 else "s")]
+            # the file itself, read once more as it was saved
+            left = where_named(alike, data)
+            if left:
+                lines.append("The name, or a word spelled like it, still stands in this file at: %s. Read these and change them yourself." % ", ".join(left))
+            read = to_read(data, who)
+            if read:
+                lines.append("Please read these yourself: %s." % ", ".join(read))
+        if written:
+            lines.append("Rewritten, so that a run keeps nothing of what it was given: %s." % ", ".join(written))
         if still:
-            lines.append("These files still name them and are not changed; you can delete them: %s." % ", ".join(still))
+            lines.append("These files still name them: %s. You can delete them." % ", ".join(still))
         if unread:
-            lines.append(unseen.strip())
-        if gone:
-            lines.append("Dropped, as they were about this person: %s." % ", ".join("p%d" % number for number in gone))
-        lines.append("Text that calls them something else is not found.")
+            lines.append("These could not be read, please look yourself: %s." % ", ".join(unread))
+        if places:
+            if gone:
+                lines.append("Dropped, as they were about this person: %s." % ", ".join("p%d" % number for number in gone))
+            lines.append("Text that calls them something else is not found.")
     return {"records": records, "files": still}, "\n".join(lines)
 
 

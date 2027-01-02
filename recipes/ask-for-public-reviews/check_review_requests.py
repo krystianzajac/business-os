@@ -10,17 +10,18 @@ import json
 import re
 import sys
 
-ROW = ("customer", "order", "staff_or_family", "contact_allowed", "opted_out", "open_problem", "asked_before", "decision", "waiting_since", "look_again")
+ROW = ("customer", "order", "staff", "friend_or_family", "contact_allowed", "opted_out", "open_problem", "asked_before", "decision", "waiting_since", "look_again")
 LEADING = re.compile(r"\b(?:stars?|happy|unhappy|satisfied|love|loved|enjoyed|positive|great|discount|voucher|gift|free|reward|prize|refund|credit|coupon)\b|%", re.I)
 
 
-def right(row, today, longest):
-    """The first rule that fits wins."""
-    if row["opted_out"] == "yes" or row["contact_allowed"] == "no" or row["staff_or_family"] == "yes":
+def right(row, today, longest, friends):
+    """The first rule that fits wins. `friends` is the owner's setting: are friends and family asked too?"""
+    left_out = row["staff"] if friends == "yes" else "yes" if "yes" in (row["staff"], row["friend_or_family"]) else "unknown" if "unknown" in (row["staff"], row["friend_or_family"]) else "no"
+    if row["opted_out"] == "yes" or row["contact_allowed"] == "no" or left_out == "yes":
         return "never"
     if row["asked_before"] == "yes":
         return "done"
-    if "unknown" in (row["staff_or_family"], row["contact_allowed"], row["opted_out"], row["open_problem"], row["asked_before"]):
+    if "unknown" in (left_out, row["contact_allowed"], row["opted_out"], row["open_problem"], row["asked_before"]):
         return "hold"
     if row["open_problem"] == "yes":
         since = datetime.date.fromisoformat(row["waiting_since"])
@@ -35,6 +36,10 @@ def check(data, today):
     if type(longest) is not int or longest < 1 or not data["waiting_rule_confirmed_by"].strip():
         yield "the owner sets the longest wait, and a qualified person confirms the waiting rule"
         return
+    friends = data["ask_friends_and_family"]
+    if friends not in ("yes", "no"):
+        yield "the owner sets ask_friends_and_family to yes or no"
+        return
     if not rows:
         yield "nobody is listed: an empty list proves nothing"
     if type(data["finished_total"]) is not int or data["finished_total"] != len(rows):
@@ -45,10 +50,10 @@ def check(data, today):
     for r in rows:
         if set(r) != set(ROW):
             raise ValueError("each customer has exactly: %s" % ", ".join(ROW))
-        for field in ROW[2:7]:
+        for field in ROW[2:8]:
             if r[field] not in ("yes", "no", "unknown"):
                 raise ValueError("%s: %s is yes, no or unknown" % (r["customer"], field))
-        best = right(r, today, longest)
+        best = right(r, today, longest, friends)
         if r["decision"] != best:
             yield "%s: the decision is '%s', and the records say '%s'" % (r["customer"], r["decision"], best)
         if best in ("hold", "wait"):

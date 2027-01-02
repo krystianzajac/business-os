@@ -320,12 +320,15 @@ def apply(data, items, track=None):
                     row["cells"].pop(p["field"], None)
                     if value is not None:
                         row["cells"][p["field"]] = value
-                    for key in ("status", "confirmed_by", "wrote"):
+                    # the evidence was for the value before: it goes, unless the change brings its own
+                    for key in ("status", "confirmed_by", "wrote", "evidence"):
                         row.pop(key, None)
+                    if p.get("row_evidence"):
+                        row["evidence"] = p["row_evidence"]
             elif value is None:
                 rows = [r for r in rows if r["id"] != p["line"]]
             else:
-                own = p.get("row_evidence") or row and row.get("evidence")
+                own = p.get("row_evidence") or row and row["cells"] == value and row.get("evidence")
                 new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": own} if own else {}))
                 rows = [new if r is row else r for r in rows] if row else rows + [new]
             value = rows

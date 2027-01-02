@@ -235,6 +235,11 @@ class Rules(Case):
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
                 for qid, ids in vector.get("order", {}).items():
                     self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                for key, sources in vector.get("row_evidence", {}).items():
+                    qid, _, line = key.partition("#")
+                    answers = dict(data["answers"], **data["audiences"][buyer]["answers"])
+                    row = next(r for r in answers[qid]["value"] if r["id"] == line)
+                    self.assertEqual([e["source"] for e in row.get("evidence", [])], sources)
                 for step, waived in vector.get("waived", {}).items():
                     self.assertEqual({r["step"]: r["waived"] for r in rows}[step], waived)
                 for step, state in vector.get("states", {}).items():

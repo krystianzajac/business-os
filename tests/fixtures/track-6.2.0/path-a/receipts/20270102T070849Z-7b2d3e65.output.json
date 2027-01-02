@@ -1,0 +1,47 @@
+{
+ "answers": {
+  "scoreboard.week": {
+   "value": "2027-01-02",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented inbox, job log and payment statement",
+     "date": "2027-01-02",
+     "quote": "",
+     "checked_by": null
+    }
+   ]
+  },
+  "scoreboard.rows": {
+   "value": [
+    {
+     "id": "w1",
+     "cells": {
+      "channel": "h1",
+      "seen": 20,
+      "started": 3,
+      "paid": 1,
+      "received": {
+       "amount": 18000,
+       "currency": "GBP"
+      },
+      "spent": {
+       "amount": 0,
+       "currency": "GBP"
+      },
+      "next": "Send the next 20"
+     }
+    }
+   ],
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented inbox, job log and payment statement",
+     "date": "2027-01-02",
+     "quote": "",
+     "checked_by": null
+    }
+   ]
+  }
+ }
+}

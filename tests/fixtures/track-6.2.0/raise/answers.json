@@ -1,0 +1,980 @@
+{
+ "created": "2027-01-04",
+ "format": 5,
+ "track": {
+  "id": "raise",
+  "version": "3.0.0"
+ },
+ "business": "Hartwell Bicycle Lockers (invented)",
+ "owner": "Robin Vale",
+ "zone": "Europe/London",
+ "sheet": {
+  "approved_by": "Robin Vale",
+  "date": "2027-01-04",
+  "expires": "2027-03-31",
+  "skills": [
+   "copywriting"
+  ],
+  "may": [
+   "send",
+   "answer"
+  ],
+  "money_cap": null,
+  "per_day": 10
+ },
+ "proposals": [],
+ "answers": {
+  "round.target": {
+   "version": 1,
+   "value": {
+    "amount": 42000000,
+    "currency": "GBP"
+   },
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "round.maximum": {
+   "version": 1,
+   "value": {
+    "amount": 50000000,
+    "currency": "GBP"
+   },
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "round.minimum": {
+   "version": 1,
+   "value": {
+    "amount": 25000000,
+    "currency": "GBP"
+   },
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "round.valuation": {
+   "version": 1,
+   "value": "GBP 2,100,000 before the new money",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "GBP 2,100,000 before the new money"
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "round.documents": {
+   "version": 1,
+   "value": "up_to_maximum",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "up_to_maximum"
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "story.as_of": {
+   "version": 1,
+   "value": "2027-01-04",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "2027-01-04"
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "story.facts": {
+   "version": 4,
+   "value": [
+    {
+     "id": "f1",
+     "cells": {
+      "figure": "Invoiced in 2026",
+      "value": "GBP 310,000",
+      "kind": "invoiced",
+      "source": "accounts package, invoices raised",
+      "date": "2026-12-31"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "f2",
+     "cells": {
+      "figure": "Won, not yet invoiced",
+      "value": "GBP 85,000",
+      "kind": "won",
+      "source": "two signed orders",
+      "date": "2027-01-04"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "f3",
+     "cells": {
+      "figure": "Forecast for 2027",
+      "value": "GBP 640,000",
+      "kind": "forecast",
+      "source": "our plan, sheet 'sales 2027'",
+      "date": "2027-01-04"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "f4",
+     "cells": {
+      "figure": "Money in the bank",
+      "value": "GBP 92,000",
+      "kind": "banked",
+      "source": "bank statement",
+      "date": "2027-01-02"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-2158e65d",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "story.hard": {
+   "version": 1,
+   "value": [
+    {
+     "id": "q1",
+     "cells": {
+      "question": "Your second product is four months late. Why, and when does it ship?",
+      "answer": "Our parts supplier stopped trading. We signed a new one on 12 December 2026, and the first units are due on 15 March 2027."
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-2158e65d",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "investors.if_no": {
+   "version": 1,
+   "value": "Two warm names could each take GBP 50,000 more, and Cobb Lane has offered one introduction.",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "Two warm names could each take GBP 50,000 more, and Cobb Lane has offered one introduction."
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "investors.if_over": {
+   "version": 1,
+   "value": "In the order they sign, people already inside first, never over GBP 500,000.",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "In the order they sign, people already inside first, never over GBP 500,000."
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "investors.list": {
+   "version": 1,
+   "value": [
+    {
+     "id": "i1",
+     "cells": {
+      "name": "Ines Marr",
+      "kind": "inside",
+      "amount": {
+       "amount": 8000000,
+       "currency": "GBP"
+      },
+      "basis": "their_words",
+      "why": "said on 2 January she wants to keep her share"
+     },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "i2",
+     "cells": {
+      "name": "Cobb Lane Angels",
+      "kind": "warm",
+      "amount": {
+       "amount": 15000000,
+       "currency": "GBP"
+      },
+      "basis": "our_guess",
+      "why": "their usual size for a round like this"
+     },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "i3",
+     "cells": {
+      "name": "Oren Pike",
+      "kind": "warm",
+      "amount": {
+       "amount": 5000000,
+       "currency": "GBP"
+      },
+      "basis": "their_words",
+      "why": "asked for the figures and named a sum"
+     },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "i4",
+     "cells": {
+      "name": "Quill Street Fund",
+      "kind": "new",
+      "amount": {
+       "amount": 20000000,
+       "currency": "GBP"
+      },
+      "basis": "our_guess",
+      "why": "their published smallest and largest amounts"
+     },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-5108119b",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "chain.date": {
+   "version": 1,
+   "value": "2027-02-12",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "2027-02-12"
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "chain.links": {
+   "version": 1,
+   "value": [
+    {
+     "id": "l1",
+     "cells": {
+      "link": "Round documents final",
+      "holder": "Mara Quill, solicitor",
+      "by": "2027-01-11",
+      "state": "done",
+      "waits": "no"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "l2",
+     "cells": {
+      "link": "Shareholder consent signed",
+      "holder": "Robin Vale",
+      "by": "2027-01-22",
+      "state": "open",
+      "waits": "yes"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "l3",
+     "cells": {
+      "link": "Identity checks on new investors",
+      "holder": "Mara Quill, solicitor",
+      "by": "2027-02-05",
+      "state": "open",
+      "waits": "no"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "l4",
+     "cells": {
+      "link": "Money into the company account",
+      "holder": "each investor",
+      "by": "2027-02-12",
+      "state": "open",
+      "waits": "no"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-2077c20e",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "waiting.questions": {
+   "version": 1,
+   "value": [
+    {
+     "id": "w1",
+     "cells": {
+      "asked_on": "2027-01-02",
+      "who": "Oren Pike",
+      "question": "Who owns the locker designs?",
+      "status": "answered",
+      "answer": "The company does. The assignment from the designer is in the shared folder.",
+      "answered_on": "2027-01-04",
+      "changes": "no"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "w2",
+     "cells": {
+      "asked_on": "2027-01-03",
+      "who": "Ines Marr",
+      "question": "Is the new supplier signed?",
+      "status": "answered",
+      "answer": "Yes, on 12 December 2026. First units are due on 15 March 2027.",
+      "answered_on": "2027-01-04",
+      "changes": "yes"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-01444130",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "ask.messages": {
+   "version": 1,
+   "value": [
+    {
+     "id": "m1",
+     "cells": {
+      "who": "i1",
+      "message": "Ines, GBP 360,000 of the round is still open. Will you sign for GBP 80,000? Could you tell me by Friday?",
+      "question": "Will you sign for GBP 80,000?",
+      "reply_by": "2027-01-08",
+      "open_told": {
+       "amount": 36000000,
+       "currency": "GBP"
+      },
+      "status": "sent",
+      "sent_on": "2027-01-04"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "m2",
+     "cells": {
+      "who": "i2",
+      "message": "GBP 360,000 is still open and the fact sheet is attached. Can your members see it at their next meeting? An answer by Friday helps us plan.",
+      "question": "Will you put it to your members?",
+      "reply_by": "2027-01-08",
+      "open_told": {
+       "amount": 36000000,
+       "currency": "GBP"
+      },
+      "status": "sent",
+      "sent_on": "2027-01-04"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    },
+    {
+     "id": "m3",
+     "cells": {
+      "who": "i3",
+      "message": "Oren, your question is answered above. GBP 360,000 is still open. Will you take GBP 50,000? Could you say by Friday?",
+      "question": "Will you take GBP 50,000?",
+      "reply_by": "2027-01-08",
+      "open_told": {
+       "amount": 36000000,
+       "currency": "GBP"
+      },
+      "status": "sent",
+      "sent_on": "2027-01-04"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Robin Vale",
+      "date": "2027-01-04"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-ac886747",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "scoreboard.day7": {
+   "version": 1,
+   "value": "If the signed money is at least GBP 250,000, close it on 12 February and keep the rest open. If not, add five names.",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Robin Vale",
+     "date": "2027-01-04",
+     "checked_by": null,
+     "quote": "If the signed money is at least GBP 250,000, close it on 12 February and keep the rest open. If not, add five names."
+    }
+   ],
+   "guess": null,
+   "source": "said by Robin Vale",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "owner",
+    "name": "Robin Vale"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  },
+  "scoreboard.waits_for": {
+   "version": 1,
+   "value": "Shareholder consent, Robin Vale, by 22 January",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented example folder",
+     "date": "2027-01-04",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T070850Z-ae1284e2",
+   "date": "2027-01-04",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Robin Vale",
+    "date": "2027-01-04"
+   }
+  }
+ },
+ "confirmations": {
+  "round": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4"
+   }
+  },
+  "story": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
+   }
+  },
+  "investors": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "investors.if_no": "d9b17c21e92ecc748454ced2c11df53a379e4249b0797b1dd0b7b1857a5c2535",
+    "investors.if_over": "6c02428c0ea33617f59173cbdf99e802057eb5d1a52d0c307a299a799411ba77",
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
+   }
+  },
+  "chain": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "investors.if_no": "d9b17c21e92ecc748454ced2c11df53a379e4249b0797b1dd0b7b1857a5c2535",
+    "investors.if_over": "6c02428c0ea33617f59173cbdf99e802057eb5d1a52d0c307a299a799411ba77",
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
+   }
+  },
+  "waiting": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
+   }
+  },
+  "ask": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "investors.if_no": "d9b17c21e92ecc748454ced2c11df53a379e4249b0797b1dd0b7b1857a5c2535",
+    "investors.if_over": "6c02428c0ea33617f59173cbdf99e802057eb5d1a52d0c307a299a799411ba77",
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
+   }
+  },
+  "scoreboard": {
+   "by": "Robin Vale",
+   "date": "2027-01-04",
+   "used": {
+    "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
+    "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
+    "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
+    "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
+    "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
+    "scoreboard.day7": "ea24f3276395ee4817c8be0c35f6369fbac53e28a7974c642fa4a4ec84eae76f"
+   }
+  }
+ },
+ "confirmed_once": {
+  "round": "2027-01-04",
+  "story": "2027-01-04",
+  "investors": "2027-01-04",
+  "chain": "2027-01-04",
+  "waiting": "2027-01-04",
+  "ask": "2027-01-04",
+  "scoreboard": "2027-01-04"
+ },
+ "reopened": {},
+ "waived": {},
+ "audiences": {
+  "main": {
+   "path": "raise",
+   "records": [
+    {
+     "id": "d1",
+     "who": "Tobias Fenn",
+     "amount": 6000000,
+     "currency": "GBP",
+     "stage": "signed",
+     "since": "2027-01-03",
+     "next_move": "them",
+     "next_step": "money to arrive",
+     "next_step_by": "2027-02-12"
+    },
+    {
+     "row": "i1",
+     "id": "d2",
+     "who": "Ines Marr",
+     "amount": 8000000,
+     "currency": "GBP",
+     "stage": "friendly_yes",
+     "since": "2027-01-04",
+     "next_move": "us",
+     "next_step": "send her the consent and signature pages",
+     "next_step_by": "2027-01-05"
+    },
+    {
+     "row": "i2",
+     "id": "d3",
+     "who": "Cobb Lane Angels",
+     "amount": 15000000,
+     "currency": "GBP",
+     "stage": "talking",
+     "since": "2027-01-04",
+     "next_move": "them",
+     "next_step": "their members' meeting",
+     "next_step_by": "2027-01-08"
+    },
+    {
+     "row": "i3",
+     "id": "d4",
+     "who": "Oren Pike",
+     "amount": 5000000,
+     "currency": "GBP",
+     "stage": "asked",
+     "since": "2027-01-04",
+     "next_move": "them",
+     "next_step": "his answer",
+     "next_step_by": "2027-01-08"
+    },
+    {
+     "row": "i4",
+     "id": "d5",
+     "who": "Quill Street Fund",
+     "amount": null,
+     "currency": null,
+     "stage": "listed",
+     "since": "2027-01-04",
+     "next_move": "us",
+     "next_step": "ask Cobb Lane for an introduction",
+     "next_step_by": "2027-01-06"
+    }
+   ],
+   "answers": {},
+   "confirmations": {},
+   "confirmed_once": {},
+   "reopened": {},
+   "waived": {}
+  }
+ },
+ "numbered": 5
+}

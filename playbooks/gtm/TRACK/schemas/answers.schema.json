@@ -201,6 +201,12 @@
       "items": {
        "type": "string"
       }
+     },
+     "approved_kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
@@ -261,6 +267,40 @@
         },
         "why": {
          "type": "string"
+        },
+        "waited_on": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "kept_by": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "date": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "name",
+          "date"
+         ],
+         "additionalProperties": false
+        },
+        "carried_in": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "replaced": {
+         "type": "array"
         }
        },
        "required": [
@@ -426,6 +466,12 @@
          "items": {
           "type": "string"
          }
+        },
+        "approved_kinds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
         }
        },
        "required": [
@@ -486,6 +532,40 @@
            },
            "why": {
             "type": "string"
+           },
+           "waited_on": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "kept_by": {
+            "type": [
+             "object",
+             "null"
+            ],
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "date": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "name",
+             "date"
+            ],
+            "additionalProperties": false
+           },
+           "carried_in": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "replaced": {
+            "type": "array"
            }
           },
           "required": [
@@ -1826,6 +1906,9 @@
       },
       "date": {
        "type": "string"
+      },
+      "over_yes": {
+       "type": "boolean"
       }
      },
      "required": [
@@ -1989,6 +2072,12 @@
      "additionalProperties": false
     },
     "moved": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "approved_kinds": {
      "type": "array",
      "items": {
       "type": "string"

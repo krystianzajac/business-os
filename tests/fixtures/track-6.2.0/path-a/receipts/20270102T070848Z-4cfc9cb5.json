@@ -1,0 +1,210 @@
+{
+ "format": 5,
+ "run": "20270102T070848Z-4cfc9cb5",
+ "business": "Redfern Print Care (invented)",
+ "audience": "office-managers",
+ "track": {
+  "version": "5.0.0",
+  "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
+ },
+ "step": {
+  "id": "buyer",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "ideal-customer-profile",
+  "version": "v0.1.0-rc.1",
+  "sha256": "1d2299b6ac9ab5bd3e4f213f6d160a69347ca693b7ddf65c71fee5be4415ec10"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/ideal-customer-profile/SKILL.md",
+   "sha256": "c3076172f85b280779dddb9d75eed10644d5e8e198543e8265cabced2bb935e6"
+  },
+  {
+   "path": "repo:playbooks/gtm/FORMS/IDEAL_CUSTOMER_PROFILE.md",
+   "sha256": "8faf235e2c9b9c6b8d4cd32afac1d58528c89a1b33390b15831a06a63e1cb378"
+  }
+ ],
+ "answers": [
+  {
+   "id": "buyer.turn_away",
+   "version": 1,
+   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
+  },
+  {
+   "id": "buyer.worth",
+   "version": 1,
+   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
+  }
+ ],
+ "limits": {
+  "end_date": "2027-02-28"
+ },
+ "may_act": false,
+ "day": "2027-01-02",
+ "start": "2027-01-02T07:08:48Z",
+ "end": "2027-01-02T07:08:48Z",
+ "result": {
+  "path": "receipts/20270102T070848Z-4cfc9cb5.output.json",
+  "sha256": "92a2fb0bf26e91492ae35337cb2b41724cc91a25f2520256ac7e39a5b625c9c4"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.approach",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.asks_first",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.deciders",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.first_hear",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.instead",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.problem",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.segment",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.trigger",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.where",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.why_not",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.why_us",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:buyer.segment",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.problem",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.trigger",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.where",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.asks_first",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.first_hear",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.why_not",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.why_us",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.instead",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.deciders",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.turn_away",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.worth",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:buyer.approach",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "buyer.r1",
+   "outcome": "passed",
+   "why": "The profile names ten to approach."
+  },
+  {
+   "rule": "buyer.r2",
+   "outcome": "passed",
+   "why": "Each one to approach has a name, why they fit and how we know them."
+  },
+  {
+   "rule": "buyer.r6",
+   "outcome": "passed",
+   "why": "Who decides is named."
+  },
+  {
+   "rule": "buyer.r7",
+   "outcome": "passed",
+   "why": "Each person with a say has what they need to say yes."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

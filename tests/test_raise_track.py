@@ -575,6 +575,18 @@ class OneFault(Case):
         self.assertNotIn("says", next(r for r in self.rows_of(file) if r["id"] == "d3"))
         self.assertNotIn("no document yet", self.ok("status", file))
 
+    def test_the_vectors_for_signing_and_lowering(self):
+        file = self.business("raise")
+        for case in load(TRACK / "vectors/records.json")["moves"]["cases"]:
+            with self.subTest(case["name"]):
+                args = ["record", "change", case["record"], file] + [OWNER if x == "OWNER" else x for x in case["args"]]
+                if "refused" in case:
+                    self.refused(case["refused"], *args)
+                else:
+                    self.ok(*args)
+                record = next(r for r in self.rows_of(file) if r["id"] == case["record"])
+                self.assertEqual((record["stage"], record.get("says", {}).get("stage")), (case["stage"], case["says"]))
+
     def test_a_named_document_counts_and_is_not_proof_of_payment(self):
         file = self.business("raise")
         before = self.figures(file)["signed"]
@@ -633,12 +645,12 @@ class OneFault(Case):
         self.assertIn("Said no, do not propose again:", out)
         self.assertIn("GBP 900,000.00 (from not named; no by %s: too high)" % OWNER, out)
 
-    def test_the_owner_types_the_value_in_force_again_and_that_is_a_no(self):
+    def test_the_owner_saves_the_value_in_force_unchanged_and_the_proposal_waits(self):
         file = self.business("raise")
         self.agent(file, "round.target", self.gbp(900000))
         self.answer(file, "round.target", self.gbp(420000))
-        self.assertEqual(self.waiting(file), [])
-        self.assertIn("Said no, do not propose again:", self.ok("status", file))
+        self.assertEqual(self.waiting(file), [("round.target", None, None)])
+        self.assertNotIn("Said no, do not propose again:", self.ok("status", file))
 
     def test_confirm_takes_only_what_was_shown(self):
         self.reads_first = False
@@ -745,11 +757,41 @@ class OneFault(Case):
         rows = self.table(file, "story.facts")
         changed = [dict(rows[0], cells=dict(rows[0]["cells"], value="a bigger figure"))] + rows[1:]
         self.agent(file, "story.facts", changed)
-        self.assertIn("Turned down: ", self.answer(file, "story.facts", rows))
+        self.assertNotIn("Turned down: ", self.answer(file, "story.facts", rows))
+        self.ok("reject", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
         self.agent(file, "investors.if_no", "Ask two more.")
         self.agent(file, "investors.if_no", "Close smaller.", "another")
         out = self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
         self.assertIn("Close smaller. (from another; the other one was taken)", out)
+
+    def test_a_yes_to_more_than_one_proposal_says_what_is_out_of_date_and_does_not_count_it(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.facts")
+        changed = lambda words: [dict(rows[0], cells=dict(rows[0]["cells"], value=words))] + rows[1:]
+        self.agent(file, "story.facts", changed("a bigger figure"))
+        self.answer(file, "story.facts", changed("my own figure"))
+        number = self.numbers(file)[0]
+        self.assertNotIn("as shown", self.ok("status", file))
+        before = file.read_text(encoding="utf-8")
+        for what in ("story", "story.facts", "story.facts#" + rows[0]["id"]):
+            with self.subTest(what):
+                file.write_text(before, encoding="utf-8")
+                out = self.ok("confirm", what, file, "--by", OWNER)
+                self.assertIn("p%d is out of date. confirm p%d takes it, reject p%d clears it." % ((number,) * 3), out)
+                self.assertNotIn("a bigger figure", out)
+                self.assertNotIn("added since you looked", out)
+                self.assertEqual(self.numbers(file), [number])
+
+    def test_a_save_says_which_proposals_it_left_with_nothing_to_be_about(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.hard")
+        more = rows + [{"id": "q9", "cells": {"question": "How long does delivery take?"}}]
+        self.answer(file, "story.hard", more)
+        self.agent(file, "story.hard", rows + [{"id": "q9", "cells": dict(more[-1]["cells"], answer="About two weeks.")}])
+        number = self.numbers(file)[0]
+        out = self.answer(file, "story.hard", rows)
+        self.assertIn("Dropped, as what they were about has changed or gone: p%d." % number, out)
+        self.assertEqual(self.numbers(file), [])
 
     def test_an_agent_touches_nothing_that_belongs_to_a_confirmed_answer(self):
         file = self.business("raise")
@@ -937,16 +979,12 @@ class OneFault(Case):
             del data["declined"][-1]["guess"]
             file.write_text(json.dumps(data), encoding="utf-8")
 
-        def typed_again():
-            self.agent(file, "round.target", self.gbp(900000))
-            self.answer(file, "round.target", self.held(file, "round.target")["value"])
-
         def competing():
             self.agent(file, "investors.if_no", "Ask two more.")
             self.agent(file, "investors.if_no", "Close smaller.", "another")
             self.ok("confirm", first(), file, "--by", OWNER)
 
-        for kind in (value, line, field, evidence, typed_again, competing):
+        for kind in (value, line, field, evidence, competing):
             with self.subTest(kind.__name__):
                 shutil.rmtree(file.parent)
                 shutil.copytree(pristine, file.parent)
@@ -971,6 +1009,61 @@ class OneFault(Case):
         self.assertEqual(left(), sorted(["None", *mark]))
         self.ok("record", "add", "--who", "Lena Ash", "--stage", "asked", "--amount", "GBP 30000", "--by", "helper", "--file", file)
         self.assertEqual(left(), [rows[0]["id"]])
+
+    def unconfirmed_list(self, version, giver, added):
+        """The published example of a version, its investor list as it was before the owner's first yes."""
+        folder = self.tmp / ("%s-%s-%s" % (version, giver, added))
+        shutil.copytree(Path(__file__).parent / "fixtures" / ("track-" + version) / "raise", folder)
+        file = folder / "answers.json"
+        data = load(file)
+        box = next(b for b in [data] + list(data["audiences"].values()) if "investors.list" in b["answers"])
+        for b in [data] + list(data["audiences"].values()):
+            b["confirmations"].pop("investors", None)
+        answer = box["answers"]["investors.list"]
+        answer.update(status="proposed", confirmed_by=None, given_by={"role": giver, "name": OWNER if giver == "owner" else "helper"})
+        answer.pop("approved_kinds", None)
+        for row in answer["value"]:
+            for key in ("status", "confirmed_by", "added"):
+                row.pop(key, None)
+            if added:
+                row["added"] = {"by": answer["given_by"]["name"], "role": giver, "approved": True}
+        file.write_text(json.dumps(data), encoding="utf-8")
+        if version != "6.2.0":
+            self.ok("upgrade", file, folder / "new.json")
+            file = folder / "new.json"
+        return file
+
+    def left_out(self, file):
+        made, data = track.load(file)
+        aside = track.sort_out(made, track.view(data, "main", made), DAY)[1]
+        return sorted(x["line"] for x in aside if x["rule"] == "kind:investors.list")
+
+    def test_an_agents_list_of_an_earlier_version_waits_for_the_kind_to_be_approved(self):
+        # 6.2.0 marked each line approved, or, in a file it had upgraded itself, none at all; 6.1.0 marked none
+        for version, added in (("6.2.0", True), ("6.2.0", False), ("6.1.0", False)):
+            with self.subTest(version=version, added=added):
+                file = self.unconfirmed_list(version, "agent", added)
+                self.assertEqual(self.left_out(file), ["i1", "i2", "i3", "i4"])
+                self.ok("confirm", "investors.list#i1", file, "--by", OWNER)
+                self.assertEqual(self.left_out(file), ["i2", "i3", "i4"])
+
+    def test_the_owners_own_list_of_an_earlier_version_goes_on_counting(self):
+        for version, added in (("6.2.0", True), ("6.2.0", False), ("6.1.0", False), ("6.1.0", True)):
+            with self.subTest(version=version, added=added):
+                self.assertEqual(self.left_out(self.unconfirmed_list(version, "owner", added)), [])
+
+    def test_a_record_command_of_the_owner_says_which_proposals_it_dropped(self):
+        file = self.business("raise")
+        rows = self.table(file, "ask.messages")
+        rows.append({"id": "m9", "cells": dict(rows[0]["cells"], who="Lena Ash", status="draft", sent_on="")})
+        self.answer(file, "ask.messages", rows)
+        seen = {"kind": "record", "source": "sent folder", "date": "2027-01-05", "quote": "", "checked_by": None}
+        # evidence for the whole list and for the draft that the record command will mark as sent
+        self.agent(file, "ask.messages", [dict(r, evidence=[seen]) if r["id"] == "m9" else r for r in self.table(file, "ask.messages")])
+        numbers = self.numbers(file)
+        out = self.ok("record", "add", "--who", "Lena Ash", "--stage", "asked", "--amount", "GBP 30000", "--by", OWNER, "--file", file)
+        self.assertIn("Dropped, as what they were about has changed or gone: %s." % ", ".join("p%d" % n for n in numbers), out)
+        self.assertEqual(self.numbers(file), [])
 
     def test_a_yes_to_one_line_leaves_the_evidence_of_the_answer_unless_it_brings_its_own(self):
         file = self.business("raise")
@@ -1059,7 +1152,9 @@ class OneFault(Case):
         self.assertEqual(now["i1"], was["i1"])
         for line in ("i2", "w"):
             self.assertNotIn("confirmed_by", now[line])
-            self.assertEqual(now[line]["wrote"], {"by": "helper", "role": "agent", "date": DAY.isoformat()})
+            self.assertNotIn("status", now[line])
+            # i2 had the owner's yes before the agent wrote in it, and says so; w never had one
+            self.assertEqual(now[line]["wrote"], dict({"by": "helper", "role": "agent", "date": DAY.isoformat()}, **({"over_yes": True} if line == "i2" else {})))
         shown = self.ok("status", file, today=DAY.isoformat())
         self.assertIn("2 lines by helper, %s." % DAY.isoformat(), shown)
         self.assertEqual(self.states(file, today=DAY.isoformat())["investors"], "confirmed", shown)

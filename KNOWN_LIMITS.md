@@ -20,7 +20,7 @@ Coding 8.7.0, GTM 4.7.0 and the nine department playbooks 1.7.1 were released on
 
 Coding 10.0.0 was released on 1 January 2027; its new and sharper rules are text, and none has been tried on an app or a device.
 
-Coding 12.0.0 is prepared for release and not yet published; its three new rules are text, and none, as written, has been tried on a project.
+Coding 12.0.0 was released on 2 January 2027; its three new rules are text, and none, as written, has been tried on a project.
 
 The nine department playbooks 1.8.0, Code health and maintenance 1.1.0, Product management 1.1.0 and Hardware and firmware 0.2.0 were released on 1 January 2027; their newer shared recipe rules are text. The department playbooks 1.8.0 carry the same conditions as 1.7.1, listed under "Not met at 1.8.0" on each first page.
 

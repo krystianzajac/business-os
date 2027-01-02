@@ -193,33 +193,107 @@ class Rules(Case):
             for q in (q for step in made["steps"] for q in step["questions"]):
                 if q["id"] == vector.get("evidence_required"):
                     q["evidence"] = True
-            track.check_answers(self.track, data)
+            # a list the sales track does not hold to kinds of people, made to for one vector
+            for q in (q for step in made["steps"] for q in step["questions"]):
+                q.update(vector.get("set_question", {}).get(q["id"], {}))
+            engine = made if "set_question" in vector else self.track
+            track.check_answers(engine, data)
+            for extra in vector.get("add_rules", []):
+                next(s for s in made["steps"] if s["id"] == extra["step"])["rules"].append(extra["rule"])
             for a in vector["do"]:
-                if a["do"] == "answer":
-                    track.do_answer(self.track, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
+                if a["do"] == "left_out":
+                    aside = track.sort_out(engine, track.view(data, buyer, engine), day)[1]
+                    self.assertEqual(sorted(x["line"] for x in aside if x["rule"] == "kind:" + a["question"]), a["lines"], vector["name"])
+                elif a["do"] == "cell":
+                    rows = data["audiences"][buyer]["answers"][a["question"]]["value"]
+                    self.assertEqual(next(r for r in rows if r["id"] == a["line"])["cells"][a["column"]], a["want"], vector["name"])
+                elif a["do"] == "answer":
+                    track.do_answer(engine, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
                 elif a["do"] == "agent_answer":
                     item = {"value": a["value"], "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-02", "quote": "", "checked_by": None}]}
-                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                    track.put(engine, data, buyer, a["question"], item, "agent", "example agent", day)
                 elif a["do"] == "agent_guess":
                     item = {"value": a["value"], "guess": a["guess"]}
-                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                    track.put(engine, data, buyer, a["question"], item, "agent", "example agent", day)
+                elif a["do"] == "agent_hand":
+                    track.put(engine, data, buyer, a["question"], copy.deepcopy(a["item"]), "agent", a.get("by", "example agent"), day)
+                elif a["do"] == "confirm" and "refused" in a:
+                    with self.assertRaisesRegex(track.Refused, a["refused"]):
+                        track.do_confirm(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "confirm":
-                    track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
+                    track.do_confirm(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "event":
-                    track.do_event(self.track, data, [buyer], a["name"], day)
+                    track.do_event(engine, data, [buyer], a["name"], day)
+                elif a["do"] == "old_mark":
+                    # a mark as 6.2.0 wrote it: the whole line's fingerprint, and nothing about what it waited on
+                    data["audiences"][buyer]["confirmations"][a["step"]].setdefault("stale", {})[a["key"]] = dict(a["mark"])
+                elif a["do"] == "old_line":
+                    # a line as 6.2.0 could leave it: "confirmed", written in since, nobody's confirmation on it
+                    row = next(r for r in data["audiences"][buyer]["answers"][a["question"]]["value"] if r["id"] == a["line"])
+                    row.pop("confirmed_by", None)
+                    row.update(status="confirmed", wrote={"by": "example agent", "role": "agent", "date": "2027-01-02"})
+                elif a["do"] == "copy_audience":
+                    data["audiences"][a["name"]] = dict(copy.deepcopy(data["audiences"][buyer]), records=[])
+                elif a["do"] == "marks":
+                    records = data["audiences"][a.get("audience", buyer)]["confirmations"]
+                    held = {key: mark for record in records.values() for key, mark in record.get("stale", {}).items()}
+                    self.assertEqual({"waiting": sorted(k for k in held if not held[k].get("kept_by")), "kept": sorted(k for k in held if held[k].get("kept_by"))},
+                                     {"waiting": a["waiting"], "kept": a["kept"]}, "%s %d" % (vector["name"], vector["do"].index(a)))
+                    for key, places in a.get("waited_on", {}).items():
+                        self.assertEqual(held[key].get("waited_on"), places, vector["name"])
+                elif a["do"] == "state":
+                    states = {r["step"]: r["state"] for r in track.status(made, data, a["audience"], day)}
+                    self.assertEqual(states[a["step"]], a["want"], vector["name"])
                 elif a["do"] == "records":
                     data["audiences"][buyer]["records"] = a["records"]
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
+                # as every write and read of the file does
+                track.as_read(self.track, data)
             with self.subTest(vector["name"]):
                 rows = track.status(made, data, buyer, day)
-                self.assertEqual({r["step"]: r["state"] for r in rows}, vector["after"])
+                if "after" in vector:
+                    self.assertEqual({r["step"]: r["state"] for r in rows}, vector["after"])
                 for row in rows:
                     wanted = vector.get("next_question", {}).get(row["step"])
                     if wanted:
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
                 for qid, ids in vector.get("order", {}).items():
                     self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                answered = dict(data["answers"], **data["audiences"][buyer]["answers"])
+                for qid, value in vector.get("values", {}).items():
+                    self.assertEqual(answered[qid]["value"], value)
+                for qid, sources in vector.get("evidence", {}).items():
+                    self.assertEqual([e["source"] for e in answered[qid]["evidence"]], sources)
+                for qid, date in vector.get("stamps", {}).items():
+                    self.assertEqual(answered[qid]["confirmed_by"]["date"], date)
+                for step, date in vector.get("confirmed_on", {}).items():
+                    self.assertEqual(dict(data["confirmations"], **data["audiences"][buyer]["confirmations"])[step]["date"], date)
+                if "declined" in vector:
+                    self.assertEqual(len(data.get("declined", [])), vector["declined"])
+                for key, approved in vector.get("approved", {}).items():
+                    qid, _, line = key.partition("#")
+                    self.assertEqual(next(r for r in answered[qid]["value"] if r["id"] == line)["added"]["approved"], approved)
+                for qid, ids in vector.get("no_status", {}).items():
+                    for row in answered[qid]["value"]:
+                        if row["id"] in ids:
+                            self.assertNotIn("status", row)
+                            self.assertNotIn("confirmed_by", row)
+                for key, sources in vector.get("row_evidence", {}).items():
+                    qid, _, line = key.partition("#")
+                    answers = dict(data["answers"], **data["audiences"][buyer]["answers"])
+                    row = next(r for r in answers[qid]["value"] if r["id"] == line)
+                    self.assertEqual([e["source"] for e in row.get("evidence", [])], sources)
+                for step, waived in vector.get("waived", {}).items():
+                    self.assertEqual({r["step"]: r["waived"] for r in rows}[step], waived)
+                for step, state in vector.get("states", {}).items():
+                    self.assertEqual({r["step"]: r["state"] for r in rows}[step], state)
+                if "notices" in vector:
+                    said = [x["say"] for x in track.notices(made, data, [buyer], day)]
+                    for words in vector["notices"]:
+                        self.assertIn(words, said)
+                if "out_of_date" in vector:
+                    self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", []) if p.get("out_of_date")], vector["out_of_date"])
                 if "proposals" in vector:
                     self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", [])], vector["proposals"])
                 if "needs_open" in vector:
@@ -1693,7 +1767,7 @@ class Upgrade(Case):
         """(version, example, bytes) of every published answers file: from the release tags, so that a new release cannot be
         forgotten, and where there is no git history from the copies kept in tests/fixtures."""
         if not (ROOT / ".git").exists():
-            return [(p.parent.parent.name, p.parent.name, p.read_bytes()) for p in sorted((ROOT / "tests/fixtures").glob("track-6.*/*/answers.json"))]
+            return [(p.parent.parent.name, p.parent.name, p.read_bytes()) for p in sorted((ROOT / "tests/fixtures").glob("track-6.[01].*/*/answers.json"))]
         tags = [t for t in self.published("tag", "-l", "gtm-v6.*").decode().split() if re.fullmatch(r"gtm-v6\.[01]\.\d+", t)]
         self.assertTrue({"gtm-v6.0.0", "gtm-v6.1.0"} <= set(tags), tags)
         return [(tag, Path(name).parent.name, self.published("show", "%s:%s" % (tag, name))) for tag in tags
@@ -1711,6 +1785,29 @@ class Upgrade(Case):
                 self.ok("upgrade", folder / "answers.json", folder / "new.json")
                 self.ok("status", folder / "new.json")
                 self.nothing_is_lost(load(folder / "answers.json"), load(folder / "new.json"))
+
+    def test_the_6_2_0_examples_open_as_they_are_and_nothing_is_lost(self):
+        held = sorted((ROOT / "tests/fixtures/track-6.2.0").glob("*/answers.json"))
+        self.assertEqual([p.parent.name for p in held], ["path-a", "path-c", "raise"])
+        for published in held:
+            with self.subTest(published.parent.name):
+                folder = self.tmp / "6.2.0" / published.parent.name
+                shutil.copytree(published.parent, folder)
+                file, was = folder / "answers.json", load(published)
+                self.ok("status", file)
+                with track.changing(file):
+                    pass
+                self.assertEqual(load(file), was)
+                if published.parent.name != "raise":
+                    self.refused("needs no upgrade", "upgrade", file, folder / "new.json")
+
+    def test_a_file_from_a_newer_version_says_what_to_do(self):
+        file = self.business()
+        whole = load(file)
+        for change in ({"a_later_field": 1}, {"format": 6}):
+            with self.subTest(change):
+                file.write_text(json.dumps(dict(whole, **change)), encoding="utf-8")
+                self.refused("newer version of the growth track", "status", file)
 
     def nothing_is_lost(self, old, new):
         made = track.load_track(new["track"]["id"])

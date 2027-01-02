@@ -16,7 +16,7 @@
       "id": "coding",
       "type": "playbook",
       "version": "12.0.0",
-      "status": "release prepared",
+      "status": "released",
       "repo": "business-os",
       "path": "playbooks/coding",
       "entry": "START_HERE.md",
@@ -55,7 +55,7 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "6.2.0",
+      "version": "6.3.0",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/gtm",
@@ -120,7 +120,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "6b881fc6df01321b0a61623b647c92596f34257ae7d69927515735c9df7f29ed"
+      "manifest_sha256": "78e1e2948813722026aede54796e0deb97e6a41a1088fcdca1e0ae903e6ad63e"
     },
     {
       "id": "design-kit",

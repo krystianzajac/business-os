@@ -116,7 +116,7 @@ def held_back(data, audience, step, today):
     for rule in step["rules"]:
         if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed":
             waiver = seen["waived"].get(rule["id"])
-            if not (waiver and waiver["covered"] == t.hashes(seen, waiver["covered"])):
+            if not (waiver and t.still_covered(seen, waiver)):
                 return rule
 
 
@@ -207,7 +207,7 @@ def build_pack(track, data, audience, step, today):
     if refused:
         # the owner said no: not to be proposed again
         pack["declined"] = refused
-    waiting = [{k: p[k] for k in ("id", "q", "line", "field", "value", "by", "when")} for p in t.waiting_for_owner(data, audience)
+    waiting = [{k: p[k] for k in ("id", "q", "line", "field", "value", "by", "when", "out_of_date") if k in p} for p in t.waiting_for_owner(data, audience)
                if known[p["q"]]["step"] == step["id"]]
     if waiting:
         # not in force: nothing counts or goes out on these
@@ -533,7 +533,7 @@ def cmd_finish(args):
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
-        after, known = t.view(merged, audience, track, proposed=True), t.questions(track)
+        after, known = t.view(merged, audience, track, proposed=step["id"]), t.questions(track)
         rules = {r["id"]: r for r in step["rules"]}
         for check in t.check_step(track, after, step["id"], today):
             qid = check["rule"].partition(":")[2] or rules[check["rule"]]["q"]

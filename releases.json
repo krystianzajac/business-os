@@ -32,9 +32,15 @@
       "manifest": "MANIFEST.sha256",
       "manifest_sha256": "da4dd2b092d743f61267ace6ed684ac09fc8f5596ad75643f1e7cc068c45eb7b",
       "file_count": 151,
-      "status": "release prepared",
-      "published": false,
+      "status": "released",
+      "published": true,
+      "release_date": "2027-01-02",
       "tag": "coding-v12.0.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v12.0.0",
+      "asset": {
+        "name": "Coding-Playbook-v12.0.0.zip",
+        "sha256": "9336db740fdce3454704592d4c30d736fd1feb85e72830009229a837951d8398"
+      },
       "archive_root": "Coding Playbook v12.0.0",
       "offline_tests": [
         [
@@ -44,32 +50,20 @@
           "-s",
           "CONTROL/tests"
         ]
-      ],
-      "last_published": {
-        "version": "11.0.0",
-        "tag": "coding-v11.0.0",
-        "release_date": "2027-01-01",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v11.0.0",
-        "asset": {
-          "name": "Coding-Playbook-v11.0.0.zip",
-          "sha256": "7f088179f004d44dccccafde0b48a7facdb76a73bfa144c48782dac0a47a7d4d"
-        },
-        "manifest_sha256": "2ae4402d83e16cb9399873247b54a4016f1610a0c7fb1d8e9b26b4d644e9a4fb",
-        "file_count": 151
-      }
+      ]
     },
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "6.2.0",
+      "version": "6.3.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "6b881fc6df01321b0a61623b647c92596f34257ae7d69927515735c9df7f29ed",
+      "manifest_sha256": "78e1e2948813722026aede54796e0deb97e6a41a1088fcdca1e0ae903e6ad63e",
       "file_count": 178,
       "status": "release prepared",
       "published": false,
-      "tag": "gtm-v6.2.0",
-      "archive_root": "Universal_GTM_Playbook_v6.2.0",
+      "tag": "gtm-v6.3.0",
+      "archive_root": "Universal_GTM_Playbook_v6.3.0",
       "offline_tests": [
         [
           "VALIDATION/reference_checks.py"
@@ -79,16 +73,16 @@
         ]
       ],
       "last_published": {
-        "version": "6.1.0",
-        "tag": "gtm-v6.1.0",
+        "version": "6.2.0",
+        "tag": "gtm-v6.2.0",
         "release_date": "2027-01-02",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.1.0",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.2.0",
         "asset": {
-          "name": "Universal-GTM-Playbook-v6.1.0.zip",
-          "sha256": "d3d2c1372568a7d88fa3dac51054ec010fd762bde4cad6a67811b1b044846cdf"
+          "name": "Universal-GTM-Playbook-v6.2.0.zip",
+          "sha256": "f3290a448767c901fc631ff9968340bf7a629caf52f5548db7d8845fde883667"
         },
-        "manifest_sha256": "14536a2b62576fe6e166aaed821c2cf405bebb04375593ad6759a273f767b73b",
-        "file_count": 173
+        "manifest_sha256": "6b881fc6df01321b0a61623b647c92596f34257ae7d69927515735c9df7f29ed",
+        "file_count": 178
       }
     },
     {

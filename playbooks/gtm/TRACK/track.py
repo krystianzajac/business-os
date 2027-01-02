@@ -809,36 +809,39 @@ def drop_marks(track, data):
                 del record["stale"]
 
 
-def cells_taken(track, data, where, qid, old, cells, written):
-    """A yes, or the owner's writing, counts for the cells it touched. A mark stays while a cell that carries the old value
-    is untouched. Where the cells are not known (6.2.0) it stays; where none is known to carry it, only the owner's own
-    writing of the line releases it."""
+def still_holds(track, qid, mark, cells):
+    """The cells of a line that still hold what its mark says was replaced, found as they were when it was marked; a
+    cell that names another line holds it while it still points there."""
+    links = {r["column"] for s in track["steps"] for r in s["rules"] if r["kind"] == "refers" and r["q"] == qid}
+    links &= set(mark.get("carried_in", []))
+    return sorted(c for c, cell in cells.items() if any(says(cell, v) or c in links and cell == v for v in mark["replaced"]))
+
+
+def cells_taken(track, data, where, qid, old):
+    """A line that was written, by the owner or by a yes, is released by what it now says, whichever cells were touched:
+    its mark stays while a cell holds what was replaced, and where the mark does not say what that was (6.2.0)."""
     known, key = questions(track), "%s#%s" % (qid, old["id"])
     words = decision_hashes(known[qid], [old]).get(key)
     for name in data["audiences"] if where is None else [where]:
         seen = view(data, name, track)
+        row = next((r for r in seen["answers"].get(qid, {}).get("value", []) if r["id"] == old["id"]), None)
         for record in seen["confirmations"].values():
             mark, now = record.get("stale", {}).get(key), mark_now(track, seen["answers"], key)
             if not mark or not now or mark["was"] not in (sha(canonical(old["cells"])), words):
                 continue
-            carried = mark.get("carried_in")
-            left = sorted(set(carried or []) - cells)
-            if left or carried is None or not carried and not written:
+            left = still_holds(track, qid, mark, row["cells"]) if mark.get("replaced") else []
+            if left or not mark.get("replaced"):
                 mark["was"] = now[1]
                 if left:
                     mark["carried_in"] = left
 
 
 def marks_follow(track, data, items, held):
-    """What a yes to changes of single cells means for the marks on their lines."""
-    changed = {}
-    for p in items:
-        if p["line"] is not None and p["field"] not in (None, EVIDENCE):
-            changed.setdefault((p["audience"], p["q"], p["line"]), set()).add(p["field"])
-    for (where, qid, line), fields in changed.items():
+    """What a yes to proposed changes of lines means for the marks on them."""
+    for where, qid, line in {(p["audience"], p["q"], p["line"]) for p in items if p["line"] is not None and p["field"] != EVIDENCE}:
         old = next((r for r in (held[where, qid] or {"value": []})["value"] if r["id"] == line), None)
         if old:
-            cells_taken(track, data, where, qid, old, fields, False)
+            cells_taken(track, data, where, qid, old)
 
 
 def owner_keeps(track, data, audience, key, stamp):
@@ -1189,7 +1192,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         was = {i: r["cells"] for i, r in before.items()}
         for line, cells in now.items():
             if line in was and was[line] != cells:
-                cells_taken(track, data, where, qid, before[line], {c for c in set(cells) | set(was[line]) if cells.get(c) != was[line].get(c)}, True)
+                cells_taken(track, data, where, qid, before[line])
 
         def judged(p):
             """Whether the owner's words already hold what is proposed, whether what it was proposed on changed, and
@@ -1597,7 +1600,7 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
         old = standing_mark(key)
         return bool(old) and ("waited_on" not in old or bool(set(old["waited_on"]) & set(places)))
 
-    def mark(key, places, why, columns=()):
+    def mark(key, places, why, columns=(), replaced=()):
         prior = marks.get(key) or standing_mark(key)
         marks[key] = {"was": mark_now(track, seen["answers"], key)[1], "why": why, "kept_by": None}
         # what a 6.2.0 mark never said stays unsaid: nothing is claimed about places or cells it did not name
@@ -1605,6 +1608,10 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
             marks[key]["waited_on"] = sorted(set((prior or {}).get("waited_on", [])) | set(places))
         if "#" in key and (not prior or "carried_in" in prior):
             marks[key]["carried_in"] = sorted(set((prior or {}).get("carried_in", [])) | set(columns))
+        # what was replaced, as it was: a later writing of the line is read for it
+        if "#" in key and (not prior or "replaced" in prior):
+            held_before = (prior or {}).get("replaced", [])
+            marks[key]["replaced"] = held_before + [v for v in replaced if v not in held_before]
 
     for qid in moved_to:
         for line, old, values, _, places in changes(known, qid, before[qid]["value"], seen["answers"][qid]["value"]):
@@ -1613,13 +1620,17 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
             carries, changed_again = "It still carries what was replaced (%s)." % was, "What it waited on changed again (%s)." % was
             # what waited on this place before asks again, even where it no longer carries the value just replaced
             carrying = {(q["id"], row["id"]) for q, row, _ in found}
+            # and the id or name by which another line pointed to this one
+            pointed = [line if r["to"].get("column") == "id" else old.get(r["to"].get("column"))
+                       for r in step["rules"] if line is not None and r["kind"] == "refers" and r["to"]["q"] == qid]
             again = [(q, row, ()) for q in own if q["type"] == "table" for row in seen["answers"][q["id"]]["value"]
                      if waited("%s#%s" % (q["id"], row["id"]), places) and (q["id"], row["id"]) not in carrying]
             for q, row, columns in found + again:
                 name = next((str(row["cells"][c["id"]]) for c in q["columns"] if c["type"] in ("text", "choice") and row["cells"].get(c["id"])), row["id"])
                 carried.append((name, bool(q.get("progress"))))
                 if not q.get("progress"):
-                    mark("%s#%s" % (q["id"], row["id"]), places, carries if (q["id"], row["id"]) in carrying else changed_again, columns)
+                    mark("%s#%s" % (q["id"], row["id"]), places, carries if (q["id"], row["id"]) in carrying else changed_again, columns,
+                         values + [v for v in pointed if v is not None and v not in values])
             # a single answer cannot be left out: it asks for its step, and keeps what it waited on
             singles = [q["id"] for q in own if q["type"] != "table" and q["id"] not in alone and waited(q["id"], places)]
             for key in [q["id"] for q in own if q["id"] in alone]:
@@ -1776,8 +1787,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None
     gone = after_yes(track, data, items, held, today)
     if dropped is not None:
         dropped += gone
-    if is_owner(data, name):
-        marks_follow(track, data, items, held)
+    marks_follow(track, data, items, held)
     seen = view(data, audience, track)
     if qid in known:
         if qid not in seen["answers"]:

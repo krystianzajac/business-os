@@ -834,10 +834,11 @@ def owner_keeps(track, data, audience, key, stamp):
             record["used"][key] = now[1]
 
 
-def sort_out(track, seen, today):
+def sort_out(track, seen, today, counted=None):
     """A fault holds only the thing it is in. The answers with every line at fault left out, and what was left out.
     A rule or question says which it is with "fault": a "line" rule holds nothing but the lines it names, a "step"
-    rule holds its step. This is the one place where lines are left out."""
+    rule holds its step. This is the one place where lines are left out. counted is the step the owner is being asked to
+    confirm: its yes approves the kinds of people shown, so they count for its own rules."""
     answers, aside = dict(seen["answers"]), []
 
     def leave(q, bad, step, rule, say):
@@ -861,10 +862,12 @@ def sort_out(track, seen, today):
         # somebody an agent added is contacted only inside the kinds of people the owner has confirmed
         for q in step["questions"]:
             column, a = q.get("approved_kind"), answers.get(q["id"])
-            if column and a:
+            if column and a and step["id"] != counted:
                 # a kind approved since counts at once; "added" only records how it stood when the line went in
                 approved = approved_of(column, seen["answers"][q["id"]])
-                bad = {r["id"]: [column] for r in a["value"] if r.get("added", {}).get("approved") is False and r["cells"].get(column) not in approved}
+                # an empty list of kinds approves nobody, whatever a line added by 6.2.0 says of itself
+                bad = {r["id"]: [column] for r in a["value"] if r["cells"].get(column) not in approved
+                       and (r.get("added", {}).get("approved") is False or not approved and r.get("added", {}).get("role", "owner") != "owner")}
                 if bad:
                     leave(q, bad, step, "kind:" + q["id"], "Nobody of this kind has been approved yet: confirm %s to write to them." % step["id"])
         for rule in step["rules"]:
@@ -898,7 +901,7 @@ def notices(track, data, names, today):
                     continue
                 item = {"step": step["id"], "rule": rule["id"], "say": rule["say"]}
                 if "notice" in rule:
-                    gap = short_by(rule, sort_out(track, seen, today)[0])
+                    gap = short_by(rule, sort_out(track, seen, today, None if step["id"] in seen["confirmations"] else step["id"])[0])
                     item.update(short_by=gap, say=rule["notice"] + (" " + (money_text(gap) if isinstance(gap, dict) else str(gap)) if gap is not None else ": it cannot be added up"))
                 found.append(item)
             out += [item for item in found if item not in out]
@@ -929,7 +932,7 @@ def notice_text(item):
     return "  %s: %s is left out. %s%s" % (item["step"], item["name"], item["say"], " (needs: %s)" % ", ".join(item["needs"]) if item["needs"] else "")
 
 
-def check_step(track, seen, name, today):
+def check_step(track, seen, name, today, yes=False):
     """Every rule of a step and each required question, as [{rule, outcome, why}]."""
     step, answers, path = step_of(track, name), seen["answers"], seen["path"]
     checks = []
@@ -943,7 +946,7 @@ def check_step(track, seen, name, today):
         if outcome == "failed" and q.get("fault") == "line":
             outcome = "notice"
         checks.append({"rule": "answered:" + q["id"], "outcome": outcome, "why": why})
-    usable = sort_out(track, seen, today)[0]
+    usable = sort_out(track, seen, today, name if yes or name not in seen["confirmations"] else None)[0]
     for rule in step["rules"]:
         if applies(rule, path):
             # a line that is left out counts for nothing and cannot be used; it can still forbid
@@ -1332,7 +1335,7 @@ def added(rows, before, approved, kind, role, name):
             if "added" in prior:
                 row["added"] = prior["added"]
         else:
-            row["added"] = {"by": name, "role": role, "approved": not approved or row["cells"].get(kind) in approved}
+            row["added"] = {"by": name, "role": role, "approved": row["cells"].get(kind) in approved}
 
 
 def keep(q, box, old, new, today):
@@ -1740,7 +1743,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         now = mark_now(track, seen["answers"], key)
         if not mark.get("kept_by") and now and mark["was"] in now:
             mark.update(kept_by=dict(stamp), was=now[1])
-    failed = [c for c in check_step(track, seen, what, today) if c["outcome"] not in FINE]
+    failed = [c for c in check_step(track, seen, what, today, yes=True) if c["outcome"] not in FINE]
     if failed:
         raise Refused("%s is not ready: %s" % (what, failed[0]["why"]))
     open_needs = next(r["needs_open"] for r in status(track, data, audience, today) if r["step"] == what)

@@ -5,6 +5,8 @@ description: Find what buyers search and ask, publish pages that answer buying q
 
 # Content that gets found
 
+**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+
 Buyers who did not know you find your answer in search or an AI answer, and some of them buy.
 
 A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it.

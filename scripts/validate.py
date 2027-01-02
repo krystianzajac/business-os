@@ -201,6 +201,11 @@ HEADER = ("Classification", "Classified by", "Checked by", "Record", "Status")
 TRIGGERS = {"write", "external", "money", "sensitive", "irreversible", "control", "reliance", "unattended", "repeat", "sources", "waiting", "trial"}
 PERSON_CHECKS = {"money", "sensitive", "irreversible", "control", "reliance"}
 FIRST_STEP = "**First step: if Status says draft-only, prepare and show, and stop before any effect.**"
+# A recipe may carry this wording instead: the owner's start sheet is then the person's check (CONTRACT.md, S1).
+SHEET_FIRST_STEP = (
+    "**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop "
+    "before any effect.**"
+)
 # These three are about agents talking and keeping lists among themselves. Read literally, "before any effect" stopped
 # the asking itself. They have their own first step, word for word, and no other recipe may use it.
 TEAMWORK = {"work-with-other-agents", "one-task-list", "one-list-of-decisions"}
@@ -239,7 +244,8 @@ STATUS_CELL = re.compile(r"(?:^|[|>])CELL[|<]|[|>]CELL$".replace("CELL", r"\W*?(
 def check_recipe(text: str, merging: bool = False, teamwork: bool = False) -> list[str]:
     """recipes/recipe-contract/CONTRACT.md section 1. Proves that the fields are there, not that they are true."""
     head, _, body = text.partition("\n## ")
-    m = re.fullmatch(HEAD + re.escape(TEAM_FIRST_STEP if teamwork else FIRST_STEP) + r"\n" + (r"\n" + re.escape(MERGE_RULE) + r"\n" if merging else ""), head)
+    first = [TEAM_FIRST_STEP] if teamwork else [FIRST_STEP] if merging else [FIRST_STEP, SHEET_FIRST_STEP]
+    m = re.fullmatch(HEAD + "(?:" + "|".join(map(re.escape, first)) + r")\n" + (r"\n" + re.escape(MERGE_RULE) + r"\n" if merging else ""), head)
     revision = m and re.fullmatch(r"`([a-z0-9-]+)`, (v\d+\.\d+\.\d+-rc\.\d+), candidate\b(?!.*, v\d).*", m.group(1))
     if not revision:
         return ["the header is not exactly: title, the nine rows in order, the first step" + (", the merge rule" if merging else "")]

@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` for search data and pages; `workspace.write` for drafts; publishing within the approved plan |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1 |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
 
 ## Outcome
 

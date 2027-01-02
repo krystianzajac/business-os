@@ -5,6 +5,8 @@ description: Map the journey from trigger to repeat and recommendation, walk it 
 
 # Customer journey map
 
+**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+
 More buyers get from first need to payment and come back, starting with the step that loses the most money.
 
 A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it.

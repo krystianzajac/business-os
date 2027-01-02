@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` for the list and sales records; the email tool within the approved plan; `workspace.write` for drafts and reports |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1 |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
 
 ## Outcome
 
@@ -66,7 +66,7 @@ The start sheet. Ask only for a new offer, price, claim, trigger or more frequen
 
 ## Authority and limits
 
-The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. No message goes to an address with no known right to write.
+The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. No message goes to an address with no right to write.
 
 ## Chain
 
@@ -78,7 +78,7 @@ The list, sender settings, margins and the quiet-reader period.
 
 ## Acceptance evidence
 
-The sender checks pass on a received test, each message has one action and stays inside the promise, unsubscribe works, and the report counts buyers from sales records.
+Sender checks pass on a received test, each message has one action inside the promise, unsubscribe works, and buyers are counted from sales records.
 
 ## Evidence level
 

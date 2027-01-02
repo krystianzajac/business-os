@@ -5,6 +5,8 @@ description: Take people from sign-up to purchase by email, with the sign-up pro
 
 # Email from sign-up to sale
 
+**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+
 More of the people who sign up buy, without losing their trust or your place in the inbox.
 
 A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it.

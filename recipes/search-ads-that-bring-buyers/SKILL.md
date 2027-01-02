@@ -5,6 +5,8 @@ description: Plan, build and run paid search from customer words to paying custo
 
 # Search ads that bring buyers
 
+**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+
 New paying customers from search, each costing less than the most you can afford to pay for one.
 
 A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it.

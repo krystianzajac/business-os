@@ -265,27 +265,14 @@
         "waited_on": {
          "type": "array",
          "items": {
-          "type": "object",
-          "properties": {
-           "question": {
-            "type": "string"
-           },
-           "line": {
-            "type": [
-             "string",
-             "null"
-            ]
-           }
-          },
-          "required": [
-           "question",
-           "line"
-          ],
-          "additionalProperties": false
+          "type": "string"
          }
         },
         "kept_by": {
-         "type": "object",
+         "type": [
+          "object",
+          "null"
+         ],
          "properties": {
           "name": {
            "type": "string"
@@ -528,27 +515,14 @@
            "waited_on": {
             "type": "array",
             "items": {
-             "type": "object",
-             "properties": {
-              "question": {
-               "type": "string"
-              },
-              "line": {
-               "type": [
-                "string",
-                "null"
-               ]
-              }
-             },
-             "required": [
-              "question",
-              "line"
-             ],
-             "additionalProperties": false
+             "type": "string"
             }
            },
            "kept_by": {
-            "type": "object",
+            "type": [
+             "object",
+             "null"
+            ],
             "properties": {
              "name": {
               "type": "string"

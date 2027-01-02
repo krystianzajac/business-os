@@ -570,7 +570,7 @@ def standing_on(track, data):
             record = seen["confirmations"].get(step["id"])
             if record:
                 out[name, "step", step["id"]] = t.used_by(track, seen, step)
-                out.update({(name, "stale", step["id"], key): t.line_hash(track, seen, key) for key in record.get("stale", {})})
+                out.update({(name, "stale", step["id"], key): t.mark_now(track, seen["answers"], key) for key in record.get("stale", {})})
         for rule, waiver in seen["waived"].items():
             out[name, "waiver", rule] = {q: (h, value_hash(seen["answers"][q]) if q in seen["answers"] else "") for q, h in t.hashes(seen, waiver["covered"]).items()}
     return out

@@ -1010,6 +1010,48 @@ class OneFault(Case):
         self.ok("record", "add", "--who", "Lena Ash", "--stage", "asked", "--amount", "GBP 30000", "--by", "helper", "--file", file)
         self.assertEqual(left(), [rows[0]["id"]])
 
+    def unconfirmed_list(self, version, giver, added):
+        """The published example of a version, its investor list as it was before the owner's first yes."""
+        folder = self.tmp / ("%s-%s-%s" % (version, giver, added))
+        shutil.copytree(Path(__file__).parent / "fixtures" / ("track-" + version) / "raise", folder)
+        file = folder / "answers.json"
+        data = load(file)
+        box = next(b for b in [data] + list(data["audiences"].values()) if "investors.list" in b["answers"])
+        for b in [data] + list(data["audiences"].values()):
+            b["confirmations"].pop("investors", None)
+        answer = box["answers"]["investors.list"]
+        answer.update(status="proposed", confirmed_by=None, given_by={"role": giver, "name": OWNER if giver == "owner" else "helper"})
+        answer.pop("approved_kinds", None)
+        for row in answer["value"]:
+            for key in ("status", "confirmed_by", "added"):
+                row.pop(key, None)
+            if added:
+                row["added"] = {"by": answer["given_by"]["name"], "role": giver, "approved": True}
+        file.write_text(json.dumps(data), encoding="utf-8")
+        if version != "6.2.0":
+            self.ok("upgrade", file, folder / "new.json")
+            file = folder / "new.json"
+        return file
+
+    def left_out(self, file):
+        made, data = track.load(file)
+        aside = track.sort_out(made, track.view(data, "main", made), DAY)[1]
+        return sorted(x["line"] for x in aside if x["rule"] == "kind:investors.list")
+
+    def test_an_agents_list_of_an_earlier_version_waits_for_the_kind_to_be_approved(self):
+        # 6.2.0 marked each line approved, or, in a file it had upgraded itself, none at all; 6.1.0 marked none
+        for version, added in (("6.2.0", True), ("6.2.0", False), ("6.1.0", False)):
+            with self.subTest(version=version, added=added):
+                file = self.unconfirmed_list(version, "agent", added)
+                self.assertEqual(self.left_out(file), ["i1", "i2", "i3", "i4"])
+                self.ok("confirm", "investors.list#i1", file, "--by", OWNER)
+                self.assertEqual(self.left_out(file), ["i2", "i3", "i4"])
+
+    def test_the_owners_own_list_of_an_earlier_version_goes_on_counting(self):
+        for version, added in (("6.2.0", True), ("6.2.0", False), ("6.1.0", False), ("6.1.0", True)):
+            with self.subTest(version=version, added=added):
+                self.assertEqual(self.left_out(self.unconfirmed_list(version, "owner", added)), [])
+
     def test_a_record_command_of_the_owner_says_which_proposals_it_dropped(self):
         file = self.business("raise")
         rows = self.table(file, "ask.messages")

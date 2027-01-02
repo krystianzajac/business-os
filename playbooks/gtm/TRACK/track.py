@@ -773,9 +773,23 @@ def unconfirm_written(track, data):
                     row["added"]["approved"] = True
 
 
+def mark_unsigned(track, data):
+    """Up to 6.2.0 an agent's line could stay without saying who added it, and would be taken for the owner's. On a list
+    an agent gave, a line that nobody confirmed, and the owner did not write, is marked as the agent's."""
+    known = questions(track)
+    for _, box in containers(data):
+        for qid, a in box["answers"].items():
+            if known[qid].get("approved_kind") and a["given_by"]["role"] == "agent":
+                for row in a["value"]:
+                    wrote = row.get("wrote", {})
+                    if row.get("status") != "confirmed" and "added" not in row and wrote.get("role") != "owner" and not wrote.get("over_yes"):
+                        row["added"] = {"by": wrote.get("by") or a["given_by"]["name"], "role": "agent", "approved": False}
+
+
 def as_read(track, data):
     """A file in the form this version holds it, whichever version wrote it."""
     unconfirm_written(track, data)
+    mark_unsigned(track, data)
     drop_marks(track, data)
 
 
@@ -867,9 +881,9 @@ def sort_out(track, seen, today, counted=None):
             if column and a and step["id"] != counted:
                 # a kind approved since counts at once; "added" only records how it stood when the line went in
                 approved = approved_of(column, seen["answers"][q["id"]])
-                # an empty list of kinds approves nobody, whatever a line added by 6.2.0 says of itself
-                bad = {r["id"]: [column] for r in a["value"] if r["cells"].get(column) not in approved
-                       and (r.get("added", {}).get("approved") is False or not approved and r.get("added", {}).get("role", "owner") != "owner")}
+                # somebody else's line counts only while its kind is approved; "added.approved" is history and decides nothing
+                bad = {r["id"]: [column] for r in a["value"]
+                       if r.get("added", {}).get("role", "owner") != "owner" and r["cells"].get(column) not in approved}
                 if bad:
                     leave(q, bad, step, "kind:" + q["id"], "Nobody of this kind has been approved yet: confirm %s to write to them." % step["id"])
         for rule in step["rules"]:
@@ -2289,15 +2303,7 @@ def take_over(track, data):
                 if stale:
                     entry["out_of_date"] = True
                 data["proposals"].append(entry)
-    for qid, q in questions(track).items():
-        kind = q.get("approved_kind")
-        for box in [data] + list(data["audiences"].values()):
-            a = box["answers"].get(qid)
-            if kind and a and a["given_by"]["role"] == "agent":
-                approved = {r["cells"].get(kind) for r in a["value"] if r.get("status") == "confirmed"}
-                for row in a["value"]:
-                    if approved and row.get("status") != "confirmed" and row["cells"].get(kind) not in approved:
-                        row["added"] = {"by": a["given_by"]["name"], "role": "agent", "approved": False}
+    mark_unsigned(track, data)
     for own in data["audiences"].values():
         for r in own["records"]:
             r["versions"] = [{"by": data["owner"], "at": moment(), "why": "taken over from an earlier track", "value": value_of(r)}]

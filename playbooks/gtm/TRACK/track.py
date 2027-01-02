@@ -858,7 +858,9 @@ def sort_out(track, seen, today):
         for q in step["questions"]:
             column, a = q.get("approved_kind"), answers.get(q["id"])
             if column and a:
-                bad = {r["id"]: [column] for r in a["value"] if r.get("status") != "confirmed" and r.get("added", {}).get("approved") is False}
+                # a kind approved since counts at once; "added" only records how it stood when the line went in
+                approved = approved_of(column, seen["answers"][q["id"]])
+                bad = {r["id"]: [column] for r in a["value"] if r.get("added", {}).get("approved") is False and r["cells"].get(column) not in approved}
                 if bad:
                     leave(q, bad, step, "kind:" + q["id"], "Nobody of this kind has been approved yet: confirm %s to write to them." % step["id"])
         for rule in step["rules"]:
@@ -1350,7 +1352,9 @@ def keep(q, box, old, new, today):
         kinds = approved_of(q["approved_kind"], old)
         if writer["role"] == "owner":
             # the owner takes a kind away by taking its people off the list
-            kinds &= {r["cells"].get(q["approved_kind"]) for r in new["value"]}
+            # a line added without approval does not hold a kind up
+            kinds &= {r["cells"].get(q["approved_kind"]) for r in new["value"]
+                      if r.get("status") == "confirmed" or r.get("added", {}).get("approved") is not False}
         if kinds:
             new["approved_kinds"] = sorted(k for k in kinds if k)
     if "tell" in q and old:

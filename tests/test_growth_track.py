@@ -193,27 +193,34 @@ class Rules(Case):
             for q in (q for step in made["steps"] for q in step["questions"]):
                 if q["id"] == vector.get("evidence_required"):
                     q["evidence"] = True
-            track.check_answers(self.track, data)
+            # a list the sales track does not hold to kinds of people, made to for one vector
+            for q in (q for step in made["steps"] for q in step["questions"]):
+                q.update(vector.get("set_question", {}).get(q["id"], {}))
+            engine = made if "set_question" in vector else self.track
+            track.check_answers(engine, data)
             for extra in vector.get("add_rules", []):
                 next(s for s in made["steps"] if s["id"] == extra["step"])["rules"].append(extra["rule"])
             for a in vector["do"]:
-                if a["do"] == "answer":
-                    track.do_answer(self.track, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
+                if a["do"] == "left_out":
+                    aside = track.sort_out(engine, track.view(data, buyer, engine), day)[1]
+                    self.assertEqual(sorted(x["line"] for x in aside if x["rule"] == "kind:" + a["question"]), a["lines"], vector["name"])
+                elif a["do"] == "answer":
+                    track.do_answer(engine, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
                 elif a["do"] == "agent_answer":
                     item = {"value": a["value"], "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-02", "quote": "", "checked_by": None}]}
-                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                    track.put(engine, data, buyer, a["question"], item, "agent", "example agent", day)
                 elif a["do"] == "agent_guess":
                     item = {"value": a["value"], "guess": a["guess"]}
-                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                    track.put(engine, data, buyer, a["question"], item, "agent", "example agent", day)
                 elif a["do"] == "agent_hand":
-                    track.put(self.track, data, buyer, a["question"], copy.deepcopy(a["item"]), "agent", a.get("by", "example agent"), day)
+                    track.put(engine, data, buyer, a["question"], copy.deepcopy(a["item"]), "agent", a.get("by", "example agent"), day)
                 elif a["do"] == "confirm" and "refused" in a:
                     with self.assertRaisesRegex(track.Refused, a["refused"]):
-                        track.do_confirm(self.track, data, buyer, a["what"], a["by"], day, a.get("seen"))
+                        track.do_confirm(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "confirm":
-                    track.do_confirm(self.track, data, buyer, a["what"], a["by"], day, a.get("seen"))
+                    track.do_confirm(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "event":
-                    track.do_event(self.track, data, [buyer], a["name"], day)
+                    track.do_event(engine, data, [buyer], a["name"], day)
                 elif a["do"] == "old_mark":
                     # a mark as 6.2.0 wrote it: the whole line's fingerprint, and nothing about what it waited on
                     data["audiences"][buyer]["confirmations"][a["step"]].setdefault("stale", {})[a["key"]] = dict(a["mark"])

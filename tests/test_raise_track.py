@@ -777,7 +777,7 @@ class OneFault(Case):
             with self.subTest(what):
                 file.write_text(before, encoding="utf-8")
                 out = self.ok("confirm", what, file, "--by", OWNER)
-                self.assertIn("p%d is out of date: you've written something else since. confirm p%d takes it, reject p%d clears it." % ((number,) * 3), out)
+                self.assertIn("p%d is out of date. confirm p%d takes it, reject p%d clears it." % ((number,) * 3), out)
                 self.assertNotIn("a bigger figure", out)
                 self.assertNotIn("added since you looked", out)
                 self.assertEqual(self.numbers(file), [number])

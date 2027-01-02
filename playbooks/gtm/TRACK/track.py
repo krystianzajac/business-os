@@ -2152,7 +2152,7 @@ def cmd_confirm(args):
         lines = ["%s confirmed %s." % (args.by, args.what)] + taken + turned_down(track, data, held)
         if later:
             lines += ["Still waiting, added since you looked:"] + waiting_lines(track, data, later, args.file)
-        lines += ["p%d is out of date: you've written something else since. confirm p%d takes it, reject p%d clears it." % ((p["id"],) * 3)
+        lines += ["p%d is out of date. confirm p%d takes it, reject p%d clears it." % ((p["id"],) * 3)
                   for p in left if p.get("out_of_date")]
     return {"confirmed": [args.what], "by": args.by}, "\n".join(lines)
 

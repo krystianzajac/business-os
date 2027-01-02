@@ -175,16 +175,19 @@ def filled_in(args, track, value, today):
 
 
 def write_table(track, data, audience, qid, rows, by, today):
-    """A list that is progress, written for whoever did it. What already waits for the owner on it goes on waiting."""
+    """A list that is progress, written for whoever did it. What already waits for the owner on it goes on waiting, and the
+    owner is told which proposals were dropped."""
     if t.is_owner(data, by):
-        t.do_answer(track, data, audience, {qid: {"value": rows}}, by, "owner", today)
+        said = t.do_answer(track, data, audience, {qid: {"value": rows}}, by, "owner", today)
+        return [line for line in said if line.startswith("Dropped, ")]
     else:
         answers = data["answers"] if t.questions(track)[qid]["scope"] == "business" else data["audiences"][audience]["answers"]
         if qid in answers and t.same_value(t.questions(track)[qid], answers[qid]["value"], rows):
             # nothing moved: the note that somebody wrote a record is no evidence for the list
-            return
+            return []
         item = {"value": rows, "evidence": [{"kind": "record", "source": "written by " + by, "date": today.isoformat(), "quote": "", "checked_by": None}]}
         t.put(track, data, audience, qid, item, "agent", by, today, written=True)
+    return []
 
 
 def join_list(args, track, data, audience, sends, value, today):
@@ -207,8 +210,8 @@ def join_list(args, track, data, audience, sends, value, today):
     if value["amount"] is not None:
         cells["amount"] = {"amount": value["amount"], "currency": value["currency"]}
     value["row"] = "i%d" % number
-    write_table(track, data, audience, qid, rows + [{"id": value["row"], "cells": cells}], args.by, today)
-    return ["Added %s to the list%s." % (value["who"], "" if value["amount"] is not None else "; give --amount and they count in it")]
+    dropped = write_table(track, data, audience, qid, rows + [{"id": value["row"], "cells": cells}], args.by, today)
+    return ["Added %s to the list%s." % (value["who"], "" if value["amount"] is not None else "; give --amount and they count in it")] + dropped
 
 
 def sent(args, track, data, audience, stage, value, today):
@@ -273,7 +276,7 @@ def follow(args, track, data, audience, old, value, today):
                 cells.setdefault("open_told", value["sent"]["quoted"])
         if cells and cells != message["cells"]:
             held = data["answers"][stage["sends"]["q"]]["value"]
-            write_table(track, data, audience, stage["sends"]["q"],
+            lines += write_table(track, data, audience, stage["sends"]["q"],
                         [{"id": r["id"], "cells": cells if r["id"] == message["id"] else dict(r["cells"])} for r in held], args.by, today)
     usual = stage.get("next")
     if moved and usual and args.next is None:
@@ -701,7 +704,7 @@ def questions_command(args):
                 raise Refused('say what we answered: %s--answer "our answer"' % again)
             waiting[0]["cells"].update(status="answered", answer=args.answer, answered_on=today.isoformat())
             lines = ["%s: answered %s" % (waiting[0]["cells"]["who"], waiting[0]["cells"]["question"])]
-        write_table(track, data, audience, qid, rows, by, today)
+        lines += write_table(track, data, audience, qid, rows, by, today)
         if why:
             lines.append("Kept as not named. " + why)
         last = contact_next(track, data, today, args.file)

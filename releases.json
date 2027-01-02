@@ -27,21 +27,15 @@
     {
       "id": "coding",
       "name": "Coding Playbook",
-      "version": "11.0.0",
+      "version": "12.0.0",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "2ae4402d83e16cb9399873247b54a4016f1610a0c7fb1d8e9b26b4d644e9a4fb",
+      "manifest_sha256": "3476c00c42871e16c618cce257fd3c164f9aa382979bf98825bce06a5d38923b",
       "file_count": 151,
-      "status": "released",
-      "published": true,
-      "release_date": "2027-01-01",
-      "tag": "coding-v11.0.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v11.0.0",
-      "asset": {
-        "name": "Coding-Playbook-v11.0.0.zip",
-        "sha256": "7f088179f004d44dccccafde0b48a7facdb76a73bfa144c48782dac0a47a7d4d"
-      },
-      "archive_root": "Coding Playbook v11.0.0",
+      "status": "release prepared",
+      "published": false,
+      "tag": "coding-v12.0.0",
+      "archive_root": "Coding Playbook v12.0.0",
       "offline_tests": [
         [
           "-m",
@@ -50,7 +44,19 @@
           "-s",
           "CONTROL/tests"
         ]
-      ]
+      ],
+      "last_published": {
+        "version": "11.0.0",
+        "tag": "coding-v11.0.0",
+        "release_date": "2027-01-01",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v11.0.0",
+        "asset": {
+          "name": "Coding-Playbook-v11.0.0.zip",
+          "sha256": "7f088179f004d44dccccafde0b48a7facdb76a73bfa144c48782dac0a47a7d4d"
+        },
+        "manifest_sha256": "2ae4402d83e16cb9399873247b54a4016f1610a0c7fb1d8e9b26b4d644e9a4fb",
+        "file_count": 151
+      }
     },
     {
       "id": "gtm",

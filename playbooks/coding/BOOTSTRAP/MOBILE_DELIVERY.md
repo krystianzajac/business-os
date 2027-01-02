@@ -10,6 +10,7 @@ For **new iOS/Android mobile apps use Flutter/Dart** unless the owner has ratifi
 - [ ] Prove `flutter analyze`, unit/widget tests and `flutter build ios --release --no-codesign` where possible without signing, and `flutter build appbundle --release` for Android with separate test credentials.
 - [ ] Provide an isolated, disposable or reliably reset CI workspace. The coding agent, company admin user, CI runner and release-signing job should have **different permissions**. A normal macOS user plus Git worktrees is not a complete sandbox; use `--dangerously-skip-permissions` only as the owner's second switch in [OPERATIONS/ELEVATED_MODE.md](../OPERATIONS/ELEVATED_MODE.md), with *real* OS/network/secret boundaries that have been tested.
 - [ ] Verify a headless build after logout/reboot or scheduled restart, with the secrets service available only to the trusted signing job. A tmux session or LaunchAgent alone is not a guaranteed supervisor; test process recovery and duplicate-writer protection.
+- [ ] Test the sign-in return address of each app variant (`BOOTSTRAP/QUALITY_BASELINE.md`, T24).
 
 ## Apple / iOS provisioning (authorised account holder does one-time account tasks)
 

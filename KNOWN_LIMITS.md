@@ -20,6 +20,8 @@ Coding 8.7.0, GTM 4.7.0 and the nine department playbooks 1.7.1 were released on
 
 Coding 10.0.0 was released on 1 January 2027; its new and sharper rules are text, and none has been tried on an app or a device.
 
+Coding 12.0.0 is prepared for release and not yet published; its three new rules are text, and none, as written, has been tried on a project.
+
 The nine department playbooks 1.8.0, Code health and maintenance 1.1.0, Product management 1.1.0 and Hardware and firmware 0.2.0 were released on 1 January 2027; their newer shared recipe rules are text. The department playbooks 1.8.0 carry the same conditions as 1.7.1, listed under "Not met at 1.8.0" on each first page.
 
 Code health and maintenance 1.0.0 (`playbooks/code-health`) was released on 31 December 2026 and grants no authority; its limits are in its own KNOWN_LIMITS.md. Product management 1.0.0 (`playbooks/product-management`) was released on the same day, in the same way. Hardware and firmware 0.1.0 (`playbooks/hardware-firmware`) was released on 30 December 2026 and grants no authority: it has had no agent trial and no write to any device, rig or programmer, and its flash gate is an offline model until the adopting business enforces it in its own tools. What GTM v3.0.0 still lacks is a work list in `docs/ecosystem/gtm-next-gaps.md`: it changes nothing in the playbook and grants no authority. The limits of the nine department playbooks:

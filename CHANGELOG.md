@@ -14,6 +14,16 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Product management playbook | 1.2.0 | `product-management-v1.2.0` | 1.1.0 |
 | Hardware and firmware playbook | 0.3.0 | `hardware-firmware-v0.3.0` | 0.2.0 |
 
+## Coding 12.0.0 (prepared, not yet published)
+
+**Check the way in before a person tests, and the setting names before a release.** Also one sign-in return address in three places, with a test for each app variant.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 12.0.0 | `coding-v12.0.0` | 11.0.0 |
+
+It is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. This version has no plugin. The way back is in `docs/release-notes/coding-v12.0.0.md`.
+
 ## GTM 6.1.0 (prepared, not yet published)
 
 **Close a funding round with the same kind of steps.** A second track, Raise, and a growth track that runs from the release ZIP alone. An answers file of the 6.0.0 track is taken over with the `upgrade` command.

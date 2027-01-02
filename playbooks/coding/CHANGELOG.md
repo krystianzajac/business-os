@@ -4,7 +4,15 @@ Template: CHANGELOG v1
 
 ## Changes
 
-Version v11.0.0, 2 January 2027 (release prepared, not yet published). It builds on 10.0.0. Adopters must change how they schedule releases, so by `core/VERSIONING.md` this is a major version.
+Version v12.0.0, 2 January 2027 (release prepared, not yet published). It builds on 11.0.0. Nothing is removed. Adopters must change what they do and record, so by `core/VERSIONING.md` this is a major version.
+
+- **Walk the whole way in before you ask a person to test** (`BOOTSTRAP/QUALITY_BASELINE.md`, "Manual and exploratory testing"; `AGENTS/lead.md`).
+- **One sign-in return address in three places, with a test for each app variant** (new T24; `BOOTSTRAP/MOBILE_DELIVERY.md` points to it).
+- **Setting names are compared with the hosting account before the release hour is agreed** (`CONTROL/RELEASE_ENFORCEMENT.md`, new S12; `MASTER_PLAYBOOK.md`, section 6, step 6).
+
+**What you do differently:** send a request to test with the result of each check; add the return address test for each app variant; keep the dated list of setting names in the release plan; replace your copy of the lead role file. Nothing to migrate. How to go back: replace the folder and the role files with those of 11.0.0. Keep your own records and lists.
+
+Version v11.0.0, 2 January 2027. It builds on 10.0.0. Adopters must change how they schedule releases, so by `core/VERSIONING.md` this is a major version.
 
 - **A change is released as fast as possible, in production at a pre-agreed time** (`CORE_RULES.md`, rule 10; `MASTER_PLAYBOOK.md`, section 6, step 6; `AGENTS/lead.md`).
 - **The start-up decisions ask whether the product is in production and which times suit** (`START_HERE.md`).

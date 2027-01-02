@@ -4,7 +4,7 @@ The growth track is a small script that asks you plain questions, checks the ans
 
 ## What is new
 - **Fixed:** in 6.2.0, after a second change, a step could count as confirmed again although nobody had looked at it.
-- **Your yes lasts:** `confirm QUESTION#ROW` keeps a waiting line as it stands, and confirming the step does the same. It asks again only when the same value changes again.
+- **Your yes lasts:** `confirm QUESTION#ROW` keeps a waiting line as it stands, and confirming the step does the same. It asks again only when the same value changes again; a line 6.2.0 left waiting may ask once more often than needed. A yes to a change of one cell does not release a line that still carries an old value.
 - **One change, every audience:** a business-wide answer changed from one audience holds only the lines that carry the old value.
 - **One truth per line:** a line somebody writes in is no longer shown as confirmed. The kind of person you approved stays approved.
 - **Caps and left-out lines:** when channel caps are over your total only with a line that is left out, you are told.

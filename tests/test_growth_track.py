@@ -214,6 +214,14 @@ class Rules(Case):
                     track.do_confirm(self.track, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "event":
                     track.do_event(self.track, data, [buyer], a["name"], day)
+                elif a["do"] == "old_mark":
+                    # a mark as 6.2.0 wrote it: the whole line's fingerprint, and nothing about what it waited on
+                    data["audiences"][buyer]["confirmations"][a["step"]].setdefault("stale", {})[a["key"]] = dict(a["mark"])
+                elif a["do"] == "old_line":
+                    # a line as 6.2.0 could leave it: "confirmed", written in since, nobody's confirmation on it
+                    row = next(r for r in data["audiences"][buyer]["answers"][a["question"]]["value"] if r["id"] == a["line"])
+                    row.pop("confirmed_by", None)
+                    row.update(status="confirmed", wrote={"by": "example agent", "role": "agent", "date": "2027-01-02"})
                 elif a["do"] == "copy_audience":
                     data["audiences"][a["name"]] = dict(copy.deepcopy(data["audiences"][buyer]), records=[])
                 elif a["do"] == "marks":
@@ -222,7 +230,7 @@ class Rules(Case):
                     self.assertEqual({"waiting": sorted(k for k in held if not held[k]["kept_by"]), "kept": sorted(k for k in held if held[k]["kept_by"])},
                                      {"waiting": a["waiting"], "kept": a["kept"]}, vector["name"])
                     for key, places in a.get("waited_on", {}).items():
-                        self.assertEqual(held[key]["waited_on"], places, vector["name"])
+                        self.assertEqual(held[key].get("waited_on"), places, vector["name"])
                 elif a["do"] == "state":
                     states = {r["step"]: r["state"] for r in track.status(made, data, a["audience"], day)}
                     self.assertEqual(states[a["step"]], a["want"], vector["name"])
@@ -230,8 +238,8 @@ class Rules(Case):
                     data["audiences"][buyer]["records"] = a["records"]
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
-                # as every write of the file does
-                track.drop_marks(self.track, data)
+                # as every write and read of the file does
+                track.as_read(self.track, data)
             with self.subTest(vector["name"]):
                 rows = track.status(made, data, buyer, day)
                 if "after" in vector:

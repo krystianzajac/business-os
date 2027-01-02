@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import added_up, BIG, KINDS, Refused, answer_hash, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import added_up, BIG, KINDS, Refused, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -750,8 +750,33 @@ def mark_now(track, answers, key):
     return (sha(canonical(row["cells"])), decision_hashes(known[qid], [row])[key]) if row else None
 
 
+def unconfirm_written(track, data):
+    """6.2.0 could leave "confirmed" on a line somebody had since written in. It is read as written, not confirmed; that it
+    had a yes, and the approval of its kind of person, are kept."""
+    known = questions(track)
+    for _, box in containers(data):
+        for qid, a in box["answers"].items():
+            rows = a["value"] if known[qid]["type"] == "table" else []
+            over = [r for r in rows if r.get("status") == "confirmed" and r.get("wrote") and not r.get("confirmed_by")]
+            kind = known[qid].get("approved_kind")
+            if over and kind:
+                a["approved_kinds"] = sorted(k for k in approved_of(kind, a) if k)
+            for row in over:
+                del row["status"]
+                row["wrote"]["over_yes"] = True
+                if row.get("added", {}).get("approved") is False:
+                    row["added"]["approved"] = True
+
+
+def as_read(track, data):
+    """A file in the form this version holds it, whichever version wrote it."""
+    unconfirm_written(track, data)
+    drop_marks(track, data)
+
+
 def drop_marks(track, data):
-    """A mark goes when what it is on changes its own words or is gone, and only then."""
+    """A mark goes when what it is on changes its own words or is gone, and only then. A 6.2.0 mark, which holds the
+    whole line, is moved to the line's words, so that progress does not lose it."""
     for audience in data["audiences"]:
         seen = view(data, audience, track)
         for record in seen["confirmations"].values():
@@ -759,8 +784,31 @@ def drop_marks(track, data):
                 now = mark_now(track, seen["answers"], key)
                 if not now or mark["was"] not in now:
                     del record["stale"][key]
+                else:
+                    mark["was"] = now[1]
             if not record.get("stale", True):
                 del record["stale"]
+
+
+def marks_follow(track, data, items, held):
+    """A yes to a change of one cell is not a yes to the rest of the line: a mark on it stays, unless the change touches a
+    cell that carries the old value. A 6.2.0 mark does not say which, so it stays."""
+    known, changed = questions(track), {}
+    for p in items:
+        if p["line"] is not None and p["field"] not in (None, EVIDENCE):
+            changed.setdefault((p["audience"], p["q"], p["line"]), set()).add(p["field"])
+    for (where, qid, line), fields in changed.items():
+        key = "%s#%s" % (qid, line)
+        old = next((r for r in (held[where, qid] or {"value": []})["value"] if r["id"] == line), None)
+        if not old:
+            continue
+        was = (sha(canonical(old["cells"])), decision_hashes(known[qid], [old])[key])
+        for name in data["audiences"] if where is None else [where]:
+            seen = view(data, name, track)
+            for record in seen["confirmations"].values():
+                mark, now = record.get("stale", {}).get(key), mark_now(track, seen["answers"], key)
+                if mark and now and mark["was"] in was and not fields & set(mark.get("carried_in", [])):
+                    mark["was"] = now[1]
 
 
 def owner_keeps(track, data, audience, key, stamp):
@@ -778,7 +826,7 @@ def owner_keeps(track, data, audience, key, stamp):
             continue
         waited = mark.get("waited_on", [])
         if name == audience or waited and all(known[p.partition("#")[0]]["scope"] == "business" for p in waited):
-            mark["kept_by"] = dict(stamp)
+            mark.update(kept_by=dict(stamp), was=now[1])
             record["used"][key] = now[1]
 
 
@@ -1397,13 +1445,6 @@ def box_of(data, audience, q):
     return keeper(data, audience, q["scope"] == "business")
 
 
-def line_hash(track, seen, key):
-    """A line both ways a mark may hold it: whole, as 6.2.0 wrote it, and by its own words."""
-    qid, _, line = key.partition("#")
-    row = next((r for r in seen["answers"].get(qid, {}).get("value", []) if r["id"] == line), None)
-    return (sha(canonical(row["cells"])), line_words(questions(track)[qid], row)) if row else None
-
-
 def figures(value):
     """How a figure is written in text, or nothing where it cannot be told."""
     if is_money(value):
@@ -1479,9 +1520,11 @@ def carriers(track, step, seen, qid, line, old, values):
                 alone.append(q["id"])
             continue
         for row in a["value"]:
-            linked = line is not None and any(row["cells"].get(r["column"]) == (line if r["to"].get("column") == "id" else old.get(r["to"].get("column"))) for r in links if r["q"] == q["id"])
-            if linked or any(says(cell, v) for cell in row["cells"].values() for v in values):
-                found.append((q, row))
+            columns = {r["column"] for r in links if line is not None and r["q"] == q["id"]
+                       and row["cells"].get(r["column"]) == (line if r["to"].get("column") == "id" else old.get(r["to"].get("column")))}
+            columns |= {c for c, cell in row["cells"].items() if any(says(cell, v) for v in values)}
+            if columns:
+                found.append((q, row, columns))
     can_tell = bool(found) or bool(links and line is not None) or any(figures(v) for v in values)
     return found, alone, can_tell and not alone
 
@@ -1494,13 +1537,24 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
     marks, carried, asks = {}, [], False
     held = record.get("stale", {})
 
-    def waited(key, places):
-        return set(held.get(key, {}).get("waited_on", [])) & set(places)
+    def standing_mark(key):
+        """The mark held for this, where it is still about what is there."""
+        old = held.get(key)
+        return old if old and old["was"] in (mark_now(track, seen["answers"], key) or ()) else None
 
-    def mark(key, places, why):
-        before_now = (marks.get(key) or held.get(key) or {}).get("waited_on", [])
-        marks[key] = {"was": mark_now(track, seen["answers"], key)[1], "why": why,
-                      "waited_on": sorted(set(before_now) | set(places)), "kept_by": None}
+    def waited(key, places):
+        # a 6.2.0 mark does not say what it waited on: any replaced place may be it, and asking once too often is fine
+        old = standing_mark(key)
+        return bool(old) and ("waited_on" not in old or bool(set(old["waited_on"]) & set(places)))
+
+    def mark(key, places, why, columns=()):
+        prior = marks.get(key) or standing_mark(key)
+        marks[key] = {"was": mark_now(track, seen["answers"], key)[1], "why": why, "kept_by": None}
+        # what a 6.2.0 mark never said stays unsaid: nothing is claimed about places or cells it did not name
+        if not prior or "waited_on" in prior:
+            marks[key]["waited_on"] = sorted(set((prior or {}).get("waited_on", [])) | set(places))
+        if "#" in key and (not prior or "carried_in" in prior):
+            marks[key]["carried_in"] = sorted(set((prior or {}).get("carried_in", [])) | set(columns))
 
     for qid in moved_to:
         for line, old, values, _, places in changes(known, qid, before[qid]["value"], seen["answers"][qid]["value"]):
@@ -1508,13 +1562,14 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
             was = ", ".join(shown(v) for v in values) or "a line"
             carries, changed_again = "It still carries what was replaced (%s)." % was, "What it waited on changed again (%s)." % was
             # what waited on this place before asks again, even where it no longer carries the value just replaced
-            again = [(q, row) for q in own if q["type"] == "table" for row in seen["answers"][q["id"]]["value"]
-                     if waited("%s#%s" % (q["id"], row["id"]), places) and (q, row) not in found]
-            for q, row in found + again:
+            carrying = {(q["id"], row["id"]) for q, row, _ in found}
+            again = [(q, row, ()) for q in own if q["type"] == "table" for row in seen["answers"][q["id"]]["value"]
+                     if waited("%s#%s" % (q["id"], row["id"]), places) and (q["id"], row["id"]) not in carrying]
+            for q, row, columns in found + again:
                 name = next((str(row["cells"][c["id"]]) for c in q["columns"] if c["type"] in ("text", "choice") and row["cells"].get(c["id"])), row["id"])
                 carried.append((name, bool(q.get("progress"))))
                 if not q.get("progress"):
-                    mark("%s#%s" % (q["id"], row["id"]), places, changed_again if (q, row) in again else carries)
+                    mark("%s#%s" % (q["id"], row["id"]), places, carries if (q["id"], row["id"]) in carrying else changed_again, columns)
             # a single answer cannot be left out: it asks for its step, and keeps what it waited on
             singles = [q["id"] for q in own if q["type"] != "table" and q["id"] not in alone and waited(q["id"], places)]
             for key in [q["id"] for q in own if q["id"] in alone]:
@@ -1636,6 +1691,8 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         for p in [p for p in data["proposals"] if place_of(p) == place_of(items[0])]:
             decline(data, p, name, "the other one was taken", today)
             data["proposals"].remove(p)
+    if is_owner(data, name):
+        marks_follow(track, data, items, held)
     seen = view(data, audience, track)
     if qid in known:
         if qid not in seen["answers"]:
@@ -1650,7 +1707,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
             target.update(status="confirmed", confirmed_by=stamp)
             target.pop("wrote", None)
         if is_owner(data, name):
-            if (row_id or known[qid]["type"] != "table") and not (one and items[0]["field"] == EVIDENCE):
+            if not items and (row_id or known[qid]["type"] != "table"):
                 owner_keeps(track, data, audience, qid + ("#" + row_id if row_id else ""), stamp)
             ripple(track, data, audience, before, name, today)
         return [what]
@@ -1658,9 +1715,10 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
     if not is_owner(data, name):
         raise Refused("only %s confirms a step" % data["owner"])
     # the step's confirmation is a yes to each line and answer as it stands: kept on their marks, before the step is checked
-    for mark in keeper(data, audience, of_business(step))["confirmations"].get(what, {}).get("stale", {}).values():
-        if not mark.get("kept_by"):
-            mark["kept_by"] = dict(stamp)
+    for key, mark in keeper(data, audience, of_business(step))["confirmations"].get(what, {}).get("stale", {}).items():
+        now = mark_now(track, seen["answers"], key)
+        if not mark.get("kept_by") and now and mark["was"] in now:
+            mark.update(kept_by=dict(stamp), was=now[1])
     failed = [c for c in check_step(track, seen, what, today) if c["outcome"] not in FINE]
     if failed:
         raise Refused("%s is not ready: %s" % (what, failed[0]["why"]))
@@ -1747,6 +1805,7 @@ def load(file):
         raise Refused("%s was made by an earlier growth track: run  python3 -I track.py upgrade %s NEW-FILE" % (file.name, file.name))
     track = load_track(data.get("track", {}).get("id"))
     check_answers(track, data)
+    as_read(track, data)
     return track, data
 
 

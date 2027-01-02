@@ -2,7 +2,6 @@
 
 vectors/ shows what each part decides, so another implementation can show it decides the same.
 """
-import contextlib
 import datetime
 import decimal
 import hashlib

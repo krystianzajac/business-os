@@ -1560,6 +1560,58 @@ class Upgrade(Case):
                     code, text = self.run_cli("verify", receipt.stem, new)
                     self.assertIn("since run", text, code)
 
+    def test_what_an_agent_decided_and_nobody_confirmed_waits_after_the_upgrade(self):
+        for case in load(TRACK / "vectors/upgrade.json")["cases"]:
+            with self.subTest(case["name"]):
+                kept, waits = track.left_waiting(track.questions(self.track)[case["question"]], case["answer"], case["covered"])
+                self.assertEqual(kept and kept["value"], case["stays"])
+                self.assertEqual([[line, value] for line, value, _ in waits], case["waits"])
+
+    def test_an_old_file_with_unconfirmed_decisions_by_an_agent(self):
+        folder = self.tmp / "old"
+        shutil.copytree(ROOT / "tests/fixtures/track-6.1.0/path-a", folder)
+        old, new = folder / "answers.json", folder / "new.json"
+        data = load(old)
+        (name, box), = data["audiences"].items()
+        agent = {"status": "proposed", "confirmed_by": None, "given_by": {"role": "agent", "name": "helper"}}
+        price = box["answers"]["strategy.max_per_order"]
+        price.update(agent, value={"amount": 25000, "currency": "GBP"})
+        claims = box["answers"]["offer.claims"]
+        changed = dict(claims["value"][0], cells=dict(claims["value"][0]["cells"], claim="We repair within the hour"))
+        added = dict(changed, id="c9", cells=dict(changed["cells"], claim="We never miss"))
+        for line in (changed, added):
+            line.pop("status"), line.pop("confirmed_by")
+        claims.update(agent, value=[changed, added])
+        for step in ("offer", "strategy"):
+            box["confirmations"].pop(step)
+        old.write_text(json.dumps(data), encoding="utf-8")
+        out = self.ok("upgrade", old, new)
+        self.assertIn("now wait for your yes or no", out)
+        now = load(new)
+        answers = now["audiences"][name]["answers"]
+        self.assertNotIn("strategy.max_per_order", answers)
+        self.assertNotIn("offer.claims", answers)
+        self.assertEqual(sorted((p["q"], p["line"] or "") for p in now["proposals"]), [("offer.claims", "c1"), ("offer.claims", "c9"), ("strategy.max_per_order", "")])
+        for number in [p["id"] for p in now["proposals"]]:
+            self.ok("confirm", "p%d" % number, new, "--by", now["owner"])
+        answers = load(new)["audiences"][name]["answers"]
+        self.assertEqual(answers["strategy.max_per_order"]["value"]["amount"], 25000)
+        self.assertEqual([r["id"] for r in answers["offer.claims"]["value"]], ["c1", "c9"])
+
+    def test_somebody_not_named_is_never_the_owner(self):
+        self.refused("give the owner's own name", "init", self.tmp / "x.json", "--business", "X", "--owner", "Not Named", "--path", "A")
+        file = self.business()
+        file.write_text(file.read_text(encoding="utf-8").replace("Sam Okafor", "not named"), encoding="utf-8")
+        before = file.read_text(encoding="utf-8")
+        self.assertIn("Nobody counts as the owner", self.ok("status", file))
+        self.refused("only not named", "confirm", "buyer", file, "--by", "not named")
+        self.refused("Say who you are", "answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
+        self.refused("a person types this", "owner", "Sam Okafor", file)
+        self.assertEqual(file.read_text(encoding="utf-8"), before)
+        self.keyboard()
+        self.ok("owner", "Sam Okafor", file)
+        self.ok("confirm", "buyer", file, "--by", "Sam Okafor")
+
     def test_unclear_settled_and_open_runs_of_6_0_0_keep_counting(self):
         old, new = self.old()
         folder = old.parent / "receipts"

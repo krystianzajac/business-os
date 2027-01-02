@@ -1,0 +1,204 @@
+{
+ "how": "Taking over a file of an earlier track, one answer at a time. covered: a confirmation of the owner's holds the answer exactly as it is. stays is the value left in force (null: the place is open). waits lists [line, value] to be proposed with the answer's evidence, author and date (line null: the whole answer).",
+ "cases": [
+  {
+   "name": "an agent's unconfirmed price waits",
+   "question": "strategy.max_per_order",
+   "covered": false,
+   "answer": {
+    "value": {
+     "amount": 25000,
+     "currency": "GBP"
+    },
+    "status": "proposed",
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": null,
+   "waits": [
+    [
+     null,
+     {
+      "amount": 25000,
+      "currency": "GBP"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a changed line of a confirmed list waits, the others stay",
+   "question": "offer.claims",
+   "covered": false,
+   "answer": {
+    "value": [
+     {
+      "id": "c1",
+      "cells": {
+       "claim": "A new claim"
+      }
+     },
+     {
+      "id": "c2",
+      "cells": {
+       "claim": "As it was"
+      },
+      "status": "confirmed"
+     }
+    ],
+    "status": "proposed",
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": [
+    {
+     "id": "c2",
+     "cells": {
+      "claim": "As it was"
+     },
+     "status": "confirmed"
+    }
+   ],
+   "waits": [
+    [
+     "c1",
+     {
+      "claim": "A new claim"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a new line by an agent waits as a whole",
+   "question": "offer.claims",
+   "covered": false,
+   "answer": {
+    "value": [
+     {
+      "id": "c1",
+      "cells": {
+       "claim": "As it was"
+      },
+      "status": "confirmed"
+     },
+     {
+      "id": "c2",
+      "cells": {
+       "claim": "Added"
+      }
+     }
+    ],
+    "status": "proposed",
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": [
+    {
+     "id": "c1",
+     "cells": {
+      "claim": "As it was"
+     },
+     "status": "confirmed"
+    }
+   ],
+   "waits": [
+    [
+     "c2",
+     {
+      "claim": "Added"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "confirmed: nothing moves",
+   "question": "strategy.max_per_order",
+   "covered": false,
+   "answer": {
+    "value": {
+     "amount": 20000,
+     "currency": "GBP"
+    },
+    "status": "confirmed",
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": {
+    "amount": 20000,
+    "currency": "GBP"
+   },
+   "waits": []
+  },
+  {
+   "name": "handed back unchanged after the owner confirmed it: nothing moves",
+   "question": "strategy.max_per_order",
+   "covered": true,
+   "answer": {
+    "value": {
+     "amount": 20000,
+     "currency": "GBP"
+    },
+    "status": "proposed",
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": {
+    "amount": 20000,
+    "currency": "GBP"
+   },
+   "waits": []
+  },
+  {
+   "name": "what the owner gave stays, confirmed or not",
+   "question": "price.amount",
+   "covered": false,
+   "answer": {
+    "value": {
+     "amount": 18000,
+     "currency": "GBP"
+    },
+    "status": "proposed",
+    "given_by": {
+     "role": "owner"
+    }
+   },
+   "stays": {
+    "amount": 18000,
+    "currency": "GBP"
+   },
+   "waits": []
+  },
+  {
+   "name": "progress stays",
+   "question": "buyer.approach",
+   "covered": false,
+   "answer": {
+    "value": [
+     {
+      "id": "t1",
+      "cells": {
+       "claim": "x"
+      }
+     }
+    ],
+    "status": "proposed",
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": [
+    {
+     "id": "t1",
+     "cells": {
+      "claim": "x"
+     }
+    }
+   ],
+   "waits": []
+  }
+ ]
+}

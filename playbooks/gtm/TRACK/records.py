@@ -113,7 +113,7 @@ def claim(args, track, data, old):
     nothing counts. Returns the stage they say, if that is the case."""
     stages = {s["id"]: s for s in track["stages"]}
     stage = stages.get(args.stage)
-    if not stage or not worded(stage) or args.by == data["owner"] or args.proof:
+    if not stage or not worded(stage) or t.is_owner(data, args.by) or args.proof:
         return None
     if old and stages[old["stage"]]["counts"]:
         return None
@@ -176,7 +176,7 @@ def filled_in(args, track, value, today):
 
 def write_table(track, data, audience, qid, rows, by, today):
     """A list that is progress, written for whoever did it. What already waits for the owner on it goes on waiting."""
-    if by == data["owner"]:
+    if t.is_owner(data, by):
         t.do_answer(track, data, audience, {qid: {"value": rows}}, by, "owner", today)
     else:
         answers = data["answers"] if t.questions(track)[qid]["scope"] == "business" else data["audiences"][audience]["answers"]
@@ -341,7 +341,7 @@ def money_is_the_owners(args, track, data, old, new):
     back = order.index(new["stage"]) < order.index(old["stage"]) or stages[old["stage"]]["counts"] and not stages[new["stage"]]["counts"]
     money = (new["amount"], new["currency"]) != (old["amount"], old["currency"])
     swapped = "proof" in old and new["stage"] == old["stage"] and new.get("proof") != old["proof"]
-    if (back or money or swapped) and args.by != data["owner"]:
+    if (back or money or swapped) and not t.is_owner(data, args.by):
         raise Refused("only %s changes money that counts: ask %s." % (data["owner"], data["owner"]))
     if (back or "proof" in old and "proof" not in new) and not (args.why or "").strip():
         raise Refused("say why, in a few words: %s" % command(args, why="what happened"))
@@ -488,9 +488,9 @@ def cmd_withdraw(args):
             raise Refused("record %s is %s already; this shows it: python3 -I TRACK/track.py record list %s --all" % (record["id"], "withdrawn" if record.get("withdrawn") else "forgotten", shlex.quote(args.file)))
         old = t.value_of(record)
         before = record.get("versions") or [{"by": data["owner"], "at": t.moment(), "why": "as found", "value": old}]
-        if counts(track, old) and args.by != data["owner"]:
+        if counts(track, old) and not t.is_owner(data, args.by):
             raise Refused("only %s withdraws a record of money that counts. Ask %s." % (data["owner"], data["owner"]))
-        if args.by not in (data["owner"], before[0]["by"]):
+        if not t.is_owner(data, args.by) and args.by != before[0]["by"]:
             raise Refused("only %s, or whoever added it, withdraws a record. Ask %s." % (data["owner"], data["owner"]))
         new = dict(old, withdrawn=True)
         record.update(new, versions=before + [version(args, args.why, new)])
@@ -600,7 +600,7 @@ def cmd_erase(args):
     with t.changing(args.file) as (track, data):
         name, why = (args.by, None) if args.by else t.typing(args.file)
         who = args.who.strip()
-        if name != data["owner"]:
+        if not t.is_owner(data, name):
             raise Refused("%sonly %s has a person forgotten: ask %s." % (why + " And " if why else "", data["owner"], data["owner"]))
         if not who or re.search(r"(?<!\w)%s(?!\w)" % re.escape(who), data["owner"], re.IGNORECASE):
             raise Refused("say whose name, other than the owner's: python3 -I TRACK/track.py record erase \"name\" %s" % shlex.quote(args.file))

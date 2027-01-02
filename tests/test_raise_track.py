@@ -1069,6 +1069,21 @@ class OneFault(Case):
         for line in self.lines(file, "investors.list").values():
             self.assertEqual((line["confirmed_by"]["name"], "wrote" in line), (OWNER, False))
 
+    def test_a_line_takes_one_change_after_another_and_then_the_owners_yes(self):
+        for who in (("agent", "agent", "agent"), ("agent", "owner"), ("owner", "agent")):
+            with self.subTest(who=who):
+                file = self.business("raise")
+                for n, by in enumerate(who, 1):
+                    rows = self.table(file, "investors.list")
+                    rows[1]["cells"]["amount"] = self.gbp(150000 + n * 1000)
+                    (self.agent if by == "agent" else self.answer)(file, "investors.list", rows)
+                    line = self.lines(file, "investors.list")["i2"]
+                    self.assertEqual((line["cells"]["amount"], line["wrote"]["role"], "confirmed_by" in line), (self.gbp(150000 + n * 1000), by, False))
+                self.ok("confirm", "investors", file, "--by", OWNER)
+                line = self.lines(file, "investors.list")["i2"]
+                self.assertEqual((line["status"], line["confirmed_by"]["name"], "wrote" in line), ("confirmed", OWNER, False))
+                shutil.rmtree(file.parent)
+
     def test_a_single_progress_answer_an_agent_changes_is_the_agents_and_its_step_stays_ready(self):
         file = self.business("raise")
         self.agent(file, "scoreboard.waits_for", "The bank letter.")

@@ -590,7 +590,7 @@ def cmd_settle(args):
         track, data = t.load(args.file)
         path, receipt = load_receipt(args.file, args.run_id, track["limits"]["file"])
         still_open, no_result = receipt["verdict"] == "open", receipt["result"] is None
-        if args.by != data["owner"]:
+        if not t.is_owner(data, args.by):
             raise Refused("only %s settles a run" % data["owner"])
         if "settled" in receipt:
             raise Refused("run %s is already settled" % args.run_id)

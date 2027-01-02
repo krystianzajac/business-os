@@ -896,6 +896,112 @@ class OneFault(Case):
         self.ok("confirm", "ask", file, "--by", OWNER)
         self.assertIn("ask: ", self.ok("status", file))
 
+    def test_after_every_kind_of_no_status_start_and_confirm_still_work(self):
+        file = self.business("raise")
+        pristine = self.tmp / "pristine"
+        shutil.copytree(file.parent, pristine)
+
+        def first():
+            return "p%d" % self.numbers(file)[0]
+
+        def no():
+            self.ok("reject", first(), file, "--by", OWNER)
+
+        def value():
+            self.agent(file, "investors.if_no", "Ask two more.")
+            no()
+
+        def line():
+            rows = self.table(file, "story.facts")
+            self.agent(file, "story.facts", rows + [{"id": "n1", "cells": dict(rows[0]["cells"], figure="Another figure")}])
+            no()
+
+        def field():
+            rows = self.table(file, "story.hard")
+            rows[0]["cells"]["answer"] = "Another answer."
+            self.agent(file, "story.hard", rows)
+            no()
+
+        def evidence():
+            self.agent(file, "investors.if_no", self.held(file, "investors.if_no")["value"])
+            no()
+
+        def guess():
+            data = load(file)
+            held = self.held(file, "investors.if_no")
+            data["audiences"]["main"]["answers"].get("investors.if_no", data["answers"].get("investors.if_no")).update(evidence=[], guess=None)
+            item = {"value": held["value"], "guess": {"test": "ask two of them", "by": "2027-01-09"}}
+            track.put(self.track, data, "main", "investors.if_no", item, "agent", "helper", DAY)
+            file.write_text(json.dumps(data), encoding="utf-8")
+            no()
+            # a file written before the no kept the guess
+            data = load(file)
+            self.assertIn("guess", data["declined"][-1])
+            self.ok("status", file)
+            del data["declined"][-1]["guess"]
+            file.write_text(json.dumps(data), encoding="utf-8")
+
+        def typed_again():
+            self.agent(file, "round.target", self.gbp(900000))
+            self.answer(file, "round.target", self.held(file, "round.target")["value"])
+
+        def competing():
+            self.agent(file, "investors.if_no", "Ask two more.")
+            self.agent(file, "investors.if_no", "Close smaller.", "another")
+            self.ok("confirm", first(), file, "--by", OWNER)
+
+        for kind in (value, line, field, evidence, guess, typed_again, competing):
+            with self.subTest(kind.__name__):
+                shutil.rmtree(file.parent)
+                shutil.copytree(pristine, file.parent)
+                kind()
+                self.assertTrue(load(file)["declined"])
+                self.ok("status", file)
+                self.ok("start", "ask", file, "--agent", "helper", "--model", "m")
+                self.agent(file, "investors.if_no", "Ask five more.")
+                self.ok("confirm", "p%d" % self.numbers(file)[-1], file, "--by", OWNER)
+
+    def test_a_record_write_keeps_what_waits_and_does_not_bring_back_outdated_evidence(self):
+        file = self.business("raise")
+        rows = self.table(file, "ask.messages")
+        rows.append({"id": "m9", "cells": dict(rows[0]["cells"], who="Lena Ash", status="draft", sent_on="")})
+        self.answer(file, "ask.messages", rows)
+        seen = {"kind": "record", "source": "sent folder", "date": "2027-01-05", "quote": "", "checked_by": None}
+        rows = self.table(file, "ask.messages")
+        # evidence for the whole list, for the draft that will go out and for a message that will not change
+        mark = ("m9", rows[0]["id"])
+        self.agent(file, "ask.messages", [dict(r, evidence=[seen]) if r["id"] in mark else r for r in rows])
+        left = lambda: sorted(str(p["line"]) for p in load(file)["proposals"] if p["q"] == "ask.messages")
+        self.assertEqual(left(), sorted(["None", *mark]))
+        self.ok("record", "add", "--who", "Lena Ash", "--stage", "asked", "--amount", "GBP 30000", "--by", "helper", "--file", file)
+        self.assertEqual(left(), [rows[0]["id"]])
+
+    def test_a_yes_to_one_line_leaves_the_evidence_of_the_answer_unless_it_brings_its_own(self):
+        file = self.business("raise")
+        held = {"kind": "record", "source": "signed sheet", "date": "2027-01-02", "quote": "", "checked_by": None}
+        for own in (False, True):
+            with self.subTest(own=own):
+                data = load(file)
+                data["answers"]["story.hard"].update(evidence=[held], guess=None)
+                rows = [{"id": r["id"], "cells": dict(r["cells"])} for r in data["answers"]["story.hard"]["value"]]
+                rows[0]["cells"]["answer"] = "Another answer %s." % own
+                item = {"value": rows, "guess": {"test": "ask two of them", "by": "2027-01-09"}}
+                if own:
+                    item = {"value": rows, "evidence": [dict(held, source="inbox")]}
+                track.put(self.track, data, "main", "story.hard", item, "agent", "helper", DAY)
+                file.write_text(json.dumps(data), encoding="utf-8")
+                shown = self.ok("status", file)
+                self.assertEqual("lost: record: signed sheet" in shown, own, shown)
+                self.ok("confirm", "p%d" % self.numbers(file)[-1], file, "--by", OWNER)
+                self.assertEqual([e["source"] for e in self.held(file, "story.hard")["evidence"]], ["inbox" if own else "signed sheet"])
+
+    def test_a_name_of_several_words_is_erased_in_any_spelling(self):
+        file = self.business("raise")
+        self.ok("record", "add", file, "--who", "Lena Ash", "--stage", "listed", "--by", OWNER)
+        self.agent(file, "investors.if_no", "Ask lena ash, then LENA ASH again.")
+        self.ok("record", "erase", "Lena Ash", file, "--by", OWNER)
+        self.assertNotIn("lena ash", file.read_text(encoding="utf-8").casefold())
+
     def test_every_rule_of_both_tracks_says_whether_it_holds_a_line_or_its_step(self):
         for made in (self.track, track.load_track()):
             for step in made["steps"]:

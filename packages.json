@@ -120,7 +120,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "b9eb09768c7144c12b77a3eda0ddea9e0d3ffd7ae7feb8e92ee4544702a3eec3"
+      "manifest_sha256": "28393f9dd785a792d1ad690895c3f915ea67119f026651955e517983d66fdd0c"
     },
     {
       "id": "design-kit",

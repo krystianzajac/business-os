@@ -284,7 +284,10 @@ def apply(data, items):
     for p in items:
         box = data if p["audience"] is None else data["audiences"][p["audience"]]
         a = box["answers"].get(p["q"])
-        value = p["value"]
+        value, basis = p["value"], (p["evidence"], p["guess"], p["source"])
+        if p["line"] is not None and a and not p["evidence"] and (a["evidence"] or a["guess"]):
+            # a change to one line touches that line: what the whole answer rests on stays, unless the change brings evidence
+            basis = a["evidence"], a["guess"], a["source"]
         if p["field"] == EVIDENCE:
             # the evidence is replaced, with its date; the value and who confirmed it stay
             if p["line"] is None:
@@ -306,11 +309,12 @@ def apply(data, items):
             elif value is None:
                 rows = [r for r in rows if r["id"] != p["line"]]
             else:
-                new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": p["row_evidence"]} if p.get("row_evidence") else {}))
+                own = p.get("row_evidence") or row and row.get("evidence")
+                new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": own} if own else {}))
                 rows = [new if r is row else r for r in rows] if row else rows + [new]
             value = rows
         box["answers"][p["q"]] = {"version": a["version"] + 1 if a else 1, "value": value, "status": "proposed",
-                                  "evidence": p["evidence"], "guess": p["guess"], "source": p["source"],
+                                  "evidence": basis[0], "guess": basis[1], "source": basis[2],
                                   "date": p["when"], "given_by": {"role": p["role"], "name": p["by"]}, "confirmed_by": None}
 
 
@@ -383,7 +387,7 @@ def named(track, data, audience, what, seen=None):
 
 def decline(data, p, by, reason, today):
     entry = {"audience": p["audience"], "q": p["q"], "line": p["line"], "field": p["field"], "value": p["value"], "from": p["by"],
-             "by": by, "reason": reason, "when": today.isoformat()}
+             "by": by, "reason": reason, "when": today.isoformat(), "guess": p.get("guess")}
     data["declined"] = [d for d in data.get("declined", []) if place_of(d) != place_of(entry) or d["value"] != entry["value"]] + [entry]
 
 
@@ -433,7 +437,7 @@ def change_in_words(track, data, p):
         before = held.get("evidence") or []
         kept = {piece(e) for e in new or []}
         lost = [e for e in before if piece(e) not in kept]
-        return what + ", evidence", rests_on(before, guess), rests_on(new, p["guess"]) + ("; lost: " + rests_on(lost, None) if lost else "")
+        return what + ", evidence", rests_on(before, guess), rests_on(new, p.get("guess")) + ("; lost: " + rests_on(lost, None) if lost else "")
     if p["line"] is not None:
         row = next((r for r in old or [] if r["id"] == p["line"]), None)
         cells = row["cells"] if row else (new or {}) if p["field"] is None else {}
@@ -443,7 +447,14 @@ def change_in_words(track, data, p):
         else:
             what += ", " + next(c["name"] for c in q["columns"] if c["id"] == p["field"]).lower()
             old = row["cells"].get(p["field"]) if row else None
-    return what, in_words(old), "removed" if p["line"] is not None and p["field"] is None and new is None else in_words(new)
+    said = "removed" if p["line"] is not None and p["field"] is None and new is None else in_words(new)
+    if p["line"] is not None and a and p.get("evidence"):
+        # the line's change brings evidence that replaces the whole answer's: said with it
+        before, kept = a["evidence"], {piece(e) for e in p["evidence"]}
+        if {piece(e) for e in before} != kept:
+            lost = [e for e in before if piece(e) not in kept]
+            said += "; evidence: %s -> %s%s" % (rests_on(before, a["guess"]), rests_on(p["evidence"], None), "; lost: " + rests_on(lost, None) if lost else "")
+    return what, in_words(old), said
 
 
 def typed(data, audience, file, words):
@@ -874,9 +885,10 @@ def status(track, data, audience, today):
 
 # ---------------------------------------------------------------- what changes the answers
 
-def put(track, data, audience, qid, item, role, name, today):
+def put(track, data, audience, qid, item, role, name, today, written=False):
     """One answer in. The owner's goes straight into the answers. Anybody else's decision is a proposal that waits for the
-    owner; only what is progress goes straight in."""
+    owner; only what is progress goes straight in. With written, it is a record being written down, not a hand-back:
+    what already waits for the owner goes on waiting."""
     known = questions(track)
     if qid not in known:
         raise Refused("unknown question %s" % qid)
@@ -944,6 +956,8 @@ def put(track, data, audience, qid, item, role, name, today):
 
     def withdraw(line, field):
         # what is in force, handed back by the one who proposed otherwise, takes their proposal away
+        if written:
+            return
         waiting[:] = [p for p in waiting if place_of(p) != (where, qid, line, field) or p["by"] != name]
 
     def own_line(line, cells):

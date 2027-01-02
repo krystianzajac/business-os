@@ -176,7 +176,6 @@ def filled_in(args, track, value, today):
 
 def write_table(track, data, audience, qid, rows, by, today):
     """A list that is progress, written for whoever did it. What already waits for the owner on it goes on waiting."""
-    waiting = [p for p in data.get("proposals", []) if p["q"] == qid]
     if by == data["owner"]:
         t.do_answer(track, data, audience, {qid: {"value": rows}}, by, "owner", today)
     else:
@@ -185,8 +184,7 @@ def write_table(track, data, audience, qid, rows, by, today):
             # nothing moved: the note that somebody wrote a record is no evidence for the list
             return
         item = {"value": rows, "evidence": [{"kind": "record", "source": "written by " + by, "date": today.isoformat(), "quote": "", "checked_by": None}]}
-        t.put(track, data, audience, qid, item, "agent", by, today)
-        data["proposals"] += [p for p in waiting if not any(p == q for q in data["proposals"])]
+        t.put(track, data, audience, qid, item, "agent", by, today, written=True)
 
 
 def join_list(args, track, data, audience, sends, value, today):
@@ -611,9 +609,10 @@ def cmd_erase(args):
         longer = sorted({n for n in names if n.casefold() != who.casefold() and re.search(whole % re.escape(who), n, re.IGNORECASE)})
         if longer:
             raise Refused("%s is also part of another name (%s): say the whole name of the one person." % (who, ", ".join(longer)))
-        # in words only the spelling their name is written in, so that "will" survives a person called Will
+        # one word only in the spelling their name is written in, so that "will" survives a person called Will; a name of
+        # several words in any spelling
         spellings = sorted({n for n in names if n.casefold() == who.casefold()}) or [who]
-        pattern = re.compile(whole % "|".join(re.escape(n) for n in spellings))
+        pattern = re.compile(whole % "|".join(re.escape(n) for n in spellings), re.IGNORECASE if len(who.split()) > 1 else 0)
         number = 1 + len(set(re.findall(r"forgotten person (\d+)", json.dumps(data))))
         word = "forgotten person %d" % number
         places, ids = [], stored_ids(track, data)

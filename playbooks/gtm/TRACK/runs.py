@@ -203,7 +203,7 @@ def build_pack(track, data, audience, step, today):
     # the last 30 days, 20 at most, newest first; the file keeps all
     lately = [d for d in reversed(data.get("declined", [])) if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]
               and (today - t.as_date(d["when"], d["q"])).days <= 30]
-    refused = [{k: d[k] for k in ("q", "line", "field", "value", "reason")} for d in sorted(lately, key=lambda d: d["when"], reverse=True)[:20]]
+    refused = [dict({k: d[k] for k in ("q", "line", "field", "value", "reason")}, **({"guess": d["guess"]} if d.get("guess") and d["field"] == t.EVIDENCE else {})) for d in sorted(lately, key=lambda d: d["when"], reverse=True)[:20]]
     if refused:
         # the owner said no: not to be proposed again
         pack["declined"] = refused

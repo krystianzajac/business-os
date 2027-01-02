@@ -678,6 +678,12 @@
       ]
      },
      "value": {},
+     "guess": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
      "from": {
       "type": "string"
      },

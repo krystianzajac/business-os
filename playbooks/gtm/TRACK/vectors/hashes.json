@@ -130,7 +130,7 @@
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/answers.schema.json",
-   "sha256": "c179db262994fc784dc4a820cb70c31390cfe7d42fa7cc3e8794e86f0d48a090"
+   "sha256": "9e55d646c403ce893a08679eb5597c72865ccf99dc134b952b2022a4ac1dff48"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/receipt.schema.json",

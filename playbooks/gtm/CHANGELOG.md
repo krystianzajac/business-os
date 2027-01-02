@@ -4,6 +4,22 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v6.3.0 | 2 January 2027
+##### If you are on 6.2.0
+Nothing changes for the playbook's rules, and an answers file of 6.2.0 opens as it is.
+
+##### What is different
+- Fixed: after a second change, a step could count as confirmed again although nobody had looked at it. A change now carries over only what had the owner's yes right before it, and of a list only the lines it touched.
+- Your yes to a waiting line, or to its step, lasts. It asks again only when the same value changes again.
+- A business-wide answer changed from one audience holds only the lines that carry the old value, in every audience.
+- A line somebody writes in loses its "confirmed"; the approval of its kind of person stays.
+- You are told when channel caps are over the total only with a line that is left out.
+- A rule this version does not know holds its step. A new order of rows no longer ends a waiver. A changed value no longer keeps the evidence of the old one.
+- A file from a newer version says what to do.
+
+##### Scripts and example files that changed
+`TRACK/` changed: the scripts, and the schema, vector and readme files beside them. The release note lists each with its checksum.
+
 #### v6.2.0 | 2 January 2027
 ##### If you are on 6.1.0
 Nothing changes for the playbook's rules. Take an answers file of the 6.1.0 growth track over with `track.py upgrade OLD-FILE NEW-FILE`; the old file is not changed.

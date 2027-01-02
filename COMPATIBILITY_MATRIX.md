@@ -327,9 +327,13 @@ Released 1 January 2027. They change no contract-facing rule.
 
 Live transport, authentication between playbooks, shared budget enforcement and any runtime are not implemented anywhere in this repository. Compatibility here means the texts agree, not that two running teams interoperate.
 
+## GTM v6.3.0
+
+Prepared, not yet published. It changes no contract-facing rule of the common architecture; the growth track's files stay in format 5.
+
 ## GTM v6.2.0
 
-Prepared, not yet published. It changes no contract-facing rule of the common architecture; the growth track's files move to format 5.
+Released 2 January 2027. It changes no contract-facing rule of the common architecture; the growth track's files move to format 5.
 
 ## GTM v6.1.0
 

@@ -14,7 +14,17 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Product management playbook | 1.2.0 | `product-management-v1.2.0` | 1.1.0 |
 | Hardware and firmware playbook | 0.3.0 | `hardware-firmware-v0.3.0` | 0.2.0 |
 
-## GTM 6.2.0 (prepared, not yet published)
+## GTM 6.3.0 (prepared, not yet published)
+
+**A yes lasts, and only what changed asks again.** After a second change, 6.2.0 could count a step as confirmed again although nobody had looked at it; this version carries over only what had your yes.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Universal GTM playbook | 6.3.0 | `gtm-v6.3.0` | 6.2.0 |
+
+Details in the playbook's CHANGELOG.md; the way back is in `docs/release-notes/gtm-v6.3.0.md`.
+
+## GTM 6.2.0 (released 2 January 2027)
 
 **One missing detail no longer stops your day.** A line with a gap waits and everything else goes on, records and questions are written by command, and what you change yourself counts at once.
 

@@ -1,0 +1,262 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "answers",
+ "type": "object",
+ "properties": {
+  "track": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "business": {
+   "type": "string"
+  },
+  "owner": {
+   "type": "string"
+  },
+  "path": {
+   "type": "string",
+   "enum": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "sheet": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "properties": {
+    "approved_by": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "expires": {
+     "type": "string"
+    },
+    "skills": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "may": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "publish",
+       "send",
+       "answer",
+       "follow_up",
+       "run_ads",
+       "spend"
+      ]
+     }
+    },
+    "money_cap": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "per_day": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "approved_by",
+    "date",
+    "expires",
+    "skills",
+    "may",
+    "money_cap",
+    "per_day"
+   ],
+   "additionalProperties": false
+  },
+  "answers": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "version": {
+      "type": "integer"
+     },
+     "value": {},
+     "status": {
+      "type": "string",
+      "enum": [
+       "proposed",
+       "confirmed",
+       "out_of_date"
+      ]
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string"
+        },
+        "source": {
+         "type": "string"
+        },
+        "date": {
+         "type": "string"
+        },
+        "quote": {
+         "type": "string"
+        },
+        "checked_by": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "kind",
+        "source",
+        "date",
+        "quote",
+        "checked_by"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "guess": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "test": {
+        "type": "string"
+       },
+       "by": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "test",
+       "by"
+      ],
+      "additionalProperties": false
+     },
+     "source": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string"
+     },
+     "given_by": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "type": "string",
+        "enum": [
+         "agent",
+         "owner",
+         "buyer"
+        ]
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "role",
+       "name"
+      ],
+      "additionalProperties": false
+     },
+     "confirmed_by": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "date": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "date"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "version",
+     "value",
+     "status",
+     "evidence",
+     "guess",
+     "source",
+     "date",
+     "given_by",
+     "confirmed_by"
+    ],
+    "additionalProperties": false,
+    "anyOf": [
+     {
+      "properties": {
+       "evidence": {
+        "minItems": 1
+       }
+      }
+     },
+     {
+      "properties": {
+       "guess": {
+        "type": "object"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "reopened": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ "required": [
+  "track",
+  "business",
+  "owner",
+  "path",
+  "sheet",
+  "answers",
+  "reopened"
+ ],
+ "additionalProperties": false
+}

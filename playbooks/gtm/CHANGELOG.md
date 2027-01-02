@@ -4,6 +4,27 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v6.2.0 | 2 January 2027
+##### If you are on 6.1.0
+Nothing changes for the playbook's rules. Take an answers file of the 6.1.0 growth track over with `track.py upgrade OLD-FILE NEW-FILE`; the old file is not changed.
+
+##### What is different
+- One missing detail no longer stops your day: a line with a gap is left out and named, and everything else goes on.
+- Records and questions by command: one line for each thing that happens, and nothing to confirm on a normal day.
+- A short command, `TRACK/track`, and `status` prints the next line ready to paste.
+- The same line records what was sent and the price or open amount it quoted, and proposes the usual next step and day.
+- `track.py me NAME` says once who types on a computer. It counts only when a person types at a terminal. Otherwise, without `--by`, progress is kept as "not named" and a change to a decision waits for the owner.
+- What you change yourself counts at once, and the command says what it affects. What an agent proposes is kept apart and counts nowhere until you confirm it.
+- `status` shows each proposal with its old and new value. `confirm` takes only what was shown, and `track.py reject` says no.
+- Signed counts when the owner records it or the signed document is named. Only the owner lowers or withdraws money that counts. In a round one person is one record.
+- `track.py record erase NAME` forgets a person: the sums stay, the name goes.
+- You confirm again only what you approved, not progress.
+- `status` says in one line each when an investor says no, a step to closing changes or the start sheet nears its end.
+- The track's file format is 5.
+
+##### Scripts and example files that changed
+`TRACK/` changed: the scripts, with the new `records.py` and the short command `track`, and the track, schema, skill, vector and example files beside them. The release note lists each with its checksum.
+
 #### v6.1.0 | 2 January 2027
 ##### If you are on 6.0.0
 Nothing changes for the playbook's rules. Take an answers file of the 6.0.0 growth track over with `track.py upgrade OLD-FILE NEW-FILE`; the old file is not changed.

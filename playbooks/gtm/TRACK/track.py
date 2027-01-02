@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import added_up, BIG, KINDS, Refused, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import added_up, BIG, KINDS, Refused, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, name_key, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -788,7 +788,7 @@ NOT_NAMED = "not named"
 
 def reserved(name):
     """Whether a name is the words the program writes for somebody unnamed."""
-    return str(name).strip().casefold() == NOT_NAMED
+    return name_key(name) == NOT_NAMED
 
 
 def is_owner(data, name):

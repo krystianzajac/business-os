@@ -6,6 +6,8 @@ import datetime
 import decimal
 import hashlib
 import json
+import re
+import unicodedata
 
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None), "integer": int}
 BIG = 2 ** 53
@@ -391,3 +393,83 @@ def answer_hash(answer):
     if isinstance(whole["value"], list):
         whole["value"] = [bare(r) if isinstance(r, dict) else r for r in whole["value"]]
     return sha(canonical(whole))
+
+
+# ---------------------------------------------------------------- names: the one place where they are compared
+
+# what is typed where a plain mark was meant
+PLAIN = dict.fromkeys("\u2018\u2019\u201a\u201b\u2032\u02bc\u00b4", "'")
+PLAIN.update(dict.fromkeys("\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033", '"'))
+PLAIN.update(dict.fromkeys("\u2010\u2011", "-"))
+ESCAPE = re.compile(r'\\(u[0-9a-fA-F]{4}|["\\/bfnrt])')
+
+
+def unescaped(marks):
+    """One round of reading what JSON writes as an escape; each character keeps where it stood."""
+    text, out, i = "".join(c for c, _, _ in marks), [], 0
+    for found in ESCAPE.finditer(text):
+        code = found[1]
+        c = chr(int(code[1:], 16)) if len(code) > 1 else code if code in '"\\/' else " "
+        out += marks[i:found.start()] + [(c, marks[found.start()][1], marks[found.end() - 1][2])]
+        i = found.end()
+    return out + marks[i:]
+
+
+def reading(text, cased=False):
+    """(the text as a person reads it, where each of its characters stands in the original). Escapes are undone as often as
+    there are any, letters and their marks are brought to one form, any run of white space is one space, invisible
+    characters are not there, typographic quotation marks are plain ones, and unless cased, capitals are small letters."""
+    marks = [(c, n, n + 1) for n, c in enumerate(text)]
+    for _ in range(32):  # escaped text escaped again, far deeper than any program writes it
+        if not ESCAPE.search("".join(c for c, _, _ in marks)):
+            break
+        marks = unescaped(marks)
+    letters = []
+    for c, start, end in marks:
+        if unicodedata.category(c) in ("Cf", "Cs") or c == "\u034f" or "\ufe00" <= c <= "\ufe0f":
+            continue
+        # a mark, or the second or third part of a Korean syllable, belongs to the letter before it
+        if letters and (unicodedata.category(c)[0] == "M" or "\u1160" <= c <= "\u11ff"):
+            letters[-1] = (letters[-1][0] + c, letters[-1][1], end)
+        else:
+            letters.append((c, start, end))
+    out, spans = [], []
+    for letter, start, end in letters:
+        letter = unicodedata.normalize("NFC", letter)
+        letter = " " if letter.isspace() else PLAIN.get(letter, letter if cased else unicodedata.normalize("NFC", letter.casefold()))
+        if letter == " " and out and out[-1] == " ":
+            spans[-1] = (spans[-1][0], end)
+            continue
+        out += letter
+        spans += [(start, end)] * len(letter)
+    return "".join(out), spans
+
+
+def name_key(name, cased=False):
+    """Two spellings of a name a person reads as one have one key."""
+    return reading(str(name), cased)[0].strip()
+
+
+class Named:
+    """Finds these names, as whole words, in any way of writing them. With cased, capitals count."""
+
+    def __init__(self, names, cased=False):
+        self.cased, self.keys = cased, {name_key(n, cased) for n in names} - {""}
+        longest = sorted(self.keys, key=lambda k: (-len(k), k))
+        self.pattern = re.compile(r"(?<!\w)(?:%s)(?!\w)" % "|".join(map(re.escape, longest))) if longest else None
+
+    def spans(self, text):
+        """Where they stand in the original text."""
+        if not self.pattern:
+            return []
+        read, at = reading(text, self.cased)
+        # never half a letter: a name that ends before a vowel sign is somebody else's
+        return [(at[m.start()][0], at[m.end() - 1][1]) for m in self.pattern.finditer(read) if m.end() == len(at) or at[m.end()] != at[m.end() - 1]]
+
+    def sub(self, word, text):
+        """The text with each of them replaced; a field that holds nothing but the name holds nothing but the word."""
+        if name_key(text, self.cased) in self.keys:
+            return word
+        for start, end in reversed(self.spans(text)):
+            text = text[:start] + word + text[end:]
+        return text

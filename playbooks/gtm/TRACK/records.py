@@ -3,15 +3,17 @@
 Nothing is overwritten: each change is a version with who, when and why, and the newest is the record. Every command
 ends by naming who to contact next and why. Reading is track.in_force, here as everywhere."""
 import datetime
+import difflib
 import decimal
 import json
 import os
 import re
 import shlex
+import unicodedata
 from pathlib import Path
 
 import track as t
-from rules import BIG, Refused, as_date, value_hash
+from rules import BIG, Named, Refused, as_date, name_key, value_hash
 
 SEEN = ("bank", "payment_provider", "accounts")
 DOCUMENT = ("document",)  # what shows a signature: the signed document, never a payment
@@ -82,7 +84,7 @@ def find(args, data):
         raise Refused("say which record: %s" % command(args, which="ID"))
     found = [x for x in held if x[1]["id"] == args.which]
     if not found:
-        found = [x for x in held if not x[1].get("withdrawn") and x[1].get("who", "").casefold() == args.which.strip().casefold()]
+        found = [x for x in held if not x[1].get("withdrawn") and name_key(x[1].get("who", "")) == name_key(args.which)]
     if len(found) != 1:
         why = "no record is called %s" % args.which if not found else "%s is %d records (%s); use the id" % (args.which, len(found), ", ".join(r["id"] for _, r in found))
         raise Refused("%s; this lists them: python3 -I TRACK/track.py record list %s --all" % (why, shlex.quote(args.file)))
@@ -199,7 +201,7 @@ def join_list(args, track, data, audience, sends, value, today):
     qid = block["list"]
     held = (data["answers"] if t.questions(track)[qid]["scope"] == "business" else data["audiences"][audience]["answers"]).get(qid)
     rows = [{"id": r["id"], "cells": dict(r["cells"])} for r in held["value"]] if held else []
-    same = [row["id"] for row in rows if str(row["cells"].get("name", "")).casefold() == value["who"].casefold()]
+    same = [row["id"] for row in rows if name_key(row["cells"].get("name", "")) == name_key(value["who"])]
     if same:
         value["row"] = same[0] if len(same) == 1 else value.get("row")
         return []
@@ -223,15 +225,15 @@ def sent(args, track, data, audience, stage, value, today):
     gone = t.forgotten(track, data)[1]
     rows = [r for r in answer["value"] if (sends["q"], r["id"]) not in gone] if answer else []
     # a message may name them by their line in the list or, written before they were on it, by name
-    theirs = {value.get("row"), value["who"].casefold()} - {None}
+    theirs = {value.get("row"), name_key(value["who"])} - {None}
     fit = [r for r in rows if ("kinds" not in sends or r["cells"].get("kind") in sends["kinds"])
-           and ("for" not in sends or str(r["cells"].get(sends["for"], "")) in theirs or str(r["cells"].get(sends["for"], "")).casefold() in theirs)]
+           and ("for" not in sends or str(r["cells"].get(sends["for"], "")) in theirs or name_key(r["cells"].get(sends["for"], "")) in theirs)]
     if args.sent:
         fit = [r for r in rows if r["id"] == args.sent]
         if not fit:
             raise Refused("no message %s is on the sheet; it has %s" % (args.sent, ", ".join(r["id"] for r in rows) or "none"))
         to = str(fit[0]["cells"].get(sends.get("for"), ""))
-        if "for" in sends and to not in theirs and to.casefold() not in theirs:
+        if "for" in sends and to not in theirs and name_key(to) not in theirs:
             raise Refused("message %s is to somebody else; it is not changed. Name one written to %s." % (args.sent, value["who"]))
     if sends["quotes"] == "open":
         line = t.round_line(track["round"], data["answers"], t.record_rows(track, t.business_records(data)))
@@ -309,7 +311,7 @@ def one_line_each(args, track, data, value, this=None):
     for own in data["audiences"].values():
         for r in own["records"]:
             if r["id"] != this and not r.get("withdrawn") and "erased" not in r and (
-                    r["who"].casefold() == value["who"].casefold() or value.get("row") and r.get("row") == value["row"]):
+                    name_key(r["who"]) == name_key(value["who"]) or value.get("row") and r.get("row") == value["row"]):
                 raise Refused('%s is already record %s; change that one: python3 -I TRACK/track.py record change %s %s --amount "GBP 80000"'
                               % (value["who"], r["id"], r["id"], shlex.quote(args.file)))
 
@@ -324,7 +326,7 @@ def on_the_list(track, data, audience, value):
     block = track.get("round")
     held = block and (data["answers"].get(block["list"]) or data["audiences"][audience]["answers"].get(block["list"]))
     if held and not value.get("row"):
-        same = [row["id"] for row in held["value"] if str(row["cells"].get("name", "")).casefold() == value["who"].casefold()]
+        same = [row["id"] for row in held["value"] if name_key(row["cells"].get("name", "")) == name_key(value["who"])]
         if len(same) == 1:
             value["row"] = same[0]
 
@@ -404,7 +406,7 @@ def list_hint(track, data, audience, record):
     held = block and data["audiences"][audience]["answers"].get(block["list"])
     if not held or record.get("row"):
         return []
-    same = [row["id"] for row in held["value"] if str(row["cells"].get("name", "")).casefold() == record["who"].casefold()]
+    same = [row["id"] for row in held["value"] if name_key(row["cells"].get("name", "")) == name_key(record["who"])]
     return ['%s is line %s of the list; link them: python3 -I TRACK/track.py record change %s --row %s --why "same one" --by "your name"'
             % (record["who"], same[0], record["id"], same[0])] if same else []
 
@@ -590,7 +592,7 @@ def stored_ids(track, data):
 def scrub(value, pattern, word, ids, places, path="", exact=False):
     """A copy with the name replaced in words; places gets (where, the text) for each one."""
     if isinstance(value, str):
-        if exact and value in ids or not pattern.search(value):
+        if exact and value in ids or not pattern.spans(value):
             return value
         places.append((path, value))
         return pattern.sub(word, value)
@@ -669,13 +671,53 @@ def clear_words(track, data):
                         item["quote"] = ""
 
 
+def strings(value, path=""):
+    """(where, the text) of everything written in a file, the names of fields too."""
+    if isinstance(value, str):
+        yield path, value
+    elif isinstance(value, dict):
+        for k, x in value.items():
+            yield path, k
+            yield from strings(x, "%s.%s" % (path, k) if path else k)
+    elif isinstance(value, list):
+        for n, x in enumerate(value):
+            yield from strings(x, "%s.%s" % (path, x.get("id", n) if isinstance(x, dict) else n))
+
+
+def where_named(named, data):
+    """Where the answers file still holds the name. The business's own particulars are not a person's, and an id is no name."""
+    found = [path for path, text in strings({k: v for k, v in data.items() if k not in NOT_SCRUBBED}) if named.spans(text)]
+    return list(dict.fromkeys(path for path in found if ".versions." not in path))
+
+
+def names_them(named, path):
+    """Whether a file beside the answers file holds the name, however it is written there."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    try:
+        return any(named.spans(x) for _, x in strings(json.loads(text)))
+    except (ValueError, RecursionError):
+        return bool(named.spans(text))
+
+
+def closest(who, names):
+    """The names most like this one, for the owner to choose from: by spelling without accents, or by a word they share."""
+    def plain(name):
+        return "".join(c for c in unicodedata.normalize("NFKD", name_key(name)) if not unicodedata.combining(c))
+
+    held = {plain(n): n for n in sorted(names) if not re.fullmatch(r"forgotten person \d+", n)}
+    wanted = set(plain(who).split())
+    shared = [n for key, n in held.items() if wanted & set(key.split())]
+    alike = [held[key] for key in difflib.get_close_matches(plain(who), held, n=3)]
+    return list(dict.fromkeys(alike + shared))[:5]
+
+
 def to_read(data, who):
     """Where a part of the name is still written: nobody but the owner can tell whether it means this person."""
-    parts = [part for part in who.split() if len(part) > 2]
+    parts = [part for part in name_key(who).split() if len(part) > 2]
     if not parts:
         return []
     found = []
-    scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, re.compile(r"(?<!\w)(?:%s)(?!\w)" % "|".join(map(re.escape, parts))), "", (), found)
+    scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, Named(parts), "", (), found)
     places = []
     for path, _ in found:
         answer = re.search(r"answers\.(.+?)\.(value|evidence|guess|source)(?:\.([^.]+))?(\.|$)", path)
@@ -732,40 +774,46 @@ def cmd_erase(args):
         who = args.who.strip()
         if not t.is_owner(data, name):
             raise Refused("%sonly %s has a person forgotten: ask %s." % (why + " And " if why else "", data["owner"], data["owner"]))
-        if not who or re.search(r"(?<!\w)%s(?!\w)" % re.escape(who), data["owner"], re.IGNORECASE):
+        if not name_key(who) or Named([who]).spans(data["owner"]):
             raise Refused("say whose name, other than the owner's: python3 -I TRACK/track.py record erase \"name\" %s" % shlex.quote(args.file))
-        whole = r"(?<!\w)(?:%s)(?!\w)"
         names = names_held(track, data)
-        longer = sorted({n for n in names if n.casefold() != who.casefold() and re.search(whole % re.escape(who), n, re.IGNORECASE)})
+        longer = sorted({n for n in names if name_key(n) != name_key(who) and Named([who]).spans(n)})
         if longer:
             raise Refused("%s is also part of another name (%s): say the whole name of the one person." % (who, ", ".join(longer)))
         # one word only in the spelling their name is written in, so that "will" survives a person called Will; a name of
         # several words in any spelling
-        spellings = sorted({n for n in names if n.casefold() == who.casefold()}) or [who]
-        pattern = re.compile(whole % "|".join(re.escape(n) for n in spellings), re.IGNORECASE if len(who.split()) > 1 else 0)
+        spellings = sorted({n for n in names if name_key(n) == name_key(who)}) or [who]
+        one = len(name_key(who).split()) == 1
+        pattern = Named(spellings, cased=one)
+        alike = Named(spellings)  # for finding the person, and for saying where the name may still stand
         # never a number again: above the highest in the file, and above the erasures its records remember
         erasures = {r["erased"]["at"] for own in data["audiences"].values() for r in own["records"] if "erased" in r}
         number = 1 + max([len(erasures)] + [int(n) for n in re.findall(r"forgotten person (\d+)", json.dumps(data))])
         word = "forgotten person %d" % number
         places, ids = [], stored_ids(track, data)
         scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, places)
-        if len(who.split()) == 1 and not args.yes:
+        here = len([where for where, _ in places if ".versions." not in where])
+        if not places and not args.yes:
+            close = closest(who, names)
+            raise Refused('nothing here is called "%s", so nothing is forgotten.%s If that is the name, and only files beside this one or '
+                          'a run still open hold it, add --yes.' % (who, " The closest names here: %s. Say which one you mean." % ", ".join(close) if close else ""))
+        if one and not args.yes:
             lines = []
             for where, text in places:
-                found = pattern.search(text)
+                start, end = pattern.spans(text)[0]
                 if ".versions." not in where:
-                    lines.append("  %s: %s" % (where, " ".join(text[max(0, found.start() - 30):found.end() + 30].split())))
+                    lines.append("  %s: %s" % (where, " ".join(text[max(0, start - 30):end + 30].split())))
             raise Refused("%s is one word, so look first. These places change:\n%s\nThen: python3 -I TRACK/track.py record erase %s %s%s --yes" % (
                 who, "\n".join(lines), shlex.quote(who), shlex.quote(args.file), " --by " + shlex.quote(args.by) if args.by else ""))
         before = standing_on(track, data)
-        gone = [p["id"] for p in data.get("proposals", []) if pattern.search(json.dumps(p["value"], ensure_ascii=False))]
+        gone = [p["id"] for p in data.get("proposals", []) if pattern.spans(json.dumps(p["value"], ensure_ascii=False))]
         data["proposals"] = [p for p in data.get("proposals", []) if p["id"] not in gone]
         stamp = {"by": name, "at": t.moment()}
         records = 0
         for own in data["audiences"].values():
             for r in own["records"]:
                 versions = r.get("versions") or [{"by": data["owner"], "at": t.moment(), "why": "as found", "value": t.value_of(r)}]
-                if "erased" in r or not any(v["value"].get("who", "").casefold() == who.casefold() for v in versions):
+                if "erased" in r or not any(name_key(v["value"].get("who", "")) == name_key(who) for v in versions):
                     continue
                 records += 1
                 for held in [r] + [v["value"] for v in versions]:
@@ -785,8 +833,13 @@ def cmd_erase(args):
         folder = Path(args.file).resolve().parent
         runs.forget_in_open_runs(track, data, folder)
         still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
-                       if p != Path(args.file).resolve() and pattern.search(p.read_text(encoding="utf-8", errors="replace")))
-        lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file. The sums stay." % (who, records)]
+                       if p != Path(args.file).resolve() and names_them(alike, p))
+        lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file (%d place%s). The sums stay."
+                 % (who, records, here, "" if here == 1 else "s")]
+        # the file itself, read once more as it will be saved
+        left = where_named(alike, data)
+        if left:
+            lines.append("The name, or a word spelled like it, still stands in this file at: %s. Read these and change them yourself." % ", ".join(left))
         read = to_read(data, who)
         if read:
             lines.append("Please read these yourself: %s." % ", ".join(read))
@@ -835,7 +888,7 @@ def questions_command(args):
             rows.append({"id": "q%d" % number, "cells": {"asked_on": today.isoformat(), "who": args.who, "question": args.asks, "status": "waiting", "changes": args.changes}})
             lines = ["Question from %s written down." % args.who] + (["New approaches wait until it is answered."] if args.changes == "yes" else [])
         else:
-            waiting = [r for r in rows if r["cells"].get("status") != "answered" and str(r["cells"].get("who", "")).casefold() == args.who.strip().casefold()]
+            waiting = [r for r in rows if r["cells"].get("status") != "answered" and name_key(r["cells"].get("who", "")) == name_key(args.who)]
             if not waiting:
                 raise Refused("no question from %s is waiting; status lists them: python3 -I TRACK/track.py status %s" % (args.who, shlex.quote(args.file)))
             if not (args.answer or "").strip():

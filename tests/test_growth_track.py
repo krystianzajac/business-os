@@ -227,7 +227,7 @@ class Rules(Case):
                 elif a["do"] == "marks":
                     records = data["audiences"][a.get("audience", buyer)]["confirmations"]
                     held = {key: mark for record in records.values() for key, mark in record.get("stale", {}).items()}
-                    self.assertEqual({"waiting": sorted(k for k in held if not held[k]["kept_by"]), "kept": sorted(k for k in held if held[k]["kept_by"])},
+                    self.assertEqual({"waiting": sorted(k for k in held if not held[k].get("kept_by")), "kept": sorted(k for k in held if held[k].get("kept_by"))},
                                      {"waiting": a["waiting"], "kept": a["kept"]}, vector["name"])
                     for key, places in a.get("waited_on", {}).items():
                         self.assertEqual(held[key].get("waited_on"), places, vector["name"])

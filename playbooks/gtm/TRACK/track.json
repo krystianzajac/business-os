@@ -3,7 +3,7 @@
  "format": 4,
  "id": "gtm-growth",
  "name": "Selling",
- "track_version": "4.0.0",
+ "track_version": "4.1.0",
  "audience": {
   "id": "buyer",
   "one": "Buyer",
@@ -2163,6 +2163,7 @@
    "rules": [
     {
      "id": "scoreboard.r8",
+     "range": "business",
      "kind": "filled",
      "q": "@records",
      "columns": [
@@ -2178,6 +2179,7 @@
     },
     {
      "id": "scoreboard.r9",
+     "range": "business",
      "kind": "filled",
      "q": "@records",
      "columns": [

@@ -251,6 +251,57 @@ class Versions(unittest.TestCase):
         self.assertEqual(errors(), [])
         self.assertIn("is not '%s', which commit" % manifest, "".join(errors(manifest_sha256="d" * 64)))
         self.assertIn("is the manifest hash of", "".join(errors(manifest_sha256="c" * 64)))
+        # the record may leave these two out; what it says is still checked
+        self.assertEqual(errors(manifest_sha256=None, file_count=None), [])
+        # a misspelt ZIP name is found, and so is the SHA-256 it was hiding
+        found = "".join(errors(asset={"name": "Coding-Playbok-v98.0.1.zip", "sha256": "e" * 64}))
+        self.assertIn("asset name 'Coding-Playbok-v98.0.1.zip' is not '%s'" % name, found)
+        self.assertIn("differs from the one coding-v98.1.0-rc.1.md gives", found)
+        note.write_text("Go back by downloading the earlier ZIP.\n", encoding="utf-8")
+        self.assertIn("gives no SHA-256 for %s" % name, "".join(errors()))
+
+    def test_a_candidate_handed_out_later_is_not_the_last_published_version(self):
+        git = lambda *args: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                            "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+        git("init", "-q")
+        self.edit("releases.json", "coding", version="98.0.1", tag="coding-v98.0.1", file_count=7)
+        git("add", "releases.json")
+        git("commit", "-q", "-m", "released")
+        # the tag of 98.0.1 points at a commit whose entry already holds the next candidate
+        self.edit("releases.json", "coding", version="98.1.0-rc.1", tag="coding-v98.1.0-rc.1", file_count=8)
+        git("commit", "-qam", "candidate")
+        git("tag", "coding-v98.0.1")
+        then, source, _ = check_versions.entry_of_release(self.tmp, "coding", "98.0.1")
+        self.assertEqual((then["version"], then["file_count"], source.split()[0]), ("98.0.1", 7, "commit"))
+
+    def test_every_real_last_published_record_says_its_manifest_and_file_count(self):
+        for package in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]:
+            if "last_published" in package:
+                with self.subTest(package["id"]):
+                    self.assertTrue(package["last_published"].get("manifest_sha256"))
+                    self.assertTrue(package["last_published"].get("file_count"))
+
+    def test_a_track_file_with_new_words_needs_a_new_number(self):
+        git = lambda *args: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                            "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+        git("init", "-q")
+        self.edit("releases.json", "gtm", version="98.0.1", tag="gtm-v98.0.1")
+        git("add", "releases.json", "playbooks/gtm/TRACK")
+        git("commit", "-q", "-m", "released")
+        git("tag", "gtm-v98.0.1")
+        self.edit("releases.json", "gtm", version="98.1.0", status="release prepared", published=False, tag="gtm-v98.1.0",
+                  last_published={"version": "98.0.1", "tag": "gtm-v98.0.1"})
+        errors = lambda: [line for line in self.run_check()[1].splitlines() if "track_version" in line]
+        self.assertEqual(errors(), [])
+        for name in ("track.json", "tracks/raise.json"):
+            file = self.tmp / "playbooks/gtm/TRACK" / name
+            file.write_text(file.read_text(encoding="utf-8").replace("Time kills deals!", "Time kills every deal!"), encoding="utf-8")
+        self.assertEqual(len(errors()), 2)
+        file = self.tmp / "playbooks/gtm/TRACK/track.json"
+        held = json.loads(file.read_text(encoding="utf-8"))
+        file.write_text(json.dumps(dict(held, track_version="99.0.0")), encoding="utf-8")
+        self.assertEqual(len(errors()), 1)
+        self.assertIn("tracks/raise.json", errors()[0])
 
     # Item 1: every package type states its version in its entry, its notice and its own files.
     def test_non_playbooks_need_an_entry_line_and_a_notice(self):

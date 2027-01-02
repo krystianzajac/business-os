@@ -101,6 +101,7 @@ def made_hashes(held):
 def broken(rule, seen):
     """The smallest change to a good set of answers that the rule exists to catch."""
     answers = copy.deepcopy(seen["answers"])
+    rule = rules.in_range(rule)
     kind, q = rule["kind"], rule["q"]
     value = answers[q]["value"]
     rows = [r for r in value if isinstance(r, dict) and all(r["cells"].get(c) in v for c, v in rule.get("where", {}).items())] if isinstance(value, list) else []
@@ -161,12 +162,19 @@ class Rules(Case):
         buyer = file["audience"]
         for vector in file["vectors"]:
             data, day = copy.deepcopy(file["before"][vector["before"]]), rules.as_date(vector["today"])
+            made = copy.deepcopy(self.track)
+            for q in (q for step in made["steps"] for q in step["questions"]):
+                if q["id"] == vector.get("evidence_required"):
+                    q["evidence"] = True
             track.check_answers(self.track, data)
             for a in vector["do"]:
                 if a["do"] == "answer":
                     track.do_answer(self.track, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
                 elif a["do"] == "agent_answer":
                     item = {"value": a["value"], "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-02", "quote": "", "checked_by": None}]}
+                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                elif a["do"] == "agent_guess":
+                    item = {"value": a["value"], "guess": a["guess"]}
                     track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
                 elif a["do"] == "confirm":
                     track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
@@ -177,8 +185,12 @@ class Rules(Case):
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
             with self.subTest(vector["name"]):
-                rows = track.status(self.track, data, buyer, day)
+                rows = track.status(made, data, buyer, day)
                 self.assertEqual({r["step"]: r["state"] for r in rows}, vector["after"])
+                for row in rows:
+                    wanted = vector.get("next_question", {}).get(row["step"])
+                    if wanted:
+                        self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
                 if "needs_open" in vector:
                     self.assertEqual({r["step"]: r["needs_open"] for r in rows if r["needs_open"]}, vector["needs_open"])
 

@@ -25,6 +25,8 @@ Standard library only, read-only, no credentials. Rules:
      values are the ones that release had: none is the entry's own manifest hash, its manifest hash, file count and tag
      are those of the version's tag (without a tag: of the newest commit that had the version), and its ZIP SHA-256 is
      the one the release notes give.
+  5a2. A track file (TRACK/track.json, TRACK/tracks/*.json) that differs from the one last released carries a new
+     track_version, wording included.
   5b. A candidate that has been handed out (its tag or ZIP is published) is recorded in "candidate_release" on its
      unpublished releases.json entry: version (the entry's own), tag, release URL, release date, the full commit the tag
      points at, and the ZIP (name and SHA-256). It never makes the entry "released" or published. The record may exist only
@@ -201,7 +203,7 @@ def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
 
 
-def entry_of_release(root: Path, pid: str, version) -> tuple[dict, str]:
+def entry_of_release(root: Path, pid: str, version) -> tuple[dict, str, str]:
     """The package's releases.json entry as that version had it, and where it was read: at the version's tag, or else
     in the newest commit of this history whose entry had the version. Nothing where the repository has neither."""
     def entry_at(ref: str) -> dict:
@@ -215,17 +217,36 @@ def entry_of_release(root: Path, pid: str, version) -> tuple[dict, str]:
 
     tag = f"{pid}-v{version}"
     then = entry_at(f"refs/tags/{tag}")
-    if then:
-        return then, f"the tag {tag}"
+    if then.get("version") == version:
+        return then, f"the tag {tag}", f"refs/tags/{tag}"
     for commit in git(root, "log", "--full-history", "--date-order", "--format=%H", "--", "releases.json").stdout.split():
         then = entry_at(commit)
         if then.get("version") == version:
-            return then, f"commit {commit[:8]}"
-    return {}, ""
+            return then, f"commit {commit[:8]}", commit
+    return {}, "", ""
+
+
+def track_number_errors(root: Path, pid: str, entry: dict, reg: dict) -> list[str]:
+    """A track file that differs from the one last released has a new track_version, wording included."""
+    version = entry.get("version") if entry.get("published") is True else (entry.get("last_published") or {}).get("version")
+    base = root / str(reg.get("path") or "") / "TRACK"
+    if not version or not base.is_dir():
+        return []
+    _, source, ref = entry_of_release(root, pid, version)
+    errs = []
+    for file in [base / "track.json", *sorted((base / "tracks").glob("*.json"))] if ref else []:
+        name = file.relative_to(root).as_posix()
+        shown = git(root, "show", f"{ref}:{name}")
+        if shown.returncode or not file.is_file() or shown.stdout == file.read_text(encoding="utf-8"):
+            continue
+        number = json.loads(file.read_text(encoding="utf-8")).get("track_version")
+        if number == json.loads(shown.stdout).get("track_version"):
+            errs.append(f"{name}: differs from what {source} released, under the same track_version {number}: give it a new one")
+    return errs
 
 
 def last_published_value_errors(root: Path, pid: str, entry: dict) -> list[str]:
-    """Rule 5a, the values: "last_published" holds what that version's release really had. It is held to the entry as
+    """Rule 5a, the values: "last_published" holds what that version's release really had, its ZIP's name worked out apart from the record. It is held to the entry as
     that version had it (entry_of_release), and to the SHA-256 that the notes of that version and of the entry's give for its ZIP, where
     the repository has them."""
     rec = entry.get("last_published")
@@ -234,20 +255,29 @@ def last_published_value_errors(root: Path, pid: str, entry: dict) -> list[str]:
     where = f"releases.json {pid}: last_published"
     asset = rec.get("asset") if isinstance(rec.get("asset"), dict) else {}
     own, errs = entry.get("manifest_sha256"), []
+    then, source, _ = entry_of_release(root, pid, rec.get("version"))
+    # the ZIP's name is worked out from the folder name in it, never taken from the record that is being checked
+    stem = re.sub(r"[ _]+v[0-9][0-9A-Za-z.-]*$", "", str(then.get("archive_root") or entry.get("archive_root")))
+    expected = re.sub(r"[ _]+", "-", f"{stem} v{rec.get('version')}") + ".zip"
+    if asset.get("name") != expected:
+        errs.append(f"{where} asset name {asset.get('name')!r} is not {expected!r}")
     for name, value in (("manifest_sha256", rec.get("manifest_sha256")), ("asset sha256", asset.get("sha256"))):
         if own and value == own:
             errs.append(f"{where} {name} is the manifest hash of {entry.get('version')}, not a value of {rec.get('version')}")
-    then, source = entry_of_release(root, pid, rec.get("version"))
     for name in ("manifest_sha256", "file_count", "tag"):
-        if then.get(name) is not None and rec.get(name) != then[name]:
+        # manifest_sha256 and file_count may be left out of the record; what it does say must be right
+        if then.get(name) is not None and (rec.get(name) is not None or name == "tag") and rec.get(name) != then[name]:
             errs.append(f"{where} {name} {rec.get(name)!r} is not {then[name]!r}, which {source} has")
     for version in (rec.get("version"), entry.get("version")):
         note = root / "docs" / "release-notes" / f"{pid}-v{version}.md"
-        if not (asset.get("name") and note.is_file()):
+        if not note.is_file():
             continue
-        stated = re.findall(re.escape(str(asset["name"])) + r"`[^\n]*?SHA-256 `([0-9a-f]{64})`", note.read_text(encoding="utf-8"))
+        stated = re.findall(re.escape(expected) + r"`[^\n]*?SHA-256 `([0-9a-f]{64})`", note.read_text(encoding="utf-8"))
         if any(value != asset.get("sha256") for value in stated):
-            errs.append(f"{where} asset sha256 differs from the one {note.name} gives for {asset['name']}")
+            errs.append(f"{where} asset sha256 differs from the one {note.name} gives for {expected}")
+        # the notes of the version being released say how to go back, so they must give this ZIP's SHA-256
+        if not stated and version == entry.get("version"):
+            errs.append(f"{where}: {note.name} gives no SHA-256 for {expected}")
     return errs
 
 
@@ -407,7 +437,7 @@ def main(argv: list[str] | None = None) -> int:
         if p.get("candidate_release") is not None:
             errs += candidate_release_errors(root, pid, p, reg_entry, str(rel.get("repository", "")), readme)
         if reg_entry.get("path"):
-            errs += freeze_errors(root, pid, p, reg_entry)
+            errs += freeze_errors(root, pid, p, reg_entry) + track_number_errors(root, pid, p, reg_entry)
         elif p.get("candidate_release") is not None:
             errs.append(f"releases.json {pid}: candidate_release, but no packages.json entry with a path")
         tag = p.get("tag")

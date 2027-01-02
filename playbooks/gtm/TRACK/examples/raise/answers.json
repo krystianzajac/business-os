@@ -3,7 +3,7 @@
  "format": 4,
  "track": {
   "id": "raise",
-  "version": "2.0.0"
+  "version": "2.1.0"
  },
  "business": "Hartwell Bicycle Lockers (invented)",
  "owner": "Robin Vale",
@@ -257,7 +257,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-d870ad38",
+   "source": "run 20270102T055140Z-e05c4f64",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -295,7 +295,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-d870ad38",
+   "source": "run 20270102T055140Z-e05c4f64",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -443,7 +443,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-225da1ac",
+   "source": "run 20270102T055140Z-e806d231",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -554,7 +554,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-5513f2d5",
+   "source": "run 20270102T055140Z-700ab0db",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -576,7 +576,8 @@
       "question": "Who owns the locker designs?",
       "status": "answered",
       "answer": "The company does. The assignment from the designer is in the shared folder.",
-      "answered_on": "2027-01-04"
+      "answered_on": "2027-01-04",
+      "changes": "no"
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -592,7 +593,8 @@
       "question": "Is the new supplier signed?",
       "status": "answered",
       "answer": "Yes, on 12 December 2026. First units are due on 15 March 2027.",
-      "answered_on": "2027-01-04"
+      "answered_on": "2027-01-04",
+      "changes": "yes"
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -612,7 +614,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-ffea2dab",
+   "source": "run 20270102T055140Z-c227905c",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -698,7 +700,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-af525076",
+   "source": "run 20270102T055140Z-def72607",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -748,7 +750,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T053254Z-e2bb8ae7",
+   "source": "run 20270102T055140Z-225625c2",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -834,7 +836,7 @@
     "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
     "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
     "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145",
-    "waiting.questions": "d884400d953ec5059cd5b2eaf892017c37317d3a4d98563158923ff657f9fefb"
+    "waiting.questions": "c9fa4898a6a9843fee9490e10684965530a76c0485bc28846c555528e1cf6ae6"
    }
   },
   "ask": {
@@ -854,8 +856,7 @@
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
     "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
     "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
-    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145",
-    "waiting.questions": "d884400d953ec5059cd5b2eaf892017c37317d3a4d98563158923ff657f9fefb"
+    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145"
    }
   },
   "scoreboard": {

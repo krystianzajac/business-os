@@ -122,11 +122,11 @@
  "files": [
   {
    "path": "playbooks/gtm/TRACK/track.json",
-   "sha256": "ce002781ac0d6220f030e5f55ca486dad12acbc6f62da7afcfb37e77495ed049"
+   "sha256": "eb96ad2dbe71cb100560f07da350b578f4d599c2b3759876f76761ba742ea528"
   },
   {
    "path": "playbooks/gtm/TRACK/tracks/raise.json",
-   "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+   "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/answers.schema.json",
@@ -142,15 +142,15 @@
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/track.schema.json",
-   "sha256": "783130d9839b6d167f5ff89d9923ef959d04877b7ac56660e6be3b89747f4f98"
+   "sha256": "ef4c0e60616d185d0012076ee2f52199cef19c3a625e27200734c0c922eda711"
   },
   {
    "path": "playbooks/gtm/TRACK/skills/raise.json",
-   "sha256": "b0defe1249885e90ca085029e3a5c6162f2c4a31b74c21480e79606bc13bcbb6"
+   "sha256": "f98c6cf837dc233bf968dfc2b46f5e37797341c55452bdde5db5d0f72cac5a7e"
   },
   {
    "path": "playbooks/gtm/TRACK/skills/sales.json",
-   "sha256": "f653786c0ef5f99c40cb66c8fa51844b868187b365a66b1655121c04cb40b41e"
+   "sha256": "df76cd76cc8cd8272343a14877fc0b57dde51cd296824c4d4c58a44e01770e76"
   },
   {
    "path": "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",

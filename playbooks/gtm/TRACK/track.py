@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import BIG, Refused, answer_hash, as_date, canonical, check_value, decide, is_money, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import BIG, Refused, answer_hash, as_date, canonical, cells, check_value, decide, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -239,6 +239,11 @@ def check_records(track, records):
             raise Refused("record %s: an amount has a currency" % r["id"])
 
 
+def business_records(data):
+    """Every audience's records: what a round, or a business's own step, is about."""
+    return [r for name in sorted(data["audiences"]) for r in data["audiences"][name]["records"]]
+
+
 def view(data, audience, track=None):
     """One audience's picture: the business's answers and the audience's own. The answers are the same objects, not copies."""
     own = data["audiences"][audience]
@@ -246,6 +251,7 @@ def view(data, audience, track=None):
     merged["answers"]["@audience"] = {"value": audience}
     if track:
         merged["answers"]["@records"] = {"value": record_rows(track, own["records"]), "evidence": []}
+        merged["answers"]["@business_records"] = {"value": record_rows(track, business_records(data)), "evidence": []}
     return dict(merged, path=own["path"], owner=data["owner"], created=data["created"], audience=audience)
 
 
@@ -314,6 +320,7 @@ def zone_of(name):
 
 def covered(rule):
     """What a rule reads and a waiver of it covers: answers, and the list of records."""
+    rule = in_range(rule)
     return [x for x in (rule.get("q"), rule.get("max_q"), rule.get("min_q"), rule.get("to", {}).get("q"), rule.get("plus", {}).get("q")) if x and x != "@audience"]
 
 
@@ -409,13 +416,16 @@ def step_state(track, seen, step, today, done):
         why += "; waived by the owner: " + ", ".join(waived)
     if not question and wrong and state in ("out_of_date", "in_work"):
         # every answer is there and one falls short: that is the question to put again
-        short = next((r.get("q") for r in step["rules"] if r["id"] == wrong[0]["rule"]), None)
+        first = wrong[0]["rule"]
+        short = first.partition(":")[2] if first.startswith("answered:") else next((r.get("q") for r in step["rules"] if r["id"] == first), None)
         again = next((q for q in mine if q["id"] == short), None)
     else:
         again = question
     ask = None
     if again and state != "blocked":
         ask = {"id": again["id"], "ask": again["ask"], "who": again["who"], "paste": again["paste"]}
+        if again is not question:
+            ask["missing"] = wrong[0]["why"]
     # since when it has waited, and on whom
     since = max([seen["created"]] + [seen["confirmations"][n]["date"] for n in step["needs"] if n in seen["confirmations"]]
                 + [a["date"] for a in held])
@@ -692,6 +702,17 @@ def longest_wait(still, today):
             return dict({k: r[k] for k in ("audience", "id", "who", "since", "next_step", "next_step_by")}, days=(today - as_date(r["since"])).days)
 
 
+def questions_to_us(track, data):
+    """What somebody asked us and we have not answered, the oldest first; holds says whether new approaches wait for it."""
+    block = track.get("questions_to_us")
+    answer = block and data["answers"].get(block["q"])
+    if not answer:
+        return []
+    found = matching([cells(r) for r in answer["value"]], {"where": block["open"]})
+    return sorted(({"since": r.get("asked_on"), "who": r.get("who", ""), "question": r.get("question", ""),
+                    "holds": bool(matching([r], {"where": block["holds"]}))} for r in found), key=lambda a: a["since"] or "")
+
+
 def counted_lately(track, records, today, days=7):
     """Money that counts and reached its stage in the last days, today included, by currency."""
     return counted(track, [r for r in records if 0 <= (today - as_date(r["since"])).days < days])
@@ -737,12 +758,13 @@ def cmd_status(args):
         lines.append("Waiting, oldest first:")
         lines += ["  since %s  %-11s for the %s%s" % (r["since"], r["step"], r["waiting_for"], ", audience " + r["audience"] if len(names) > 1 else "") for r in waiting]
     today = day(args, data)
-    still = open_records(track, data, names)
+    # a round is the business's: whom to contact is not a matter of which audience was picked
+    still = open_records(track, data, sorted(data["audiences"]) if "round" in track else names)
     contact = [r for r in still if r["next_move"] == "us"]
     line = None
     if "round" in track:
         # the target is the business's, so every audience's records count towards it
-        line = round_line(track["round"], data["answers"], record_rows(track, [r for own in data["audiences"].values() for r in own["records"]]))
+        line = round_line(track["round"], data["answers"], record_rows(track, business_records(data)))
         if line:
             lines.append(round_text(line))
     told = notices(track, data, names, today)
@@ -752,6 +774,11 @@ def cmd_status(args):
     wait = longest_wait(still, today)
     if not wait and any(own["records"] for own in data["audiences"].values()):
         lines.append("Nobody is waiting for us.")
+    asked = questions_to_us(track, data)
+    if asked:
+        lines.append("Questions waiting for our answer, oldest first:")
+        lines += ["  since %s  %s: %s (%s)" % (a["since"] or "no day written", a["who"], a["question"],
+                                              "new approaches wait for this answer" if a["holds"] else "new approaches go on") for a in asked]
     if contact:
         lines.append("To contact next, waiting longest first:")
         lines += ["  since %s  %s: %s%s" % (r["since"], r["who"], r["next_step"] or "no next step written",

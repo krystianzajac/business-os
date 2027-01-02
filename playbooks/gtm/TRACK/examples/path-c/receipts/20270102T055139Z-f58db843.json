@@ -1,11 +1,11 @@
 {
  "format": 4,
- "run": "20270102T053253Z-24a71d7a",
+ "run": "20270102T055139Z-f58db843",
  "business": "Pawprint Liners (invented)",
  "audience": "dog-owners",
  "track": {
-  "version": "4.0.0",
-  "sha256": "ce002781ac0d6220f030e5f55ca486dad12acbc6f62da7afcfb37e77495ed049"
+  "version": "4.1.0",
+  "sha256": "eb96ad2dbe71cb100560f07da350b578f4d599c2b3759876f76761ba742ea528"
  },
  "step": {
   "id": "offer",
@@ -30,37 +30,37 @@
   {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "fa96e83f83ffc241a86027a42095075930be7ed4c31c3ad0e202876d1eb3d2b2"
+   "sha256": "a2769052a765dd3ac560173828564b7d84c53581ef74dcdb210fc194b7286af4"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "7f426413bbae51fa3d7a77f1cf3560b35c03ccac22c6c79ef7bc7711bf632148"
+   "sha256": "85ac6bfbdb7980d1c2033bbe4ba8f6b38ed555858b91e5ccfd8a7099d636cf27"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "1b1e7ac3258069da212867dee13c064c99a53e90f447697dd80f526d45f454ef"
+   "sha256": "f63bb3331aac6583694980eeeb350c6b862cf709f5f6416181d89ccd4928a0c5"
   },
   {
    "id": "buyer.places",
    "version": 1,
-   "sha256": "928839c1873a952e640bb274ec0d4c38852c9e825631bab6b776c5a3a6e6c6ea"
+   "sha256": "58a0692fef115880e3c7a539bf48ec2c230560b05d9be0acb0ff787e395fd654"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "fe8e674f3aa567aa337391f02d2f4508bb4792fc816cb2f12b1e44c3c692b64d"
+   "sha256": "4f3ff154088efedf0990d63e22415fd364013348d63783132ed10e3148ae33f1"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "03f5f1e07d37a4bbc788680ab89d3c64538cc31129c0b4676c68196b95f25180"
+   "sha256": "c2ed8974ecc4b1fed003c1a5e129739ff4cd3f352f736aa57c61d454db6eefb0"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "62a90bea405b3e5a6b55a57c13e0009de8e83a4146501d15dd51e245d0dc3ae5"
+   "sha256": "9af5048bc42c5d5067ce13a14e229ff3932c99cc24f546e8cd576eccf606beeb"
   },
   {
    "id": "buyer.turn_away",
@@ -70,17 +70,17 @@
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "e41dc526b5c8e35e412dc9126ebf27006d094039f3a1d63bf60fb86b8a353c92"
+   "sha256": "bc3148c2206dcb9690365c8a98365ac5300cbeb99d7da76bcf12df40a8973a88"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "217a9fbc384e560c5f2a1f0ca651879916be5374c69cc9ecd02bdb78182933e1"
+   "sha256": "a75150ab361ace0d7ecb1dd4fa3e6dfddaa3d5d9ea5e4b4ba133645867ba156e"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "0d27cfc8ab45d981607d9c270eb034a68bfccc81bf3ce09de3a4d35d9e08cf06"
+   "sha256": "dd32413d374104128e30e53d153ba93c46104237a886121fd2c471971c37b7ba"
   },
   {
    "id": "buyer.worth",
@@ -95,12 +95,12 @@
   {
    "id": "journey.map",
    "version": 1,
-   "sha256": "fc17b33e5618b81cb7c30b78650b2b9d63cee8d8ebb4e09f31fc05b11febb0dc"
+   "sha256": "678ae607f92dd4736cc56c2fad8e5cf3393ba3463f0aa282218999bf6bc91c34"
   },
   {
    "id": "journey.repairs",
    "version": 1,
-   "sha256": "bdcce8187af33c26b28daab22a05a52da8c0d275d434673c3faecdf2d9445251"
+   "sha256": "45092f96f4923c303f829ca268e50bceb4815918b50bd459061ea8eecc40856c"
   },
   {
    "id": "offer.used_by",
@@ -118,10 +118,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T05:32:53Z",
- "end": "2027-01-02T05:32:53Z",
+ "start": "2027-01-02T05:51:39Z",
+ "end": "2027-01-02T05:51:39Z",
  "result": {
-  "path": "receipts/20270102T053253Z-24a71d7a.output.json",
+  "path": "receipts/20270102T055139Z-f58db843.output.json",
   "sha256": "cf58a9fb782a4d1d8147a2095a1760fb1e2eda0e31381308592a6a701d7aabbc"
  },
  "checks": [

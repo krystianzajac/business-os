@@ -7,7 +7,7 @@ import secrets
 from pathlib import Path
 
 import track as t
-from rules import BIG, Refused, answer_hash, as_date, is_money, portable, sha, shape
+from rules import BIG, Refused, answer_hash, as_date, decide, is_money, portable, sha, shape
 
 KINDS = ("publish", "send", "answer", "follow_up", "run_ads", "spend")
 MESSAGES = ("send", "follow_up")  # what counts towards the daily maximum; an answer to a buyer who wrote does not
@@ -109,11 +109,23 @@ def limits_of(data, audience, step):
     return limits
 
 
+def held_back(data, audience, step, today):
+    """The rule that holds this step's sending: one marked "holds" that fails and that the owner has not waived."""
+    seen = t.view(data, audience)
+    for rule in step["rules"]:
+        if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed":
+            waiver = seen["waived"].get(rule["id"])
+            if not (waiver and waiver["covered"] == t.hashes(seen, waiver["covered"])):
+                return rule
+
+
 def draft_only(data, audience, step, today):
     """Why a run of this step may not act on this day, or None where the start sheet lets it."""
     sheet, name, limits = data["sheet"], step["skill"]["name"], limits_of(data, audience, step)
     end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date, default=None)
+    held = held_back(data, audience, step, today)
     return ("this step needs no start sheet" if not step["needs_sheet"] else
+            "an open question holds it: %s" % held["say"].rstrip(".") if held else
            "there is no start sheet" if not sheet else
            "the time allowed ended on %s" % end if today > as_date(end) else
            "the start sheet does not name the skill %s" % name if name not in sheet["skills"] else
@@ -157,7 +169,7 @@ def build_pack(track, data, audience, step, today):
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
                           for q in step["questions"] if t.applies(q, seen["path"])],
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
-            "records": data["audiences"][audience]["records"],
+            "records": t.business_records(data) if t.of_business(step) else data["audiences"][audience]["records"],
             "answers": {q: plain(a["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
             "limits": limits, "authority": authority(data, audience, step, today), "skill": skill_bundle(track, step),
             "hand_back": {"answers": {"<question id>": {"value": "...", "source": "...", "guess": None, "evidence": [
@@ -540,6 +552,8 @@ def cmd_settle(args):
             raise Refused("only %s settles a run" % data["owner"])
         if "settled" in receipt:
             raise Refused("run %s is already settled" % args.run_id)
+        if still_open and not may_act(receipt):
+            raise Refused("run %s was draft only, so there is nothing to settle: it can simply be ended" % args.run_id)
         if not (still_open or unsettled(receipt, t.day(args, data))):
             raise Refused("run %s is not unsettled: there is nothing to settle" % args.run_id)
         effects = t.read_json(args.effects, track["limits"]["result"], "the effects")

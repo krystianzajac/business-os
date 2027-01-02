@@ -3,14 +3,14 @@
  "format": 4,
  "id": "raise",
  "name": "Raising",
- "track_version": "2.0.0",
+ "track_version": "2.1.0",
  "audience": {
   "id": "round",
   "one": "Round",
   "many": "Rounds"
  },
  "due_first": {
-  "investor_asked": "An investor is waiting for an answer: answer before anybody new is approached."
+  "investor_asked": "An investor is waiting for an answer: answer now. If the answer changes what other investors may be told, mark it yes: new approaches wait for it."
  },
  "limits": {
   "text": 4000,
@@ -159,6 +159,19 @@
   "gone": [
    "no"
   ]
+ },
+ "questions_to_us": {
+  "q": "waiting.questions",
+  "open": {
+   "status": [
+    "waiting"
+   ]
+  },
+  "holds": {
+   "changes": [
+    "yes"
+   ]
+  }
  },
  "steps": [
   {
@@ -694,6 +707,7 @@
      "say": "Signed money and the rest of the list add up to the target or more.",
      "column": "amount",
      "min_q": "round.target",
+     "range": "business",
      "plus": {
       "q": "@records",
       "column": "amount",
@@ -872,7 +886,7 @@
    "name": "Open questions",
    "version": 1,
    "needs_sheet": true,
-   "purpose": "Answer every investor who is waiting for us, oldest first, before anybody new is approached.",
+   "purpose": "Answer every investor who is waiting for us, oldest first.",
    "needs": [
     "story"
    ],
@@ -890,7 +904,7 @@
    ],
    "number": {
     "what": "Questions waiting for our answer",
-    "rule": "While any question is open, nobody new is approached."
+    "rule": "Answer the oldest first. Only a question whose answer changes what other investors may be told holds new approaches."
    },
    "questions": [
     {
@@ -952,6 +966,21 @@
        "id": "answered_on",
        "name": "Answered on",
        "type": "date"
+      },
+      {
+       "id": "changes",
+       "name": "Does the answer change what other investors may be told: terms, numbers or a fact in the story",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "yes",
+         "name": "yes"
+        },
+        {
+         "id": "no",
+         "name": "no"
+        }
+       ]
       }
      ]
     }
@@ -978,12 +1007,13 @@
      "id": "waiting.r3",
      "kind": "filled",
      "q": "waiting.questions",
-     "say": "Each question says when, who and what.",
+     "say": "Each question says when, who, what, and whether its answer changes what others may be told.",
      "columns": [
       "asked_on",
       "who",
       "question",
-      "status"
+      "status",
+      "changes"
      ]
     },
     {
@@ -1011,8 +1041,7 @@
    "purpose": "Send each person one message with one question and a day.",
    "needs": [
     "investors",
-    "chain",
-    "waiting"
+    "chain"
    ],
    "skill": {
     "name": "copywriting",
@@ -1159,6 +1188,22 @@
      "say": "Messages sent on one day quote the same open amount.",
      "column": "open_told",
      "by": "sent_on"
+    },
+    {
+     "id": "ask.r7",
+     "kind": "one_of",
+     "q": "waiting.questions",
+     "say": "No open question changes what other investors may be told.",
+     "column": "status",
+     "values": [
+      "answered"
+     ],
+     "where": {
+      "changes": [
+       "yes"
+      ]
+     },
+     "holds": true
     }
    ]
   },
@@ -1234,6 +1279,7 @@
       "next_step",
       "next_step_by"
      ],
+     "range": "business",
      "where": {
       "open": [
        "yes"
@@ -1256,6 +1302,7 @@
       "proof_reference",
       "proof_day"
      ],
+     "range": "business",
      "where": {
       "stage": [
        "received"

@@ -447,6 +447,16 @@
           },
           "waivable": {
            "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -494,6 +504,16 @@
            }
           },
           "waivable": {
+           "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
            "type": "boolean"
           }
          },
@@ -550,6 +570,16 @@
           },
           "waivable": {
            "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -589,6 +619,16 @@
            }
           },
           "waivable": {
+           "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
            "type": "boolean"
           }
          },
@@ -635,6 +675,16 @@
            }
           },
           "waivable": {
+           "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
            "type": "boolean"
           }
          },
@@ -694,6 +744,16 @@
            }
           },
           "waivable": {
+           "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
            "type": "boolean"
           }
          },
@@ -799,6 +859,16 @@
           },
           "notice": {
            "type": "string"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -851,6 +921,16 @@
           },
           "waivable": {
            "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -896,6 +976,16 @@
            }
           },
           "waivable": {
+           "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
            "type": "boolean"
           }
          },
@@ -962,6 +1052,16 @@
           },
           "waivable": {
            "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -1027,6 +1127,16 @@
           },
           "waivable": {
            "type": "boolean"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -1083,6 +1193,16 @@
              "type": "string"
             }
            }
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -1132,6 +1252,16 @@
              "type": "string"
             }
            }
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -1184,6 +1314,16 @@
           },
           "by": {
            "type": "string"
+          },
+          "range": {
+           "type": "string",
+           "enum": [
+            "audience",
+            "business"
+           ]
+          },
+          "holds": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -1296,6 +1436,38 @@
   },
   "path_ask": {
    "type": "string"
+  },
+  "questions_to_us": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string"
+    },
+    "open": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "holds": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "required": [
+    "q",
+    "open",
+    "holds"
+   ],
+   "additionalProperties": false
   }
  },
  "required": [

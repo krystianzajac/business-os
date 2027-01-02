@@ -1,11 +1,11 @@
 {
  "format": 4,
- "run": "20270102T053254Z-225da1ac",
+ "run": "20270102T055140Z-e806d231",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
-  "version": "2.0.0",
-  "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+  "version": "2.1.0",
+  "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
  },
  "step": {
   "id": "investors",
@@ -70,21 +70,21 @@
   {
    "id": "story.facts",
    "version": 1,
-   "sha256": "f775de3a254efa9cc10805011da2a74a6e49a47966fee9af578a2bf57fffeaf4"
+   "sha256": "883560dc90169baec6aa763611e79cdee48b55cf6357dab9cea63e8fece73cad"
   },
   {
    "id": "story.hard",
    "version": 1,
-   "sha256": "b3f64b36e5235d672fa9f6b49d93f469c81c89fe0c81071a654473303e54b91b"
+   "sha256": "ed4ba295637c44116520c9dfdb6187bcec5bb56bea97ff55af6ceb909cf0c768"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T05:32:54Z",
- "end": "2027-01-02T05:32:54Z",
+ "start": "2027-01-02T05:51:40Z",
+ "end": "2027-01-02T05:51:40Z",
  "result": {
-  "path": "receipts/20270102T053254Z-225da1ac.output.json",
+  "path": "receipts/20270102T055140Z-e806d231.output.json",
   "sha256": "f55aa57ae24d2b5d768b7f6ad11c8b442898a1d192d94539f29392dc7f05a796"
  },
  "checks": [

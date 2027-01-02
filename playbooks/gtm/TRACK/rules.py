@@ -184,8 +184,22 @@ def matching(rows, rule):
     return [row for row in rows if all(row.get(c) in allowed for c, allowed in rule.get("where", {}).items())]
 
 
+def in_range(rule):
+    """The rule with its records named by its range: the audience's own, or with "range": "business" the whole business's.
+    Everything that reads what a rule reads comes through here."""
+    if rule.get("range") != "business":
+        return rule
+    def named(q):
+        return "@business_records" if q == "@records" else q
+    rule = dict(rule, q=named(rule["q"]))
+    if "plus" in rule:
+        rule["plus"] = dict(rule["plus"], q=named(rule["plus"]["q"]))
+    return rule
+
+
 def decide(rule, answers, today):
     """One rule against {question id: answer}, on the day given. Returns (passed, failed or not_run; why or None)."""
+    rule = in_range(rule)
     kind, answer = rule["kind"], answers.get(rule["q"])
 
     def verdict(ok):
@@ -305,6 +319,7 @@ def added_up(rule, answers):
 
 def short_by(rule, answers):
     """How far a sum_min is from its limit, as money where the limit is money; None where it cannot be added."""
+    rule = in_range(rule)
     if rule["q"] not in answers:
         return None
     why, total, limit = added_up(rule, answers)

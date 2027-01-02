@@ -1,7 +1,7 @@
 {
  "format": 4,
  "track": "gtm-growth",
- "track_version": "4.0.0",
+ "track_version": "4.1.0",
  "steps": [
   {
    "id": "buyer",

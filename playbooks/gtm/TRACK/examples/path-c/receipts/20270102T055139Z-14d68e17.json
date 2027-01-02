@@ -1,11 +1,11 @@
 {
  "format": 4,
- "run": "20270102T053253Z-65c0bb23",
+ "run": "20270102T055139Z-14d68e17",
  "business": "Pawprint Liners (invented)",
  "audience": "dog-owners",
  "track": {
-  "version": "4.0.0",
-  "sha256": "ce002781ac0d6220f030e5f55ca486dad12acbc6f62da7afcfb37e77495ed049"
+  "version": "4.1.0",
+  "sha256": "eb96ad2dbe71cb100560f07da350b578f4d599c2b3759876f76761ba742ea528"
  },
  "step": {
   "id": "buyer",
@@ -47,10 +47,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T05:32:53Z",
- "end": "2027-01-02T05:32:53Z",
+ "start": "2027-01-02T05:51:39Z",
+ "end": "2027-01-02T05:51:39Z",
  "result": {
-  "path": "receipts/20270102T053253Z-65c0bb23.output.json",
+  "path": "receipts/20270102T055139Z-14d68e17.output.json",
   "sha256": "5851a2c0996d1f85f1159fe6ed17efe5f614442ceec55456a421febfe78b8f60"
  },
  "checks": [

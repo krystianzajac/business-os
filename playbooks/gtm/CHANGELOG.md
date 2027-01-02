@@ -9,7 +9,7 @@ Template: CHANGELOG v1
 Nothing changes for the playbook's rules. Take an answers file of the 6.0.0 growth track over with `track.py upgrade OLD-FILE NEW-FILE`; the old file is not changed.
 
 ##### What is different
-- A second track, Raise, takes an owner through closing a funding round with the same kind of steps: the round, the story and numbers, investors, the steps to closing, open questions, the ask and daily numbers. It says who to contact next and what the round waits for.
+- A second track, Raise, takes an owner through closing a funding round with the same kind of steps: the round, the story and numbers, investors, the steps to closing, open questions, the ask and daily numbers. It says who to contact next and what the round waits for. An open question holds new approaches only where its answer changes what other investors may be told.
 - The track runs from the release ZIP alone: `TRACK/skills/` holds the text each step hands to an agent.
 - Money is added up from the records, never typed. Money received says where it was seen, with the reference and the day.
 - The journey map holds what you answer the buyer at each stage.

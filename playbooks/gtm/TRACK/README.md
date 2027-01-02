@@ -16,7 +16,7 @@ python3 -I "$TRACK/track.py" sheet answers.json --by "Sam Okafor" --expires 2027
 echo '{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}, "buyer.turn_away": {"value": "One-off call-outs from homes"}}' > owner.json
 python3 -I "$TRACK/track.py" answer owner.json answers.json --by "Sam Okafor"
 python3 -I "$TRACK/track.py" start buyer answers.json --agent helper --model NAME
-cp "$TRACK/examples/path-a/receipts/20270102T053252Z-2e957400.output.json" output.json
+cp "$TRACK/examples/path-a/receipts/20270102T055139Z-1bef9e97.output.json" output.json
 python3 -I "$TRACK/track.py" finish RUN output.json answers.json
 python3 -I "$TRACK/track.py" confirm buyer answers.json --by "Sam Okafor"
 python3 -I "$TRACK/track.py" verify RUN answers.json
@@ -72,7 +72,7 @@ Put money already signed into the investor records.
 
 There is no command that writes a record. To add one, add it to `records` under its audience in the answers file, with `id`, `who`, `amount` (in the smallest unit), `currency`, `stage` (one of the track's `stages`), `since`, `next_move` (`us` or `them`), `next_step`, `next_step_by` and, on Raise, `row`, then run `python3 -I track.py status round.json`, which refuses a record it cannot read. To change one, edit it there, with `since` set to the day its stage changed and `proof` added for money received, then run the same `status` command.
 
-`status` works out signed (received included), received, open, yes in words (not counted) and, past the target, by how much the round is oversubscribed and whether the maximum and the documents allow it. A signature changes these figures and asks for no new confirmation. Give each record the `row` of its line in the investor list; a record with none is counted and shown as not on the list. Once the investor list has been confirmed, a smaller signature or a no stops nothing: `status` says by how much the list is short. Only signed or received money counts. Nobody new is approached while a question waits for an answer. Each investor is a record with a stage and a next step, so `status` says who to contact next. Run `event investor_asked` when a question arrives. A change to the target, maximum, minimum, price or documents reopens the later steps. Every rule can be waived by the owner. `examples/raise` is an invented round taken through all seven steps.
+`status` works out signed (received included), received, open, yes in words (not counted) and, past the target, by how much the round is oversubscribed and whether the maximum and the documents allow it. A signature changes these figures and asks for no new confirmation. Give each record the `row` of its line in the investor list; a record with none is counted and shown as not on the list. Once the investor list has been confirmed, a smaller signature or a no stops nothing: `status` says by how much the list is short. Only signed or received money counts. Each open question says yes or no to one thing: does its answer change what other investors may be told (terms, numbers, a fact in the story)? While one with yes is open, the `ask` step is due again and its runs are draft only (the owner can waive `ask.r7`). Every other open question is listed first by `status`, and new approaches go on. The round is the business's: its figures, its rules, the pack and whom to contact come from every record, whichever audience is picked. Each investor is a record with a stage and a next step, so `status` says who to contact next. Run `event investor_asked` when a question arrives. A change to the target, maximum, minimum, price or documents reopens the later steps. Every rule can be waived by the owner. `examples/raise` is an invented round taken through all seven steps.
 
 ## The skill files
 
@@ -88,7 +88,7 @@ python3 -I track.py upgrade OLD-FILE NEW-FILE
 
 The new file goes in the same folder, where the receipts stay; the old one is not changed. Answers and confirmations are carried over, except `scoreboard.longest_wait` and `scoreboard.money_received`. Money received needs its `proof` and the journey map needs `we_say` before their steps are confirmed again, and so do the steps that stand on the journey map.
 
-- `gtm-growth` is 4.0.0: `scoreboard.longest_wait` and `scoreboard.money_received` are gone, and `status` works both out.
+- `gtm-growth` is 4.1.0: `scoreboard.longest_wait` and `scoreboard.money_received` are gone, and `status` works both out.
 - A record may name its row in the investor list (`row`). Money is matched by that id, never by name.
 - Money received has `proof`: `seen_in` (`bank`, `payment_provider` or `accounts`), `reference` and `day`.
 - A track may have a `round` block; `sum_min` may have `plus` and `notice`; new rule kind `same_by`.
@@ -99,6 +99,10 @@ The new file goes in the same folder, where the receipts stay; the old one is no
 - Each track and step has a `name`. `path_ask` is the question whose choices are `paths`; a track with one path has neither, and `init` needs no `--path`.
 - `skills/*.json` and the `skill-files` command are new.
 - `vectors/effects.json` is new: what a run reported, held to the sheet and to earlier runs, with the expected checks and verdict, second reports on a closed run, and what `settle` and `end` leave in a receipt.
+- A rule may have `range`: `business` reads every audience's records, and without it the audience's own. `holds` makes a failing rule keep its step's runs draft only. A track may have `questions_to_us`, the table `status` lists first.
+- `next_question` also names an answer that lacks the evidence it must have, with `missing`.
+- `settle` refuses an open run that was draft only: it can simply be ended.
+- A track file that differs from the one last released has a new `track_version`.
 - `vectors/round.json` is new; `vectors/hashes.json` covers both tracks.
 
 ## What a receipt proves

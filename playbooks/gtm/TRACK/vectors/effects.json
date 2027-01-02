@@ -6908,6 +6908,81 @@
    "refusal": "run run-1 is not unsettled: there is nothing to settle"
   },
   {
+   "name": "an open run that was draft only is ended, not settled",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": false
+   },
+   "effects": [],
+   "by": "Sam Okafor",
+   "refusal": "run run-1 was draft only, so there is nothing to settle: it can simply be ended"
+  },
+  {
    "name": "a run that is closed",
    "command": "end",
    "today": "2027-01-02",

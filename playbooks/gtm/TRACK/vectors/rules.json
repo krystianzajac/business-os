@@ -1829,5 +1829,345 @@
    }
   },
   "expected": "passed"
+ },
+ {
+  "name": "a round's rule reads every audience's records: asked from the audience that holds the signature",
+  "rule": {
+   "id": "investors.r5",
+   "kind": "sum_min",
+   "q": "investors.list",
+   "say": "Signed money and the rest of the list add up to the target or more.",
+   "column": "amount",
+   "min_q": "round.target",
+   "range": "business",
+   "plus": {
+    "q": "@records",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed",
+      "received"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "investors.list": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Investor 1",
+       "amount": {
+        "amount": 8000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Investor 2",
+       "amount": {
+        "amount": 15000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i3",
+      "cells": {
+       "name": "Investor 3",
+       "amount": {
+        "amount": 5000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i4",
+      "cells": {
+       "name": "Investor 4",
+       "amount": {
+        "amount": 20000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "round.target": {
+    "value": {
+     "amount": 50000000,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "@records": {
+    "value": [
+     {
+      "id": "d1",
+      "cells": {
+       "stage": "signed",
+       "amount": {
+        "amount": 6000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "@business_records": {
+    "value": [
+     {
+      "id": "d1",
+      "cells": {
+       "stage": "signed",
+       "amount": {
+        "amount": 6000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "a round's rule reads every audience's records: asked from an audience that holds none",
+  "rule": {
+   "id": "investors.r5",
+   "kind": "sum_min",
+   "q": "investors.list",
+   "say": "Signed money and the rest of the list add up to the target or more.",
+   "column": "amount",
+   "min_q": "round.target",
+   "range": "business",
+   "plus": {
+    "q": "@records",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed",
+      "received"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "investors.list": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Investor 1",
+       "amount": {
+        "amount": 8000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Investor 2",
+       "amount": {
+        "amount": 15000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i3",
+      "cells": {
+       "name": "Investor 3",
+       "amount": {
+        "amount": 5000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i4",
+      "cells": {
+       "name": "Investor 4",
+       "amount": {
+        "amount": 20000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "round.target": {
+    "value": {
+     "amount": 50000000,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "@records": {
+    "value": [],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "@business_records": {
+    "value": [
+     {
+      "id": "d1",
+      "cells": {
+       "stage": "signed",
+       "amount": {
+        "amount": 6000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "a rule with no range reads the audience's own records",
+  "rule": {
+   "id": "investors.r5",
+   "kind": "sum_min",
+   "q": "investors.list",
+   "say": "Signed money and the rest of the list add up to the target or more.",
+   "column": "amount",
+   "min_q": "round.target",
+   "plus": {
+    "q": "@records",
+    "column": "amount",
+    "where": {
+     "stage": [
+      "signed",
+      "received"
+     ]
+    },
+    "drop": {
+     "stage": [
+      "no"
+     ]
+    },
+    "same": [
+     "id",
+     "row"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "investors.list": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {
+       "name": "Investor 1",
+       "amount": {
+        "amount": 8000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i2",
+      "cells": {
+       "name": "Investor 2",
+       "amount": {
+        "amount": 15000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i3",
+      "cells": {
+       "name": "Investor 3",
+       "amount": {
+        "amount": 5000000,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "i4",
+      "cells": {
+       "name": "Investor 4",
+       "amount": {
+        "amount": 20000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "round.target": {
+    "value": {
+     "amount": 50000000,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "@records": {
+    "value": [],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "@business_records": {
+    "value": [
+     {
+      "id": "d1",
+      "cells": {
+       "stage": "signed",
+       "amount": {
+        "amount": 6000000,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
  }
 ]

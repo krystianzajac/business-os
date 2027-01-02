@@ -1,14 +1,14 @@
 {
  "format": 4,
- "run": "20270102T053254Z-d870ad38",
+ "run": "20270102T055140Z-ef9f2c09",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
-  "version": "2.0.0",
-  "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+  "version": "2.1.0",
+  "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
  },
  "step": {
-  "id": "story",
+  "id": "round",
   "version": 1
  },
  "agent": {
@@ -16,14 +16,14 @@
   "model": "invented"
  },
  "skill": {
-  "name": "label-financial-figures",
-  "version": "v0.1.0-rc.1",
-  "sha256": "44c24e063246ba6f46dd56daec0bf3f1da81a9a0fc7e513d3318acaf6411db44"
+  "name": "brief-and-scope",
+  "version": "v0.2.0-rc.1",
+  "sha256": "949cae74f3ee6a7d2ef338df6f9bfbc6f0af7c7858a9a2a54557041bf172e522"
  },
  "files": [
   {
-   "path": "repo:recipes/label-financial-figures/RECIPE.md",
-   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
+   "path": "repo:recipes/brief-and-scope/RECIPE.md",
+   "sha256": "bd46d2170032ffc349e57dd069b4bca032e015cbbaf037483e9e11b6b5be2918"
   }
  ],
  "answers": [
@@ -51,35 +51,20 @@
    "id": "round.valuation",
    "version": 1,
    "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
-  },
-  {
-   "id": "story.as_of",
-   "version": 1,
-   "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T05:32:54Z",
- "end": "2027-01-02T05:32:54Z",
+ "start": "2027-01-02T05:51:40Z",
+ "end": "2027-01-02T05:51:40Z",
  "result": {
-  "path": "receipts/20270102T053254Z-d870ad38.output.json",
-  "sha256": "69a658af806547c865fa6b39e070a25f85d19be0ed4d0c539b890272e8fa7d91"
+  "path": "receipts/20270102T055140Z-ef9f2c09.output.json",
+  "sha256": "30cc94ca9f57cdd903181fbf31f3fa1b19ba6a7620c8b3b330f20bda628d11a4"
  },
  "checks": [
   {
    "rule": "output:shape",
-   "outcome": "passed",
-   "why": "fits"
-  },
-  {
-   "rule": "output:story.facts",
-   "outcome": "passed",
-   "why": "fits"
-  },
-  {
-   "rule": "output:story.hard",
    "outcome": "passed",
    "why": "fits"
   },
@@ -89,44 +74,44 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:story.as_of",
+   "rule": "answered:round.target",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:story.facts",
+   "rule": "answered:round.maximum",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:story.hard",
+   "rule": "answered:round.minimum",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "story.r1",
+   "rule": "answered:round.valuation",
    "outcome": "passed",
-   "why": "The figures were checked in the last 30 days."
+   "why": "answered"
   },
   {
-   "rule": "story.r2",
+   "rule": "answered:round.documents",
    "outcome": "passed",
-   "why": "The sheet has at least one figure."
+   "why": "answered"
   },
   {
-   "rule": "story.r3",
+   "rule": "round.r1",
    "outcome": "passed",
-   "why": "Each figure says what sort it is, where it comes from and its date."
+   "why": "The maximum is not under the target."
   },
   {
-   "rule": "story.r4",
+   "rule": "round.r2",
    "outcome": "passed",
-   "why": "The hard question is written down."
+   "why": "The target is not under the minimum."
   },
   {
-   "rule": "story.r5",
+   "rule": "round.r4",
    "outcome": "passed",
-   "why": "Each hard question has its answer."
+   "why": "You have looked at what the documents allow."
   }
  ],
  "effects": [],

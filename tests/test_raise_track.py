@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_growth_track import DAY, TRACK, Case, load, rules, track  # noqa: E402
+from test_growth_track import DAY, TRACK, Case, load, rules, runs, track  # noqa: E402
 
 OWNER = "Robin Vale"
 HUGE = {"amount": 10 ** 12, "currency": "GBP"}
@@ -20,16 +20,17 @@ NONE = {"amount": 0, "currency": "GBP"}
 def broken(rule, answers):
     """The smallest change to the example round that the rule exists to catch."""
     answers = copy.deepcopy(answers)
+    rule = rules.in_range(rule)
     kind, q, column = rule["kind"], rule["q"], rule.get("column")
     value = answers[q]["value"]
     rows = [r["cells"] for r in value if all(r["cells"].get(c) in v for c, v in rule.get("where", {}).items())] if isinstance(value, list) else []
-    if q == "@records" and kind == "filled" and not rows:
+    if q in ("@records", "@business_records") and kind == "filled" and not rows:
         value.append({"id": "in", "cells": {c: v[0] for c, v in rule["where"].items()}})
         rows = [value[-1]["cells"]]
         rows[0].update({c: "x" for c in rule["columns"]})
-    if q == "@records" and kind == "sum_max":
+    if q in ("@records", "@business_records") and kind == "sum_max":
         value.append({"id": "extra", "cells": {"stage": rule["where"]["stage"][0], "amount": HUGE}})
-    elif q == "@records" and kind == "sum_min":
+    elif q in ("@records", "@business_records") and kind == "sum_min":
         answers[rule["min_q"]]["value"] = HUGE
     elif kind == "sum_max":
         answers[q]["value"] = HUGE
@@ -86,7 +87,7 @@ class Raise(Case):
             "investors.r1", "investors.r2", "investors.r3", "investors.r4", "investors.r5",
             "chain.r1", "chain.r2", "chain.r3", "chain.r4",
             "waiting.r1", "waiting.r2", "waiting.r3", "waiting.r4",
-            "ask.r1", "ask.r2", "ask.r3", "ask.r4", "ask.r5", "ask.r6",
+            "ask.r1", "ask.r2", "ask.r3", "ask.r4", "ask.r5", "ask.r6", "ask.r7",
             "scoreboard.r3", "scoreboard.r6", "scoreboard.r7"])
 
     def test_the_example_round_is_confirmed_and_its_receipts_passed_and_still_hold(self):
@@ -279,24 +280,64 @@ class Raise(Case):
         for step in ("waiting", "ask"):
             self.refused("no start sheet", "start", step, example, "--agent", "helper", "--model", "m")
 
-    def test_nobody_new_is_approached_while_an_investor_waits_for_us(self):
+    def asked(self, file, **cells):
+        value = load(file)["answers"]["waiting.questions"]["value"]
+        rows = [{"id": r["id"], "cells": r["cells"]} for r in value if r["id"] != "w3"]
+        rows.append({"id": "w3", "cells": dict({"asked_on": "2027-01-05", "who": "Ines Marr", "question": "Can we meet at ten?",
+                                                "status": "waiting"}, **cells)})
+        return self.ok("answer", self.json_file({"waiting.questions": {"value": rows}}), file, "--by", OWNER)
+
+    def test_a_question_that_changes_nothing_holds_nobody_and_is_listed_first(self):
         file = self.business("raise")
         due = json.loads(self.ok("event", "investor_asked", file, "--json"))["due"]
         self.assertEqual((due[0]["step"], due[1]["step"]), (None, "waiting"))
-        value = load(file)["answers"]["waiting.questions"]["value"]
-        rows = [{"id": r["id"], "cells": r["cells"]} for r in value]
-        rows.append({"id": "w3", "cells": {"asked_on": "2027-01-05", "who": "Ines Marr", "question": "Who else is in?", "status": "waiting"}})
-        self.ok("answer", self.json_file({"waiting.questions": {"value": rows}}), file, "--by", OWNER)
-        self.refused("Nobody is waiting", "confirm", "waiting", file, "--by", OWNER)
-        self.assertNotEqual(self.states(file)["ask"], "confirmed")
-        self.refused("confirm waiting first", "confirm", "ask", file, "--by", OWNER)
-        self.assertEqual(self.states(file)["scoreboard"], "confirmed")
-        self.refused("ask needs waiting", "start", "ask", file, "--agent", "helper", "--model", "m")
-        self.ok("event", "figures_changed", file)
-        self.ok("confirm", "story", file, "--by", OWNER)
+        for cells in ({"changes": "no"}, {}):
+            with self.subTest(cells):
+                self.asked(file, **cells)
+                self.assertEqual(self.states(file)["ask"], "confirmed")
+                out = self.ok("status", file)
+                self.assertIn("since 2027-01-05  Ines Marr: Can we meet at ten? (new approaches go on)", out)
+                self.assertLess(out.index("Questions waiting for our answer"), out.index("To contact next"))
+                pack = json.loads(self.ok("start", "ask", file, "--agent", "helper", "--model", "m", "--json"))
+                self.assertNotIn("Draft only:", pack["authority"])
+
+    def test_a_question_that_changes_what_others_may_be_told_holds_new_approaches(self):
+        file = self.business("raise")
+        self.asked(file, changes="yes")
         self.assertEqual(self.states(file)["ask"], "out_of_date")
-        self.refused("ask needs waiting", "start", "ask", file, "--agent", "helper", "--model", "m")
-        self.refused("confirm waiting first", "confirm", "ask", file, "--by", OWNER)
+        self.assertEqual(self.states(file)["scoreboard"], "confirmed")
+        self.assertIn("new approaches wait for this answer", self.ok("status", file))
+        self.refused("No open question changes", "confirm", "ask", file, "--by", OWNER)
+        pack = json.loads(self.ok("start", "ask", file, "--agent", "helper", "--model", "m", "--json"))
+        self.assertIn("Draft only: an open question holds it", pack["authority"])
+        self.ok("waive", "ask.r7", file, "--by", OWNER, "--reason", "it changes nothing they were told")
+        pack = json.loads(self.ok("start", "ask", file, "--agent", "helper", "--model", "m", "--json"))
+        self.assertNotIn("Draft only:", pack["authority"])
+
+    def test_the_round_is_the_business_s_whichever_audience_is_asked(self):
+        file = self.business("raise")
+        data = load(file)
+        data["audiences"]["second"] = track.new_audience("raise")
+        records = data["audiences"]["main"]["records"]
+        data["audiences"]["second"]["records"] = [records.pop(0)]  # the signed 60,000
+        data["answers"]["round.target"]["value"] = {"amount": 50000000, "currency": "GBP"}
+        rows = data["answers"]["investors.list"]["value"]
+        self.assertEqual(sum(r["cells"]["amount"]["amount"] for r in rows), 48000000)
+        for name in ("main", "second"):
+            with self.subTest(name):
+                seen = track.view(data, name, self.track)
+                failed = [c["rule"] for c in track.check_step(self.track, seen, "investors", DAY) if c["outcome"] not in track.FINE]
+                self.assertEqual(failed, [])
+                ids = [r["id"] for r in runs.build_pack(self.track, data, name, track.step_of(self.track, "ask"), DAY)["records"]]
+                self.assertEqual(sorted(ids), ["d1", "d2", "d3", "d4", "d5"])
+
+    def test_every_rule_that_means_the_round_says_so(self):
+        for made in (self.track, track.load_track()):
+            for step in made["steps"]:
+                for rule in step["rules"]:
+                    if track.of_business(step) and "@records" in (rule["q"], rule.get("plus", {}).get("q")):
+                        with self.subTest(rule["id"]):
+                            self.assertEqual(rule.get("range"), "business")
 
 
 if __name__ == "__main__":

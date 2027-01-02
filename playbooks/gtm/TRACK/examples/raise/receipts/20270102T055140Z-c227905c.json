@@ -1,14 +1,14 @@
 {
  "format": 4,
- "run": "20270102T053254Z-af525076",
+ "run": "20270102T055140Z-c227905c",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
-  "version": "2.0.0",
-  "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+  "version": "2.1.0",
+  "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
  },
  "step": {
-  "id": "ask",
+  "id": "waiting",
   "version": 1
  },
  "agent": {
@@ -18,40 +18,19 @@
  "skill": {
   "name": "copywriting",
   "version": "v0.1.0-rc.1",
-  "sha256": "bc24e7e49cb5ad9f850411cce238f3fe7c72010830ec93579d8f37c7bd839863"
+  "sha256": "5580b9f98f173534782b87c4b269d34d9c2ba7750eb03890868d73cd4d653337"
  },
  "files": [
   {
    "path": "repo:recipes/copywriting/RECIPE.md",
    "sha256": "291d857d35eb859c3a5b5d4dfd0de1c9043fec86c906b7009d315bba807843fa"
+  },
+  {
+   "path": "repo:recipes/keep-every-promise/RECIPE.md",
+   "sha256": "f65de24d6c80490b76dc7a187e1a8eced8211d5e5184518330da6c0fa831c563"
   }
  ],
  "answers": [
-  {
-   "id": "chain.date",
-   "version": 1,
-   "sha256": "dfc192c918cceaf5f329cce1ece25e79f0b501a8b9e6dee9d9e494bf1eb163fa"
-  },
-  {
-   "id": "chain.links",
-   "version": 1,
-   "sha256": "846bcac27ac89f0a3dcdf016c71c25ff06ce26a7ac5f46da7206bd604028fd50"
-  },
-  {
-   "id": "investors.if_no",
-   "version": 1,
-   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
-  },
-  {
-   "id": "investors.if_over",
-   "version": 1,
-   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
-  },
-  {
-   "id": "investors.list",
-   "version": 1,
-   "sha256": "5bb33c5919c759a3c93d4ea868884cca015bac09bc6dc9611c0b1f652c6f60f5"
-  },
   {
    "id": "round.documents",
    "version": 1,
@@ -85,17 +64,12 @@
   {
    "id": "story.facts",
    "version": 1,
-   "sha256": "f775de3a254efa9cc10805011da2a74a6e49a47966fee9af578a2bf57fffeaf4"
+   "sha256": "883560dc90169baec6aa763611e79cdee48b55cf6357dab9cea63e8fece73cad"
   },
   {
    "id": "story.hard",
    "version": 1,
-   "sha256": "b3f64b36e5235d672fa9f6b49d93f469c81c89fe0c81071a654473303e54b91b"
-  },
-  {
-   "id": "waiting.questions",
-   "version": 1,
-   "sha256": "58bfd50d9b3ab4ef4f62ae21cf878e80862b33f5ad45726a8eaa4e640c7ce7a8"
+   "sha256": "ed4ba295637c44116520c9dfdb6187bcec5bb56bea97ff55af6ceb909cf0c768"
   }
  ],
  "limits": {
@@ -109,11 +83,11 @@
  },
  "may_act": true,
  "day": "2027-01-04",
- "start": "2027-01-02T05:32:54Z",
- "end": "2027-01-02T05:32:54Z",
+ "start": "2027-01-02T05:51:40Z",
+ "end": "2027-01-02T05:51:40Z",
  "result": {
-  "path": "receipts/20270102T053254Z-af525076.output.json",
-  "sha256": "cc8ed986b7297be26bb26c44b025b025cbbd711fe1d41c30b43867b3dac8af0e"
+  "path": "receipts/20270102T055140Z-c227905c.output.json",
+  "sha256": "1c717a0c092be944176d58e8c9548ac05c2f6a245cc39d7609aebad5b8307d4d"
  },
  "checks": [
   {
@@ -122,7 +96,7 @@
    "why": "fits"
   },
   {
-   "rule": "output:ask.messages",
+   "rule": "output:waiting.questions",
    "outcome": "passed",
    "why": "fits"
   },
@@ -132,39 +106,29 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:ask.messages",
+   "rule": "answered:waiting.questions",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "ask.r1",
+   "rule": "waiting.r1",
    "outcome": "passed",
-   "why": "At least one person has been asked."
+   "why": "Nobody is waiting for an answer from us."
   },
   {
-   "rule": "ask.r2",
+   "rule": "waiting.r2",
    "outcome": "passed",
-   "why": "Every message has gone out: a draft is not a step done."
+   "why": "The oldest question is at the top."
   },
   {
-   "rule": "ask.r3",
+   "rule": "waiting.r3",
    "outcome": "passed",
-   "why": "Each message has a person, one question, a day and the open amount."
+   "why": "Each question says when, who, what, and whether its answer changes what others may be told."
   },
   {
-   "rule": "ask.r4",
+   "rule": "waiting.r4",
    "outcome": "passed",
-   "why": "One message per person."
-  },
-  {
-   "rule": "ask.r5",
-   "outcome": "passed",
-   "why": "Each person is on the investor list."
-  },
-  {
-   "rule": "ask.r6",
-   "outcome": "passed",
-   "why": "Messages sent on one day quote the same open amount."
+   "why": "Each answered question has the answer and the day."
   },
   {
    "rule": "effect:skill",
@@ -179,19 +143,14 @@
   {
    "rule": "effect:allowed",
    "outcome": "passed",
-   "why": "the start sheet allows send"
-  },
-  {
-   "rule": "effect:per_day",
-   "outcome": "passed",
-   "why": "no more than 10 a day"
+   "why": "the start sheet allows answer"
   }
  ],
  "effects": [
   {
-   "kind": "send",
-   "what": "three messages to investors",
-   "count": 3,
+   "kind": "answer",
+   "what": "two answers to investor questions",
+   "count": 2,
    "record": "sent folder, 4 January"
   }
  ],

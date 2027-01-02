@@ -1,14 +1,14 @@
 {
  "format": 4,
- "run": "20270102T053254Z-e2bb8ae7",
+ "run": "20270102T055140Z-e05c4f64",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
-  "version": "2.0.0",
-  "sha256": "1549f97193c8983454b58670bcec01159773f94154f70307a5a5685702263b34"
+  "version": "2.1.0",
+  "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
  },
  "step": {
-  "id": "scoreboard",
+  "id": "story",
   "version": 1
  },
  "agent": {
@@ -16,14 +16,14 @@
   "model": "invented"
  },
  "skill": {
-  "name": "kpi-dashboard-and-review",
+  "name": "label-financial-figures",
   "version": "v0.1.0-rc.1",
-  "sha256": "d7b64dda5dcd141152009b9afb5a07948a768630255695170bab89c09efefb3d"
+  "sha256": "44c24e063246ba6f46dd56daec0bf3f1da81a9a0fc7e513d3318acaf6411db44"
  },
  "files": [
   {
-   "path": "repo:recipes/kpi-dashboard-and-review/RECIPE.md",
-   "sha256": "dc342417b7b68e6f9231cff196afb519f91d4dc61d127bb2fac790a7f3c82d7d"
+   "path": "repo:recipes/label-financial-figures/RECIPE.md",
+   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
   }
  ],
  "answers": [
@@ -53,19 +53,19 @@
    "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
   },
   {
-   "id": "scoreboard.day7",
+   "id": "story.as_of",
    "version": 1,
-   "sha256": "b889f0d3279d2257ba7c5e7001845aedd4a80068b1eb407dfe6b6bc9e6d530ad"
+   "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T05:32:54Z",
- "end": "2027-01-02T05:32:54Z",
+ "start": "2027-01-02T05:51:40Z",
+ "end": "2027-01-02T05:51:40Z",
  "result": {
-  "path": "receipts/20270102T053254Z-e2bb8ae7.output.json",
-  "sha256": "3f11041fb0f623ab063b8de644ab99eeb9de7acfae658c25e29bc90140300622"
+  "path": "receipts/20270102T055140Z-e05c4f64.output.json",
+  "sha256": "69a658af806547c865fa6b39e070a25f85d19be0ed4d0c539b890272e8fa7d91"
  },
  "checks": [
   {
@@ -74,7 +74,12 @@
    "why": "fits"
   },
   {
-   "rule": "output:scoreboard.waits_for",
+   "rule": "output:story.facts",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:story.hard",
    "outcome": "passed",
    "why": "fits"
   },
@@ -84,29 +89,44 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:scoreboard.waits_for",
+   "rule": "answered:story.as_of",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:scoreboard.day7",
+   "rule": "answered:story.facts",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "scoreboard.r3",
+   "rule": "answered:story.hard",
    "outcome": "passed",
-   "why": "Every open investor has a next step and a day."
+   "why": "answered"
   },
   {
-   "rule": "scoreboard.r6",
+   "rule": "story.r1",
    "outcome": "passed",
-   "why": "What happens 7 days after your first ask is decided."
+   "why": "The figures were checked in the last 30 days."
   },
   {
-   "rule": "scoreboard.r7",
+   "rule": "story.r2",
    "outcome": "passed",
-   "why": "Money received says where it was seen, with the reference and the day."
+   "why": "The sheet has at least one figure."
+  },
+  {
+   "rule": "story.r3",
+   "outcome": "passed",
+   "why": "Each figure says what sort it is, where it comes from and its date."
+  },
+  {
+   "rule": "story.r4",
+   "outcome": "passed",
+   "why": "The hard question is written down."
+  },
+  {
+   "rule": "story.r5",
+   "outcome": "passed",
+   "why": "Each hard question has its answer."
   }
  ],
  "effects": [],

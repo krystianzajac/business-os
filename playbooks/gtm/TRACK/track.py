@@ -320,8 +320,8 @@ def apply(data, items, track=None):
                     row["cells"].pop(p["field"], None)
                     if value is not None:
                         row["cells"][p["field"]] = value
-                    row.pop("status", None)
-                    row.pop("confirmed_by", None)
+                    for key in ("status", "confirmed_by", "wrote"):
+                        row.pop(key, None)
             elif value is None:
                 rows = [r for r in rows if r["id"] != p["line"]]
             else:
@@ -603,7 +603,7 @@ def check_answer(track, data, q, a):
         status, by = item.get("status"), (item.get("confirmed_by") or {}).get("name")
         if status not in (None, "proposed", "confirmed", "out_of_date"):
             raise Refused("%s: unknown status %s" % (qid, status))
-        if status == "confirmed" and (not by or (by != data["owner"] and ("agent" not in q["confirm"] or by == a["given_by"]["name"]))):
+        if status == "confirmed" and not item.get("wrote") and (not by or (by != data["owner"] and ("agent" not in q["confirm"] or by == a["given_by"]["name"]))):
             raise Refused("%s: only %s confirms this" % (qid, data["owner"]))
     as_date(a["date"], qid)
     if a["guess"]:
@@ -927,9 +927,11 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
             if not isinstance(row, dict) or not isinstance(row.get("id"), str):
                 raise Refused("%s: every row has an id and cells" % qid)
             kept = before.get(row["id"])
-            row = {k: v for k, v in row.items() if k in ("id", "cells", "evidence")} if set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past"} else row
+            row = {k: v for k, v in row.items() if k in ("id", "cells", "evidence")} if set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past", "wrote"} else row
             if kept and isinstance(row.get("cells"), dict) and approved_part(q, kept) == approved_part(q, row):
                 row.update({k: kept[k] for k in ("status", "confirmed_by") if k in kept})
+            if kept and row.get("cells") == kept["cells"] and "wrote" in kept:
+                row["wrote"] = kept["wrote"]
             rows.append(row)
         value = rows
         if role != "owner" and old:
@@ -1131,12 +1133,20 @@ def added(rows, before, kind, role, name):
 
 def keep(q, box, old, new, today):
     """The answer written into what is in force. Where what was decided is unchanged, who gave and confirmed it stays."""
-    if old and new["given_by"]["role"] != "owner":
+    writer = new["given_by"]
+    if old and writer["role"] != "owner":
         # what belongs to a confirmed answer is the owner's to touch; progress on a table moves its value only
         if old["status"] == "confirmed" and content(q, old["value"]) == content(q, new["value"]):
             return
-        if old["status"] == "confirmed" or q["type"] == "table" and old["evidence"]:
+        if q["type"] == "table" and (old["status"] == "confirmed" or old["evidence"]):
             new.update(evidence=old["evidence"], guess=old["guess"], source=old["source"])
+    if q["type"] == "table" and (old or writer["role"] != "owner"):
+        # a line added or changed says who wrote it, and nobody has confirmed it as it now stands
+        held = {r["id"]: r["cells"] for r in old["value"]} if old else {}
+        for row in new["value"]:
+            if held.get(row["id"]) != row["cells"]:
+                row.pop("confirmed_by", None)
+                row["wrote"] = {"by": writer["name"], "role": writer["role"], "date": today.isoformat()}
     if "tell" in q and old:
         before = {r["id"]: r["cells"] for r in old["value"]}
         text = next(c["id"] for c in q["columns"] if c["type"] == "text")
@@ -1146,9 +1156,9 @@ def keep(q, box, old, new, today):
         if "moved" in old:
             new.update(moved=old["moved"], date=old["date"])
     elif old and (not q.get("progress") and decided(q, old["value"]) == decided(q, new["value"])
-                  or new["given_by"]["role"] != "owner" and old["status"] == "confirmed"):
-        # what anybody but the owner writes straight in is progress, a person added to a list included: it takes nothing
-        # from the owner's confirmation
+                  or q["type"] == "table" and q.get("progress") and old["status"] == "confirmed"):
+        # a list that is progress stays confirmed whoever adds to it: what the owner decided in it holds, and each line
+        # says whose it is. A single value that changed is whoever gave it
         new.update(status=old["status"], confirmed_by=old["confirmed_by"], given_by=old["given_by"])
     box["answers"][q["id"]] = new
 
@@ -1197,6 +1207,7 @@ def confirm_step(track, data, audience, what, name, today):
         a.update(status="confirmed", confirmed_by=dict(held))
         for row in a["value"] if known[qid]["type"] == "table" else []:
             row.update(status="confirmed", confirmed_by=dict(held))
+            row.pop("wrote", None)
     box["reopened"].pop(what, None)
     box["confirmations"][what] = {"by": name, "date": today.isoformat(), "used": used_by(track, view(data, audience, track), step)}
     box.setdefault("confirmed_once", {}).setdefault(what, today.isoformat())
@@ -1360,6 +1371,7 @@ def ripple(track, data, audience, before, name, today):
                     for row in a["value"] if known[qid]["type"] == "table" else []:
                         if held.get(row["id"]) != row["cells"]:
                             row.update(status="confirmed", confirmed_by={"name": name, "date": today.isoformat()})
+                            row.pop("wrote", None)
             changed += [words for q in own if q in replaced for _, _, _, words in changes(known, q, before[q]["value"], seen["answers"][q]["value"])]
             continue
         # a step for the whole business stands on the business's answers only
@@ -1423,6 +1435,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
             raise Refused("%s has no row %s" % (qid, row_id))
         for target in [] if one and items[0]["field"] == EVIDENCE else targets:
             target.update(status="confirmed", confirmed_by=stamp)
+            target.pop("wrote", None)
         if name == data["owner"]:
             ripple(track, data, audience, before, name, today)
         return [what]
@@ -1611,6 +1624,29 @@ def questions_to_us(track, data):
                     "holds": bool(matching([r], {"where": block["holds"]}))} for r in found), key=lambda a: a["since"] or "")
 
 
+def written_by_others(track, data, names, today, days=7):
+    """Progress that somebody other than the owner wrote in the last days, by name: a single answer, or lines of a list."""
+    out = []
+    for name in names:
+        for qid, q in questions(track).items():
+            a = (data if q["scope"] == "business" else data["audiences"][name])["answers"].get(qid)
+            if not a:
+                continue
+            found = {}
+            if q["type"] == "table":
+                for row in a["value"]:
+                    wrote = row.get("wrote")
+                    if wrote and wrote["role"] != "owner" and (today - as_date(wrote["date"], qid)).days <= days:
+                        found[wrote["by"], wrote["date"]] = found.get((wrote["by"], wrote["date"]), 0) + 1
+            elif q.get("progress") and a["given_by"]["role"] != "owner" and not a["confirmed_by"] and (today - as_date(a["date"], qid)).days <= days:
+                found[a["given_by"]["name"], a["date"]] = None
+            for (by, date), lines in found.items():
+                line = "%s %s by %s, %s." % (q["ask"], "" if lines is None else "%d line%s" % (lines, "" if lines == 1 else "s"), by, date)
+                if " ".join(line.split()) not in out:
+                    out.append(" ".join(line.split()))
+    return out
+
+
 def changed_by_agents(track, data, names, today, days=7):
     """An amount on a list of people that somebody other than the owner moved by more than a tenth in the last days,
     measured from what it was before they began."""
@@ -1713,7 +1749,7 @@ def cmd_status(args):
     top = since_last(track, data, names, today)
     import records
     top += [records.claimed(track, r["who"], r["says"]) + "." for name in names for r in in_force(data["audiences"][name]["records"]) if "says" in r and "erased" not in r]
-    top += changed_by_agents(track, data, names, today)
+    top += changed_by_agents(track, data, names, today) + written_by_others(track, data, names, today)
     if told:
         top += ["Left out or short until fixed (everything else goes on):"] + [notice_text(n) for n in told]
     pending = [p for p in data.get("proposals", []) if p["audience"] is None or p["audience"] in names]

@@ -40,9 +40,9 @@ Scripts and example files that changed: 31, listed below, each with its SHA-256;
 | `TRACK/examples/path-c/answers.json` | `b2c28cd76363b6bdafb30596a498a6d3b44ca9ca163bc60edc6383681902bcb2` |
 | `TRACK/examples/raise/answers.json` | `795079ee0ae4a8af554fa68d1415acefe3edc2973ff06a98b6d2e271b2136e50` |
 | `TRACK/records.py` | `ad08b282696268aec689764936b79905068304f1ff94c17aa557455919b1342c` |
-| `TRACK/rules.py` | `15e21a2fc0e6733463b6650a0dde6ce59badbc2e7e668f1e11dec709c11fb162` |
+| `TRACK/rules.py` | `b29fb231780fadd35489f84cc940233e9486711377ae51aaec3beadeb1a115e6` |
 | `TRACK/runs.py` | `b1e03ce556f2d52a2bbb6ee9e736331c37b50a8c763d6ae1511bdc542dc41c25` |
-| `TRACK/schemas/answers.schema.json` | `9e55d646c403ce893a08679eb5597c72865ccf99dc134b952b2022a4ac1dff48` |
+| `TRACK/schemas/answers.schema.json` | `0c61bc2586080323ec71c630443bb31bfefcba149a83d19b758db0c9fcfbcf7a` |
 | `TRACK/schemas/receipt.schema.json` | `b238c808a9c84834a51376a50e489e3d03e013e55afb82014815a32d0896a509` |
 | `TRACK/schemas/record.schema.json` | `c105f51406af340345b7f2c67495f8fd1cb6e8d6948fdae4466ff40b2ad429ea` |
 | `TRACK/schemas/track.schema.json` | `9b9ee50379afa6b996bf8b54d8ff798f20df3ec8311d44263ab1fe8cf9c488dc` |
@@ -50,10 +50,10 @@ Scripts and example files that changed: 31, listed below, each with its SHA-256;
 | `TRACK/skills/sales.json` | `ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1` |
 | `TRACK/track` | `a206c3100f7182e7a39c1474cefa01b72cb0f5c93256fc6c216903795e94658f` |
 | `TRACK/track.json` | `b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f` |
-| `TRACK/track.py` | `b0d0e7d32617210e0238d773f2f198f5eab25ad3b96046e7c003f9393745c159` |
+| `TRACK/track.py` | `83809d9ffc9cb2272d61004c6084f0710809a8d0186f8823a3f58066944bdbef` |
 | `TRACK/tracks/raise.json` | `890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e` |
 | `TRACK/vectors/effects.json` | `554d749a0b382b5cf72cc7867875388950621719d84640b4f653681af1304050` |
-| `TRACK/vectors/hashes.json` | `cf9026540fc542710e6e9334e1d51ffdf9e513852306b0854dbc3f438d947ca5` |
+| `TRACK/vectors/hashes.json` | `810f54ad6f4fa9657282d9cf4eb98057501475e330fa0163d8d0c8ab78d92204` |
 | `TRACK/vectors/lines.json` | `fd35a77d4402af027c9c45fcb8f2097cef6086ba94d73557bad17fb016a9c5e4` |
 | `TRACK/vectors/order.json` | `529cb8745bd3af1de3a7e01ded03223890f5d49fe3b4b2b0d9c912cc621dd037` |
 | `TRACK/vectors/records.json` | `fd8ca65e25f1b2fc3d20a1631e1b692a9d2b86d5f328b2486385f0b97b70a7a5` |

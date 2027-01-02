@@ -1044,6 +1044,57 @@ class OneFault(Case):
         self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
         self.assertEqual(self.states(file)["investors"], "confirmed", self.ok("status", file))
 
+    def lines(self, file, qid):
+        return {r["id"]: r for r in self.held(file, qid)["value"]}
+
+    def test_a_list_an_agent_writes_in_says_whose_each_line_is_and_stays_confirmed(self):
+        file = self.business("raise")
+        before, was = self.held(file, "investors.list"), self.lines(file, "investors.list")
+        rows = self.table(file, "investors.list")
+        rows[1]["cells"]["amount"] = self.gbp(151000)
+        more = {"name": "Known Friend", "kind": "warm", "basis": "our_guess", "amount": self.gbp(1)}
+        self.agent(file, "investors.list", rows + [{"id": "w", "cells": more}])
+        after, now = self.held(file, "investors.list"), self.lines(file, "investors.list")
+        self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
+        self.assertEqual(now["i1"], was["i1"])
+        for line in ("i2", "w"):
+            self.assertNotIn("confirmed_by", now[line])
+            self.assertEqual(now[line]["wrote"], {"by": "helper", "role": "agent", "date": DAY.isoformat()})
+        shown = self.ok("status", file, today=DAY.isoformat())
+        self.assertIn("2 lines by helper, %s." % DAY.isoformat(), shown)
+        self.assertEqual(self.states(file, today=DAY.isoformat())["investors"], "confirmed", shown)
+        self.assertIn("w", [r["id"] for r in self.pack(file, "investors")["answers"]["investors.list"]])
+        # the owner's confirmation takes each line as it stands
+        self.ok("confirm", "investors", file, "--by", OWNER, today=DAY.isoformat())
+        for line in self.lines(file, "investors.list").values():
+            self.assertEqual((line["confirmed_by"]["name"], "wrote" in line), (OWNER, False))
+
+    def test_a_single_progress_answer_an_agent_changes_is_the_agents_and_its_step_stays_ready(self):
+        file = self.business("raise")
+        self.agent(file, "scoreboard.waits_for", "The bank letter.")
+        held = self.held(file, "scoreboard.waits_for")
+        self.assertEqual((held["value"], held["status"], held["confirmed_by"], held["given_by"]["name"], held["date"]),
+                         ("The bank letter.", "proposed", None, "helper", DAY.isoformat()))
+        self.assertEqual([e["source"] for e in held["evidence"]], ["inbox"])
+        shown = self.ok("status", file, today=DAY.isoformat())
+        self.assertIn(" by helper, %s." % DAY.isoformat(), shown)
+        self.assertNotIn("Waits for your yes or no", shown)
+        self.assertEqual(self.states(file, today=DAY.isoformat())["scoreboard"], "confirmed", shown)
+        self.assertEqual(self.pack(file, "scoreboard")["answers"]["scoreboard.waits_for"], "The bank letter.")
+
+    def test_a_line_the_owner_adds_leaves_the_list_confirmed(self):
+        file = self.business("raise")
+        before = self.held(file, "investors.list")
+        more = {"name": "Known Friend", "kind": "warm", "basis": "our_guess", "amount": self.gbp(1)}
+        self.answer(file, "investors.list", self.table(file, "investors.list") + [{"id": "w", "cells": more}])
+        after = self.held(file, "investors.list")
+        self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
+        self.assertEqual(self.lines(file, "investors.list")["w"]["wrote"]["by"], OWNER)
+        shown = self.ok("status", file)
+        self.assertNotIn(" line by ", shown)
+        self.assertEqual(self.states(file)["investors"], "confirmed", shown)
+        self.assertIn("w", [r["id"] for r in self.pack(file, "investors")["answers"]["investors.list"]])
+
     def test_every_rule_of_both_tracks_says_whether_it_holds_a_line_or_its_step(self):
         for made in (self.track, track.load_track()):
             for step in made["steps"]:

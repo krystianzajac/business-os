@@ -1807,6 +1807,31 @@
      ],
      "additionalProperties": false
     },
+    "wrote": {
+     "type": "object",
+     "properties": {
+      "by": {
+       "type": "string"
+      },
+      "role": {
+       "type": "string",
+       "enum": [
+        "agent",
+        "owner",
+        "audience"
+       ]
+      },
+      "date": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "by",
+      "role",
+      "date"
+     ],
+     "additionalProperties": false
+    },
     "added": {
      "type": "object",
      "properties": {

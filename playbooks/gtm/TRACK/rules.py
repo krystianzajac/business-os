@@ -147,7 +147,7 @@ def check_value(q, value, limits, where):
         columns = {c["id"]: dict(c, cell=True) for c in q["columns"]}
         seen = set()
         for row in value:
-            if not (isinstance(row, dict) and {"id", "cells"} <= set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past"}
+            if not (isinstance(row, dict) and {"id", "cells"} <= set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past", "wrote"}
                     and isinstance(row["id"], str) and row["id"] and row["id"] not in seen):
                 bad('each row is {"id": its own id, "cells": {column id: value}}')
             seen.add(row["id"])
@@ -383,7 +383,7 @@ def value_hash(answer):
 def answer_hash(answer):
     """The whole answer as handed over, apart from status and confirmation."""
     def bare(item):
-        return {k: v for k, v in item.items() if k not in ("status", "confirmed_by")}
+        return {k: v for k, v in item.items() if k not in ("status", "confirmed_by", "wrote")}
     whole = bare(answer)
     if isinstance(whole["value"], list):
         whole["value"] = [bare(r) if isinstance(r, dict) else r for r in whole["value"]]

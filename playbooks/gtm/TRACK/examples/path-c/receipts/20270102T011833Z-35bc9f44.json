@@ -18,12 +18,12 @@
  "skill": {
   "name": "copywriting",
   "version": "v0.1.0-rc.1",
-  "sha256": "da202714023afabea25c565cce94ba8170409dd524051ece8ecebe8295dddf51"
+  "sha256": "be2689fd3dd8478fc952105a18ec266ddcf5932293ed564e8d4307b0c93d5aac"
  },
  "files": [
   {
    "path": "repo:recipes/copywriting/RECIPE.md",
-   "sha256": "f0b54d94c714d61080e9cc2c2354abd32df857ebd9ef83399f035c0fcf3ed452"
+   "sha256": "291d857d35eb859c3a5b5d4dfd0de1c9043fec86c906b7009d315bba807843fa"
   },
   {
    "path": "repo:recipes/search-ads-that-bring-buyers/SKILL.md",

@@ -25,9 +25,13 @@ python3 -I "$TRACK/track.py" event refusal answers.json
 
 `RUN` is the id that `start` prints. `owner.json` holds the owner's own answers; money is in the smallest unit. The sheet names `copywriting`, the skill of the one step that needs a sheet, tactics. A step marked `needs_sheet: false` sends, publishes and spends nothing: it starts without the sheet, and any such effect fails its run. The other steps need an approved sheet. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record. A send or follow-up says how many it reached, 1 or more, and they count together towards the daily maximum; a spend says its amount and currency.
 
-The pack says from the sheet what this run may do; everything else is draft only. At finish both the limits frozen at the start and the sheet then in force hold, and the receipt lists under `withdrawn` what the owner took back during the run. A blank record fails a run, and the same record of money reported twice is not proof, so each part payment has its own reference.
+The pack says from the sheet what this run may do; everything else is draft only. At finish both the limits frozen at the start and the sheet then in force hold, and the receipt lists under `withdrawn` what the owner took back during the run. The same record of money reported twice is not proof, so each part payment has its own reference.
 
-A cost or count that could not be counted stays in the receipt as `unresolved`. There is no command to settle it: the owner checks the account, moves that receipt and its output file out of `receipts/` into a folder of their own, and lowers the money cap on the sheet by what was really spent; until then later runs that spend or send, as the case may be, are not proven.
+An effect that is unclear fails its run, and until the owner settles it, or an unfinished run that could act, no later run that reports an effect is proven; `status` names those runs. The owner states what really happened as a list of effects in `effects.json`, empty if nothing was sent or spent, and from then on that list is what counts:
+
+```
+python3 -I "$TRACK/track.py" settle RUN effects.json answers.json --by "Sam Okafor"
+```
 
 Also: `check STEP`, `audience ID` for another kind of buyer, `waive RULE --reason` for the owner, `skill STEP`, `version`, and `--json` on any command. `examples/path-a` and `examples/path-c` are invented businesses taken through all seven steps; `examples/broken` holds files that are refused.
 
@@ -49,7 +53,7 @@ It cannot prove that a model read or obeyed a text. That is why the output is ch
 
 There is no login here. `--by`, `--agent` and `--today` are taken as given, and the files can be edited by anyone who can write them. The program that runs the track must:
 
-- know who is the owner and who is an agent, and let only the owner confirm, waive and approve;
+- know who is the owner and who is an agent, and let only the owner confirm, waive, approve and settle;
 - supply today's date;
 - keep receipts where agents cannot change them;
 - hold caps, daily limits and end dates in the tools that send and spend, and report every effect.

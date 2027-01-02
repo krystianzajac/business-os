@@ -189,48 +189,19 @@
    }
   },
   "effects": {
-   "type": "array",
-   "items": {
-    "type": "object",
-    "properties": {
-     "kind": {"type": "string"},
-     "what": {
-      "type": "string"
-     },
-     "count": {
-      "type": "integer"
-     },
-     "amount": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "amount": {
-        "type": "integer"
-       },
-       "currency": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "amount",
-       "currency"
-      ],
-      "additionalProperties": false
-     },
-     "unresolved": {"type": "array", "items": {"type": "string"}},
-     "record": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "kind",
-     "what",
-     "record"
-    ],
-    "additionalProperties": false
-   }
+   "type": "array"
+  },
+  "unsettled": {"type": "boolean"},
+  "settled": {
+   "type": "object",
+   "properties": {
+    "by": {"type": "string"},
+    "day": {"type": "string"},
+    "effects": {"type": "array"},
+    "checks": {"type": "array"}
+   },
+   "required": ["by", "day", "effects", "checks"],
+   "additionalProperties": false
   },
   "day": {"type": "string"},
   "withdrawn": {"type": "array", "items": {"type": "string"}},

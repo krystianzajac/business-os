@@ -354,12 +354,11 @@ class Commands(Case):
         self.assertIn(self.track["track_version"], self.ok("version"))
 
 
-class Authority(Case):
-    """What a run may do: the sheet in force when it finishes and the limits frozen when it started, both."""
+class Acting(Case):
     MAIL = {"kind": "send", "what": "mail", "count": 1, "record": "log"}
 
     def sheet(self, file, *may, per_day=20, cap=30000, expires="2027-04-02", skill="copywriting", today="2027-01-02"):
-        args = ["sheet", file, "--by", "Sam Okafor", "--expires", expires, "--skill", skill, "--per-day", per_day, "--money-cap", cap]
+        args = ["sheet", file, "--by", "Sam Okafor", "--expires", expires, "--skill", skill, "--money-cap", cap] + ([] if per_day is None else ["--per-day", per_day])
         self.ok(*args, *[x for kind in may for x in ("--may", kind)], today=today)
 
     def finish(self, file, run, effects, today="2027-01-02"):
@@ -373,6 +372,9 @@ class Authority(Case):
         file = self.business()
         self.sheet(file, *may, **sheet)
         return self.finish(file, self.start(file)["run"], effects)
+
+class Authority(Acting):
+    """What a run may do: the sheet in force when it finishes and the limits frozen when it started, both."""
 
     def test_the_sheet_in_force_at_finish_holds_as_well_as_the_one_at_the_start(self):
         spend = {"kind": "spend", "what": "ads", "amount": {"amount": 500, "currency": "GBP"}, "record": "account"}
@@ -428,28 +430,12 @@ class Authority(Case):
     def test_runs_of_one_day_add_up_on_the_business_day(self):
         file = self.business()
         self.sheet(file, "send", per_day=20)
-        first, second = self.start(file)["run"], self.start(file)["run"]
+        first = self.start(file)["run"]
         day = "2027-02-01"
         self.assertEqual(self.finish(file, first, [dict(self.MAIL, count=15, what="a")], today=day)[0]["verdict"], "passed")
+        second = self.start(file)["run"]
         _, bad = self.finish(file, second, [dict(self.MAIL, count=6, what="b")], today=day)
         self.assertIn("effect:per_day", bad)
-
-    def test_what_a_bad_result_says_it_did_is_kept_and_not_forgotten(self):
-        file = self.business()
-        self.sheet(file, "send", "spend", per_day=20)
-        runs_ = [self.start(file)["run"] for _ in range(3)]
-        receipt, _ = self.finish(file, runs_[0], [dict(self.MAIL, count=19), dict(self.MAIL, count="lots")])
-        self.assertEqual([e.get("count") for e in receipt["effects"]], [19, None])
-        _, bad = self.finish(file, runs_[1], [dict(self.MAIL, count=2, what="more")])
-        self.assertIn("effect:per_day", bad)
-        shutil.rmtree(file.parent)
-        file = self.business()
-        self.sheet(file, "send", "spend")
-        first, second = self.start(file)["run"], self.start(file)["run"]
-        self.finish(file, first, [{"kind": "spend", "what": "ads", "record": "account"}])
-        spend = {"kind": "spend", "what": "more ads", "amount": {"amount": 1, "currency": "GBP"}, "record": "account"}
-        _, bad = self.finish(file, second, [spend])
-        self.assertIn("effect:money_cap", bad)
 
     def test_a_sheet_cannot_set_a_limit_below_nothing(self):
         file = self.business()
@@ -489,21 +475,6 @@ class Authority(Case):
         before = self.finish(file, self.start(file)["run"], [first], today=days[0])[0]
         return (before,) + self.finish(file, self.start(file)["run"], [second], today=days[1])
 
-    def test_a_cost_or_count_that_cannot_be_counted_stays_in_the_receipt(self):
-        gbp = lambda amount, record: {"kind": "spend", "what": "ads", "amount": {"amount": amount, "currency": "GBP"}, "record": record}
-        for name, bad_cost in (("no currency", {"kind": "publish", "what": "paid post", "amount": 80, "record": "inv 1"}),
-                               ("half an amount", {"kind": "send", "what": "paid mail", "count": 1, "amount": {"amount": 80}, "record": "inv 1"}),
-                               ("unknown kind", {"kind": "boost", "what": "post", "amount": 80, "record": "inv 1"})):
-            with self.subTest(name):
-                first, receipt, bad = self.two_runs(bad_cost, gbp(100, "inv 2"), cap=100)
-                self.assertEqual((first["verdict"], first["effects"][0]["unresolved"]), ("failed", ["amount"]))
-                self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:money_cap"}))
-        for kind in ("send", "boost"):
-            with self.subTest(count=kind):
-                first, receipt, bad = self.two_runs({"kind": kind, "what": "mail", "count": "80", "record": "log"}, self.MAIL)
-                self.assertEqual(first["effects"][0]["unresolved"], ["count"])
-                self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:per_day"}))
-
     def test_one_record_of_money_is_paid_once_whatever_the_day_and_the_text(self):
         pay = lambda what, record, kind="spend": {"kind": kind, "what": what, "amount": {"amount": 10, "currency": "GBP"}, "record": record}
         days = ("2027-01-02", "2027-01-03")
@@ -528,7 +499,7 @@ class Authority(Case):
                 if kind == "spend":
                     effect["amount"] = {"amount": 1, "currency": "GBP"}
                 receipt, bad = self.one([effect], may=("publish", "send", "answer", "follow_up", "run_ads", "spend"))
-                self.assertEqual((receipt["verdict"], bad), ("failed", {"effect:recorded"}))
+                self.assertEqual((receipt["verdict"], bad), ("failed", {"effect:valid"}))
 
     def test_writing_and_sending_are_two_jobs_everywhere(self):
         file = self.business()
@@ -547,6 +518,156 @@ class Authority(Case):
             row, = [l for l in read("playbooks/%s/COOKBOOK.md" % name).splitlines() if l.startswith("| [copywriting]")]
             self.assertNotIn("never sends", row, name)
             self.assertIn("Writing and sending are two jobs", row, name)
+            for story in (row, read("playbooks/%s/START_HERE.md" % name)):
+                self.assertIn("the verifier checks each message against it", story, name)
+                self.assertIn("the message owner approves and sends", story, name)
+        touch = recipe.split("\n## Human touchpoints\n")[1].split("\n## ")[0]
+        self.assertIn("the verifier checks each message against it", touch)
+        self.assertIn("the message owner approves and sends", touch)
+        for words in ("Approve the draft before anyone outside the team reads it", "Hands to: the person who owns the message",
+                      "the person who owns the message has seen it", "the person who owns the message approves it before"):
+            self.assertNotIn(words, recipe)
+
+
+class Settling(Acting):
+    """One rule says whether an effect is valid; an unclear one waits for the owner."""
+    MONEY = {"amount": 1, "currency": "GBP"}
+    GONE = object()
+
+    def fresh(self, **sheet):
+        shutil.rmtree(self.tmp / "path-a", True)
+        self.file, self.paid = self.business(), 0
+        self.sheet(self.file, "send", "publish", "spend", "follow_up", "answer", "run_ads", **sheet)
+        return self.file
+
+    def effect(self, kind="send"):
+        self.paid += 1
+        e = {"kind": kind, "what": "%s %d" % (kind, self.paid), "record": "ref %d" % self.paid}
+        if kind == "spend":
+            e["amount"] = dict(self.MONEY)
+        if kind in ("send", "follow_up"):
+            e["count"] = 1
+        return e
+
+    def report(self, *effects, **kw):
+        run = self.start(self.file)["run"]
+        return self.finish(self.file, run, list(effects), **kw)
+
+    def settle(self, run, effects, by="Sam Okafor"):
+        return self.run_cli("settle", run, self.json_file(effects, "effects.json"), self.file, "--by", by, "--json")
+
+    def settled(self, run, effects):
+        code, text = self.settle(run, effects)
+        self.assertEqual(code, 0, text)
+        return json.loads(text)
+
+    def clean_is(self, verdict, why):
+        for kind in ("send", "spend"):
+            self.assertEqual(self.report(self.effect(kind))[0]["verdict"], verdict, (why, kind))
+
+    def test_every_unclear_effect_stops_later_proof_until_the_owner_settles_it(self):
+        values = {"missing": self.GONE, "null": None, "zero": 0, "negative": -1, "fraction": 1.5, "true": True, "text": "text",
+                  "huge": 10 ** 30, "blank": " "}
+        unclear = 0
+        for kind in ("publish", "send", "answer", "follow_up", "run_ads", "spend"):
+            for field in ("amount", "currency", "count", "record"):
+                for name, value in values.items():
+                    self.fresh()
+                    e = self.effect(kind)
+                    target, key = e, field
+                    if field in ("amount", "currency"):
+                        e["amount"] = dict(self.MONEY)
+                        target, key = (e, "amount") if field == "amount" and value in (self.GONE, None) else (e["amount"], field)
+                    if value is self.GONE:
+                        target.pop(key, None)
+                    else:
+                        target[key] = value
+                    absent = value is self.GONE or value is None
+                    allowed = (field == "amount" and absent and kind != "spend"
+                               or field == "count" and absent and kind not in ("send", "follow_up")
+                               or field == "record" and value == "text")
+                    with self.subTest(kind=kind, field=field, value=name):
+                        receipt, _ = self.report(e)
+                        self.assertEqual(receipt.get("unsettled", False), not allowed)
+                        if allowed:
+                            continue
+                        unclear += 1
+                        self.assertEqual(receipt["verdict"], "failed")
+                        self.clean_is("not_proven", name)
+                        self.settled(receipt["run"], [])
+                        self.clean_is("passed", name)
+        self.assertGreater(unclear, 150)
+
+    def unsettled_one(self, effect, **sheet):
+        self.fresh(**sheet)
+        receipt, _ = self.report(effect)
+        self.assertEqual((receipt["verdict"], receipt["unsettled"]), ("failed", True))
+        self.assertEqual(receipt["effects"], [effect])
+        self.clean_is("not_proven", effect)
+
+    def test_a_publication_with_count_0(self):
+        self.unsettled_one({"kind": "publish", "what": "page", "count": 0, "record": "log"})
+
+    def test_a_negative_publication_cost(self):
+        self.unsettled_one({"kind": "publish", "what": "paid post", "amount": {"amount": -80, "currency": "GBP"}, "record": "inv"})
+
+    def test_an_unresolved_count_with_no_daily_maximum(self):
+        self.unsettled_one({"kind": "send", "what": "mail", "count": "80", "record": "log"}, per_day=None)
+
+    def test_four_sends_and_one_unclear_effect_settled_then_three_more_fail_under_five(self):
+        self.fresh(per_day=5)
+        sends = [self.effect() for _ in range(4)]
+        receipt, _ = self.report(*sends, {"kind": "publish", "what": "page", "count": 0, "record": "log"})
+        after = self.settled(receipt["run"], sends)
+        self.assertEqual((after["verdict"], after["effects"], after["settled"]["effects"]), ("failed", receipt["effects"], sends))
+        self.assertEqual((after["settled"]["by"], after["settled"]["day"]), ("Sam Okafor", "2027-01-02"))
+        three, bad = self.report(dict(self.effect(), count=3))
+        self.assertEqual((three["verdict"], bad), ("failed", {"effect:per_day"}))
+
+    def test_only_the_owner_settles_once_what_is_unsettled_with_valid_effects(self):
+        self.fresh()
+        good, _ = self.report(self.effect())
+        bad, _ = self.report({"kind": "send", "what": "mail", "record": "log"})
+        for run, effects, by, why in ((bad["run"], [], "helper", "only Sam Okafor"), (good["run"], [], "Sam Okafor", "nothing to settle"),
+                                      (bad["run"], [{"kind": "send", "what": "mail", "record": "log"}], "Sam Okafor", "effect 1"),
+                                      (bad["run"], {"effects": []}, "Sam Okafor", "a list")):
+            with self.subTest(why):
+                code, text = self.settle(run, effects, by)
+                self.assertEqual(code, 1)
+                self.assertIn(why, text)
+        after = self.settled(bad["run"], [dict(self.effect(), count=99)])
+        self.assertIn(("effect:per_day", "failed"), {(c["rule"], c["outcome"]) for c in after["settled"]["checks"]})
+        self.assertEqual((after["verdict"], after["checks"]), ("failed", bad["checks"]))
+        self.assertIn("already settled", self.settle(bad["run"], [])[1])
+
+    def test_a_run_never_finished_counts_only_if_it_was_allowed_to_act(self):
+        self.fresh()
+        self.start(self.file, "price")
+        self.assertEqual(self.report(self.effect())[0]["verdict"], "passed")
+        cut_off = self.start(self.file)["run"]
+        self.assertIn("never finished", self.ok("status", self.file))
+        self.assertIn(cut_off, self.ok("status", self.file))
+        self.clean_is("not_proven", "open")
+        self.assertEqual(self.settled(cut_off, [])["verdict"], "not_proven")
+        self.clean_is("passed", "settled")
+        self.assertNotIn("never finished", self.ok("status", self.file))
+        self.assertEqual(self.run_cli("finish", cut_off, self.json_file(self.same_output(self.file)), self.file)[0], 1)
+
+    def test_a_second_report_for_one_run_is_refused_and_changes_nothing(self):
+        self.fresh()
+        receipt, _ = self.report(self.effect())
+        path = self.file.parent / "receipts" / (receipt["run"] + ".json")
+        before = path.read_bytes()
+        for effects, other in ((receipt["effects"], False), ([self.effect()], True)):
+            output = dict(self.same_output(self.file), effects=effects)
+            code, text = self.run_cli("finish", receipt["run"], self.json_file(output), self.file)
+            self.assertEqual((code, "other effects" in text, path.read_bytes()), (1, other, before))
+
+    def test_settling_with_nothing_counts_everything_again_from_there(self):
+        self.fresh(per_day=2)
+        receipt, _ = self.report({"kind": "send", "what": "mail", "count": 2, "record": " "})
+        self.assertEqual(self.settled(receipt["run"], [])["settled"]["effects"], [])
+        self.assertEqual(self.report(dict(self.effect(), count=2))[0]["verdict"], "passed")
 
 
 class Format3(Case):

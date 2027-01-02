@@ -645,10 +645,15 @@ def cmd_status(args):
         lines.append("To contact next, waiting longest first:")
         lines += ["  since %s  %s: %s%s" % (r["since"], r["who"], r["next_step"] or "no next step written",
                                            ", by " + r["next_step_by"] if r["next_step_by"] else "") for r in contact]
-    waits = [(name, r) for name, r in runs.receipts(args.file, track["limits"]["file"]) if runs.unsettled(r)]
-    lines += ["Run %s (%s) %s: %s settles it." % (name, r["step"]["id"], "was never finished" if r["verdict"] == "open" else "has an unclear effect",
-                                                   data["owner"]) for name, r in waits]
-    return {"unsettled": [name for name, _ in waits], "motto": track["motto"], "open_records": still, "by_stage": {n: by_stage(track, data["audiences"][n]["records"]) for n in names}, "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
+    waits, today = [], day(args, data)
+    for name, r in runs.receipts(args.file, track["limits"]["file"]):
+        if runs.unsettled(r, today):
+            waits.append(name)
+            why = "was never finished" if r["verdict"] == "open" else "was ended without a result" if r["result"] is None else "has an unclear effect"
+            lines.append("Run %s (%s) %s: %s settles it." % (name, r["step"]["id"], why, data["owner"]))
+        elif r["verdict"] == "open" and r["limits"].get("may"):
+            lines.append("Run %s (%s) is in progress." % (name, r["step"]["id"]))
+    return {"unsettled": waits, "motto": track["motto"], "open_records": still, "by_stage": {n: by_stage(track, data["audiences"][n]["records"]) for n in names}, "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
 
 
 def table(checks):
@@ -767,6 +772,7 @@ def parser():
     p.add_argument("--model", required=True)
     p.add_argument("--use", action="append", default=[], help="a file in the business folder the agent is to use")
     command("finish", runs.cmd_finish, "check the output and close the receipt", "run_id", "output")
+    command("end", runs.cmd_end, "close a run that is over without a result", "run_id").add_argument("--reason", required=True)
     command("settle", runs.cmd_settle, "the owner says what an unsettled run really did", "run_id", "effects").add_argument("--by", required=True)
     command("verify", runs.cmd_verify, "what changed since a run", "run_id")
     command("version", cmd_version, "the track's version and hash", file=False)

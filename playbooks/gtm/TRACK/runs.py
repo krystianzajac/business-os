@@ -185,7 +185,7 @@ def cmd_start(args):
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
-                   "limits": pack["limits"], "start": now(), "end": None, "result": None, "checks": [], "effects": [], "verdict": "open"}
+                   "limits": pack["limits"], "day": today.isoformat(), "start": now(), "end": None, "result": None, "checks": [], "effects": [], "verdict": "open"}
         receipt_path(args.file, run).parent.mkdir(exist_ok=True)
         save_receipt(receipt_path(args.file, run), receipt)
     return dict(pack, run=run), "RUN %s\n%s" % (run, json.dumps(pack, indent=1, ensure_ascii=False))
@@ -264,9 +264,10 @@ def reported(output):
     return kept
 
 
-def unsettled(receipt):
-    """Waits for the owner: an unclear effect, or a run that was allowed to act and was never finished."""
-    return "settled" not in receipt and bool(receipt.get("unsettled") or receipt["verdict"] == "open" and receipt["limits"].get("may"))
+def unsettled(receipt, today):
+    """Waits for the owner: an unclear effect, a run ended without a result that could act, or one left open since an earlier day."""
+    left = receipt["verdict"] == "open" and receipt["limits"].get("may") and (receipt.get("day") or receipt["start"][:10]) < today.isoformat()
+    return "settled" not in receipt and bool(receipt.get("unsettled") or left)
 
 
 def receipts(file, limit, but=None):
@@ -310,7 +311,7 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
             valid.append(effect)
     earlier, waiting = [], []
     for name, other in receipts(file, limit, receipt["run"]):
-        if unsettled(other):
+        if unsettled(other, today):
             waiting.append(name)
         # the owner's list, where there is one, is what happened
         counted = other["settled"]["effects"] if "settled" in other else [e for e in other.get("effects", []) if not fault(e)]
@@ -360,7 +361,7 @@ def cmd_finish(args):
         path, receipt = load_receipt(args.file, args.run_id, track["limits"]["file"])
         if receipt["verdict"] != "open":
             # the first report counts; a second one changes nothing, and other effects in it are worth a look
-            record = receipt["settled"]["effects"] if receipt["result"] is None else receipt["effects"]
+            record = receipt.get("settled", receipt)["effects"] if receipt["result"] is None else receipt["effects"]
             second = reported(t.read_json(args.output, track["limits"]["result"], "the result"))
             raise Refused("run %s is closed as %s; start a new run%s" % (args.run_id, receipt["verdict"].replace("_", " "),
                           ". This report says other effects than the record: have somebody look" if second != record else ""))
@@ -399,17 +400,34 @@ def cmd_finish(args):
     return receipt, text, 0 if verdict.startswith("passed") else 1
 
 
+def cmd_end(args):
+    """Closes a run that is over without a result. One that was allowed to act waits for the owner from now on."""
+    with t.locked(args.file):
+        track, data = t.load(args.file)
+        path, receipt = load_receipt(args.file, args.run_id, track["limits"]["file"])
+        if receipt["verdict"] != "open":
+            raise Refused("run %s is closed as %s; there is nothing to end" % (args.run_id, receipt["verdict"].replace("_", " ")))
+        if not args.reason.strip():
+            raise Refused("--reason says why the run is over")
+        receipt.update(end=now(), day=t.day(args, data).isoformat(), verdict="not_proven",
+                       checks=[{"rule": "run:ended", "outcome": "not_run", "why": args.reason}])
+        if receipt["limits"].get("may"):
+            receipt["unsettled"] = True
+        save_receipt(path, receipt)
+    return receipt, "Run %s ended with no result: %s.%s" % (args.run_id, args.reason, " %s settles it." % data["owner"] if "unsettled" in receipt else ""), 0
+
+
 def cmd_settle(args):
     """The owner says what really happened. The report stays as it was; from here on the owner's list is counted."""
     with t.locked(args.file):
         track, data = t.load(args.file)
         path, receipt = load_receipt(args.file, args.run_id, track["limits"]["file"])
-        never_finished = receipt["verdict"] == "open"
+        still_open, no_result = receipt["verdict"] == "open", receipt["result"] is None
         if args.by != data["owner"]:
             raise Refused("only %s settles a run" % data["owner"])
         if "settled" in receipt:
             raise Refused("run %s is already settled" % args.run_id)
-        if not (never_finished or receipt.get("unsettled")):
+        if not (still_open or receipt.get("unsettled")):
             raise Refused("run %s is not unsettled: there is nothing to settle" % args.run_id)
         effects = t.read_json(args.effects, track["limits"]["result"], "the effects")
         if not isinstance(effects, list):
@@ -418,11 +436,13 @@ def cmd_settle(args):
         if wrong:
             raise Refused("; ".join(wrong[:5]))
         today = t.day(args, data)
-        day = today if never_finished else as_date(receipt["day"])
+        day = today if no_result else as_date(receipt["day"])
         checks = effect_checks(args.file, data, t.step_of(track, receipt["step"]["id"]), receipt, effects, day, track["limits"]["file"])
         receipt["settled"] = {"by": args.by, "day": today.isoformat(), "effects": effects, "checks": checks}
-        if never_finished:
-            receipt.update(end=now(), day=today.isoformat(), verdict="not_proven",
+        if no_result:
+            receipt["day"] = today.isoformat()  # the owner's list counts on the day it is given
+        if still_open:
+            receipt.update(end=now(), verdict="not_proven",
                            checks=[{"rule": "run:finished", "outcome": "not_run", "why": "never finished; the owner said what happened"}])
         save_receipt(path, receipt)
     text = "%s\nRun %s settled by %s; its verdict stays %s." % (t.table(checks), args.run_id, args.by, receipt["verdict"].replace("_", " "))

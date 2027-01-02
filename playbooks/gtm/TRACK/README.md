@@ -27,11 +27,13 @@ python3 -I "$TRACK/track.py" event refusal answers.json
 
 The pack says from the sheet what this run may do; everything else is draft only. At finish both the limits frozen at the start and the sheet then in force hold, and the receipt lists under `withdrawn` what the owner took back during the run. The same record of money reported twice is not proof, so each part payment has its own reference.
 
-An effect that is unclear fails its run, and until the owner settles it, or an unfinished run that could act, no later run that reports an effect is proven; `status` names those runs. The owner states what really happened as a list of effects in `effects.json`, empty if nothing was sent or spent, and from then on that list is what counts:
+An effect that is unclear fails its run; until the owner settles it, and likewise a run that could act and was left open since an earlier day, no later run that reports an effect is proven, and `status` names those runs beside today's runs in progress. The owner states what really happened as a list of effects in `effects.json`, empty if nothing was sent or spent, and from then on that list is what counts (a run known to be dead can be settled the same day):
 
 ```
 python3 -I "$TRACK/track.py" settle RUN effects.json answers.json --by "Sam Okafor"
 ```
+
+Whoever runs the track closes a run that is over without a result with `end RUN answers.json --reason "time was up"`, and one that could act then waits for the owner at once.
 
 Also: `check STEP`, `audience ID` for another kind of buyer, `waive RULE --reason` for the owner, `skill STEP`, `version`, and `--json` on any command. `examples/path-a` and `examples/path-c` are invented businesses taken through all seven steps; `examples/broken` holds files that are refused.
 

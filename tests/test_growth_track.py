@@ -569,6 +569,11 @@ class Settling(Acting):
         values = {"missing": self.GONE, "null": None, "zero": 0, "negative": -1, "fraction": 1.5, "true": True, "text": "text",
                   "huge": 10 ** 30, "blank": " "}
         unclear = 0
+        # one real receipt, in a business of its own, that the direct rows are written over
+        shutil.copytree(self.fresh().parent, self.tmp / "planted")
+        self.file = self.tmp / "planted" / self.file.name
+        receipt, _ = self.report({"kind": "send", "what": "mail", "record": "log"})
+        self.planted = (self.file, {k: v for k, v in receipt.items() if k != "settled"})
         for kind in ("publish", "send", "answer", "follow_up", "run_ads", "spend"):
             for field in ("amount", "currency", "count", "record"):
                 for name, value in values.items():
@@ -587,16 +592,40 @@ class Settling(Acting):
                                or field == "count" and absent and kind not in ("send", "follow_up")
                                or field == "record" and value == "text")
                     with self.subTest(kind=kind, field=field, value=name):
+                        kept = runs.reported({"effects": [e]})
+                        bad = any(map(runs.fault, kept))
+                        self.assertEqual(bad, not allowed)
+                        unclear += bad
+                        if not allowed and name != "negative":
+                            self.assertEqual(self.later(kept, bad), ["not_proven", "not_proven"])
+                            self.assertEqual(self.later(kept, bad, settled=True), ["passed", "passed"])
+                            continue
+                        self.fresh()
                         receipt, _ = self.report(e)
                         self.assertEqual(receipt.get("unsettled", False), not allowed)
                         if allowed:
                             continue
-                        unclear += 1
                         self.assertEqual(receipt["verdict"], "failed")
                         self.clean_is("not_proven", name)
                         self.settled(receipt["run"], [])
                         self.clean_is("passed", name)
         self.assertGreater(unclear, 150)
+
+    def later(self, effects, bad, settled=False):
+        """The verdicts on a clean send and a clean spend after a run that reported these effects, without the commands."""
+        tr, data = track.load(self.planted[0])
+        step, file = track.step_of(tr, "tactics"), self.planted[0]
+        other = dict(self.planted[1], effects=effects, unsettled=bad)
+        if settled:
+            other["settled"] = {"by": "Sam Okafor", "day": "2027-01-02", "effects": [], "checks": []}
+        (file.parent / "receipts" / (other["run"] + ".json")).write_text(json.dumps(other), encoding="utf-8")
+        verdicts = []
+        for kind in ("send", "spend"):
+            current = dict(self.planted[1], run="current", unsettled=False, effects=[])
+            checks = runs.effect_checks(file, data, step, current, [self.effect(kind)], datetime.date(2027, 1, 2), tr["limits"]["file"])
+            outcomes = {c["outcome"] for c in checks}
+            verdicts.append("failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed")
+        return verdicts
 
     def unsettled_one(self, effect, **sheet):
         self.fresh(**sheet)
@@ -644,7 +673,7 @@ class Settling(Acting):
         self.fresh()
         self.start(self.file, "price")
         self.assertEqual(self.report(self.effect())[0]["verdict"], "passed")
-        cut_off = self.start(self.file)["run"]
+        cut_off = self.start_on("2027-01-01")
         self.assertIn("never finished", self.ok("status", self.file))
         self.assertIn(cut_off, self.ok("status", self.file))
         self.clean_is("not_proven", "open")
@@ -652,6 +681,70 @@ class Settling(Acting):
         self.clean_is("passed", "settled")
         self.assertNotIn("never finished", self.ok("status", self.file))
         self.assertEqual(self.run_cli("finish", cut_off, self.json_file(self.same_output(self.file)), self.file)[0], 1)
+
+    def start_on(self, day):
+        return json.loads(self.ok("start", "tactics", self.file, "--agent", "helper", "--model", "m", "--json", today=day))["run"]
+
+    def effects_only(self, run, effect):
+        """What two runs open at once can both report: effects, and no answer the other one was handed."""
+        _, text = self.run_cli("finish", run, self.json_file({"effects": [effect]}), self.file, "--json")
+        receipt = json.loads(text)
+        return receipt["verdict"], {c["rule"] for c in receipt["checks"] if c["outcome"] != "passed"}
+
+    def test_two_runs_open_on_one_day_both_pass_inside_the_limits_and_are_added_up(self):
+        spend = lambda amount, ref: {"kind": "spend", "what": "ads", "amount": {"amount": amount, "currency": "GBP"}, "record": ref}
+        send = lambda count, ref: {"kind": "send", "what": ref, "count": count, "record": ref}
+        for name, one, two, over in (("inside, sends", send(2, "a"), send(3, "b"), None), ("inside, money", spend(40, "a"), spend(60, "b"), None),
+                                     ("daily maximum", send(3, "a"), send(3, "b"), "effect:per_day"),
+                                     ("money cap", spend(60, "a"), spend(60, "b"), "effect:money_cap")):
+            with self.subTest(name):
+                self.fresh(per_day=5, cap=100)
+                first, second = self.start_on("2027-01-02"), self.start_on("2027-01-02")
+                status = self.ok("status", self.file)
+                self.assertIn("in progress", status)
+                self.assertNotIn("never finished", status)
+                self.assertEqual(self.effects_only(first, one), ("passed", set()))
+                self.assertEqual(self.effects_only(second, two), ("failed", {over}) if over else ("passed", set()))
+
+    def test_a_run_left_open_since_yesterday_stops_proof_until_it_is_finished_or_settled(self):
+        for name in ("finished", "settled"):
+            with self.subTest(name):
+                self.fresh()
+                old = self.start_on("2027-01-01")
+                self.clean_is("not_proven", name)
+                if name == "finished":
+                    # only the answers it was handed have moved on since; its effects are counted
+                    self.assertEqual(self.effects_only(old, self.effect())[1], {"inputs:unchanged"})
+                else:
+                    self.settled(old, [])
+                self.clean_is("passed", name)
+        self.fresh()
+        dead = self.start_on("2027-01-02")
+        self.assertEqual(self.settled(dead, [])["verdict"], "not_proven")
+
+    def end(self, run):
+        return json.loads(self.ok("end", run, self.file, "--reason", "time was up", "--json"))
+
+    def test_an_acting_run_that_is_ended_is_unsettled_at_once(self):
+        self.fresh()
+        run = self.start_on("2027-01-02")
+        receipt = self.end(run)
+        self.assertEqual((receipt["verdict"], receipt["unsettled"], receipt["checks"][0]["why"]), ("not_proven", True, "time was up"))
+        self.clean_is("not_proven", "ended")
+        code, text = self.run_cli("finish", run, self.json_file({"effects": [self.effect()]}), self.file)
+        self.assertEqual((code, "closed as not proven" in text, "other effects" in text), (1, True, True))
+        self.assertIn("ended without a result", self.ok("status", self.file))
+        self.assertEqual(self.settled(run, [])["verdict"], "not_proven")
+        self.clean_is("passed", "settled")
+
+    def test_a_draft_run_that_is_ended_is_simply_closed(self):
+        self.fresh()
+        run = json.loads(self.ok("start", "price", self.file, "--agent", "helper", "--model", "m", "--json"))["run"]
+        receipt = self.end(run)
+        self.assertEqual((receipt["verdict"], receipt.get("unsettled", False)), ("not_proven", False))
+        self.clean_is("passed", "draft")
+        self.assertEqual(self.run_cli("finish", run, self.json_file({}), self.file)[0], 1)
+        self.refused("closed as not proven", "end", run, self.file, "--reason", "again")
 
     def test_a_second_report_for_one_run_is_refused_and_changes_nothing(self):
         self.fresh()

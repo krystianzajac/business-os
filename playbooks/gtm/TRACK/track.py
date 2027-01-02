@@ -339,6 +339,13 @@ def decline(data, p, by, reason, today):
     data["declined"] = [d for d in data.get("declined", []) if place_of(d) != place_of(entry) or d["value"] != entry["value"]] + [entry]
 
 
+def turned_down(track, data, held):
+    """A line for each proposal turned down since held was taken."""
+    new = [d for d in data.get("declined", []) if not any(d is h for h in held)]
+    return ["Turned down: %s: %s (from %s; %s)." % (change_in_words(track, data, d)[0], change_in_words(track, data, d)[2], d["from"], d["reason"] or "no")
+            for d in new]
+
+
 def do_reject(track, data, audience, what, name, today, reason=None, seen=None):
     if name != data["owner"]:
         raise Refused("only %s says no to a proposal" % data["owner"])
@@ -385,8 +392,9 @@ def typed(data, audience, file, words):
     """A command the owner can paste, with their name still to be written."""
     import records
     tail = "" if os.path.basename(str(file)) == "answers.json" else " --file " + shlex.quote(str(file))
-    if audience is not None and len(data["audiences"]) > 1:
-        tail += " --audience " + shlex.quote(audience)
+    # with several audiences every command names one; the business's proposals are reached through any
+    if len(data["audiences"]) > 1:
+        tail += " --audience " + shlex.quote(audience or sorted(data["audiences"])[0])
     return '%s %s --by "your name"%s' % (records.how(), words, tail)
 
 
@@ -870,6 +878,23 @@ def put(track, data, audience, qid, item, role, name, today):
         keep(q, box, old, new, today)
         return
 
+    def withdraw(line, field):
+        # what is in force, handed back by the one who proposed otherwise, takes their proposal away
+        waiting[:] = [p for p in waiting if place_of(p) != (where, qid, line, field) or p["by"] != name]
+
+    def own_line(line, cells):
+        """The id a new line is proposed under: its own, if another author's different line already has this one."""
+        held = [p for p in waiting if p["audience"] == where and p["q"] == qid and p["field"] is None and p["value"] is not None]
+        mine = next((p for p in held if p["by"] == name and line in (p["line"], p.get("asked_as"))), None)
+        if mine:
+            return mine["line"]
+        if not any(p["line"] == line and p["value"] != cells for p in held):
+            return line
+        taken, number = {p["line"] for p in held} | set(before), 2
+        while "%s-%d" % (line, number) in taken:
+            number += 1
+        return "%s-%d" % (line, number)
+
     def propose(line, field, proposed, row=None):
         # a newer hand-back replaces only what the same one proposed for the same place
         mine = [p for p in waiting if place_of(p) == (where, qid, line, field) and p["by"] == name]
@@ -880,6 +905,8 @@ def put(track, data, audience, qid, item, role, name, today):
         data["numbered"] = data.get("numbered", 0) + 1
         entry = {"id": data["numbered"], "audience": where, "q": qid, "line": line, "field": field, "value": proposed, "by": name, "role": role,
                  "when": today.isoformat(), "evidence": new["evidence"], "guess": new["guess"], "source": new["source"]}
+        if row and field is None and row["id"] != line:
+            entry["asked_as"] = row["id"]
         if row and row.get("evidence"):
             entry["row_evidence"] = row["evidence"]
         waiting.append(entry)
@@ -888,10 +915,14 @@ def put(track, data, audience, qid, item, role, name, today):
     if q["type"] != "table" or not old and not kind and value == []:
         if not old or old["value"] != value:
             propose(None, None, value)
+        else:
+            withdraw(None, None)
         return
     moving = {c["id"] for c in q["columns"] if c.get("progress")}
     decided_columns = {kind, "name"} if kind else {c["id"] for c in q["columns"]} - moving
     direct = []
+    if old and content(q, old["value"]) == content(q, value):
+        waiting[:] = [p for p in waiting if not same_place(p) or p["by"] != name]
     for row in value:
         prior = before.get(row["id"])
         if not prior:
@@ -899,11 +930,13 @@ def put(track, data, audience, qid, item, role, name, today):
             if kind:
                 direct.append(row)
             else:
-                propose(row["id"], None, row["cells"], row)
+                propose(own_line(row["id"], row["cells"]), None, row["cells"], row)
             continue
         cells = dict(prior["cells"])
-        for field in sorted(set(cells) | set(row["cells"])):
+        withdraw(row["id"], None)
+        for field in sorted(set(cells) | set(row["cells"]) | decided_columns):
             if prior["cells"].get(field) == row["cells"].get(field):
+                withdraw(row["id"], field)
                 continue
             if field in decided_columns:
                 propose(row["id"], field, row["cells"].get(field))
@@ -975,14 +1008,15 @@ def approved_part(q, row):
 def do_answer(track, data, audience, given, name, role, today):
     """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish.
     What the owner changes in their own name counts at once where the rules pass; returns what changed and what it affects."""
-    before = snapshot(data, audience)
+    before, held = snapshot(data, audience), list(data.get("declined", []))
     for qid, item in given.items():
         item = dict(item)
         item["evidence"] = item.get("evidence") or [{"kind": role + "_words", "source": item.get("source") or "said by " + name,
                                                      "date": today.isoformat(), "checked_by": None,
                                                      "quote": item["value"] if isinstance(item["value"], str) else ""}]
         put(track, data, audience, qid, item, role, name, today)
-    return ripple(track, data, audience, before, name, today) if role == "owner" else []
+    said = ripple(track, data, audience, before, name, today) if role == "owner" else []
+    return said + turned_down(track, data, held)
 
 
 def snapshot(data, audience):
@@ -1577,7 +1611,7 @@ def read_first(track, data, audience, args, verb):
     items = named(track, data, audience, args.what)
     if items and args.by == data["owner"] and not re.fullmatch(r"p\d+", args.what) and args.seen is None:
         raise Refused("this waits; read it first:\n%s\nThen: %s" % ("\n".join(waiting_lines(track, data, items, args.file)),
-                      typed(data, None, args.file, "%s %s --seen %d" % (verb, args.what, max(p["id"] for p in items)))))
+                      typed(data, audience, args.file, "%s %s --seen %d" % (verb, args.what, max(p["id"] for p in items)))))
     return named(track, data, audience, args.what, args.seen)
 
 
@@ -1586,9 +1620,10 @@ def cmd_confirm(args):
         audience = pick(data, args.audience)
         items = read_first(track, data, audience, args, "confirm")
         taken = ["  %s: %s -> %s (%s)" % (change_in_words(track, data, p) + (p["by"],)) for p in items]
+        held = list(data.get("declined", []))
         do_confirm(track, data, audience, args.what, args.by, day(args, data), args.seen)
         later = named(track, data, audience, args.what) if not re.fullmatch(r"p\d+", args.what) else []
-        lines = ["%s confirmed %s." % (args.by, args.what)] + taken
+        lines = ["%s confirmed %s." % (args.by, args.what)] + taken + turned_down(track, data, held)
         if later:
             lines += ["Still waiting, added since you looked:"] + waiting_lines(track, data, later, args.file)
     return {"confirmed": [args.what], "by": args.by}, "\n".join(lines)

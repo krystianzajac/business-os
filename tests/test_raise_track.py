@@ -4,6 +4,7 @@ Run: python3 -I -m unittest discover -s tests -p test_raise_track.py
 """
 import copy
 import json
+import shlex
 import shutil
 import sys
 import unittest
@@ -681,6 +682,71 @@ class OneFault(Case):
         self.assertEqual(self.held(file, "investors.if_no")["value"], before)
         self.ok("confirm", "p%d" % second, file, "--by", OWNER)
         self.assertEqual((self.held(file, "investors.if_no")["value"], self.waiting(file)), ("Ask three more.", []))
+
+    def test_erase_takes_the_name_out_of_what_was_turned_down_too(self):
+        file = self.business("raise")
+        self.agent(file, "investors.if_no", "Ask Oren Pike for more.")
+        self.ok("reject", "p%d" % self.numbers(file)[0], file, "--by", OWNER, "--reason", "Oren Pike has said all he will")
+        self.ok("record", "erase", "Oren Pike", file, "--by", OWNER)
+        self.assertNotIn("Oren Pike", file.read_text(encoding="utf-8"))
+        self.assertNotIn("Oren Pike", json.dumps(self.pack(file, "investors")))
+
+    def test_two_agents_new_lines_with_one_id_are_two_lines(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.hard")
+        one = {"id": "new", "cells": {"question": "How long does delivery take?", "answer": "About two weeks."}}
+        two = {"id": "new", "cells": {"question": "Who fits the lockers?", "answer": "Our own two fitters."}}
+        self.agent(file, "story.hard", rows + [one])
+        self.agent(file, "story.hard", rows + [two], "another")
+        self.agent(file, "story.hard", rows + [two], "another")
+        self.assertEqual([p["line"] for p in load(file)["proposals"]], ["new", "new-2"])
+        self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
+        self.assertEqual([p["line"] for p in load(file)["proposals"]], ["new-2"])
+        self.assertNotIn("declined", load(file))
+
+    def test_an_agent_that_hands_back_the_value_in_force_withdraws_its_own_proposal(self):
+        file = self.business("raise")
+        before, rows = self.held(file, "investors.if_no")["value"], self.table(file, "story.facts")
+        changed = [dict(rows[0], cells=dict(rows[0]["cells"], value="a bigger figure"))] + rows[1:]
+        self.agent(file, "investors.if_no", "Ask two more.")
+        self.agent(file, "investors.if_no", "Close smaller.", "another")
+        self.agent(file, "story.facts", changed)
+        self.agent(file, "investors.if_no", before)
+        self.agent(file, "story.facts", rows)
+        self.assertEqual([(p["by"], p["value"]) for p in load(file)["proposals"]], [("another", "Close smaller.")])
+
+    def test_a_command_printed_for_the_business_works_with_two_audiences_as_pasted(self):
+        self.reads_first = False
+        file = self.business("raise")
+        self.ok("audience", "second", file)
+        self.agent(file, "round.target", self.gbp(450000))
+        shown = self.run_cli("status", file, "--audience", "main")[1]
+        line = next(x for x in shown.splitlines() if "-> GBP 450,000.00" in x)
+        command = shlex.split(line.split("Yes: ", 1)[1].split("  No: ", 1)[0])
+        words = [OWNER if w == "your name" else w for w in command[command.index("confirm"):]]
+        self.ok(*words, "--file", file)
+        self.assertEqual(self.held(file, "round.target")["value"], self.gbp(450000))
+
+    def test_the_pack_carries_the_last_20_turned_down_in_30_days(self):
+        file = self.business("raise")
+        data = load(file)
+        entry = {"audience": None, "q": "investors.if_no", "line": None, "field": None, "from": "helper", "by": OWNER, "reason": "", "when": "2027-01-02"}
+        data["declined"] = [dict(entry, value="old", when="2026-11-01")] + [dict(entry, value="v%d" % n) for n in range(25)]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        held = [d["value"] for d in self.pack(file, "investors")["declined"]]
+        self.assertEqual(held, ["v%d" % n for n in range(24, 4, -1)])
+        self.assertEqual(len(load(file)["declined"]), 26)
+
+    def test_the_reply_says_what_was_turned_down_as_the_readme_does(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.facts")
+        changed = [dict(rows[0], cells=dict(rows[0]["cells"], value="a bigger figure"))] + rows[1:]
+        self.agent(file, "story.facts", changed)
+        self.assertIn("Turned down: ", self.answer(file, "story.facts", rows))
+        self.agent(file, "investors.if_no", "Ask two more.")
+        self.agent(file, "investors.if_no", "Close smaller.", "another")
+        out = self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
+        self.assertIn("Close smaller. (from another; the other one was taken)", out)
 
     def test_one_person_is_one_line_however_they_are_added(self):
         file = self.business("raise")

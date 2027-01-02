@@ -199,8 +199,10 @@ def build_pack(track, data, audience, step, today):
                    "Each answer has evidence, or a guess with its test and date. A table row is {id, cells}. "
                    "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."
                    + ("" if draft_only(data, audience, step, today) else " Always give effects: an empty list if nothing was sent, published or spent.")}
-    refused = [{k: d[k] for k in ("q", "line", "field", "value", "reason")} for d in data.get("declined", [])
-               if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]]
+    # the last 30 days, 20 at most, newest first; the file keeps all
+    lately = [d for d in reversed(data.get("declined", [])) if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]
+              and (today - t.as_date(d["when"], d["q"])).days <= 30]
+    refused = [{k: d[k] for k in ("q", "line", "field", "value", "reason")} for d in sorted(lately, key=lambda d: d["when"], reverse=True)[:20]]
     if refused:
         # the owner said no: not to be proposed again
         pack["declined"] = refused

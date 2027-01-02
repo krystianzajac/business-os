@@ -626,6 +626,9 @@
      },
      "id": {
       "type": "integer"
+     },
+     "asked_as": {
+      "type": "string"
      }
     },
     "required": [

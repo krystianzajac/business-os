@@ -505,6 +505,20 @@ def scrub(value, pattern, word):
     return value
 
 
+# what erasing a person leaves as it is: the business's own particulars. Everything else in the file is gone through
+NOT_SCRUBBED = ("format", "track", "business", "owner", "zone", "created")
+
+
+def named_in(value):
+    """Every name written anywhere: under who or name, or proposed for a name."""
+    if isinstance(value, dict):
+        found = [v for k, v in value.items() if k in ("who", "name") and isinstance(v, str)]
+        if value.get("field") in ("who", "name") and isinstance(value.get("value"), str):
+            found.append(value["value"])
+        return found + [n for v in value.values() for n in named_in(v)]
+    return [n for v in value for n in named_in(v)] if isinstance(value, list) else []
+
+
 def standing_on(track, data):
     """What every confirmation and waiver stands on now, to carry them over a change of words only."""
     out = {}
@@ -549,10 +563,7 @@ def cmd_erase(args):
         if not who or who.casefold() in data["owner"].casefold():
             raise Refused("say whose name, other than the owner's: python3 -I TRACK/track.py record erase \"name\" %s" % shlex.quote(args.file))
         pattern = re.compile(r"(?<!\w)%s(?!\w)" % re.escape(who), re.IGNORECASE)
-        names = [r["who"] for own in data["audiences"].values() for r in own["records"] if "erased" not in r]
-        for box in [data] + list(data["audiences"].values()):
-            names += [str(row["cells"]["name"]) for a in box["answers"].values() if isinstance(a["value"], list)
-                      for row in a["value"] if isinstance(row, dict) and "name" in row["cells"]]
+        names = named_in({k: v for k, v in data.items() if k not in NOT_SCRUBBED})
         longer = sorted({n for n in names if n.casefold() != who.casefold() and pattern.search(n)})
         if longer:
             raise Refused("%s is also part of another name (%s): say the whole name of the one person." % (who, ", ".join(longer)))
@@ -576,14 +587,14 @@ def cmd_erase(args):
                     v.pop("why", None)
                     v["erased"] = stamp
                 r.update(erased=stamp, versions=versions)
-        for key in ("answers", "proposals", "audiences", "confirmations", "waived"):
-            if key in data:
+        for key in data:
+            if key not in NOT_SCRUBBED:
                 data[key] = scrub(data[key], pattern, word)
         carry_over(track, data, before)
         folder = Path(args.file).resolve().parent
         still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
                        if p != Path(args.file).resolve() and pattern.search(p.read_text(encoding="utf-8", errors="replace")))
-        lines = ["%s is forgotten: %d record(s), and the name in the lists, questions, messages and proposals. The sums stay." % (who, records)]
+        lines = ["%s is forgotten: %d record(s), and the name everywhere else in the file. The sums stay." % (who, records)]
         if still:
             lines.append("These files still name them and are not changed; you can delete them: %s." % ", ".join(still))
         lines.append("Text that calls them something else is not found.")

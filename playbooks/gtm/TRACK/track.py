@@ -1423,6 +1423,10 @@ def approved_part(q, row):
     return {k: v for k, v in row["cells"].items() if k not in moving}
 
 
+def dropped_line(numbers):
+    return ["Dropped, as what they were about has changed or gone: %s." % ", ".join("p%d" % n for n in sorted(numbers))] if numbers else []
+
+
 def do_answer(track, data, audience, given, name, role, today):
     """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish.
     What the owner changes in their own name counts at once where the rules pass; returns what changed and what it affects."""
@@ -1438,9 +1442,7 @@ def do_answer(track, data, audience, given, name, role, today):
         after, known = view(data, audience)["answers"], questions(track)
         new = [words for qid in given if qid in before for words in filled(known[qid], before[qid]["value"], after[qid]["value"])]
         said = ["Added: %s." % "; ".join(new)] if new else []
-    if dropped:
-        said = said + ["Dropped, as what they were about has changed or gone: %s." % ", ".join("p%d" % n for n in sorted(dropped))]
-    return said
+    return said + dropped_line(dropped)
 
 
 def snapshot(data, audience):
@@ -1704,7 +1706,31 @@ def ripple(track, data, audience, before, name, today):
     return said
 
 
-def do_confirm(track, data, audience, what, name, today, seen=None):
+def after_yes(track, data, items, held, today):
+    """What a yes leaves of proposals made on the other footing: on a line, one for the whole line after a yes to a cell,
+    or the other way round. It is out of date and takes its own number. Returns those with nothing left to be about."""
+    dropped = []
+    for p in list(data["proposals"]):
+        if p["line"] is None or p["field"] == EVIDENCE:
+            continue
+        took = [t for t in items if (t["audience"], t["q"], t["line"]) == (p["audience"], p["q"], p["line"])
+                and t["field"] != EVIDENCE and (t["field"] is None) != (p["field"] is None)]
+        if not took:
+            continue
+        box = data if p["audience"] is None else data["audiences"][p["audience"]]
+        now = next((r["cells"] for r in box["answers"][p["q"]]["value"] if r["id"] == p["line"]), None)
+        if p["field"] is not None and now is None:
+            dropped.append(p["id"])
+        if p["field"] is not None and (now is None or now.get(p["field"]) == p["value"]):
+            data["proposals"].remove(p)
+            continue
+        before = next((r["cells"] for r in held[p["audience"], p["q"]]["value"] if r["id"] == p["line"]), None)
+        if p["field"] is None or before.get(p["field"]) != now.get(p["field"]):
+            p["out_of_date"] = True
+    return dropped
+
+
+def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None):
     """A confirmation takes exactly the proposals it names: a step's, a question's or one line's."""
     known = questions(track)
     stamp = {"name": name, "date": today.isoformat()}
@@ -1725,6 +1751,11 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         for p in items:
             places.setdefault(place_of(p), []).append("p%d" % p["id"])
         twice = next((held for held in places.values() if len(held) > 1), None)
+        # a change to a line and to one of its cells cannot both be meant
+        for p in items:
+            if p["line"] is not None and p["field"] is None:
+                twice = twice or next((["p%d" % p["id"], "p%d" % other["id"]] for other in items if other["field"] not in (None, EVIDENCE)
+                                       and (other["q"], other["line"]) == (p["q"], p["line"])), None)
         if twice:
             raise Refused("two things are proposed for one place: confirm the one you mean, %s" % " or ".join(twice))
     for p in items:
@@ -1742,6 +1773,9 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         for p in [p for p in data["proposals"] if place_of(p) == place_of(items[0])]:
             decline(data, p, name, "the other one was taken", today)
             data["proposals"].remove(p)
+    gone = after_yes(track, data, items, held, today)
+    if dropped is not None:
+        dropped += gone
     if is_owner(data, name):
         marks_follow(track, data, items, held)
     seen = view(data, audience, track)
@@ -2184,7 +2218,8 @@ def cmd_confirm(args):
         items = read_first(track, data, audience, args, "confirm")
         taken = ["  %s: %s -> %s (%s)" % (change_in_words(track, data, p) + (p["by"],)) for p in items]
         held = list(data.get("declined", []))
-        do_confirm(track, data, audience, args.what, args.by, day(args, data), args.seen)
+        dropped = []
+        do_confirm(track, data, audience, args.what, args.by, day(args, data), args.seen, dropped)
         left = named(track, data, audience, args.what) if not re.fullmatch(r"p\d+", args.what) else []
         later = [p for p in left if not p.get("out_of_date")]
         lines = ["%s confirmed %s." % (args.by, args.what)] + taken + turned_down(track, data, held)
@@ -2192,6 +2227,7 @@ def cmd_confirm(args):
             lines += ["Still waiting, added since you looked:"] + waiting_lines(track, data, later, args.file)
         lines += ["p%d is out of date. confirm p%d takes it, reject p%d clears it." % ((p["id"],) * 3)
                   for p in left if p.get("out_of_date")]
+        lines += dropped_line(dropped)
     return {"confirmed": [args.what], "by": args.by}, "\n".join(lines)
 
 

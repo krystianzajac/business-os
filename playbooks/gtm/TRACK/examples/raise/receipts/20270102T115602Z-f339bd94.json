@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T112248Z-afe08a1d",
+ "run": "20270102T115602Z-f339bd94",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
@@ -8,7 +8,7 @@
   "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
  },
  "step": {
-  "id": "chain",
+  "id": "story",
   "version": 1
  },
  "agent": {
@@ -16,37 +16,17 @@
   "model": "invented"
  },
  "skill": {
-  "name": "keep-every-promise",
+  "name": "label-financial-figures",
   "version": "v0.1.0-rc.1",
-  "sha256": "9ca8dd5c037b21be13bff7a5f4ff3b75029ac6623be10cea3e047414abbe4dc1"
+  "sha256": "db9be424ec45a87c7166cc9efa233128fd6a5e2d273cce1f15103aa7b2664020"
  },
  "files": [
   {
-   "path": "repo:recipes/keep-every-promise/RECIPE.md",
-   "sha256": "f65de24d6c80490b76dc7a187e1a8eced8211d5e5184518330da6c0fa831c563"
+   "path": "repo:recipes/label-financial-figures/RECIPE.md",
+   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
   }
  ],
  "answers": [
-  {
-   "id": "chain.date",
-   "version": 1,
-   "sha256": "dfc192c918cceaf5f329cce1ece25e79f0b501a8b9e6dee9d9e494bf1eb163fa"
-  },
-  {
-   "id": "investors.if_no",
-   "version": 1,
-   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
-  },
-  {
-   "id": "investors.if_over",
-   "version": 1,
-   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
-  },
-  {
-   "id": "investors.list",
-   "version": 1,
-   "sha256": "81942f0483ebcb2c564c51f947b3fdf15e4df74df0140c174b0c32748a0d2fd6"
-  },
   {
    "id": "round.documents",
    "version": 1,
@@ -76,26 +56,16 @@
    "id": "story.as_of",
    "version": 1,
    "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
-  },
-  {
-   "id": "story.facts",
-   "version": 4,
-   "sha256": "8252e2d9db0419a72fd092f93f478e7fede986007cd6f551045182bc7d665ac2"
-  },
-  {
-   "id": "story.hard",
-   "version": 1,
-   "sha256": "b3804faeb2bed4ae6ad1d75a151cd8ff0164023c6a4c9b5044dea4142e28d3d7"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T11:22:48Z",
- "end": "2027-01-02T11:22:48Z",
+ "start": "2027-01-02T11:56:02Z",
+ "end": "2027-01-02T11:56:02Z",
  "result": {
-  "path": "receipts/20270102T112248Z-afe08a1d.output.json",
-  "sha256": "10dd1c53cc3af19b4e654070189222bdb67d7d73f58a663b8383a67dc0a6a9a4"
+  "path": "receipts/20270102T115602Z-f339bd94.output.json",
+  "sha256": "69a658af806547c865fa6b39e070a25f85d19be0ed4d0c539b890272e8fa7d91"
  },
  "checks": [
   {
@@ -104,7 +74,12 @@
    "why": "fits"
   },
   {
-   "rule": "output:chain.links",
+   "rule": "output:story.facts",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:story.hard",
    "outcome": "passed",
    "why": "fits"
   },
@@ -114,34 +89,44 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:chain.date",
+   "rule": "answered:story.as_of",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:chain.links",
+   "rule": "answered:story.facts",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "chain.r1",
+   "rule": "answered:story.hard",
    "outcome": "passed",
-   "why": "The first closing has a day."
+   "why": "answered"
   },
   {
-   "rule": "chain.r2",
+   "rule": "story.r1",
    "outcome": "passed",
-   "why": "At least one link is named."
+   "why": "The figures were checked in the last 30 days."
   },
   {
-   "rule": "chain.r3",
+   "rule": "story.r2",
    "outcome": "passed",
-   "why": "Each link has a holder, a day and where it stands."
+   "why": "The sheet has at least one figure."
   },
   {
-   "rule": "chain.r4",
+   "rule": "story.r3",
    "outcome": "passed",
-   "why": "The link the closing really waits for is marked."
+   "why": "Each figure says what sort it is, where it comes from and its date."
+  },
+  {
+   "rule": "story.r4",
+   "outcome": "passed",
+   "why": "The hard question is written down."
+  },
+  {
+   "rule": "story.r5",
+   "outcome": "passed",
+   "why": "Each hard question has its answer."
   }
  ],
  "effects": [],

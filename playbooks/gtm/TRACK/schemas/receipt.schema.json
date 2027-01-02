@@ -106,6 +106,22 @@
     "additionalProperties": false
    }
   },
+  "given": {
+   "type": "object",
+   "properties": {
+    "salt": {
+     "type": "string"
+    },
+    "answers": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "salt",
+    "answers"
+   ],
+   "additionalProperties": false
+  },
   "answers": {
    "type": "array",
    "items": {

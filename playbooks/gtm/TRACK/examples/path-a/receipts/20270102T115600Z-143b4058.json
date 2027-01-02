@@ -1,8 +1,8 @@
 {
  "format": 5,
- "run": "20270102T112247Z-6fcdb7da",
- "business": "Pawprint Liners (invented)",
- "audience": "dog-owners",
+ "run": "20270102T115600Z-143b4058",
+ "business": "Redfern Print Care (invented)",
+ "audience": "office-managers",
  "track": {
   "version": "5.0.0",
   "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
@@ -34,12 +34,12 @@
   {
    "id": "buyer.turn_away",
    "version": 1,
-   "sha256": "62da7e8157a58d1a7f083a0051a1e3147e6790e5f6fed28e2f793f06ce80dd7d"
+   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
   },
   {
    "id": "buyer.worth",
    "version": 1,
-   "sha256": "6b350ea6c6fb05ebf4c48715b3999a22a7ce826eea3325e21546ffa69250eb56"
+   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
   }
  ],
  "limits": {
@@ -47,11 +47,11 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T11:22:47Z",
- "end": "2027-01-02T11:22:47Z",
+ "start": "2027-01-02T11:56:00Z",
+ "end": "2027-01-02T11:56:00Z",
  "result": {
-  "path": "receipts/20270102T112247Z-6fcdb7da.output.json",
-  "sha256": "5851a2c0996d1f85f1159fe6ed17efe5f614442ceec55456a421febfe78b8f60"
+  "path": "receipts/20270102T115600Z-143b4058.output.json",
+  "sha256": "92a2fb0bf26e91492ae35337cb2b41724cc91a25f2520256ac7e39a5b625c9c4"
  },
  "checks": [
   {
@@ -60,7 +60,17 @@
    "why": "fits"
   },
   {
+   "rule": "output:buyer.approach",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
    "rule": "output:buyer.asks_first",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:buyer.deciders",
    "outcome": "passed",
    "why": "fits"
   },
@@ -71,11 +81,6 @@
   },
   {
    "rule": "output:buyer.instead",
-   "outcome": "passed",
-   "why": "fits"
-  },
-  {
-   "rule": "output:buyer.places",
    "outcome": "passed",
    "why": "fits"
   },
@@ -160,6 +165,11 @@
    "why": "answered"
   },
   {
+   "rule": "answered:buyer.deciders",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
    "rule": "answered:buyer.turn_away",
    "outcome": "passed",
    "why": "answered"
@@ -170,19 +180,29 @@
    "why": "answered"
   },
   {
-   "rule": "answered:buyer.places",
+   "rule": "answered:buyer.approach",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "buyer.r3",
+   "rule": "buyer.r1",
    "outcome": "passed",
-   "why": "Three places where buyers already are."
+   "why": "The profile names ten to approach."
   },
   {
-   "rule": "buyer.r4",
+   "rule": "buyer.r2",
    "outcome": "passed",
-   "why": "Each place says why buyers are there."
+   "why": "Each one to approach has a name, why they fit and how we know them."
+  },
+  {
+   "rule": "buyer.r6",
+   "outcome": "passed",
+   "why": "Who decides is named."
+  },
+  {
+   "rule": "buyer.r7",
+   "outcome": "passed",
+   "why": "Each person with a say has what they need to say yes."
   }
  ],
  "effects": [],

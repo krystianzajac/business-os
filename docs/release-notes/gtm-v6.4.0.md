@@ -7,7 +7,8 @@ The growth track is a small script that asks you plain questions, checks the ans
 - **Say yes in your own words** to the profile, journey map, landing page, search ads, email or content skill, and get one question with everything still missing, each with a proposed answer.
 - **A personal referral link** for every paying customer, without losing where they first came from.
 - **Somebody asks to be forgotten** and you can still mark their money as received. The words on their lines, and on messages to them, are now cleared too; numbers, dates and choices stay.
-- **Left over from 6.2.0:** what still waited about a forgotten person is cleared when the file is opened.
+- **Left over from an earlier version:** what is still written or waiting about a forgotten person is cleared when the file is opened.
+- **While an agent works, what you change stays:** its run writes only what it changed itself, and only where you have not.
 - **Money paid is what counts:** unpaid orders are shown apart.
 - **Two agents propose something different for the same place:** you see both and choose, and the other one is not treated as your no.
 - A new person never gets the number, messages or deal of somebody removed earlier. A second audience keeps its own numbers.
@@ -19,18 +20,19 @@ The growth track is a small script that asks you plain questions, checks the ans
 **What you have to do:** nothing. An answers file of 6.3.0 opens as it is. Keep a copy of it before you first run this version.
 
 ## What changed in scripts and example files
-Scripts and example files that changed: 8, listed below, each with its SHA-256; the receipts of the examples are in the package manifest.
+Scripts and example files that changed: 9, listed below, each with its SHA-256; the receipts of the examples are in the package manifest.
 
 | File | SHA-256 |
 |---|---|
-| `TRACK/records.py` | `45b9e6f20c24893e1391ab475e282bb78079d66d35a2c5ca55b5b90edc60895e` |
+| `TRACK/records.py` | `e2e41052436df8633b04693687ed0c445f59b4cead94b97071bc9f5a4eb0988b` |
 | `TRACK/rules.py` | `44215b94580bd133ac90c92d7513a3f5b421270118997ae9691186e4b2e4a469` |
-| `TRACK/runs.py` | `c15a043e6dfb75ebd349ce6e50e0666157bf426bc29d69d0047163164d321a0c` |
+| `TRACK/runs.py` | `04e16f62c0e945c0136ae5e02854c2767ea6444c170d06681c1a348f2b71fe4b` |
+| `TRACK/schemas/receipt.schema.json` | `c2714a27fce39f961bd3e5fa9321addaa9a51cca3bc92307afc358c44c09fd0e` |
 | `TRACK/skills/sales.json` | `920c2081880393df7eaff1b0300aeed8bbf0b00a71e4629b092140e08eba9fdf` |
-| `TRACK/track.py` | `0ba999d45cf36b6686ab64d327d34a586621b7c20b3dcdb51babf2ce4a3f7333` |
-| `TRACK/vectors/hashes.json` | `125106402ba94017f906767b6bba1010cd95743f03f499488f19e62366b197a1` |
-| `TRACK/vectors/records.json` | `3c5081f203e8792e0e19741db46070b2d119b608fd06a3383f3174a251dc6270` |
-| `TRACK/vectors/states.json` | `9f685420bbb3504f692046310b4ff0dea71a016c80871e772fff5f10433af3cd` |
+| `TRACK/track.py` | `9dfe0969c9ed362415f126506acf3a19ed0d0e99835b85a016a97a5a00cebe7e` |
+| `TRACK/vectors/hashes.json` | `bad2c8df09c704f05f18135894b3e16274615b9740bffc406108e5038dba6cc3` |
+| `TRACK/vectors/records.json` | `ad4553ded18e518ebe42b73847b74f7028048667f5b307d8ff91658a6a976b2a` |
+| `TRACK/vectors/states.json` | `c5965df43bd3819d06224c31a65f902fad780cce0086db1f4bd35dcc2f0a1242` |
 
 ## How to go back
 Go back to 6.3.0: download `Universal-GTM-Playbook-v6.3.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.3.0, check it against SHA-256 `69a14f549253341cb272f245edea44939bb99d5799ac9f8905bb6a59dfea162a`, and replace the folder. 6.3.0 may not read an answers file this version has written: use the copy you kept. Keep your own records and any pages you started, with their history; never remove them.

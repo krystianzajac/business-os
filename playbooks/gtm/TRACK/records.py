@@ -638,6 +638,18 @@ def forget_replaced(track, data, word):
                     mark["why"] = mark["why"].partition(" (")[0] + "."
 
 
+def clear_old_words(track, data):
+    """A file an earlier version erased somebody in still holds the words: they go on reading, and that is no change."""
+    if not t.forgotten(track, data)[1]:
+        return
+    trial = json.loads(json.dumps(data))
+    clear_words(track, trial)
+    if trial != data:
+        before = standing_on(track, data)
+        clear_words(track, data)
+        carry_over(track, data, before)
+
+
 def clear_words(track, data):
     """Forgotten means the words go too: the free text on a forgotten person's own lines, and on messages to them, is
     cleared, with what was quoted there. Numbers, dates and choices stay."""
@@ -651,6 +663,8 @@ def clear_words(track, data):
                 if (qid, row["id"]) in lines:
                     for column in words:
                         row["cells"].pop(column, None)
+                    if "past" in row:
+                        row["past"] = [h for h in row["past"] if h["field"] not in words]
                     for item in row.get("evidence", []):
                         item["quote"] = ""
 
@@ -702,8 +716,8 @@ def carry_over(track, data, before):
                 used, now = seen["confirmations"][key[2]]["used"], after.get(key, {})
                 used.update({k: now[k] for k in list(used) if k in now and used[k] == was.get(k)})
             elif key[1] == "stale":
-                mark = seen["confirmations"][key[2]]["stale"][key[3]]
-                if was and mark["was"] in was and after.get(key):
+                mark = seen["confirmations"][key[2]].get("stale", {}).get(key[3])
+                if mark and was and mark["was"] in was and after.get(key):
                     mark["was"] = after[key][was.index(mark["was"])]
             else:
                 covered = seen["waived"][key[2]]["covered"]
@@ -712,6 +726,7 @@ def carry_over(track, data, before):
 
 def cmd_erase(args):
     """A person is forgotten: the sums stay, the name and the free text about them go."""
+    import runs
     with t.changing(args.file) as (track, data):
         name, why = (args.by, None) if args.by else t.typing(args.file)
         who = args.who.strip()
@@ -728,7 +743,9 @@ def cmd_erase(args):
         # several words in any spelling
         spellings = sorted({n for n in names if n.casefold() == who.casefold()}) or [who]
         pattern = re.compile(whole % "|".join(re.escape(n) for n in spellings), re.IGNORECASE if len(who.split()) > 1 else 0)
-        number = 1 + len(set(re.findall(r"forgotten person (\d+)", json.dumps(data))))
+        # never a number again: above the highest in the file, and above the erasures its records remember
+        erasures = {r["erased"]["at"] for own in data["audiences"].values() for r in own["records"] if "erased" in r}
+        number = 1 + max([len(erasures)] + [int(n) for n in re.findall(r"forgotten person (\d+)", json.dumps(data))])
         word = "forgotten person %d" % number
         places, ids = [], stored_ids(track, data)
         scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, places)
@@ -766,6 +783,7 @@ def cmd_erase(args):
         clear_words(track, data)
         carry_over(track, data, before)
         folder = Path(args.file).resolve().parent
+        runs.blank_fingerprints(track, data, folder)
         still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
                        if p != Path(args.file).resolve() and pattern.search(p.read_text(encoding="utf-8", errors="replace")))
         lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file. The sums stay." % (who, records)]

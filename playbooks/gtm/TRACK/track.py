@@ -277,6 +277,10 @@ def named_ids(track, data, audience, q):
         ids |= {r["id"] for r in box.get("answers", {}).get(qid, {}).get("value", [])}
         if qid == track.get("round", {}).get("list"):
             ids |= {v.get("row") for r in box.get("records", []) for v in [r] + [old["value"] for old in r.get("versions", [])]}
+    if any(s.get("sends", {}).get("q") == qid for s in track["stages"]):
+        # a deal keeps the id of the message that went with it, in every version of the deal
+        ids |= {v.get("sent", {}).get("message") for box in boxes for r in box.get("records", [])
+                for v in [r] + [old["value"] for old in r.get("versions", [])]}
     for target, source, column in pointing_columns(track):
         if target != qid:
             continue
@@ -303,7 +307,7 @@ def pointing_columns(track):
     return list(dict.fromkeys(every))
 
 
-def fresh_ids(track, data, audience, q, rows, name, owner=False, renamed=()):
+def fresh_ids(track, data, audience, q, rows, name, owner=False, renamed=(), had=None):
     """A line whose id is not in the list now is a new line, whoever writes it, and a new line never takes an id that
     anything still names (see named_ids): a record, a message, a mark or the history may point to the line that had it. A
     line handed in again while it waits for the owner is that line, and so is one handed in again under the id it could not
@@ -333,6 +337,8 @@ def fresh_ids(track, data, audience, q, rows, name, owner=False, renamed=()):
 
     for row in rows:
         named, new = row["id"], row["id"] not in held
+        # a run that was not given this line, and brings another, has a new line of its own
+        new = new or had is not None and named not in had and named not in hidden and next(r["cells"] for r in now if r["id"] == named) != row["cells"]
         mine = next((p for p in waiting if new and (p["value"] == row["cells"] or p["by"] == name and named in (p["line"], p.get("asked_as")))), None)
         if mine:
             taken, row = False, dict(row, id=mine["line"])
@@ -351,16 +357,16 @@ def fresh_ids(track, data, audience, q, rows, name, owner=False, renamed=()):
     return out, said
 
 
-def renumber(track, data, audience, given, name, owner=False):
+def renumber(track, data, audience, items, name, owner=False, given=None):
     """fresh_ids over everything handed in together: first every new id, then in one pass whatever pointed to an old one
     from the other lists, in any order of the lists. Changes the items; returns what to say, by question."""
     known, said, moved = questions(track), {}, {}
     the_list = track.get("round", {}).get("list")
     # the round's list first: whether another line is about a forgotten person depends on what it gives up
-    lists = sorted((qid for qid, item in given.items() if qid in known and isinstance(item.get("value"), list)), key=lambda q: (q != the_list, q))
-    as_given = {qid: given[qid]["value"] for qid in lists}
+    lists = sorted((qid for qid, item in items.items() if qid in known and isinstance(item.get("value"), list)), key=lambda q: (q != the_list, q))
+    as_given = {qid: items[qid]["value"] for qid in lists}
     for qid in lists:
-        given[qid]["value"], changed = fresh_ids(track, data, audience, known[qid], as_given[qid], name, owner, moved.get(the_list, ()))
+        items[qid]["value"], changed = fresh_ids(track, data, audience, known[qid], as_given[qid], name, owner, moved.get(the_list, ()), None if given is None else given.get(qid, {}))
         if changed:
             said[qid] = [words for _, _, words in changed]
             moved[qid] = {old: new for old, new, _ in changed}
@@ -368,13 +374,13 @@ def renumber(track, data, audience, given, name, owner=False):
         if source not in lists or target not in moved:
             continue
         held = keeper(data, audience, known[source]["scope"] == "business")["answers"].get(source, {}).get("value", [])
-        for n, (row, came) in enumerate(zip(given[source]["value"], as_given[source])):
+        for n, (row, came) in enumerate(zip(items[source]["value"], as_given[source])):
             # a line handed back as it is held points where it pointed
             if known[source]["type"] != "table" or not isinstance(came, dict) or not isinstance(came.get("cells"), dict):
                 continue
             to = came["cells"].get(column)
             if isinstance(to, str) and to in moved[target] and not any(r["id"] == came.get("id") and r["cells"] == came["cells"] for r in held):
-                given[source]["value"][n] = dict(row, cells=dict(row["cells"], **{column: moved[target][to]}))
+                items[source]["value"][n] = dict(row, cells=dict(row["cells"], **{column: moved[target][to]}))
     return said
 
 
@@ -628,7 +634,8 @@ def named(track, data, audience, what, seen=None):
 def decline(data, p, by, reason, today):
     entry = {"audience": p["audience"], "q": p["q"], "line": p["line"], "field": p["field"], "value": p["value"], "from": p["by"],
              "by": by, "reason": reason, "when": today.isoformat(), "guess": p.get("guess")}
-    data["declined"] = [d for d in data.get("declined", []) if place_of(d) != place_of(entry) or d["value"] != entry["value"]] + [entry]
+    data["declined"] = [d for d in data.get("declined", []) if place_of(d) != place_of(entry) or d["value"] != entry["value"]
+                        or d.get("guess") != entry["guess"]] + [entry]
 
 
 def do_reject(track, data, audience, what, name, today, reason=None, seen=None):
@@ -1018,6 +1025,8 @@ def as_read(track, data):
     mark_unsigned(track, data)
     drop_marks(track, data)
     clear_forgotten(track, data)
+    import records
+    records.clear_old_words(track, data)
 
 
 def drop_marks(track, data):
@@ -2025,7 +2034,10 @@ def after_yes(track, data, items, held, today):
                 dropped.append(p["id"])
                 data["proposals"].remove(p)
                 continue
-        if now == p["value"]:
+        # another guess for the same words is not "already so": a guess is its test and its date
+        answer = (data if p["audience"] is None else data["audiences"][p["audience"]])["answers"].get(p["q"])
+        guessed = p["line"] is None and p["guess"] and not p["evidence"] and p["guess"] != answer["guess"]
+        if now == p["value"] and not guessed:
             data["proposals"].remove(p)
             continue
         # a cell that the whole line taken did not touch still stands on what it stood on
@@ -2035,6 +2047,21 @@ def after_yes(track, data, items, held, today):
                 continue
         p["out_of_date"] = True
     return dropped
+
+
+def no_dangling(track, data, audience, items):
+    """A yes to a pointer to a line that is not there would leave the step stuck: it is refused."""
+    known = questions(track)
+    for p in items:
+        value = p["value"]
+        cells = value.get("cells", value) if isinstance(value, dict) else {p["field"]: value}
+        for target, source, column in pointing_columns(track):
+            to = cells.get(column) if source == p["q"] else None
+            if not to or not isinstance(to, str):
+                continue
+            there = keeper(data, audience, known[target]["scope"] == "business")["answers"].get(target, {}).get("value", [])
+            if to not in {r["id"] for r in there} | {o["line"] for o in items if o["q"] == target and o["value"] is not None}:
+                raise Refused("p%d points to %s %s, and there is no such line: confirm what adds it first, or reject p%d" % (p["id"], target, to, p["id"]))
 
 
 def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None):
@@ -2060,6 +2087,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None
     for p in items:
         if not is_owner(data, name) and ("agent" not in known[p["q"]]["confirm"] or name == p["by"]):
             raise Refused("%s: only %s confirms this" % (p["q"], data["owner"]))
+    no_dangling(track, data, audience, items)
     before = snapshot(data, audience)
     touched = {(p["audience"], p["q"]) for p in items}
     held = {(where, q): json.loads(json.dumps((data if where is None else data["audiences"][where])["answers"].get(q))) for where, q in touched}

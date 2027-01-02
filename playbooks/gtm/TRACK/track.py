@@ -988,6 +988,12 @@ def added(rows, before, kind, role, name):
 
 def keep(q, box, old, new, today):
     """The answer written into what is in force. Where what was decided is unchanged, who gave and confirmed it stays."""
+    if old and new["given_by"]["role"] != "owner":
+        # what belongs to a confirmed answer is the owner's to touch; progress on a table moves its value only
+        if old["status"] == "confirmed" and content(q, old["value"]) == content(q, new["value"]):
+            return
+        if old["status"] == "confirmed" or q["type"] == "table" and old["evidence"]:
+            new.update(evidence=old["evidence"], guess=old["guess"], source=old["source"])
     if "tell" in q and old:
         before = {r["id"]: r["cells"] for r in old["value"]}
         text = next(c["id"] for c in q["columns"] if c["type"] == "text")
@@ -1020,6 +1026,10 @@ def do_answer(track, data, audience, given, name, role, today):
                                                      "quote": item["value"] if isinstance(item["value"], str) else ""}]
         put(track, data, audience, qid, item, role, name, today)
     said = ripple(track, data, audience, before, name, today) if role == "owner" else []
+    if role == "owner" and not said:
+        after, known = view(data, audience)["answers"], questions(track)
+        new = [words for qid in given if qid in before for words in filled(known[qid], before[qid]["value"], after[qid]["value"])]
+        said = ["Added: %s." % "; ".join(new)] if new else []
     return said + turned_down(track, data, held)
 
 
@@ -1094,6 +1104,17 @@ def shown(value):
         return money_text(value)
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return text if len(text) <= 60 else text[:57] + "..."
+
+
+def filled(q, old, new):
+    """What was put into a field of a line that had nothing."""
+    if q["type"] != "table":
+        return []
+    held, names = {r["id"]: r["cells"] for r in old}, {c["id"]: c["name"] for c in q["columns"]}
+    text = next((c["id"] for c in q["columns"] if c["type"] == "text"), None)
+    return ["%s, %s: %s" % (row["cells"].get(text, row["id"]), names[column].lower(), shown(value))
+            for row in new if row["id"] in held for column, value in row["cells"].items()
+            if value not in ("", None) and held[row["id"]].get(column) in ("", None)]
 
 
 def changes(known, qid, old, new):

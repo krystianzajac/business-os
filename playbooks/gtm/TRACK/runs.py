@@ -344,7 +344,11 @@ def try_output(track, data, receipt, step, output, today):
             t.check_answers(track, trial)
             merged.clear()
             merged.update(trial)
-        attempt("output:" + qid, one)
+        box = merged if qid in mine and mine[qid]["scope"] == "business" else merged["audiences"][receipt["audience"]]
+        held = box["answers"].get(qid)
+        if attempt("output:" + qid, one) and held and held["status"] == "confirmed" and item.get("evidence") not in (None, [], held["evidence"]) \
+                and t.content(mine[qid], held["value"]) == t.content(mine[qid], item["value"]):
+            checks[-1]["why"] = "fits; the answer is confirmed, so the new evidence stays in this receipt only"
     return merged, effects, checks
 
 

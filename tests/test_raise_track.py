@@ -748,6 +748,38 @@ class OneFault(Case):
         out = self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
         self.assertIn("Close smaller. (from another; the other one was taken)", out)
 
+    def test_an_agent_touches_nothing_that_belongs_to_a_confirmed_answer(self):
+        file = self.business("raise")
+        before = self.held(file, "story.facts")
+        self.agent(file, "story.facts", self.table(file, "story.facts"))
+        self.assertEqual(self.held(file, "story.facts"), before)
+        links, rows = self.held(file, "chain.links"), self.table(file, "chain.links")
+        rows[1]["cells"]["state"] = "done"
+        self.agent(file, "chain.links", rows)
+        after = self.held(file, "chain.links")
+        self.assertEqual(after["value"][1]["cells"]["state"], "done")
+        self.assertEqual([after[k] for k in ("evidence", "guess", "source")], [links[k] for k in ("evidence", "guess", "source")])
+
+    def test_a_person_called_will_is_erased_and_the_word_will_stays(self):
+        file = self.business("raise")
+        self.ok("record", "add", file, "--who", "Will", "--stage", "listed", "--by", OWNER)
+        rows = self.table(file, "story.hard")
+        rows[0]["cells"]["answer"] = "We will ship in May, says Will."
+        self.answer(file, "story.hard", rows)
+        before = file.read_text(encoding="utf-8")
+        self.refused("These places change:", "record", "erase", "Will", file, "--by", OWNER)
+        self.assertEqual(file.read_text(encoding="utf-8"), before)
+        self.ok("record", "erase", "Will", file, "--by", OWNER, "--yes")
+        self.assertEqual(self.held(file, "story.hard")["value"][0]["cells"]["answer"], "We will ship in May, says forgotten person 1.")
+
+    def test_filling_an_empty_field_as_the_only_change_says_what_was_added(self):
+        file = self.business("raise")
+        rows = self.table(file, "investors.list")
+        why = rows[0]["cells"].pop("why")
+        self.answer(file, "investors.list", rows)
+        rows[0]["cells"]["why"] = why
+        self.assertIn("Added: Ines Marr, what that rests on: ", self.answer(file, "investors.list", rows))
+
     def test_one_person_is_one_line_however_they_are_added(self):
         file = self.business("raise")
         before = self.figures(file)

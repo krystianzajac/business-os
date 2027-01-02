@@ -82,7 +82,7 @@ track answered "Lena Ash" "The company does."
 
 A record is changed by its name or its id, which `record list` shows. `record withdraw NAME --why "..."` takes out one written by mistake: it counts nowhere and stays on the list with `--all`. The owner withdraws any record, anybody else only one they added. Each change is kept as a version with who, when and why, and the newest is the record. A move to a stage that means something, such as a no, reopens the steps it should.
 
-To forget a person: `track record erase "Lena Ash"` (the owner only). The sums stay, and the name goes from the answers, records, proposals and messages. Receipts and outputs that still name them are listed so that you can delete them; text that calls them something else, such as a first name alone, is not found.
+To forget a person: `track record erase "Lena Ash"` (the owner only). The sums stay, and the name, in the spelling it is written in, goes from the answers, records, proposals and messages. Receipts and outputs that still name them are listed so that you can delete them; text that calls them something else, such as a first name alone, is not found. A name of one word, such as "Will", is shown first with each place it changes, and goes only with `--yes`. What an agent hands back for an answer you have confirmed changes nothing about it: new evidence stays in the run's receipt.
 
 ## What counts, and who says so
 

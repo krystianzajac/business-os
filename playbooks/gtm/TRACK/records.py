@@ -497,28 +497,66 @@ def cmd_withdraw(args):
     return result
 
 
-def scrub(value, pattern, word):
+# what erasing a person leaves as it is: the business's own particulars. Everything else in the file is gone through
+NOT_SCRUBBED = ("format", "track", "business", "owner", "zone", "created")
+# what holds ids, stored choices and days, never words about a person
+NOT_WORDS = ("id", "q", "line", "field", "asked_as", "row", "stage", "status", "role", "kind", "seen_in", "currency", "path",
+             "next_move", "audience", "date", "when", "day", "at", "since")
+
+
+def stored_ids(track, data):
+    """Every choice and id: a field that holds exactly one of them is not words."""
+    found = {s["id"] for s in track["stages"]} | set(t.questions(track))
+    for q in t.questions(track).values():
+        found.update(c["id"] for c in q.get("choices", []))
+        found.update(c["id"] for column in q.get("columns", []) for c in column.get("choices", []))
+
+    def lines(value):
+        if isinstance(value, dict):
+            found.update(v for k, v in value.items() if k in ("id", "line", "row") and isinstance(v, str))
+            value = list(value.values())
+        for v in value if isinstance(value, list) else []:
+            lines(v)
+
+    lines(data)
+    return found
+
+
+def scrub(value, pattern, word, ids, places, path="", exact=False):
+    """A copy with the name replaced in words; places gets (where, the text) for each one."""
     if isinstance(value, str):
+        if exact and value in ids or not pattern.search(value):
+            return value
+        places.append((path, value))
         return pattern.sub(word, value)
     if isinstance(value, list):
-        return [scrub(x, pattern, word) for x in value]
+        return [scrub(x, pattern, word, ids, places, "%s.%s" % (path, x.get("id", n) if isinstance(x, dict) else n), exact) for n, x in enumerate(value)]
     if isinstance(value, dict):
-        return {k: scrub(v, pattern, word) for k, v in value.items()}
+        # in a line's cells and in what is proposed, a field may hold a choice or a line's id
+        return {k: x if not exact and k in NOT_WORDS and not isinstance(x, (dict, list))
+                else scrub(x, pattern, word, ids, places, "%s.%s" % (path, k) if path else k, exact or k in ("cells", "value", "from", "to"))
+                for k, x in value.items()}
     return value
 
 
-# what erasing a person leaves as it is: the business's own particulars. Everything else in the file is gone through
-NOT_SCRUBBED = ("format", "track", "business", "owner", "zone", "created")
-
-
-def named_in(value):
-    """Every name written anywhere: under who or name, or proposed for a name."""
-    if isinstance(value, dict):
-        found = [v for k, v in value.items() if k in ("who", "name") and isinstance(v, str)]
-        if value.get("field") in ("who", "name") and isinstance(value.get("value"), str):
-            found.append(value["value"])
-        return found + [n for v in value.values() for n in named_in(v)]
-    return [n for v in value for n in named_in(v)] if isinstance(value, list) else []
+def names_held(track, data):
+    """What the fields that hold a person's name hold. A title or a message is not one of them."""
+    fields = [(track["round"]["list"], "name")] if "round" in track else []
+    fields += [(track["questions_to_us"]["q"], "who")] if "questions_to_us" in track else []
+    fields += [(s["sends"]["q"], s["sends"]["for"]) for s in track["stages"] if "for" in s.get("sends", {})]
+    names = [r["who"] for own in data["audiences"].values() for r in own["records"] if "erased" not in r]
+    for qid, column in fields:
+        lines = []
+        for box in [data] + list(data["audiences"].values()):
+            held = box["answers"].get(qid)
+            lines += [row["cells"] for row in held["value"]] if held else []
+        for p in data.get("proposals", []) + data.get("declined", []):
+            if p["q"] == qid and p["field"] == column:
+                lines.append({column: p["value"]})
+            elif p["q"] == qid and p["field"] is None and isinstance(p["value"], dict):
+                lines.append(p["value"])
+        names += [cells[column] for cells in lines if isinstance(cells.get(column), str)]
+    return names
 
 
 def standing_on(track, data):
@@ -562,15 +600,28 @@ def cmd_erase(args):
         who = args.who.strip()
         if name != data["owner"]:
             raise Refused("%sonly %s has a person forgotten: ask %s." % (why + " And " if why else "", data["owner"], data["owner"]))
-        if not who or who.casefold() in data["owner"].casefold():
+        if not who or re.search(r"(?<!\w)%s(?!\w)" % re.escape(who), data["owner"], re.IGNORECASE):
             raise Refused("say whose name, other than the owner's: python3 -I TRACK/track.py record erase \"name\" %s" % shlex.quote(args.file))
-        pattern = re.compile(r"(?<!\w)%s(?!\w)" % re.escape(who), re.IGNORECASE)
-        names = named_in({k: v for k, v in data.items() if k not in NOT_SCRUBBED})
-        longer = sorted({n for n in names if n.casefold() != who.casefold() and pattern.search(n)})
+        whole = r"(?<!\w)(?:%s)(?!\w)"
+        names = names_held(track, data)
+        longer = sorted({n for n in names if n.casefold() != who.casefold() and re.search(whole % re.escape(who), n, re.IGNORECASE)})
         if longer:
             raise Refused("%s is also part of another name (%s): say the whole name of the one person." % (who, ", ".join(longer)))
+        # in words only the spelling their name is written in, so that "will" survives a person called Will
+        spellings = sorted({n for n in names if n.casefold() == who.casefold()}) or [who]
+        pattern = re.compile(whole % "|".join(re.escape(n) for n in spellings))
         number = 1 + len(set(re.findall(r"forgotten person (\d+)", json.dumps(data))))
         word = "forgotten person %d" % number
+        places, ids = [], stored_ids(track, data)
+        scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, places)
+        if len(who.split()) == 1 and not args.yes:
+            lines = []
+            for where, text in places:
+                found = pattern.search(text)
+                if ".versions." not in where:
+                    lines.append("  %s: %s" % (where, " ".join(text[max(0, found.start() - 30):found.end() + 30].split())))
+            raise Refused("%s is one word, so look first. These places change:\n%s\nThen: python3 -I TRACK/track.py record erase %s %s%s --yes" % (
+                who, "\n".join(lines), shlex.quote(who), shlex.quote(args.file), " --by " + shlex.quote(args.by) if args.by else ""))
         before = standing_on(track, data)
         stamp = {"by": name, "at": t.moment()}
         records = 0
@@ -589,9 +640,7 @@ def cmd_erase(args):
                     v.pop("why", None)
                     v["erased"] = stamp
                 r.update(erased=stamp, versions=versions)
-        for key in data:
-            if key not in NOT_SCRUBBED:
-                data[key] = scrub(data[key], pattern, word)
+        data.update(scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, []))
         carry_over(track, data, before)
         folder = Path(args.file).resolve().parent
         still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
@@ -665,6 +714,7 @@ def add_erase(verbs):
     p.add_argument("--json", action="store_true")
     p.add_argument("--today", help="the day to work with, YYYY-MM-DD; default: today where the business is")
     p.add_argument("--by", help="the owner")
+    p.add_argument("--yes", action="store_true", help="for a name of one word, after reading the places it changes")
 
 
 def add_commands(sub):

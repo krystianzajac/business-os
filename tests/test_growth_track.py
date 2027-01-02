@@ -882,7 +882,9 @@ class Settling(Acting):
                 old = self.start_on("2027-01-01")
                 self.clean_is("not_proven", name)
                 if name == "finished":
-                    # only the answers it was handed have moved on since; its effects are counted
+                    # only the answers it was handed have moved on since, as the owner saved them again; its effects are counted
+                    rows = self.same_output(self.file)["answers"]["tactics.pieces"]["value"]
+                    self.ok("answer", self.json_file({"tactics.pieces": {"value": rows}}), self.file, "--by", load(self.file)["owner"])
                     self.assertEqual(self.effects_only(old, self.effect())[1], {"inputs:unchanged"})
                 else:
                     self.settled(old, [])
@@ -1629,6 +1631,27 @@ class Upgrade(Case):
         out = self.ok("record", "add", file, "--who", "New Buyer Ltd", "--stage", "paid",
                       "--proof", "bank", "statement line 9", "2027-01-02", "--by", load(file)["owner"])
         self.assertIn("No amount given: taken the quoted price", out)
+
+    def test_a_run_hands_back_a_confirmed_value_with_other_evidence_and_only_the_receipt_keeps_it(self):
+        file = self.business()
+        before = next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"]
+        run = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--json"))["run"]
+        output = self.same_output(file)
+        output["answers"]["tactics.pieces"]["evidence"] = [{"kind": "record", "source": "another place", "date": "2027-01-02", "quote": "", "checked_by": None}]
+        _, text = self.run_cli("finish", run, self.json_file(dict(output, effects=[])), file)
+        self.assertIn("the new evidence stays in this receipt only", text)
+        self.assertEqual(next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"], before)
+
+    def test_a_longer_title_is_not_another_person_and_the_name_in_it_goes(self):
+        file = self.business()
+        owner = load(file)["owner"]
+        self.ok("record", "add", file, "--who", "Lena Ash", "--stage", "asked", "--by", owner)
+        rows = self.same_output(file)["answers"]["tactics.pieces"]["value"]
+        rows[0]["cells"]["name"] = "Follow-up to Lena Ash"
+        self.ok("answer", self.json_file({"tactics.pieces": {"value": rows}}), file, "--by", owner)
+        self.ok("record", "erase", "Lena Ash", file, "--by", owner)
+        self.assertNotIn("Lena Ash", file.read_text(encoding="utf-8"))
+        self.assertIn("Follow-up to forgotten person 1", file.read_text(encoding="utf-8"))
 
     def test_draft_only_leaves_the_business_keeping_its_own_records(self):
         file = self.business("path-c")

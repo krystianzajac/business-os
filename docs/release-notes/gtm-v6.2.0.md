@@ -39,9 +39,9 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/examples/path-a/answers.json` | `ced5b4816898b906f89930113b7c4cfa28f9e8f7337991de6f281dabe95ec778` |
 | `TRACK/examples/path-c/answers.json` | `b2c28cd76363b6bdafb30596a498a6d3b44ca9ca163bc60edc6383681902bcb2` |
 | `TRACK/examples/raise/answers.json` | `795079ee0ae4a8af554fa68d1415acefe3edc2973ff06a98b6d2e271b2136e50` |
-| `TRACK/records.py` | `253ec5b553e10377ee147d3b4e202f82a1366e2bb4ce7fe8e900b1d39543fd47` |
+| `TRACK/records.py` | `8b974725c84b44970dbeadcd34c5abdda6dbcf81e8f59b0cdeee7f763e2db7ec` |
 | `TRACK/rules.py` | `36e47cb891ed342a9e2aaa45b7ce705272e1cc8989ebb48aa237a143d07d2f4e` |
-| `TRACK/runs.py` | `d650b78100863e49517d62244776bbcb3a3c5873016bc8410b9fed9e3ad8cd8a` |
+| `TRACK/runs.py` | `cf43b36d602056016cb0b8cbec7547111bd0a805d1a59c9c4a9c43be46b41f48` |
 | `TRACK/schemas/answers.schema.json` | `c179db262994fc784dc4a820cb70c31390cfe7d42fa7cc3e8794e86f0d48a090` |
 | `TRACK/schemas/receipt.schema.json` | `b238c808a9c84834a51376a50e489e3d03e013e55afb82014815a32d0896a509` |
 | `TRACK/schemas/record.schema.json` | `c105f51406af340345b7f2c67495f8fd1cb6e8d6948fdae4466ff40b2ad429ea` |
@@ -50,7 +50,7 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/skills/sales.json` | `ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1` |
 | `TRACK/track` | `a206c3100f7182e7a39c1474cefa01b72cb0f5c93256fc6c216903795e94658f` |
 | `TRACK/track.json` | `b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f` |
-| `TRACK/track.py` | `89c65f7ec088e060c666271361c6e922f778cbb7ededdbd818943c6fa94b9695` |
+| `TRACK/track.py` | `c318ea897efd8aea40d7bf7a513041d2b21228f49a9fdf3ccb6378cbb0cf9c8c` |
 | `TRACK/tracks/raise.json` | `890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e` |
 | `TRACK/vectors/effects.json` | `554d749a0b382b5cf72cc7867875388950621719d84640b4f653681af1304050` |
 | `TRACK/vectors/hashes.json` | `348a43bffc63ed9f1f270dca039dec3b6d02e1bddb12a25bcec69423a12dd547` |

@@ -27,21 +27,21 @@
     {
       "id": "coding",
       "name": "Coding Playbook",
-      "version": "11.0.0",
+      "version": "12.0.0",
       "path": "playbooks/coding",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "2ae4402d83e16cb9399873247b54a4016f1610a0c7fb1d8e9b26b4d644e9a4fb",
+      "manifest_sha256": "da4dd2b092d743f61267ace6ed684ac09fc8f5596ad75643f1e7cc068c45eb7b",
       "file_count": 151,
       "status": "released",
       "published": true,
-      "release_date": "2027-01-01",
-      "tag": "coding-v11.0.0",
-      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v11.0.0",
+      "release_date": "2027-01-02",
+      "tag": "coding-v12.0.0",
+      "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v12.0.0",
       "asset": {
-        "name": "Coding-Playbook-v11.0.0.zip",
-        "sha256": "7f088179f004d44dccccafde0b48a7facdb76a73bfa144c48782dac0a47a7d4d"
+        "name": "Coding-Playbook-v12.0.0.zip",
+        "sha256": "9336db740fdce3454704592d4c30d736fd1feb85e72830009229a837951d8398"
       },
-      "archive_root": "Coding Playbook v11.0.0",
+      "archive_root": "Coding Playbook v12.0.0",
       "offline_tests": [
         [
           "-m",

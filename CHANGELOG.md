@@ -24,6 +24,16 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 Details in the playbook's CHANGELOG.md; the way back is in `docs/release-notes/gtm-v6.3.0.md`.
 
+## Coding 12.0.0 (released 2 January 2027)
+
+**Check the way in before a person tests, and the setting names before a release.** Also one sign-in return address in three places, with a test for each app variant.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Coding playbook | 12.0.0 | `coding-v12.0.0` | 11.0.0 |
+
+This version has no plugin. The way back is in `docs/release-notes/coding-v12.0.0.md`.
+
 ## GTM 6.2.0 (released 2 January 2027)
 
 **One missing detail no longer stops your day.** A line with a gap waits and everything else goes on, records and questions are written by command, and what you change yourself counts at once.

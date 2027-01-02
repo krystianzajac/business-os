@@ -16,3 +16,5 @@ A change is released as fast as possible, in production at a pre-agreed time. It
 
 ## How to go back
 Go back to 10.0.0: download `Coding-Playbook-v10.0.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/coding-v10.0.0, check it against SHA-256 `ee445182f9bca5929533c6b37b3e2c1bb4828576a574eb531bcfc28bcd879e57`, and replace the folder and your copies of the role files. Keep your own records and lists, with their history; never remove them.
+
+Published on 1 January 2027 (UTC). The changelog inside the ZIP was written before that and gives 2 January.

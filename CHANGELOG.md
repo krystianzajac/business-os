@@ -23,7 +23,7 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 Each playbook's own CHANGELOG.md has the details; release notes with the way back are in `docs/release-notes/`.
 
-## Coding 11.0.0 (prepared, not yet published)
+## Coding 11.0.0 (released 1 January 2027)
 
 **A change is released as fast as possible, in production at a pre-agreed time.** No release day and no collecting of changes; the checks stay and run in parallel.
 

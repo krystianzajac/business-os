@@ -25,11 +25,41 @@ def schema(name):
     return json.loads((HERE / "schemas" / (name + ".schema.json")).read_text(encoding="utf-8"))
 
 
-def load_track():
-    track = json.loads((HERE / "track.json").read_text(encoding="utf-8"))
-    portable(track, "track.json")
-    shape(track, schema("track"), "track.json")
+def track_files():
+    """This track and any beside it in tracks/, by id."""
+    found = {}
+    for path in [HERE / "track.json"] + sorted(HERE.glob("tracks/*.json")):
+        found.setdefault(json.loads(path.read_text(encoding="utf-8"))["id"], path)
+    return found
+
+
+def part(name):
+    """One definition of the answers schema, with the others it refers to."""
+    return {"$ref": "#/$defs/" + name, "$defs": schema("answers")["$defs"]}
+
+
+def load_track(name=None):
+    files = track_files()
+    if name is not None and name not in files:
+        raise Refused("no track %r; the tracks are %s" % (name, ", ".join(files)))
+    path = files[name] if name else HERE / "track.json"
+    track = json.loads(path.read_text(encoding="utf-8"))
+    portable(track, path.name)
+    shape(track, schema("track"), path.name)
+    for stage in track["stages"]:
+        if stage["id"] == "friendly_yes" and stage["counts"]:
+            raise Refused("a friendly yes never counts as money")
     return track
+
+
+def track_path(name):
+    return track_files()[name]
+
+
+def known_path(track, path):
+    if path not in [p["id"] for p in track["paths"]]:
+        raise Refused("no path %r; the paths are %s" % (path, ", ".join(p["id"] for p in track["paths"])))
+    return path
 
 
 def questions(track):
@@ -60,47 +90,85 @@ def chain(track, name):
     return found
 
 
-# ---------------------------------------------------------------- one business, its buyers
+# ---------------------------------------------------------------- one business, its audiences
 
 def containers(data):
-    """Where answers live: the business's own, then one set for each buyer."""
-    return [(None, data)] + sorted(data["buyers"].items())
+    """Where answers live: the business's own, then one set for each audience."""
+    return [(None, data)] + sorted(data["audiences"].items())
 
 
-def new_buyer(path):
-    return {"path": path, "answers": {}, "confirmations": {}, "reopened": {}, "waived": {}}
+def new_audience(path):
+    return {"path": path, "records": [], "answers": {}, "confirmations": {}, "reopened": {}, "waived": {}}
 
 
-def new_business(track, business, owner, zone, buyer, path, today):
-    return {"created": today.isoformat(), "format": 1, "track": {"id": track["id"], "version": track["track_version"]}, "business": business, "owner": owner,
+def new_business(track, business, owner, zone, audience, path, today):
+    return {"created": today.isoformat(), "format": 2, "track": {"id": track["id"], "version": track["track_version"]}, "business": business, "owner": owner,
             "zone": zone, "sheet": None, "answers": {}, "confirmations": {}, "reopened": {}, "waived": {},
-            "buyers": {buyer_id(buyer): new_buyer(path)}}
+            "audiences": {audience_id(audience): new_audience(path)}}
 
 
-def buyer_id(name):
+def audience_id(name):
     if not name or not all(c.isascii() and (c.isalnum() or c == "-") for c in name):
-        raise Refused("a buyer id is letters, digits and hyphens, not %r" % name)
+        raise Refused("an audience id is letters, digits and hyphens, not %r" % name)
     return name
 
 
 def pick(data, name):
-    if name is None and len(data["buyers"]) == 1:
-        return next(iter(data["buyers"]))
-    if name not in data["buyers"]:
-        raise Refused("say which buyer with --buyer: %s" % ", ".join(sorted(data["buyers"])))
+    if name is None and len(data["audiences"]) == 1:
+        return next(iter(data["audiences"]))
+    if name not in data["audiences"]:
+        raise Refused("say which audience with --audience: %s" % ", ".join(sorted(data["audiences"])))
     return name
 
 
-def view(data, buyer):
-    """One buyer's picture: the business's answers and the buyer's own. The answers are the same objects, not copies."""
-    own = data["buyers"][buyer]
+def record_rows(track, records):
+    """The moving list as rows a rule can read; counts and open come from the track's stages."""
+    stages, rows = {s["id"]: s for s in track["stages"]}, []
+    for r in records:
+        cells = {k: r[k] for k in ("who", "stage", "since", "next_move", "next_step", "next_step_by") if r[k] is not None}
+        if r["amount"] is not None:
+            cells["amount"] = {"amount": r["amount"], "currency": r["currency"]}
+        cells["counts"], cells["open"] = ("yes" if stages[r["stage"]][k] else "no" for k in ("counts", "open"))
+        rows.append({"id": r["id"], "cells": cells})
+    return rows
+
+
+def counted(track, records):
+    """Money that counts, by currency."""
+    total = {}
+    for row in record_rows(track, records):
+        money = row["cells"].get("amount")
+        if money and row["cells"]["counts"] == "yes":
+            total[money["currency"]] = total.get(money["currency"], 0) + money["amount"]
+    return total
+
+
+def check_records(track, records):
+    ids = [r["id"] for r in records]
+    if len(set(ids)) != len(ids):
+        raise Refused("records: each id is used once")
+    for r in records:
+        if r["stage"] not in [s["id"] for s in track["stages"]]:
+            raise Refused("record %s: unknown stage %s" % (r["id"], r["stage"]))
+        as_date(r["since"], r["id"])
+        if r["next_step_by"] is not None:
+            as_date(r["next_step_by"], r["id"])
+        if r["amount"] is not None and not r["currency"]:
+            raise Refused("record %s: an amount has a currency" % r["id"])
+
+
+def view(data, audience, track=None):
+    """One audience's picture: the business's answers and the audience's own. The answers are the same objects, not copies."""
+    own = data["audiences"][audience]
     merged = {k: dict(data[k], **own[k]) for k in ("answers", "confirmations", "reopened", "waived")}
-    merged["answers"]["@buyer"] = {"value": buyer}
-    return dict(merged, path=own["path"], owner=data["owner"], created=data["created"], buyer=buyer)
+    merged["answers"]["@audience"] = {"value": audience}
+    if track:
+        merged["answers"]["@records"] = {"value": record_rows(track, own["records"]), "evidence": []}
+    return dict(merged, path=own["path"], owner=data["owner"], created=data["created"], audience=audience)
 
 
-def keeper(data, buyer, business):
-    return data if business else data["buyers"][buyer]
+def keeper(data, audience, business):
+    return data if business else data["audiences"][audience]
 
 
 def check_answer(track, data, q, a):
@@ -110,7 +178,7 @@ def check_answer(track, data, q, a):
         raise Refused("%s: the whole answer is 1 MB or more" % qid)
     rows = [r for r in a["value"] if isinstance(r, dict)] if q["type"] == "table" else []
     for item in [a] + rows:
-        shape(item.get("evidence", []), schema("answers")["$defs"]["evidences"], qid)
+        shape(item.get("evidence", []), part("evidences"), qid)
         for e in item.get("evidence", []):
             as_date(e["date"], qid)
         status, by = item.get("status"), (item.get("confirmed_by") or {}).get("name")
@@ -122,7 +190,8 @@ def check_answer(track, data, q, a):
     if a["guess"]:
         as_date(a["guess"]["by"], qid)
     role, name = a["given_by"]["role"], a["given_by"]["name"]
-    if role not in q["who"]:
+    # `who` says who is expected to propose it; the owner may give or change any answer
+    if role != "owner" and role not in q["who"]:
         raise Refused("%s: %s cannot answer this; it is for %s" % (qid, role, " or ".join(q["who"])))
     if role == "owner" and name != data["owner"]:
         raise Refused("%s: the owner is %s, not %s" % (qid, data["owner"], name))
@@ -135,15 +204,18 @@ def check_answers(track, data):
         raise Refused("answers were written for track %s and this is %s %s: migrate them first"
                       % (" ".join(data["track"].values()), track["id"], track["track_version"]))
     zone_of(data["zone"])
+    for own in data["audiences"].values():
+        known_path(track, own["path"])
+        check_records(track, own["records"])
     as_date(data["created"], "created")
     known = questions(track)
-    for buyer, box in containers(data):
-        if buyer is not None:
-            buyer_id(buyer)
+    for audience, box in containers(data):
+        if audience is not None:
+            audience_id(audience)
         for qid, a in box["answers"].items():
             if qid not in known:
                 raise Refused("unknown question %s" % qid)
-            if (known[qid]["scope"] == "business") != (buyer is None):
+            if (known[qid]["scope"] == "business") != (audience is None):
                 raise Refused("%s belongs to the %s" % (qid, known[qid]["scope"]))
             check_answer(track, data, known[qid], a)
 
@@ -160,7 +232,7 @@ def zone_of(name):
 
 def covered(rule):
     """The answers a rule or a waiver reads."""
-    return [x for x in (rule.get("q"), rule.get("max_q"), rule.get("to", {}).get("q")) if x and x != "@buyer"]
+    return [x for x in (rule.get("q"), rule.get("max_q"), rule.get("min_q"), rule.get("to", {}).get("q")) if x and x[0] != "@"]
 
 
 def hashes(seen, ids):
@@ -198,7 +270,7 @@ def used_by(track, seen, step):
                                if q in known and known[q]["step"] in steps and (not of_business(step) or known[q]["scope"] == "business")))
 
 
-def step_state(track, seen, step, today, done, before):
+def step_state(track, seen, step, today, done):
     path, answers, name = seen["path"], seen["answers"], step["id"]
     mine = [q for q in step["questions"] if applies(q, path)]
     held = [answers[q["id"]] for q in mine if q["id"] in answers]
@@ -240,9 +312,7 @@ def step_state(track, seen, step, today, done, before):
         since, waiting_for = min(seen["reopened"][name].values()), "agent"
     if state == "ready_for_owner":
         waiting_for = "owner"
-    elif state == "blocked" and open_needs[0] in before:
-        since, waiting_for = before[open_needs[0]]["since"], before[open_needs[0]]["waiting_for"]
-    elif state == "confirmed":
+    elif state in ("confirmed", "blocked"):
         since, waiting_for = None, None
     return {"step": name, "state": state, "why": why, "since": since, "waiting_for": waiting_for, "waived": waived, "next_question": ask}
 
@@ -252,33 +322,33 @@ def walk(track, seen, today, stop=None, also=()):
     for step in track["steps"]:
         if step["id"] == stop:
             break
-        # the business's own step opens once any one buyer is far enough
-        row = step_state(track, seen, step, today, done + list(also) if of_business(step) else done, {r["step"]: r for r in out})
+        # the business's own step opens once any one audience is far enough
+        row = step_state(track, seen, step, today, done + list(also) if of_business(step) else done)
         if row["state"] == "confirmed":
             done.append(step["id"])
         out.append(row)
     return out
 
 
-def status(track, data, buyer, today):
+def status(track, data, audience, today):
     also = []
     for step in track["steps"]:
         if of_business(step):
-            for other in data["buyers"]:
-                if other != buyer:
-                    also += [r["step"] for r in walk(track, view(data, other), today, step["id"]) if r["state"] == "confirmed"]
-    return walk(track, view(data, buyer), today, also=also)
+            for other in data["audiences"]:
+                if other != audience:
+                    also += [r["step"] for r in walk(track, view(data, other, track), today, step["id"]) if r["state"] == "confirmed"]
+    return walk(track, view(data, audience, track), today, also=also)
 
 
 # ---------------------------------------------------------------- what changes the answers
 
-def put(track, data, buyer, qid, item, role, name, today):
+def put(track, data, audience, qid, item, role, name, today):
     """One answer in. Rows that did not change keep their confirmation; the step loses its own."""
     known = questions(track)
     if qid not in known:
         raise Refused("unknown question %s" % qid)
     q = known[qid]
-    box = keeper(data, buyer, q["scope"] == "business")
+    box = keeper(data, audience, q["scope"] == "business")
     old, value = box["answers"].get(qid), item["value"]
     if q["type"] == "table" and isinstance(value, list):
         before = {r["id"]: r for r in old["value"]} if old else {}
@@ -299,21 +369,21 @@ def put(track, data, buyer, qid, item, role, name, today):
     same = old and value_hash(old) == value_hash(new)
     box["answers"][qid] = new
     if not same:
-        keeper(data, buyer, of_business(step_of(track, q["step"])))["confirmations"].pop(q["step"], None)
+        keeper(data, audience, of_business(step_of(track, q["step"])))["confirmations"].pop(q["step"], None)
 
 
-def do_answer(track, data, buyer, given, name, role, today):
-    """A person's own answers: the owner, or a buyer in their own words. Agents answer through start and finish."""
+def do_answer(track, data, audience, given, name, role, today):
+    """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish."""
     for qid, item in given.items():
         item = dict(item)
         item["evidence"] = item.get("evidence") or [{"kind": role + "_words", "source": item.get("source") or "said by " + name,
                                                      "date": today.isoformat(), "checked_by": None,
                                                      "quote": item["value"] if isinstance(item["value"], str) else ""}]
-        put(track, data, buyer, qid, item, role, name, today)
+        put(track, data, audience, qid, item, role, name, today)
 
 
-def do_confirm(track, data, buyer, what, name, today):
-    known, seen = questions(track), view(data, buyer)
+def do_confirm(track, data, audience, what, name, today):
+    known, seen = questions(track), view(data, audience, track)
     stamp = {"name": name, "date": today.isoformat()}
     qid, _, row_id = what.partition("#")
     if qid in known:
@@ -334,7 +404,7 @@ def do_confirm(track, data, buyer, what, name, today):
     failed = [c for c in check_step(track, seen, what, today) if c["outcome"] not in ("passed", "waived")]
     if failed:
         raise Refused("%s is not ready: %s" % (what, failed[0]["why"]))
-    rows = {r["step"]: r for r in status(track, data, buyer, today)}
+    rows = {r["step"]: r for r in status(track, data, audience, today)}
     open_needs = [n for n in step["needs"] if rows[n]["state"] != "confirmed"]
     if rows[what]["state"] == "blocked" or (open_needs and not of_business(step)):
         raise Refused("confirm %s first" % (open_needs or step["needs"])[0])
@@ -344,13 +414,13 @@ def do_confirm(track, data, buyer, what, name, today):
         a.update(status="confirmed", confirmed_by=stamp)
         for row in a["value"] if known[qid]["type"] == "table" else []:
             row.update(status="confirmed", confirmed_by=stamp)
-    box = keeper(data, buyer, of_business(step))
+    box = keeper(data, audience, of_business(step))
     box["reopened"].pop(what, None)
     box["confirmations"][what] = {"by": name, "date": today.isoformat(), "used": used_by(track, seen, step)}
     return ids
 
 
-def do_waive(track, data, buyer, rule, name, reason, today):
+def do_waive(track, data, audience, rule, name, reason, today):
     """The owner lets a rule go, and the record says so. The owner's own limits are changed, not waived."""
     if name != data["owner"]:
         raise Refused("only %s waives a rule" % data["owner"])
@@ -365,26 +435,28 @@ def do_waive(track, data, buyer, rule, name, reason, today):
     if not found[0].get("waivable", True):
         raise Refused("%s holds a limit you set: change it on the start sheet or in the answer" % rule)
     ids = [found[0]["id"]] if rule.startswith("answered:") else covered(found[0])
-    keeper(data, buyer, of_business(step))["waived"][rule] = {"by": name, "date": today.isoformat(), "reason": reason,
-                                                              "covered": hashes(view(data, buyer), ids)}
+    keeper(data, audience, of_business(step))["waived"][rule] = {"by": name, "date": today.isoformat(), "reason": reason,
+                                                              "covered": hashes(view(data, audience, track), ids)}
 
 
-def do_event(track, data, buyers, event, today):
+def do_event(track, data, audiences, event, today):
     """Something happened: the steps it touches are due again. Twice is the same as once."""
     if event not in track["events"]:
         raise Refused("no event %s; the events are %s" % (event, ", ".join(track["events"])))
     known, due = questions(track), []
+    if event in track["due_first"]:
+        due.append({"step": None, "audiences": audiences, "skill": None, "do": track["due_first"][event]})
     for step in track["steps"]:
         if event not in step["reopened_by"]:
             continue
-        for box in [data] if of_business(step) else [data["buyers"][n] for n in buyers]:
+        for box in [data] if of_business(step) else [data["audiences"][n] for n in audiences]:
             box["reopened"].setdefault(step["id"], {}).setdefault(event, today.isoformat())
-        for box in [data] + [data["buyers"][n] for n in buyers]:
+        for box in [data] + [data["audiences"][n] for n in audiences]:
             for qid, a in box["answers"].items():
                 if known[qid]["step"] == step["id"]:
                     for item in [a] + [r for r in (a["value"] if known[qid]["type"] == "table" else [])]:
                         item.update(status="out_of_date", confirmed_by=None)
-        due.append({"step": step["id"], "buyers": [] if of_business(step) else buyers, "skill": step["skill"]["name"], "do": step["number"]["rule"]})
+        due.append({"step": step["id"], "audiences": [] if of_business(step) else audiences, "skill": step["skill"]["name"], "do": step["number"]["rule"]})
     return due
 
 
@@ -413,8 +485,8 @@ def load(file):
     real = inside(file.parent, file)
     if not real.is_file():
         raise Refused("%s does not exist; run init first" % file)
-    track = load_track()
-    data = read_json(real, track["limits"]["file"] + 1, "the answers file")
+    data = read_json(real, load_track()["limits"]["file"] + 1, "the answers file")
+    track = load_track(data.get("track", {}).get("id"))
     check_answers(track, data)
     return track, data
 
@@ -465,42 +537,43 @@ def day(args, data):
 
 
 def cmd_init(args):
-    file, track = Path(args.file), load_track()
+    file, track = Path(args.file), load_track(args.track)
     if file.exists() or file.is_symlink():
         raise Refused("%s exists already" % file)
     zone_of(args.zone)
-    data = new_business(track, args.business, args.owner, args.zone, args.buyer or "main", args.path, day(args, {"zone": args.zone}))
+    known_path(track, args.path)
+    data = new_business(track, args.business, args.owner, args.zone, args.audience or "main", args.path, day(args, {"zone": args.zone}))
     file.parent.mkdir(parents=True, exist_ok=True)
     with locked(file):
         save(track, file, data)
     return {"file": str(file), "path": args.path}, "Started %s on path %s. Next: status." % (args.business, args.path)
 
 
-def cmd_buyer(args):
+def cmd_audience(args):
     with changing(args.file) as (track, data):
-        if args.id in data["buyers"]:
-            raise Refused("buyer %s exists already" % args.id)
-        data["buyers"][buyer_id(args.id)] = new_buyer(args.path)
-    return {"buyers": sorted(data["buyers"])}, "Added buyer %s on path %s." % (args.id, args.path)
+        if args.id in data["audiences"]:
+            raise Refused("audience %s exists already" % args.id)
+        data["audiences"][audience_id(args.id)] = new_audience(args.path)
+    return {"audiences": sorted(data["audiences"])}, "Added audience %s on path %s." % (args.id, args.path)
 
 
 def cmd_status(args):
     track, data = load(args.file)
-    names = [pick(data, args.buyer)] if args.buyer else sorted(data["buyers"])
+    names = [pick(data, args.audience)] if args.audience else sorted(data["audiences"])
     out, lines = {}, []
     for name in names:
         out[name] = status(track, data, name, day(args, data))
-        if len(data["buyers"]) > 1:
-            lines.append("Buyer %s, path %s" % (name, data["buyers"][name]["path"]))
+        if len(data["audiences"]) > 1:
+            lines.append("Buyer %s, path %s" % (name, data["audiences"][name]["path"]))
         for row in out[name]:
             lines.append("%-11s %-16s %s" % (row["step"], row["state"].replace("_", " "), row["why"]))
             if row["next_question"]:
                 lines.append("%-11s ask %s: %s" % ("", " or ".join(row["next_question"]["who"]), row["next_question"]["ask"]))
-    waiting = sorted((dict(row, buyer=name) for name in names for row in out[name] if row["since"]), key=lambda r: r["since"])
+    waiting = sorted((dict(row, audience=name) for name in names for row in out[name] if row["since"]), key=lambda r: r["since"])
     if waiting:
         lines.append("Waiting, oldest first:")
-        lines += ["  since %s  %-11s for the %s%s" % (r["since"], r["step"], r["waiting_for"], ", buyer " + r["buyer"] if len(names) > 1 else "") for r in waiting]
-    return {"motto": track["motto"], "buyers": out, "waiting": [{k: r[k] for k in ("buyer", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
+        lines += ["  since %s  %-11s for the %s%s" % (r["since"], r["step"], r["waiting_for"], ", audience " + r["audience"] if len(names) > 1 else "") for r in waiting]
+    return {"motto": track["motto"], "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
 
 
 def table(checks):
@@ -509,7 +582,7 @@ def table(checks):
 
 def cmd_check(args):
     track, data = load(args.file)
-    seen = view(data, pick(data, args.buyer))
+    seen = view(data, pick(data, args.audience), track)
     checks = check_step(track, seen, args.step, day(args, data))
     ok = all(c["outcome"] in ("passed", "waived") for c in checks)
     extra = {}
@@ -522,27 +595,27 @@ def cmd_answer(args):
     with changing(args.file) as (track, data):
         given = read_json(args.input, track["limits"]["file"], "the input")
         portable(given, "input")
-        shape(given, schema("answers")["$defs"]["given"], "input")
-        do_answer(track, data, pick(data, args.buyer), given, args.by, args.role, day(args, data))
+        shape(given, part("given"), "input")
+        do_answer(track, data, pick(data, args.audience), given, args.by, args.role, day(args, data))
     return {"answered": sorted(given)}, "Recorded %d answer(s) from %s." % (len(given), args.by)
 
 
 def cmd_confirm(args):
     with changing(args.file) as (track, data):
-        ids = do_confirm(track, data, pick(data, args.buyer), args.what, args.by, day(args, data))
+        ids = do_confirm(track, data, pick(data, args.audience), args.what, args.by, day(args, data))
     return {"confirmed": ids, "by": args.by}, "%s confirmed %s." % (args.by, args.what)
 
 
 def cmd_waive(args):
     with changing(args.file) as (track, data):
-        do_waive(track, data, pick(data, args.buyer), args.rule, args.by, args.reason, day(args, data))
+        do_waive(track, data, pick(data, args.audience), args.rule, args.by, args.reason, day(args, data))
     return {"waived": args.rule, "by": args.by}, "%s waived %s: %s" % (args.by, args.rule, args.reason)
 
 
 def cmd_event(args):
     with changing(args.file) as (track, data):
-        due = do_event(track, data, [pick(data, args.buyer)] if args.buyer else sorted(data["buyers"]), args.name, day(args, data))
-    return {"event": args.name, "due": due}, "\n".join("%s is due (%s): %s" % (d["step"], d["skill"], d["do"]) for d in due)
+        due = do_event(track, data, [pick(data, args.audience)] if args.audience else sorted(data["audiences"]), args.name, day(args, data))
+    return {"event": args.name, "due": due}, "\n".join("%s is due (%s): %s" % (d["step"], d["skill"], d["do"]) if d["step"] else "Due first: " + d["do"] for d in due)
 
 
 def cmd_sheet(args):
@@ -559,7 +632,7 @@ def cmd_sheet(args):
 
 def cmd_version(args):
     track = load_track()
-    digest = sha((HERE / "track.json").read_bytes())
+    digest = sha(track_path(track["id"]).read_bytes())
     return {"id": track["id"], "version": track["track_version"], "sha256": digest}, "%s %s %s" % (track["id"], track["track_version"], digest)
 
 
@@ -568,7 +641,7 @@ def parser():
     top = argparse.ArgumentParser(prog="track.py", description=__doc__.split("\n")[0])
     sub = top.add_subparsers(dest="command", required=True)
 
-    def command(name, run, help_text, *positional, file=True, buyer=True):
+    def command(name, run, help_text, *positional, file=True, audience=True):
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(run=run)
         p.add_argument("--json", action="store_true")
@@ -578,27 +651,28 @@ def parser():
         if file:
             p.add_argument("answers_file", nargs="?", help="the answers file, or give it as --file")
             p.add_argument("--file", default="answers.json")
-            if buyer:
-                p.add_argument("--buyer", help="which buyer, when there are several")
+            if audience:
+                p.add_argument("--audience", help="which audience, when there are several")
         return p
 
     p = command("init", cmd_init, "an empty answers file")
     p.add_argument("--business", required=True)
     p.add_argument("--owner", required=True, help="the person who confirms")
-    p.add_argument("--path", required=True, choices=["A", "B", "C"])
+    p.add_argument("--path", required=True, help="a path of the track")
     p.add_argument("--zone", default="Europe/London")
-    command("buyer", cmd_buyer, "add another kind of buyer", "id", buyer=False).add_argument("--path", required=True, choices=["A", "B", "C"])
+    p.add_argument("--track", help="the id of the track; default: the sales track")
+    command("audience", cmd_audience, "add another kind of audience", "id", audience=False).add_argument("--path", required=True, help="a path of the track")
     command("status", cmd_status, "where each step stands and the next question")
     command("check", cmd_check, "the rules of one step", "step")
     p = command("answer", cmd_answer, 'record a person\'s own answers, as {"question id": {"value": ...}}', "input")
     p.add_argument("--by", required=True)
-    p.add_argument("--role", default="owner", choices=["owner", "buyer"])
+    p.add_argument("--role", default="owner", choices=["owner", "audience"])
     command("confirm", cmd_confirm, "a person's confirmation of a step, a question or question#row", "what").add_argument("--by", required=True)
     p = command("waive", cmd_waive, "the owner lets a rule go", "rule")
     p.add_argument("--by", required=True)
     p.add_argument("--reason", required=True)
     command("event", cmd_event, "something happened: reopen the steps it touches", "name")
-    p = command("sheet", cmd_sheet, "the owner approves the start sheet", buyer=False)
+    p = command("sheet", cmd_sheet, "the owner approves the start sheet", audience=False)
     p.add_argument("--by", required=True)
     p.add_argument("--expires", required=True)
     p.add_argument("--skill", action="append", required=True)
@@ -606,7 +680,7 @@ def parser():
     p.add_argument("--money-cap", type=int, help="in the smallest unit: pence, cents")
     p.add_argument("--currency", default="GBP")
     p.add_argument("--per-day", type=int)
-    command("skill", runs.cmd_skill, "the whole text a step's agent gets", "step", file=False)
+    command("skill", runs.cmd_skill, "the whole text a step's agent gets", "step", file=False).add_argument("--track")
     command("pack", runs.cmd_pack, "everything an agent gets for a step, as one JSON", "step")
     p = command("start", runs.cmd_start, "open a receipt and print the task pack", "step")
     p.add_argument("--agent", required=True)

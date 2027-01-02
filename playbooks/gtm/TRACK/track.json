@@ -1,8 +1,16 @@
 {
  "motto": "Time kills deals!",
- "format": 1,
+ "format": 2,
  "id": "gtm-growth",
- "track_version": "1.0.0",
+ "track_version": "2.0.0",
+ "audience": {
+  "id": "buyer",
+  "one": "Buyer",
+  "many": "Buyers"
+ },
+ "due_first": {
+  "buyer_waiting": "A buyer is waiting past a clock: answer them before any other work."
+ },
  "paths": [
   {
    "id": "A",
@@ -36,11 +44,13 @@
   "price_changed",
   "new_week",
   "sheet_expires_7d",
-  "complaint"
+  "complaint",
+  "buyer_waiting",
+  "new_day"
  ],
  "evidence_kinds": [
   "owner_words",
-  "buyer_words",
+  "audience_words",
   "message",
   "search_words",
   "web_page",
@@ -65,8 +75,9 @@
   "evidence": "The answer has at least n evidence entries of the kinds in of.",
   "sum_max": "The value, or the column summed, is not over the number max or the answer max_q; two currencies are not_run.",
   "filled": "Every matching row has each of columns filled.",
+  "sum_min": "The value, or the column summed, is at least the number min or the answer min_q; two currencies are not_run.",
   "rows_are": "The column of the rows is exactly values, in that order.",
-  "refers": "Every matching row's column equals the answer in to, or an entry of that column of it (id is the row id, @buyer the buyer id).",
+  "refers": "Every matching row's column equals the answer in to, or an entry of that column of it (id is the row id, @audience the audience id).",
   "has_entry": "Every matching row has a row in to with the same value in column."
  },
  "states": [
@@ -95,6 +106,44 @@
    "name": "locked"
   }
  ],
+ "stages": [
+  {
+   "id": "asked",
+   "name": "Asked",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "talking",
+   "name": "Talking",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "offered",
+   "name": "Offer sent",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "friendly_yes",
+   "name": "Friendly yes",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "paid",
+   "name": "Money received",
+   "counts": true,
+   "open": false
+  },
+  {
+   "id": "no",
+   "name": "No",
+   "counts": false,
+   "open": false
+  }
+ ],
  "retired_ids": [],
  "steps": [
   {
@@ -119,7 +168,7 @@
    "questions": [
     {
      "id": "buyer.segment",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Who is the buyer, in one line?",
      "why": "Every page, ad and message is written to this person.",
      "who": [
@@ -138,12 +187,12 @@
     },
     {
      "id": "buyer.problem",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What is the problem, in the buyer's own words?",
      "why": "Their words sell; ours describe.",
      "who": [
       "agent",
-      "buyer"
+      "audience"
      ],
      "type": "text",
      "required": true,
@@ -158,7 +207,7 @@
     },
     {
      "id": "buyer.trigger",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What happens that sets them looking?",
      "why": "It says when to reach them.",
      "who": [
@@ -177,7 +226,7 @@
     },
     {
      "id": "buyer.where",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Where can they be reached?",
      "why": "A channel with no buyers in it spends money for nothing.",
      "who": [
@@ -196,7 +245,7 @@
     },
     {
      "id": "buyer.asks_first",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Who do they ask before buying?",
      "why": "That person is often the first to say our name, or not.",
      "who": [
@@ -215,7 +264,7 @@
     },
     {
      "id": "buyer.first_hear",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Where do they first hear of firms like yours?",
      "why": "The journey starts there, long before the website.",
      "who": [
@@ -234,12 +283,12 @@
     },
     {
      "id": "buyer.why_not",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Why would they not buy, and what do they fear?",
      "why": "An unanswered fear loses the sale quietly.",
      "who": [
       "agent",
-      "buyer"
+      "audience"
      ],
      "type": "text",
      "required": true,
@@ -254,12 +303,12 @@
     },
     {
      "id": "buyer.why_us",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Why do they buy from you?",
      "why": "Their reason is what the next buyer needs to hear.",
      "who": [
       "agent",
-      "buyer"
+      "audience"
      ],
      "type": "text",
      "required": true,
@@ -274,12 +323,12 @@
     },
     {
      "id": "buyer.instead",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What do they do today instead, doing nothing included?",
      "why": "The offer has to beat that, not a rival on paper.",
      "who": [
       "agent",
-      "buyer"
+      "audience"
      ],
      "type": "list",
      "required": true,
@@ -294,7 +343,7 @@
     },
     {
      "id": "buyer.deciders",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Who else has a say, and what does each one need to say yes?",
      "why": "One unconvinced person stops the sale.",
      "who": [
@@ -331,7 +380,7 @@
     },
     {
      "id": "buyer.turn_away",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Which customers would you rather not have again, and why?",
      "why": "It stops money being spent to win them.",
      "who": [
@@ -350,7 +399,7 @@
     },
     {
      "id": "buyer.worth",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What does a good customer earn you in a year, after what it costs to serve them?",
      "why": "It sets the most worth paying to win one.",
      "who": [
@@ -372,7 +421,7 @@
     },
     {
      "id": "buyer.approach",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Which ten can you approach first, by name?",
      "why": "With nobody named to approach, the profile is a poster.",
      "who": [
@@ -415,7 +464,7 @@
     },
     {
      "id": "buyer.places",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "In which three places are the buyers already?",
      "why": "Consumers are found where they gather, not one by one.",
      "who": [
@@ -553,12 +602,12 @@
    "questions": [
     {
      "id": "journey.first_heard",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "How did your last five customers first hear of you, and what had they been told?",
      "why": "Analytics sees the last click, not the friend who said your name.",
      "who": [
       "owner",
-      "buyer"
+      "audience"
      ],
      "type": "list",
      "required": true,
@@ -573,7 +622,7 @@
     },
     {
      "id": "journey.map",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What does the buyer do, feel and ask at each stage, and is the answer good enough?",
      "why": "A doubt left standing at any stage loses the buyer there.",
      "who": [
@@ -759,7 +808,7 @@
     },
     {
      "id": "journey.repairs",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "For each weak answer or stage with nothing to validate it, what is the repair, or why is it left?",
      "why": "A leak with no owner stays open.",
      "who": [
@@ -856,7 +905,7 @@
     },
     {
      "id": "journey.walks",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Which ways in have been walked as a buyer, and what happened?",
      "why": "The walk finds what nobody reports.",
      "who": [
@@ -1032,7 +1081,7 @@
    "questions": [
     {
      "id": "offer.what",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What do you sell to this buyer, and what exactly do they get?",
      "why": "Nobody buys what they cannot picture.",
      "who": [
@@ -1051,7 +1100,7 @@
     },
     {
      "id": "offer.used_by",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Who has used it already, friends and family included, and may we quote them?",
      "why": "Early proof from real users is enough to start.",
      "who": [
@@ -1070,7 +1119,7 @@
     },
     {
      "id": "offer.risk",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What takes the buyer's risk away?",
      "why": "It answers why not.",
      "who": [
@@ -1091,7 +1140,7 @@
     },
     {
      "id": "offer.message",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What is the one lead message, in the buyer's words?",
      "why": "One message is remembered, five are not.",
      "who": [
@@ -1112,7 +1161,7 @@
     },
     {
      "id": "offer.next_step",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What is the one next step the buyer takes?",
      "why": "Two buttons halve the answer.",
      "who": [
@@ -1131,7 +1180,7 @@
     },
     {
      "id": "offer.proof",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What proof do you hold, and who gave it?",
      "why": "It is what the buyer can check before paying.",
      "who": [
@@ -1184,7 +1233,7 @@
     },
     {
      "id": "offer.score",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What did people score it, from 0 to 5?",
      "why": "A score from the people who tried it is proof you can gather early.",
      "who": [
@@ -1204,7 +1253,7 @@
     },
     {
      "id": "offer.claims",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What will we say about you, and why should the buyer believe each one?",
      "why": "The same claims are used on every page, ad and message.",
      "who": [
@@ -1238,7 +1287,7 @@
     },
     {
      "id": "offer.ladder",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What is the next step up in proof?",
      "why": "Proof grows in steps; name only the next one.",
      "who": [
@@ -1323,7 +1372,7 @@
    "questions": [
     {
      "id": "price.amount",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What do you charge, tax included?",
      "why": "An offer with no price cannot be accepted.",
      "who": [
@@ -1345,7 +1394,7 @@
     },
     {
      "id": "price.pay",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "How does a buyer pay?",
      "why": "A sale counts when the money arrives.",
      "who": [
@@ -1382,7 +1431,7 @@
     },
     {
      "id": "price.terms",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What are your refund and cancellation terms?",
      "why": "The page states them before the buyer asks.",
      "who": [
@@ -1401,7 +1450,7 @@
     },
     {
      "id": "price.cost",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What does it cost you to deliver one?",
      "why": "A price under cost loses money on every sale.",
      "who": [
@@ -1423,7 +1472,7 @@
     },
     {
      "id": "price.compare",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What do the alternatives cost, and when was that seen?",
      "why": "Buyers compare, so we should know what they see.",
      "who": [
@@ -1563,8 +1612,63 @@
      "weak": "Nothing"
     },
     {
+     "id": "strategy.clocks",
+     "scope": "business",
+     "ask": "How fast do you answer, send the offer, give a way to pay and fix the next step?",
+     "why": "Time kills deals.",
+     "who": [
+      "owner",
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "What happened on your last few enquiries, with the times.",
+     "good": "First answer within 60 minutes in working hours; offer the same day",
+     "weak": "As soon as we can",
+     "columns": [
+      {
+       "id": "clock",
+       "name": "Clock",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "first_answer",
+         "name": "First answer"
+        },
+        {
+         "id": "offer",
+         "name": "Offer"
+        },
+        {
+         "id": "way_to_pay",
+         "name": "Way to pay"
+        },
+        {
+         "id": "next_step",
+         "name": "Next step"
+        }
+       ]
+      },
+      {
+       "id": "within",
+       "name": "Within",
+       "type": "text"
+      },
+      {
+       "id": "minutes",
+       "name": "Minutes, where it is a time",
+       "type": "number"
+      }
+     ]
+    },
+    {
      "id": "strategy.max_per_order",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "What is the most worth paying to win one order?",
      "why": "It stops a channel that sells at a loss.",
      "who": [
@@ -1675,6 +1779,28 @@
      "say": "The channel caps together are not over the total cap."
     },
     {
+     "id": "strategy.r7",
+     "kind": "rows_are",
+     "q": "strategy.clocks",
+     "column": "clock",
+     "values": [
+      "first_answer",
+      "offer",
+      "way_to_pay",
+      "next_step"
+     ],
+     "say": "Each clock is set: first answer, offer, way to pay, next step."
+    },
+    {
+     "id": "strategy.r8",
+     "kind": "filled",
+     "q": "strategy.clocks",
+     "columns": [
+      "within"
+     ],
+     "say": "Each clock says within what."
+    },
+    {
      "id": "strategy.r6",
      "kind": "present",
      "q": "strategy.max_per_order",
@@ -1709,7 +1835,7 @@
    "questions": [
     {
      "id": "tactics.pieces",
-     "scope": "buyer",
+     "scope": "audience",
      "ask": "Which ads, emails, pages and messages will go out, and what exactly do they say?",
      "why": "Each one has to answer a question the buyer is really asking.",
      "who": [
@@ -1785,6 +1911,11 @@
        "id": "text",
        "name": "Text",
        "type": "text"
+      },
+      {
+       "id": "next_step",
+       "name": "Next step it asks for, and by when",
+       "type": "text"
       }
      ]
     }
@@ -1808,7 +1939,8 @@
       "buyer",
       "question",
       "claim",
-      "text"
+      "text",
+      "next_step"
      ],
      "say": "Every piece names its buyer, question and claim and has its text."
     },
@@ -1818,7 +1950,7 @@
      "q": "tactics.pieces",
      "column": "buyer",
      "to": {
-      "q": "@buyer"
+      "q": "@audience"
      },
      "say": "Each piece is written to this buyer."
     },
@@ -1961,6 +2093,58 @@
      ]
     },
     {
+     "id": "scoreboard.longest_wait",
+     "scope": "business",
+     "ask": "Which open buyer has waited longest, and on whom?",
+     "why": "Time kills deals.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The open enquiries and quotes with the date of the last message.",
+     "good": "Kite Lettings, 2 days, waiting for us",
+     "weak": "A few are pending",
+     "columns": [
+      {
+       "id": "who",
+       "name": "Buyer or deal",
+       "type": "text"
+      },
+      {
+       "id": "wait_minutes",
+       "name": "Waited, in minutes",
+       "type": "number"
+      },
+      {
+       "id": "wait_for",
+       "name": "Waiting for",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "us",
+         "name": "us"
+        },
+        {
+         "id": "themselves",
+         "name": "themselves"
+        }
+       ]
+      },
+      {
+       "id": "next",
+       "name": "Next step, whose and by what date",
+       "type": "text"
+      }
+     ]
+    },
+    {
      "id": "scoreboard.money_received",
      "scope": "business",
      "ask": "How much money actually arrived this week?",
@@ -1985,6 +2169,33 @@
     }
    ],
    "rules": [
+    {
+     "id": "scoreboard.r8",
+     "kind": "filled",
+     "q": "@records",
+     "columns": [
+      "next_step",
+      "next_step_by"
+     ],
+     "where": {
+      "open": [
+       "yes"
+      ]
+     },
+     "say": "Every open deal has a next step and a date."
+    },
+    {
+     "id": "scoreboard.r7",
+     "kind": "filled",
+     "q": "scoreboard.longest_wait",
+     "columns": [
+      "who",
+      "wait_minutes",
+      "wait_for",
+      "next"
+     ],
+     "say": "The longest wait names the buyer, how long, on whom and the next step."
+    },
     {
      "id": "scoreboard.r1",
      "kind": "not_older",

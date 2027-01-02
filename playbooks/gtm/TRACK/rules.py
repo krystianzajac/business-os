@@ -208,16 +208,19 @@ def decide(rule, answers, today):
         return verdict(all(filled(row, c) for row in matching(rows, rule) for c in rule["columns"]))
     if kind == "rows_are":
         return verdict([row.get(rule["column"]) for row in rows] == rule["values"])
-    if kind == "sum_max":
+    if kind in ("sum_max", "sum_min"):
         amounts = [row[rule["column"]] for row in matching(rows, rule) if filled(row, rule["column"])] if "column" in rule else [value]
-        if rule.get("max_q") and rule["max_q"] not in answers:
-            return "not_run", "%s has no answer" % rule["max_q"]
-        limit = answers[rule["max_q"]]["value"] if "max_q" in rule else rule["max"]
+        bound = kind[4:]
+        other = rule.get(bound + "_q")
+        if other and other not in answers:
+            return "not_run", "%s has no answer" % other
+        limit = answers[other]["value"] if other else rule[bound]
         currencies = sorted({x["currency"] for x in amounts + [limit] if isinstance(x, dict)})
         if len(currencies) > 1:
             return "not_run", "%s cannot be added together" % " and ".join(currencies)
         plain = lambda x: number(x["amount"] if isinstance(x, dict) else x)
-        return verdict(sum(map(plain, amounts)) <= plain(limit))
+        total = sum(map(plain, amounts))
+        return verdict(total <= plain(limit) if kind == "sum_max" else total >= plain(limit))
     if kind in ("refers", "has_entry"):
         other = answers.get(rule["to"]["q"])
         mine = [row.get(rule["column"]) for row in matching(rows, rule)]

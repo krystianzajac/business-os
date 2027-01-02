@@ -960,6 +960,101 @@
   "expected": "not_run"
  },
  {
+  "name": "sum_min met",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": 100,
+   "where": {
+    "counts": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "amount": {
+        "amount": 100,
+        "currency": "GBP"
+       },
+       "counts": "yes"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "sum_min not met",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": 100,
+   "where": {
+    "counts": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "amount": {
+        "amount": 500,
+        "currency": "GBP"
+       },
+       "counts": "no"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "amount": {
+        "amount": 99,
+        "currency": "GBP"
+       },
+       "counts": "yes"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_min with nothing to read",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": 100,
+   "where": {
+    "counts": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
   "name": "an unknown kind of rule",
   "rule": {
    "kind": "sounds_nice",

@@ -122,11 +122,11 @@
  "files": [
   {
    "path": "playbooks/gtm/TRACK/track.json",
-   "sha256": "24e553ed01eba2b2d1e12d249bfdc10f513e6aab2de2da1385c840f36d2980f6"
+   "sha256": "0b7293150a3d15ee1d09d97de979d514236ecbe33cb6193e8471097a0eb2c59e"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/answers.schema.json",
-   "sha256": "96b818a81c8055a3a2b0c96c68ec6421dc27a52e29c13e9a4c7e9475a3597f7a"
+   "sha256": "ad0ea32934a3c02b61804480849fdc55cce437e8ca35c3bce0ef100955a88630"
   }
  ],
  "skill_bundles": [

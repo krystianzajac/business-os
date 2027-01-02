@@ -1,0 +1,370 @@
+"""The growth track: its rules, its commands, its receipts, and a second track on the same engine.
+
+Run: python3 -I -m unittest discover -s tests -p test_growth_track.py
+"""
+import contextlib
+import copy
+import datetime
+import io
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TRACK = ROOT / "playbooks/gtm/TRACK"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(TRACK))
+import rules  # noqa: E402
+import runs  # noqa: E402
+import track  # noqa: E402
+
+DAY = datetime.date(2027, 1, 2)
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = Path(temporary.name).resolve()
+        self.track = track.load_track()
+
+    def business(self, example="path-a"):
+        folder = self.tmp / example
+        shutil.copytree(TRACK / "examples" / example, folder)
+        return folder / "answers.json"
+
+    def run_cli(self, *args, today="2027-01-02"):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = track.main([str(a) for a in args] + ["--today", today])
+        return code, out.getvalue()
+
+    def ok(self, *args, **kw):
+        code, text = self.run_cli(*args, **kw)
+        self.assertEqual(code, 0, text)
+        return text
+
+    def refused(self, part, *args, **kw):
+        code, text = self.run_cli(*args, **kw)
+        self.assertEqual(code, 1, text)
+        self.assertIn(part, text)
+
+    def states(self, file, **kw):
+        buyers = json.loads(self.ok("status", file, "--json", **kw))["audiences"]
+        return {row["step"]: row["state"] for row in next(iter(buyers.values()))}
+
+    def json_file(self, value, name="in.json"):
+        path = self.tmp / name
+        path.write_text(json.dumps(value), encoding="utf-8")
+        return path
+
+
+def broken(rule, seen):
+    """The smallest change to a good set of answers that the rule exists to catch."""
+    answers = copy.deepcopy(seen["answers"])
+    kind, q = rule["kind"], rule["q"]
+    value = answers[q]["value"]
+    rows = [r for r in value if isinstance(r, dict) and all(r["cells"].get(c) in v for c, v in rule.get("where", {}).items())] if isinstance(value, list) else []
+    if kind == "present":
+        del answers[q]
+    elif kind == "at_least":
+        answers[q]["value"] = [r for r in value if r not in rows][: rule["n"] - 1] if "where" in rule else value[: rule["n"] - 1]
+    elif kind == "filled":
+        rows[0]["cells"].pop(rule["columns"][0])
+    elif kind == "rows_are":
+        value.reverse()
+    elif kind == "sum_max":
+        huge = {"amount": 10 ** 9, "currency": "GBP"}
+        if "column" in rule:
+            rows[0]["cells"][rule["column"]] = huge
+        else:
+            answers[q]["value"] = huge
+    elif kind == "refers":
+        rows[0]["cells"][rule["column"]] = "nowhere"
+    elif kind == "has_entry":
+        answers[rule["to"]["q"]]["value"] = []
+    elif kind == "not_older":
+        answers[q]["value"] = "2020-01-01"
+    elif kind == "evidence":
+        answers[q]["evidence"] = []
+    else:
+        raise AssertionError("no broken case for " + kind)
+    return answers
+
+
+class Rules(Case):
+    def test_every_rule_of_the_sales_track_passes_the_examples_and_catches_its_broken_case(self):
+        tried = set()
+        for example in ("path-a", "path-c"):
+            data = load(TRACK / "examples" / example / "answers.json")
+            seen = track.view(data, next(iter(data["audiences"])), self.track)
+            for step in self.track["steps"]:
+                for rule in step["rules"]:
+                    if not track.applies(rule, seen["path"]) or (rule["q"] == "@records" and example == "path-c"):
+                        continue
+                    with self.subTest(example=example, rule=rule["id"]):
+                        self.assertEqual(rules.decide(rule, seen["answers"], DAY)[0], "passed")
+                        self.assertEqual(rules.decide(rule, broken(rule, seen), DAY)[0], "failed")
+                        tried.add(rule["id"])
+        self.assertEqual(tried, {r["id"] for s in self.track["steps"] for r in s["rules"]})
+
+    def test_rule_vectors(self):
+        for vector in load(TRACK / "vectors/rules.json"):
+            with self.subTest(vector["name"]):
+                self.assertEqual(rules.decide(vector["rule"], vector["answers"], rules.as_date(vector["today"]))[0], vector["expected"])
+
+    def test_state_vectors(self):
+        file = load(TRACK / "vectors/states.json")
+        buyer = file["audience"]
+        for vector in file["vectors"]:
+            data, day = copy.deepcopy(file["before"][vector["before"]]), rules.as_date(vector["today"])
+            track.check_answers(self.track, data)
+            for a in vector["do"]:
+                if a["do"] == "answer":
+                    track.do_answer(self.track, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
+                elif a["do"] == "agent_answer":
+                    item = {"value": a["value"], "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-02", "quote": "", "checked_by": None}]}
+                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                elif a["do"] == "confirm":
+                    track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
+                elif a["do"] == "event":
+                    track.do_event(self.track, data, [buyer], a["name"], day)
+                else:
+                    track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
+            with self.subTest(vector["name"]):
+                self.assertEqual({r["step"]: r["state"] for r in track.status(self.track, data, buyer, day)}, vector["after"])
+
+    def test_hash_and_record_vectors(self):
+        hashes = load(TRACK / "vectors/hashes.json")
+        for item in hashes["answers"]:
+            self.assertEqual(rules.answer_hash(item["answer"]), item["answer_sha256"])
+            self.assertEqual(rules.value_hash(item["answer"]), item["content_sha256"])
+        records = load(TRACK / "vectors/records.json")
+        track.check_records(self.track, records["records"])
+        self.assertEqual(track.counted(self.track, records["records"]), records["counted"])
+        self.assertEqual(track.record_rows(self.track, records["records"]), records["rows"])
+
+    def test_each_broken_example_is_refused_for_its_own_reason(self):
+        expected = load(TRACK / "examples/broken/expected.json")
+        self.assertEqual(len(set(expected.values())), len(expected))
+        for name, why in expected.items():
+            with self.subTest(name):
+                folder = self.tmp / name[:-5]
+                folder.mkdir()
+                shutil.copy(TRACK / "examples/broken" / name, folder / "answers.json")
+                self.refused(why, "status", folder / "answers.json")
+
+
+class Commands(Case):
+    def start(self, file, step="tactics"):
+        return json.loads(self.ok("start", step, file, "--agent", "helper", "--model", "m", "--json"))
+
+    def same_output(self, file, step="tactics"):
+        data = load(file)
+        buyer = next(iter(data["audiences"].values()))
+        qid = "tactics.pieces"
+        a = buyer["answers"][qid]
+        rows = [{"id": r["id"], "cells": r["cells"]} for r in a["value"]]
+        return {"answers": {qid: {"value": rows, "evidence": a["evidence"]}}}
+
+    def test_init_status_and_blocked_steps_wait_for_nobody(self):
+        file = self.tmp / "answers.json"
+        self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "C")
+        out = json.loads(self.ok("status", file, "--json"))
+        self.assertEqual(out["motto"], "Time kills deals!")
+        self.assertEqual([w["step"] for w in out["waiting"]], ["buyer"])
+        self.assertEqual({r["waiting_for"] for r in out["audiences"]["main"][1:]}, {None})
+        self.refused("needs buyer", "start", "journey", file, "--agent", "helper", "--model", "m")
+        self.refused("is not ready", "confirm", "journey", file, "--by", "Sam")
+
+    def test_the_examples_are_confirmed_and_their_receipts_passed(self):
+        for example in ("path-a", "path-c"):
+            file = self.business(example)
+            self.assertEqual(set(self.states(file).values()), {"confirmed"})
+            receipts = [load(p) for p in (file.parent / "receipts").glob("*.json") if not p.name.endswith(".output.json")]
+            self.assertEqual(len(receipts), 7)
+            self.assertEqual({r["verdict"] for r in receipts}, {"passed"})
+
+    def test_an_agent_cannot_confirm_waive_or_approve(self):
+        file = self.business()
+        self.refused("only Sam Okafor confirms a step", "confirm", "buyer", file, "--by", "helper")
+        self.refused("only Sam Okafor", "confirm", "buyer.worth", file, "--by", "helper")
+        self.refused("only Sam Okafor", "waive", "buyer.r1", file, "--by", "helper", "--reason", "x")
+        self.refused("only Sam Okafor", "sheet", file, "--by", "helper", "--expires", "2027-04-02", "--skill", "copywriting")
+        self.refused("limit you set", "waive", "strategy.r5", file, "--by", "Sam Okafor", "--reason", "x")
+
+    def test_start_needs_a_sheet_that_names_the_skill_and_has_not_expired(self):
+        file = self.business()
+        self.refused("expired", "start", "tactics", file, "--agent", "helper", "--model", "m", today="2027-04-03")
+        self.ok("sheet", file, "--by", "Sam Okafor", "--expires", "2027-04-02", "--skill", "brief-and-scope")
+        self.refused("does not name", "start", "tactics", file, "--agent", "helper", "--model", "m")
+
+    def test_finish_passes_once_and_a_failure_stays_a_failure(self):
+        file = self.business()
+        run = self.start(file)["run"]
+        bad = self.same_output(file)
+        bad["answers"]["tactics.pieces"]["value"][0]["cells"]["claim"] = "nowhere"
+        before = file.read_bytes()
+        self.assertEqual(self.run_cli("finish", run, self.json_file(bad), file)[0], 1)
+        self.assertEqual(file.read_bytes(), before)
+        self.refused("is closed as failed", "finish", run, self.json_file(self.same_output(file)), file)
+
+    def test_effects_are_held_to_the_sheet_and_need_a_record(self):
+        file = self.business()
+        cases = [({"kind": "run_ads", "what": "ad", "record": "account"}, "failed"),
+                 ({"kind": "send", "what": "mail", "count": 21, "record": "log"}, "failed"),
+                 ({"kind": "publish", "what": "page", "record": "log", "amount": {"amount": 30001, "currency": "GBP"}}, "failed"),
+                 ({"kind": "publish", "what": "page", "record": "log", "amount": {"amount": 1, "currency": "EUR"}}, "not_proven"),
+                 ({"kind": "send", "what": "mail", "count": 1, "record": ""}, "not_proven")]
+        for effect, verdict in cases:
+            with self.subTest(effect=effect):
+                run = self.start(file)["run"]
+                output = self.same_output(file)
+                output["effects"] = [effect]
+                _, text = self.run_cli("finish", run, self.json_file(output), file, "--json")
+                self.assertEqual(json.loads(text)["verdict"], verdict)
+                shutil.rmtree(file.parent)
+                file = self.business()
+
+    def test_an_agent_cannot_answer_an_owner_question_and_the_owner_can_answer_any(self):
+        file = self.business()
+        run = self.start(file, "price")["run"]
+        output = {"answers": {"price.amount": {"value": {"amount": 1, "currency": "GBP"}, "guess": {"test": "ask", "by": "2027-01-09"}}}}
+        self.refused("an agent cannot answer it", "finish", run, self.json_file(output), file)
+        self.ok("answer", self.json_file({"buyer.segment": {"value": "Practice managers"}}), file, "--by", "Sam Okafor")
+
+    def test_verify_says_what_was_altered(self):
+        file = self.business()
+        (file.parent / "facts.txt").write_text("one", encoding="utf-8")
+        run = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--use", "facts.txt", "--json"))["run"]
+        self.ok("verify", run, file)
+        (file.parent / "facts.txt").write_text("two", encoding="utf-8")
+        self.refused("business:facts.txt", "verify", run, file)
+
+    def test_a_link_out_of_the_business_folder_is_refused(self):
+        file = self.business()
+        (self.tmp / "secret.txt").write_text("x", encoding="utf-8")
+        (file.parent / "link").symlink_to(self.tmp / "secret.txt")
+        self.refused("leads out", "start", "tactics", file, "--agent", "helper", "--model", "m", "--use", "link")
+
+    def test_an_event_twice_is_once_and_a_waiting_buyer_comes_first(self):
+        file = self.business()
+        self.ok("event", "price_changed", file)
+        once = file.read_bytes()
+        self.ok("event", "price_changed", file, today="2027-01-03")
+        self.assertEqual(file.read_bytes(), once)
+        self.assertEqual(self.states(file)["price"], "out_of_date")
+        due = json.loads(self.ok("event", "buyer_waiting", file, "--json"))["due"]
+        self.assertEqual((due[0]["step"], file.read_bytes()), (None, once))
+
+    def test_a_changed_row_loses_only_its_own_confirmation(self):
+        file = self.business()
+        data = load(file)
+        value = next(iter(data["audiences"].values()))["answers"]["buyer.approach"]["value"]
+        value[0]["cells"]["why"] = "A second site"
+        self.ok("answer", self.json_file({"buyer.approach": {"value": value}}), file, "--by", "Sam Okafor")
+        rows = next(iter(load(file)["audiences"].values()))["answers"]["buyer.approach"]["value"]
+        self.assertEqual([r.get("status") for r in rows[:2]], [None, "confirmed"])
+        self.assertEqual(self.states(file)["buyer"], "ready_for_owner")
+        self.assertEqual(self.states(file)["journey"], "out_of_date")
+
+    def test_a_second_kind_of_buyer_has_its_own_steps_and_shares_the_business_answers(self):
+        file = self.business()
+        self.ok("audience", "landlords", file, "--path", "B")
+        self.refused("--audience", "check", "buyer", file)
+        out = json.loads(self.ok("status", file, "--audience", "landlords", "--json"))["audiences"]["landlords"]
+        self.assertEqual([r["state"] for r in out][:2], ["empty", "blocked"])
+
+    def test_a_second_writer_waits_for_the_first(self):
+        file = self.business()
+        given = self.json_file({"buyer.segment": {"value": "Practice managers"}})
+        with track.locked(file):
+            other = subprocess.Popen([sys.executable, "-I", "-B", str(TRACK / "track.py"), "answer", str(given), str(file), "--by", "Sam Okafor"],
+                                     stdout=subprocess.DEVNULL)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                other.wait(timeout=1)
+        self.assertEqual(other.wait(timeout=30), 0)
+
+    def test_too_large_is_refused(self):
+        file = self.business()
+        huge = {"tactics.pieces": {"value": [{"id": "m%d" % n, "cells": {"text": "a" * 1000}} for n in range(200)]}}
+        self.ok("answer", self.json_file(huge), file, "--by", "Sam Okafor")
+        self.refused("the limit is 65536", "pack", "tactics", file)
+        run_file = self.business("path-c")
+        run = self.start(run_file)["run"]
+        self.refused("the limit is 65536", "finish", run, self.json_file({"effects": [], "answers": {"x": {"value": "a" * 70000}}}), run_file)
+        answer = next(iter(load(file)["audiences"].values()))["answers"]["buyer.segment"]
+        answer["source"] = "a" * self.track["limits"]["answer"]
+        with self.assertRaisesRegex(rules.Refused, "1 MB"):
+            track.check_answer(self.track, load(file), track.questions(self.track)["buyer.segment"], answer)
+
+    def test_a_pack_is_small_and_has_no_link_to_open(self):
+        file = self.business()
+        for step in self.track["steps"]:
+            self.ok("check", step["id"], file)
+            pack = json.loads(self.ok("pack", step["id"], file, "--json"))
+            self.assertLess(len(json.dumps(pack["skill"])), 20000, step["id"])
+            self.assertNotIn("](", pack["skill"]["text"])
+        self.assertIn(runs.skill_bundle(self.track["steps"][0])["sha256"], self.ok("skill", "buyer", "--json"))
+        self.assertIn(self.track["track_version"], self.ok("version"))
+
+
+class SecondTrack(Case):
+    """Other step ids, audience and paths on the same engine."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.copytree(TRACK, self.tmp / "playbooks/gtm/TRACK")
+        shutil.copytree(ROOT / "recipes/ideal-customer-profile", self.tmp / "recipes/ideal-customer-profile")
+        question = {"scope": "audience", "why": "w", "who": ["agent"], "required": True, "evidence": False, "confirm": ["owner"], "needs": [], "paste": "p", "good": "g", "weak": "w"}
+        skill = {"name": "ideal-customer-profile", "path": "recipes/ideal-customer-profile/SKILL.md", "with": []}
+        step = {"version": 1, "purpose": "p", "skill": skill, "number": {"what": "w", "rule": "r"}}
+        tiny = dict(self.track, id="tiny", audience={"id": "investor", "one": "Investor", "many": "Investors"}, paths=[{"id": "seed", "name": "Seed"}],
+                    stages=[{"id": "met", "name": "Met", "counts": False, "open": True}, {"id": "friendly_yes", "name": "Friendly yes", "counts": False, "open": True},
+                            {"id": "received", "name": "Money received", "counts": True, "open": False}],
+                    steps=[dict(step, id="who", needs=[], reopened_by=[], questions=[dict(question, id="who.is", ask="Who invests?", type="text")], rules=[]),
+                           dict(step, id="daily", needs=["who"], reopened_by=["new_day"], questions=[dict(question, id="daily.target", ask="Target?", type="money")],
+                                rules=[{"id": "daily.r1", "kind": "sum_min", "q": "@records", "column": "amount", "min_q": "daily.target", "where": {"counts": ["yes"]}, "say": "The money received reaches the target."}])])
+        (self.tmp / "playbooks/gtm/TRACK/tracks").mkdir()
+        (self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json").write_text(json.dumps(tiny), encoding="utf-8")
+        self.script = str(self.tmp / "playbooks/gtm/TRACK/track.py")
+
+    def run_cli(self, *args, today="2027-01-02"):
+        done = subprocess.run([sys.executable, "-I", "-B", self.script] + [str(a) for a in args] + ["--today", today], capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_it_runs_end_to_end(self):
+        file = self.tmp / "raise.json"
+        self.refused("no path", "init", file, "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "A")
+        self.ok("init", file, "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "seed", "--audience", "angels")
+        self.ok("answer", self.json_file({"who.is": {"value": "Former founders"}, "daily.target": {"value": {"amount": 100, "currency": "GBP"}}}), file, "--by", "Sam")
+        self.ok("confirm", "who", file, "--by", "Sam")
+        data = load(file)
+        record = {"id": "i1", "who": "Invented Angel", "amount": 500, "currency": "GBP", "stage": "friendly_yes", "since": "2027-01-02", "next_move": "us", "next_step": "call", "next_step_by": "2027-01-03"}
+        data["audiences"]["angels"]["records"] = [record]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.refused("failed   daily.r1", "check", "daily", file)
+        record["stage"] = "received"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.ok("confirm", "daily", file, "--by", "Sam")
+        self.ok("event", "new_day", file, today="2027-01-03")
+        self.assertEqual(self.states(file)["daily"], "out_of_date")
+
+    def test_a_friendly_yes_can_never_count(self):
+        path = self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json"
+        tiny = load(path)
+        tiny["stages"][1]["counts"] = True
+        path.write_text(json.dumps(tiny), encoding="utf-8")
+        self.refused("friendly yes", "init", self.tmp / "x.json", "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "seed")
+
+
+if __name__ == "__main__":
+    unittest.main()

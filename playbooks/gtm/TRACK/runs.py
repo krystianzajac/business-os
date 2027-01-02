@@ -35,8 +35,8 @@ def skill_bundle(step):
     return {"name": name, "version": version, "sha256": sha(text.encode("utf-8")), "text": text}
 
 
-def build_pack(track, data, buyer, step, today):
-    seen, known, steps = t.view(data, buyer), t.questions(track), t.chain(track, step["id"])
+def build_pack(track, data, audience, step, today):
+    seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
     sheet = data["sheet"]
     limits = {k: sheet[k] for k in ("may", "money_cap", "per_day", "expires")} if sheet else {}
     if "strategy.end_date" in seen["answers"]:
@@ -45,12 +45,13 @@ def build_pack(track, data, buyer, step, today):
     def plain(value):
         return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
 
-    pack = {"format": 1, "track": {"version": track["track_version"], "sha256": file_hash(t.HERE / "track.json")},
-            "business": data["business"], "buyer": buyer, "path": seen["path"], "today": today.isoformat(),
+    pack = {"format": 2, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
+            "business": data["business"], "audience": audience, "path": seen["path"], "today": today.isoformat(),
             "step": step["id"], "purpose": step["purpose"], "number": step["number"],
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
                           for q in step["questions"] if t.applies(q, seen["path"])],
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
+            "records": data["audiences"][audience]["records"],
             "answers": {q: plain(a["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
             "limits": limits, "skill": skill_bundle(step),
             "hand_back": {"answers": {"<question id>": {"value": "...", "source": "...", "guess": None, "evidence": [
@@ -69,13 +70,13 @@ def file_hash(path):
 
 
 def cmd_skill(args):
-    bundle = skill_bundle(t.step_of(t.load_track(), args.step))
+    bundle = skill_bundle(t.step_of(t.load_track(args.track), args.step))
     return bundle, bundle["text"]
 
 
 def cmd_pack(args):
     track, data = t.load(args.file)
-    pack = build_pack(track, data, t.pick(data, args.buyer), t.step_of(track, args.step), t.day(args, data))
+    pack = build_pack(track, data, t.pick(data, args.audience), t.step_of(track, args.step), t.day(args, data))
     return pack, json.dumps(pack, indent=1, ensure_ascii=False)
 
 
@@ -118,8 +119,8 @@ def place(file, name):
 def cmd_start(args):
     with t.locked(args.file):
         track, data = t.load(args.file)
-        step, buyer, today = t.step_of(track, args.step), t.pick(data, args.buyer), t.day(args, data)
-        states = {r["step"]: r for r in t.status(track, data, buyer, today)}
+        step, audience, today = t.step_of(track, args.step), t.pick(data, args.audience), t.day(args, data)
+        states = {r["step"]: r for r in t.status(track, data, audience, today)}
         if states[step["id"]]["state"] == "blocked" or not t.of_business(step):
             for need in step["needs"]:
                 if states[need]["state"] != "confirmed":
@@ -133,15 +134,15 @@ def cmd_start(args):
             raise Refused("the start sheet does not name the skill %s" % name)
         if args.agent == data["owner"]:
             raise Refused("an agent cannot run under the owner's name")
-        pack = build_pack(track, data, buyer, step, today)
+        pack = build_pack(track, data, audience, step, today)
         folder = Path(os.path.realpath(Path(args.file).parent))
         files = [{"path": "repo:" + p, "sha256": file_hash(t.REPO / p)} for p in dict.fromkeys(x.partition("#")[0] for x in parts(step))]
         for item in args.use:
             real = t.inside(folder, folder / item)
             files.append({"path": "business:" + real.relative_to(folder).as_posix(), "sha256": file_hash(real)})
-        seen = t.view(data, buyer)
+        seen = t.view(data, audience)
         run = now().replace(":", "").replace("-", "") + "-" + secrets.token_hex(4)
-        receipt = {"format": 1, "run": run, "business": data["business"], "buyer": buyer, "track": pack["track"],
+        receipt = {"format": 2, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
@@ -206,7 +207,7 @@ def try_output(track, data, receipt, step, output, today):
 
     def whole():
         portable(output, "output")
-        shape(output, t.schema("answers")["$defs"]["result"], "output")
+        shape(output, t.part("result"), "output")
 
     if not attempt("output:shape", whole):
         return merged, effects, checks
@@ -221,7 +222,7 @@ def try_output(track, data, receipt, step, output, today):
                 raise Refused("%s: give evidence, or a guess with its test and date" % qid)
             item.setdefault("source", "run " + receipt["run"])
             trial = json.loads(json.dumps(merged))
-            t.put(track, trial, receipt["buyer"], qid, item, "agent", receipt["agent"]["who"], today)
+            t.put(track, trial, receipt["audience"], qid, item, "agent", receipt["agent"]["who"], today)
             t.check_answers(track, trial)
             merged.clear()
             merged.update(trial)
@@ -241,16 +242,16 @@ def cmd_finish(args):
         path, receipt = load_receipt(args.file, args.run_id, track["limits"]["file"])
         if receipt["verdict"] != "open":
             raise Refused("run %s is closed as %s; start a new run" % (args.run_id, receipt["verdict"].replace("_", " ")))
-        step, buyer, today = t.step_of(track, receipt["step"]["id"]), t.pick(data, receipt["buyer"]), t.day(args, data)
+        step, audience, today = t.step_of(track, receipt["step"]["id"]), t.pick(data, receipt["audience"]), t.day(args, data)
         output = t.read_json(args.output, track["limits"]["result"], "the result")
         raw = Path(args.output).read_bytes()
-        seen = t.view(data, buyer)
-        same = (receipt["track"]["sha256"] == file_hash(t.HERE / "track.json") and receipt["skill"]["sha256"] == skill_bundle(step)["sha256"]
+        seen = t.view(data, audience)
+        same = (receipt["track"]["sha256"] == file_hash(t.track_path(track["id"])) and receipt["skill"]["sha256"] == skill_bundle(step)["sha256"]
                 and all(file_hash(place(args.file, f["path"])) == f["sha256"] for f in receipt["files"])
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
-        after, known = t.view(merged, buyer), t.questions(track)
+        after, known = t.view(merged, audience, track), t.questions(track)
         rules = {r["id"]: r for r in step["rules"]}
         for check in t.check_step(track, after, step["id"], today):
             qid = check["rule"].partition(":")[2] or rules[check["rule"]]["q"]
@@ -274,9 +275,9 @@ def cmd_verify(args):
     with t.locked(args.file):
         track, data = t.load(args.file)
         _, receipt = load_receipt(args.file, args.run_id, track["limits"]["file"])
-        seen = t.view(data, t.pick(data, receipt["buyer"]))
+        seen = t.view(data, t.pick(data, receipt["audience"]))
         altered = []
-        if receipt["track"]["sha256"] != file_hash(t.HERE / "track.json"):
+        if receipt["track"]["sha256"] != file_hash(t.track_path(track["id"])):
             altered.append("track.json")
         if receipt["skill"]["sha256"] != skill_bundle(t.step_of(track, receipt["step"]["id"]))["sha256"]:
             altered.append("the skill " + receipt["skill"]["name"])

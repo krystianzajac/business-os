@@ -9,8 +9,55 @@
   "format": {
    "type": "integer",
    "enum": [
-    1
+    2
    ]
+  },
+  "audience": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "one": {
+     "type": "string"
+    },
+    "many": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "one",
+    "many"
+   ],
+   "additionalProperties": false
+  },
+  "stages": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "counts": {
+      "type": "boolean"
+     },
+     "open": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "counts",
+     "open"
+    ],
+    "additionalProperties": false
+   }
   },
   "id": {
    "type": "string"
@@ -86,22 +133,19 @@
     "type": "string"
    }
   },
+  "due_first": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
   "steps": {
    "type": "array",
    "items": {
     "type": "object",
     "properties": {
      "id": {
-      "type": "string",
-      "enum": [
-       "buyer",
-       "journey",
-       "offer",
-       "price",
-       "strategy",
-       "tactics",
-       "scoreboard"
-      ]
+      "type": "string"
      },
      "version": {
       "type": "integer"
@@ -112,16 +156,7 @@
      "needs": {
       "type": "array",
       "items": {
-       "type": "string",
-       "enum": [
-        "buyer",
-        "journey",
-        "offer",
-        "price",
-        "strategy",
-        "tactics",
-        "scoreboard"
-       ]
+       "type": "string"
       }
      },
      "skill": {
@@ -180,7 +215,7 @@
         "scope": {
          "type": "string",
          "enum": [
-          "buyer",
+          "audience",
           "business"
          ]
         },
@@ -197,7 +232,7 @@
           "enum": [
            "agent",
            "owner",
-           "buyer"
+           "audience"
           ]
          }
         },
@@ -648,6 +683,60 @@
           "kind": {
            "type": "string",
            "enum": [
+            "sum_min"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "column": {
+           "type": "string"
+          },
+          "min": {
+           "type": "integer"
+          },
+          "min_q": {
+           "type": "string"
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
             "filled"
            ]
           },
@@ -891,6 +980,8 @@
  "required": [
   "motto",
   "format",
+  "audience",
+  "stages",
   "id",
   "track_version",
   "paths",
@@ -900,6 +991,7 @@
   "rule_kinds",
   "states",
   "retired_ids",
+  "due_first",
   "steps"
  ],
  "additionalProperties": false

@@ -1,0 +1,27 @@
+{
+ "created": "2027-01-02",
+ "format": 2,
+ "track": {
+  "id": "gtm-growth",
+  "version": "2.0.0"
+ },
+ "business": "Broken (invented)",
+ "owner": "Sam Okafor",
+ "zone": "Europe/London",
+ "sheet": null,
+ "answers": {},
+ "confirmations": {},
+ "reopened": {},
+ "waived": {},
+ "audiences": {
+  "main": {
+   "path": "A",
+   "records": [],
+   "answers": {},
+   "confirmations": {},
+   "reopened": {},
+   "waived": {}
+  }
+ },
+ "colour": "blue"
+}

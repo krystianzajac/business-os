@@ -6,7 +6,7 @@
   "format": {
    "type": "integer",
    "enum": [
-    1
+    2
    ]
   },
   "run": {
@@ -15,7 +15,7 @@
   "business": {
    "type": "string"
   },
-  "buyer": {
+  "audience": {
    "type": "string"
   },
   "track": {
@@ -38,16 +38,7 @@
    "type": "object",
    "properties": {
     "id": {
-     "type": "string",
-     "enum": [
-      "buyer",
-      "journey",
-      "offer",
-      "price",
-      "strategy",
-      "tactics",
-      "scoreboard"
-     ]
+     "type": "string"
     },
     "version": {
      "type": "integer"
@@ -265,7 +256,7 @@
   "format",
   "run",
   "business",
-  "buyer",
+  "audience",
   "track",
   "step",
   "agent",

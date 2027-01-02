@@ -6,7 +6,7 @@
   "format": {
    "type": "integer",
    "enum": [
-    1
+    2
    ]
   },
   "track": {
@@ -164,7 +164,7 @@
         "enum": [
          "agent",
          "owner",
-         "buyer"
+         "audience"
         ]
        },
        "name": {
@@ -294,18 +294,20 @@
     "additionalProperties": false
    }
   },
-  "buyers": {
+  "audiences": {
    "type": "object",
    "additionalProperties": {
     "type": "object",
     "properties": {
      "path": {
-      "type": "string",
-      "enum": [
-       "A",
-       "B",
-       "C"
-      ]
+      "type": "string"
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/record"
+      },
+      "maxItems": 2000
      },
      "answers": {
       "type": "object",
@@ -362,7 +364,7 @@
            "enum": [
             "agent",
             "owner",
-            "buyer"
+            "audience"
            ]
           },
           "name": {
@@ -495,6 +497,7 @@
     },
     "required": [
      "path",
+     "records",
      "answers",
      "confirmations",
      "reopened",
@@ -516,10 +519,69 @@
   "confirmations",
   "reopened",
   "waived",
-  "buyers"
+  "audiences"
  ],
  "additionalProperties": false,
  "$defs": {
+  "record": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "who": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "amount": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "currency": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "stage": {
+     "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "next_move": {
+     "type": "string",
+     "enum": [
+      "us",
+      "them"
+     ]
+    },
+    "next_step": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "next_step_by": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "who",
+    "amount",
+    "currency",
+    "stage",
+    "since",
+    "next_move",
+    "next_step",
+    "next_step_by"
+   ],
+   "additionalProperties": false
+  },
   "evidences": {
    "type": "array",
    "items": {
@@ -658,7 +720,7 @@
        "enum": [
         "agent",
         "owner",
-        "buyer"
+        "audience"
        ]
       },
       "name": {

@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T115600Z-9ffceaf6",
+ "run": "20270102T122733Z-7493c36f",
  "business": "Redfern Print Care (invented)",
  "audience": "office-managers",
  "track": {
@@ -34,42 +34,42 @@
   {
    "id": "buyer.approach",
    "version": 1,
-   "sha256": "7b103194ea0189ada5ab9584675793fdd1e0c36aafe71d1f9ea21d51d9f1a9d6"
+   "sha256": "98c11fd6a798db8c68428c3b3f2c9163915bb8bf85b9018b98b21285c29a0a0d"
   },
   {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "039643d7f9ce213464bb5cee979be7d2dd5cc0347648389e91c0bde7df5298c6"
+   "sha256": "9ebb5fe29623957759ad169520f0a5795425b585b070a22550408cbea4ac31c9"
   },
   {
    "id": "buyer.deciders",
    "version": 1,
-   "sha256": "90f89d766ce7fe27b6f2a0a4ef2e2e795198aa0d6095a83e181fcf2c8851620c"
+   "sha256": "7e84e22cda7de8d869ae0cea71f8030073bede192b95488863defdad9f538bca"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "4a7bcfcc1b71d346bfed3897e64dede984db117a895291da14eb7a1043fe6d81"
+   "sha256": "e1514fc30f1dc7e8ddc40a2be6eecd283befc6b2699ebd18f7b27bedcb3592b5"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "efa83c86c66cef3b4ba6d2275dc1c5ff3e5765f986f194669fcb28a4341218ee"
+   "sha256": "4ab79d779be7cb46cf5621c3b03312503406fe4c342b100881fde21dde99189b"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "b632dcfcfaa8dc022700720cf37606f6a76c306d0e8ba6f52e6b0c54672d0e05"
+   "sha256": "f1dbef9df873f24f23e5b345db5e1e61ed1216ea8a3b9e6254aa3ff7adc75569"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "031979799b556dca45be172b757e59a12dfa0462aba0926298b8ec47d1f61326"
+   "sha256": "c72eb987f5feb1741d62685795180150a7ecd5806fcee5261292a2a364ae3066"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "95202adc231158c01812e3f21076d8b0ed84fef063314f9f5fcaa1ffb95548c0"
+   "sha256": "94eccb527573a8f9bc660370a3b0a3df808b4391e068c55e479c361d30b6046f"
   },
   {
    "id": "buyer.turn_away",
@@ -79,17 +79,17 @@
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "6e42a6b1ac7f18c8d7c1bd0f1f553703191ff37f8eb40d15f7ec2f70de97830f"
+   "sha256": "3723e38fbd3aeddc4fc93f2c6f4a0877bf4c3d432c8eacb6e7ae0faf7433d6d3"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "fd7f6a84c2e7b9ec297b290628e9fe0fc8318c7aa3bebbbb4abba02c7facf012"
+   "sha256": "9921fb9d208b8b3a4a304f4d48bdbc4c201aedb67b4d85949f0d746709164860"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "e5d2dcef0d1d7e381d784d876158f6c8a6787be9463e80499e4b47a07932dce5"
+   "sha256": "ff45eb64de11d387ab775594437a76573d616480c08cea17b4c2ee00a32c041f"
   },
   {
    "id": "buyer.worth",
@@ -107,10 +107,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T11:56:00Z",
- "end": "2027-01-02T11:56:00Z",
+ "start": "2027-01-02T12:27:33Z",
+ "end": "2027-01-02T12:27:33Z",
  "result": {
-  "path": "receipts/20270102T115600Z-9ffceaf6.output.json",
+  "path": "receipts/20270102T122733Z-7493c36f.output.json",
   "sha256": "f29f225ce0b8ef418783b2d4bef0c24d99fd0d040ed0770247378c95c7ca9daf"
  },
  "checks": [

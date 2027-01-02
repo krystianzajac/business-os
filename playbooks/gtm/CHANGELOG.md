@@ -15,7 +15,7 @@ Approvals are unchanged. The paid campaign and creative video routes have new st
 - Only money paid counts as a sale; unpaid orders are shown apart.
 - A forgotten person's deal: the owner can still change its stage, amount and day, or withdraw it. The words on their lines, and on messages to them, are cleared.
 - What an earlier version left written or waiting about a forgotten person is cleared when the file is read.
-- A run writes only what it changed itself, and only where you have not changed it since it started.
+- A run writes only what it changed itself, and only where you have not changed it since it started. If somebody is forgotten while it is open, it writes no answers and keeps of its effects only the kind, number and sum.
 - Two agents propose something different for the same place: you see both and choose, and the other one is not treated as your no.
 - A new person never gets the number, messages or deal of somebody removed earlier. A second audience keeps its own numbers.
 - Smaller repairs to the growth track and video review.

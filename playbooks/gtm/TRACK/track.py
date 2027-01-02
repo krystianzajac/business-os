@@ -363,7 +363,7 @@ def renumber(track, data, audience, items, name, owner=False, given=None):
     known, said, moved = questions(track), {}, {}
     the_list = track.get("round", {}).get("list")
     # the round's list first: whether another line is about a forgotten person depends on what it gives up
-    lists = sorted((qid for qid, item in items.items() if qid in known and isinstance(item.get("value"), list)), key=lambda q: (q != the_list, q))
+    lists = sorted((qid for qid, item in items.items() if qid in known and known[qid]["type"] == "table" and isinstance(item.get("value"), list)), key=lambda q: (q != the_list, q))
     as_given = {qid: items[qid]["value"] for qid in lists}
     for qid in lists:
         items[qid]["value"], changed = fresh_ids(track, data, audience, known[qid], as_given[qid], name, owner, moved.get(the_list, ()), None if given is None else given.get(qid, {}))
@@ -532,8 +532,8 @@ def apply(data, items, track=None):
             elif value is None:
                 rows = [r for r in rows if r["id"] != p["line"]]
             else:
-                own = p.get("row_evidence") or row and row["cells"] == value and row.get("evidence")
-                new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": own} if own else {}))
+                new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": p["row_evidence"]} if p.get("row_evidence") else {}))
+                new = lay(track and questions(track)[p["q"]], row, new)
                 rows = [new if r is row else r for r in rows] if row else rows + [new]
             value = rows
         if track and isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
@@ -1415,6 +1415,29 @@ def say_who(data, q):
     return '%s: only %s answers this. Say who you are, once with  python3 -I TRACK/track.py me "Name"  or each time with --by "your name"' % (q["id"], data["owner"])
 
 
+def lay(q, stored, row):
+    """One line written over the stored one, the only way a line is rebuilt: what is held about it stays with it or goes
+    as a whole. Who added it and what it was before stay. Its evidence stays while nothing decided on it changes, unless
+    the new line brings its own; the owner's yes and who wrote it are kept for keep() to judge."""
+    if not stored or not isinstance(row.get("cells"), dict):
+        return row
+    moving = {c["id"] for c in q["columns"] if c.get("progress")} if q else set()
+
+    def decided_on(line):
+        return {k: v for k, v in line["cells"].items() if k not in moving}
+
+    out = dict(row)
+    same = decided_on(stored) == decided_on(row)
+    if same and stored.get("evidence") and not row.get("evidence"):
+        out["evidence"] = stored["evidence"]
+    for key in ("wrote", "added", "past"):
+        if key in stored:
+            out[key] = stored[key]
+    if (approved_part(q, stored) == approved_part(q, row)) if q else same:
+        out.update({k: stored[k] for k in ("status", "confirmed_by") if k in stored})
+    return out
+
+
 def put(track, data, audience, qid, item, role, name, today, written=False):
     """One answer in. The owner's goes straight into the answers. Anybody else's decision is a proposal that waits for the
     owner; only what is progress goes straight in. With written, it is a record being written down, not a hand-back:
@@ -1435,14 +1458,8 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         for row in value:
             if not isinstance(row, dict) or not isinstance(row.get("id"), str):
                 raise Refused("%s: every row has an id and cells" % qid)
-            kept = before.get(row["id"])
             row = {k: v for k, v in row.items() if k in ("id", "cells", "evidence")} if set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past", "wrote"} else row
-            if kept and isinstance(row.get("cells"), dict) and approved_part(q, kept) == approved_part(q, row):
-                row.update({k: kept[k] for k in ("status", "confirmed_by") if k in kept})
-            if kept and "wrote" in kept:
-                # a line whose status came over without confirmed_by has this to show for it; a change is said again
-                row["wrote"] = kept["wrote"]
-            rows.append(row)
+            rows.append(lay(q, before.get(row["id"]), row))
         value = rows = hold_forgotten(track, data, q, before, rows, role)
         if role != "owner" and old:
             # the order in force is the owner's: anybody else's rows are taken in it, new lines at the end
@@ -2049,19 +2066,32 @@ def after_yes(track, data, items, held, today):
     return dropped
 
 
-def no_dangling(track, data, audience, items):
-    """A yes to a pointer to a line that is not there would leave the step stuck: it is refused."""
+def broken_pointers(track, data, audience):
+    """(list, line, column, id) of every pointer that names a line which is not there."""
+    known, out = questions(track), set()
+
+    def rows(qid):
+        return keeper(data, audience, known[qid]["scope"] == "business")["answers"].get(qid, {}).get("value", [])
+
+    for target, source, column in pointing_columns(track):
+        there = {r["id"] for r in rows(target)}
+        out |= {(source, r["id"], column, r["cells"][column], target) for r in rows(source)
+                if isinstance(r["cells"].get(column), str) and r["cells"][column] and r["cells"][column] not in there}
+    return out
+
+
+def no_new_broken(track, data, audience, items, before):
+    """A yes is judged on what is there once everything it takes has been taken. It is refused where a line it writes would
+    point to nothing, or where it takes away a line that a line of the same step still points to: the step would be stuck."""
     known = questions(track)
-    for p in items:
-        value = p["value"]
-        cells = value.get("cells", value) if isinstance(value, dict) else {p["field"]: value}
-        for target, source, column in pointing_columns(track):
-            to = cells.get(column) if source == p["q"] else None
-            if not to or not isinstance(to, str):
-                continue
-            there = keeper(data, audience, known[target]["scope"] == "business")["answers"].get(target, {}).get("value", [])
-            if to not in {r["id"] for r in there} | {o["line"] for o in items if o["q"] == target and o["value"] is not None}:
-                raise Refused("p%d points to %s %s, and there is no such line: confirm what adds it first, or reject p%d" % (p["id"], target, to, p["id"]))
+    for source, line, column, to, target in sorted(broken_pointers(track, data, audience) - before):
+        mine = [p for p in items if (p["q"], p["line"]) in ((source, line), (source, None), (target, to), (target, None))]
+        if not mine:
+            continue
+        written = any(p["q"] == source for p in mine)
+        if written or known[source]["step"] == known[target]["step"]:
+            raise Refused("%s %s would point to %s %s, and there would be no such line: take both together, or reject p%d"
+                          % (source, line, target, to, mine[0]["id"]))
 
 
 def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None):
@@ -2087,12 +2117,13 @@ def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None
     for p in items:
         if not is_owner(data, name) and ("agent" not in known[p["q"]]["confirm"] or name == p["by"]):
             raise Refused("%s: only %s confirms this" % (p["q"], data["owner"]))
-    no_dangling(track, data, audience, items)
+    broken = broken_pointers(track, data, audience)
     before = snapshot(data, audience)
     touched = {(p["audience"], p["q"]) for p in items}
     held = {(where, q): json.loads(json.dumps((data if where is None else data["audiences"][where])["answers"].get(q))) for where, q in touched}
     # evidence for what is there goes in first: a change taken with it brings its own
     apply(data, sorted(items, key=lambda p: p["field"] != EVIDENCE), track)
+    no_new_broken(track, data, audience, items, broken)
     data["proposals"] = [p for p in data.get("proposals", []) if not any(p is taken for taken in items)]
     for (where, q), old in held.items():
         drop_outdated(data, known[q], where, old, (data if where is None else data["audiences"][where])["answers"].get(q))

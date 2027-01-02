@@ -969,14 +969,96 @@ class OneFault(Case):
                 left = runs.since_start(self.track, data, receipt, {}, handed)
                 self.assertEqual((handed.get(case["question"], {}).get("value"), left.get(case["question"])), (case["written"], case["left_out"]))
 
-    def test_an_open_run_keeps_no_fingerprint_of_what_was_erased(self):
-        file = self.business("raise")
-        run = self.started(file, "investors")
-        path = file.parent / "receipts" / (run["run"] + ".json")
-        before = load(path)["given"]["answers"]["investors.list"]
-        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
-        after = load(path)["given"]["answers"]["investors.list"]
-        self.assertEqual((after["i1"], after["i4"]), ("", before["i4"]))
+    def test_a_run_open_while_somebody_is_forgotten_leaves_none_of_their_words_anywhere(self):
+        said_of = lambda quote: [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": quote, "checked_by": None}]
+        for bad in (False, True):  # a run that proves nothing, and one that fails
+            with self.subTest(bad=bad):
+                shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+                file = self.business("raise")
+                run = self.started(file, "ask")
+                self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+                rows = run["answers"]["ask.messages"]
+                rows[-1]["cells"]["message"] = "Ines said so"
+                rows[0] = dict(rows[0], evidence=said_of("Ines Marr told me"))
+                out = {"answers": {"ask.messages": {"value": rows, "evidence": said_of("Ines Marr told me"), "source": "Ines Marr"},
+                                   "investors.if_no": {"value": "Ask Ines.", "guess": {"test": "ring Ines", "by": "2027-02-01"}}},
+                       "notes": "Ines",
+                       "effects": [{"kind": "send", "what": "to Ines Marr", "record": "mail to ines", "count": -1 if bad else 2, "amount": None}]}
+                if bad:
+                    del out["notes"]
+                path = self.json_file(out, "out.json")
+                said = self.run_cli("finish", run["run"], path, file)[1]
+                receipt = load(file.parent / "receipts" / (run["run"] + ".json"))
+                self.assertIn("start the step again", said)
+                self.assertEqual(receipt["verdict"], "failed" if bad else "not_proven")
+                for text in (file.read_text(encoding="utf-8"), json.dumps(receipt), (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8"), said):
+                    self.assertNotRegex(text, r"(?i)\bines\b")
+                self.assertEqual([(e["kind"], e.get("count")) for e in receipt["effects"]], [("send", -1 if bad else 2)])
+                self.assertNotEqual(self.states(file)["ask"], "in_progress")
+                self.assertNotIn("other effects", self.run_cli("finish", run["run"], path, file)[1])
+
+    def test_evidence_for_a_change_the_owner_overtook_is_not_kept(self):
+        file = self.with_draft()
+        run = self.started(file, "ask")
+        rows = self.table(file, "ask.messages")
+        rows[-1]["cells"]["message"] = "Changed by the owner."
+        self.answer(file, "ask.messages", rows)
+        handed = [dict(r, cells=dict(r["cells"])) for r in run["answers"]["ask.messages"]]
+        handed[-1]["cells"]["message"] = "Changed by the run."
+        out = {"answers": {"ask.messages": {"value": handed, "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": "OVERTAKEN", "checked_by": None}]}}, "effects": []}
+        self.run_cli("finish", run["run"], self.json_file(out, "out.json"), file)
+        receipt = load(file.parent / "receipts" / (run["run"] + ".json"))
+        self.assertNotIn("OVERTAKEN", file.read_text(encoding="utf-8") + (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8"))
+
+    def test_finishing_one_draft_keeps_what_is_held_about_every_other_line(self):
+        file = self.with_draft()
+        data = load(file)
+        box = data["answers"] if "ask.messages" in data["answers"] else data["audiences"]["main"]["answers"]
+        proof = [{"kind": "record", "source": "sent folder", "date": "2027-01-04", "quote": "kept", "checked_by": None}]
+        for row in box["ask.messages"]["value"]:
+            row["evidence"] = proof
+        file.write_text(json.dumps(data), encoding="utf-8")
+        run = self.started(file, "ask")
+        rows = self.table(file, "ask.messages")
+        rows[0]["cells"]["status"] = "answered"
+        rows[0]["evidence"] = proof
+        self.answer(file, "ask.messages", rows)  # the owner's line, changed meanwhile, with what it rests on
+        before = {r["id"]: r for r in load(file)["answers"]["ask.messages"]["value"]}
+        self.assertEqual([before[i].get("evidence") for i in ("m1", "m2", "m3")], [proof] * 3)
+        handed = [dict(r, cells=dict(r["cells"])) for r in run["answers"]["ask.messages"]]
+        handed[-1]["cells"]["message"] = "A better one."
+        self.finish(file, run, {"ask.messages": handed})
+        after = {r["id"]: r for r in load(file)["answers"]["ask.messages"]["value"]}
+        self.assertEqual([after[i] for i in ("m1", "m2", "m3")], [before[i] for i in ("m1", "m2", "m3")])
+        self.assertNotIn("evidence", after["m4"])  # its words changed, and nothing came for the new ones
+
+    def test_an_empty_list_for_a_question_that_is_a_list_of_words_is_taken_like_any_answer(self):
+        made = track.load_track()
+        for step in made["steps"]:
+            for q in (q for q in step["questions"] if q["type"] == "list" and "agent" in q["who"]):
+                for value in ([], ["One"]):
+                    with self.subTest(q["id"], value=value):
+                        shutil.rmtree(self.tmp / "path-a", ignore_errors=True)
+                        file = self.business("path-a")
+                        run = self.started(file, step["id"])
+                        said, receipt = self.finish(file, run, {q["id"]: value})
+                        self.assertIn(receipt["verdict"], ("passed", "failed", "not_proven", "passed_with_waivers"))
+
+    def test_a_yes_to_two_things_is_judged_on_what_is_there_after_both(self):
+        file = self.business("path-a")
+        data = load(file)
+        audience = next(iter(data["audiences"]))
+        made = track.load_track()
+        proposal = lambda n, q, line, value: {"id": n, "audience": audience if next(x for s in made["steps"] for x in s["questions"] if x["id"] == q)["scope"] != "business" else None,
+                                              "q": q, "line": line, "field": None, "value": value, "by": "helper", "role": "agent", "when": "2027-01-02",
+                                              "evidence": [], "guess": None, "source": "inbox"}
+        claim = proposal(2, "offer.claims", "c2", {"claim": "We answer in a day", "proof": "p1"})
+        for items, what in (([proposal(1, "offer.proof", "p1", None), claim], "offer"), ([proposal(1, "offer.proof", "p1", None)], "p1")):
+            with self.subTest(what=what):
+                held = copy.deepcopy(data)
+                held["proposals"] = items
+                with self.assertRaisesRegex(track.Refused, "there would be no such line"):
+                    track.do_confirm(made, held, audience, what, held["owner"], DAY, seen=9)
 
     def test_a_yes_to_a_pointer_to_a_line_that_is_gone_is_refused(self):
         file = self.business("path-a")
@@ -987,8 +1069,8 @@ class OneFault(Case):
         given = {"tactics.pieces": {"value": rows, "evidence": buyer["evidence"]}}
         self.ok("answer", self.json_file(given), file, "--by", "not named")
         number = load(file)["proposals"][0]["id"]
-        self.refused("there is no such line", "confirm", "p%d" % number, file, "--by", load(file)["owner"])
-        self.refused("there is no such line", "confirm", "tactics", file, "--by", load(file)["owner"])
+        self.refused("there would be no such line", "confirm", "p%d" % number, file, "--by", load(file)["owner"])
+        self.refused("there would be no such line", "confirm", "tactics", file, "--by", load(file)["owner"])
 
     def test_erasing_somebody_whose_message_waits_on_a_mark_keeps_the_other_marks(self):
         # a mark is only on what an owner decides: here is a track whose messages are decisions

@@ -106,6 +106,9 @@
     "additionalProperties": false
    }
   },
+  "erased_meanwhile": {
+   "type": "boolean"
+  },
   "given": {
    "type": "object",
    "properties": {

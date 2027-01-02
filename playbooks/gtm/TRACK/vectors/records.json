@@ -871,7 +871,7 @@
   }
  },
  "finish": {
-  "how": "What a run hands back is compared with what it was handed and what the file holds now. The receipt's given holds a salt and, for each line, the SHA-256 of the canonical JSON of [salt, cells]; for an answer that is not a table, of [salt, value]. written is what the run's output becomes before it is taken in as any agent's hand-in; left_out is what the receipt names.",
+  "how": "What a run hands back is compared with what it was handed and what the file holds now. The receipt's given holds a salt and, for each line, the SHA-256 of the canonical JSON of [salt, cells]; for an answer that is not a table, of [salt, value]. written is what the run's output becomes before it is taken in as any agent's hand-in; left_out is what the receipt names. written is null where nothing of the run's change is left: then the answer is not handed in at all, nor its evidence.",
   "cases": [
    {
     "name": "the run's change, nothing else moved",
@@ -999,16 +999,7 @@
       }
      }
     ],
-    "written": [
-     {
-      "id": "m1",
-      "cells": {
-       "who": "i1",
-       "message": "Hello.",
-       "status": "sent"
-      }
-     }
-    ],
+    "written": null,
     "left_out": [
      "m1"
     ]
@@ -1066,7 +1057,7 @@
      }
     ],
     "held": [],
-    "written": [],
+    "written": null,
     "left_out": [
      "m1"
     ]

@@ -8,7 +8,7 @@ The growth track is a small script that asks you plain questions, checks the ans
 - **A personal referral link** for every paying customer, without losing where they first came from.
 - **Somebody asks to be forgotten** and you can still mark their money as received. The words on their lines, and on messages to them, are now cleared too; numbers, dates and choices stay.
 - **Left over from an earlier version:** what is still written or waiting about a forgotten person is cleared when the file is opened.
-- **While an agent works, what you change stays:** its run writes only what it changed itself, and only where you have not.
+- **While an agent works, what you change stays:** its run writes only what it changed itself, and only where you have not. If you forget a person meanwhile, it writes no answers and you start the step again.
 - **Money paid is what counts:** unpaid orders are shown apart.
 - **Two agents propose something different for the same place:** you see both and choose, and the other one is not treated as your no.
 - A new person never gets the number, messages or deal of somebody removed earlier. A second audience keeps its own numbers.
@@ -24,14 +24,14 @@ Scripts and example files that changed: 9, listed below, each with its SHA-256; 
 
 | File | SHA-256 |
 |---|---|
-| `TRACK/records.py` | `e2e41052436df8633b04693687ed0c445f59b4cead94b97071bc9f5a4eb0988b` |
+| `TRACK/records.py` | `d09fd72c1ad49a8bc9d3c8fe3db18c2e309b90ec5484fb9807408b9fa55dee01` |
 | `TRACK/rules.py` | `44215b94580bd133ac90c92d7513a3f5b421270118997ae9691186e4b2e4a469` |
-| `TRACK/runs.py` | `04e16f62c0e945c0136ae5e02854c2767ea6444c170d06681c1a348f2b71fe4b` |
-| `TRACK/schemas/receipt.schema.json` | `c2714a27fce39f961bd3e5fa9321addaa9a51cca3bc92307afc358c44c09fd0e` |
+| `TRACK/runs.py` | `75fc9176dc1653cf54da8ab1be62b0b256834cd47432cb16e1667075255e5fee` |
+| `TRACK/schemas/receipt.schema.json` | `5c0080355ec29b0ebfcea42532ce7dae88d65712458b95ef4dbe9623a65415f3` |
 | `TRACK/skills/sales.json` | `920c2081880393df7eaff1b0300aeed8bbf0b00a71e4629b092140e08eba9fdf` |
-| `TRACK/track.py` | `9dfe0969c9ed362415f126506acf3a19ed0d0e99835b85a016a97a5a00cebe7e` |
-| `TRACK/vectors/hashes.json` | `bad2c8df09c704f05f18135894b3e16274615b9740bffc406108e5038dba6cc3` |
-| `TRACK/vectors/records.json` | `ad4553ded18e518ebe42b73847b74f7028048667f5b307d8ff91658a6a976b2a` |
+| `TRACK/track.py` | `02d3ab5281d11edb85d7bccbdaf001a100c69e92032444ff414c4eaa33ab1e0b` |
+| `TRACK/vectors/hashes.json` | `c80ad8aca64d4d9aeda4a036389359fab08d4a9203f98ccc08b0510a57d5ae97` |
+| `TRACK/vectors/records.json` | `5a27678f2cf1015ecf2b173f96f7bda419cc8b3ac7c423b5269fe9e9b09cef5e` |
 | `TRACK/vectors/states.json` | `c5965df43bd3819d06224c31a65f902fad780cce0086db1f4bd35dcc2f0a1242` |
 
 ## How to go back

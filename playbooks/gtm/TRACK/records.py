@@ -783,7 +783,7 @@ def cmd_erase(args):
         clear_words(track, data)
         carry_over(track, data, before)
         folder = Path(args.file).resolve().parent
-        runs.blank_fingerprints(track, data, folder)
+        runs.forget_in_open_runs(track, data, folder)
         still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
                        if p != Path(args.file).resolve() and pattern.search(p.read_text(encoding="utf-8", errors="replace")))
         lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file. The sums stay." % (who, records)]

@@ -925,19 +925,12 @@ class OneFault(Case):
             self.agent(file, "story.hard", rows)
             no()
 
+        # no case for a guess proposed where there is nothing: every answer in force has evidence or a guess, as the
+        # answers schema says, so no file can be in that state
         def evidence():
             self.agent(file, "investors.if_no", self.held(file, "investors.if_no")["value"])
             no()
-
-        def guess():
-            data = load(file)
-            held = self.held(file, "investors.if_no")
-            data["audiences"]["main"]["answers"].get("investors.if_no", data["answers"].get("investors.if_no")).update(evidence=[], guess=None)
-            item = {"value": held["value"], "guess": {"test": "ask two of them", "by": "2027-01-09"}}
-            track.put(self.track, data, "main", "investors.if_no", item, "agent", "helper", DAY)
-            file.write_text(json.dumps(data), encoding="utf-8")
-            no()
-            # a file written before the no kept the guess
+            # a file written before a no kept the guess
             data = load(file)
             self.assertIn("guess", data["declined"][-1])
             self.ok("status", file)
@@ -953,7 +946,7 @@ class OneFault(Case):
             self.agent(file, "investors.if_no", "Close smaller.", "another")
             self.ok("confirm", first(), file, "--by", OWNER)
 
-        for kind in (value, line, field, evidence, guess, typed_again, competing):
+        for kind in (value, line, field, evidence, typed_again, competing):
             with self.subTest(kind.__name__):
                 shutil.rmtree(file.parent)
                 shutil.copytree(pristine, file.parent)

@@ -1145,7 +1145,10 @@ def keep(q, box, old, new, today):
         new.update(status=old["status"], confirmed_by=old["confirmed_by"], given_by=old["given_by"])
         if "moved" in old:
             new.update(moved=old["moved"], date=old["date"])
-    elif old and not q.get("progress") and decided(q, old["value"]) == decided(q, new["value"]):
+    elif old and (not q.get("progress") and decided(q, old["value"]) == decided(q, new["value"])
+                  or new["given_by"]["role"] != "owner" and old["status"] == "confirmed"):
+        # what anybody but the owner writes straight in is progress, a person added to a list included: it takes nothing
+        # from the owner's confirmation
         new.update(status=old["status"], confirmed_by=old["confirmed_by"], given_by=old["given_by"])
     box["answers"][q["id"]] = new
 

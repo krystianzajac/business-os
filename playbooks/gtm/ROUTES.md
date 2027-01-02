@@ -4,7 +4,7 @@ Template: ROUTES v1
 
 ## Rules for every route
 
-Every route inherits [CORE_RULES.md](CORE_RULES.md), the gates in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md), the approval and autonomy rules in [OPERATIONS/AUTHORITY.md](OPERATIONS/AUTHORITY.md), the task and side-effect protocol in [OPERATIONS/WORK_ENGINE.md](OPERATIONS/WORK_ENGINE.md), and the controls in [SECURITY/DATA_AND_CHANNELS.md](SECURITY/DATA_AND_CHANNELS.md) and [SECURITY/CLAIMS_AND_BRAND.md](SECURITY/CLAIMS_AND_BRAND.md). A route repeats none of them. Every route starts in SHADOW (autonomy level L0: simulate and draft, no live side effects) and moves up only as [OPERATIONS/DEPLOYMENT_RUNBOOK.md](OPERATIONS/DEPLOYMENT_RUNBOOK.md) says. A route's own stops and approvals are added to these, never taken from them.
+Every route inherits [CORE_RULES.md](CORE_RULES.md), the gates in [MASTER_PLAYBOOK.md](MASTER_PLAYBOOK.md), the approval and autonomy rules in [OPERATIONS/AUTHORITY.md](OPERATIONS/AUTHORITY.md), the task and side-effect protocol in [OPERATIONS/WORK_ENGINE.md](OPERATIONS/WORK_ENGINE.md), and the controls in [SECURITY/DATA_AND_CHANNELS.md](SECURITY/DATA_AND_CHANNELS.md) and [SECURITY/CLAIMS_AND_BRAND.md](SECURITY/CLAIMS_AND_BRAND.md). A route repeats none of them. Every route starts in SHADOW (autonomy level L0: simulate and draft, no live side effects) and moves up only as [OPERATIONS/DEPLOYMENT_RUNBOOK.md](OPERATIONS/DEPLOYMENT_RUNBOOK.md) says, or for the work an approved [start sheet](FORMS/START_SHEET.md) names. A route's own stops and approvals are added to these, never taken from them.
 
 ## Route index
 

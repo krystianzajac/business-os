@@ -1,5 +1,32 @@
 # Customer journey map
 
+## Quick version: one page, one hour
+
+Start where the buyer first hears of us, long before the website. Walk the real way to payment and after, on the real site, phone and inbox. With no customers, that walk and what buyers say are the evidence.
+
+| Stage | Where they are, who they hear it from | What they do | What they feel | What they ask | Answer: satisfying, weak, none | What validates it | Loss | Leak |
+|---|---|---|---|---|---|---|---|---|
+| Life before us | | | | | | | | |
+| First hears of us | | | | | | | | |
+| Checks us out (friends, reviews, profiles, our site) | | | | | | | | |
+| Decides | | | | | | | | |
+| Buys | | | | | | | | |
+| Uses | | | | | | | | |
+| Comes back | | | | | | | | |
+| Recommends | | | | | | | | |
+
+**What validates it,** true ones only:
+
+- Reciprocity: something useful given first.
+- Commitment and consistency: a small first step they have already taken.
+- Social proof: customers like them who bought.
+- Authority: an expert or body that knows.
+- Liking: someone they like and who is like them.
+- Scarcity: a real limit on time or places.
+- Unity: a group they belong to, and we do too.
+
+**Loss** is money lost or a doubt left standing. **Leak** marks the biggest: repair it before sending more people through. Update the map each week from real buyers and refusals. The full map below is for later.
+
 ## Purpose
 
 A customer journey map shows, stage by stage, what a customer is trying to get done, what they do, where they meet the business, how they feel, where things go wrong and who in the business owns each moment. Its job is to find the few points where friction loses customers or money, and to make sure each one has an owner and a measure. It also makes ownership explicit across functions, which the playbooks require: GTM owns acquisition and the commercial relationship, CX owns post-sale outcomes and support, Product owns the product experience, Finance owns billing and payment.
@@ -15,7 +42,7 @@ Use it when:
 
 Do not use it when:
 
-- you have no customer evidence yet. Do five to ten interviews first; a map built from internal opinion is a wish list;
+- in full before you have customer evidence: use the quick version above;
 - you need a detailed screen-level flow for one feature. That is a Product user flow, not a journey map;
 - the question is "who is the customer". Use the [ICP](IDEAL_CUSTOMER_PROFILE.md) and [personas](BUYER_PERSONAS.md) first.
 
@@ -50,7 +77,7 @@ Every statement in the map is marked **[E]** evidence (with source reference and
 
 ### Stages
 
-Use these stages and rename only if the business model needs it. Support runs alongside every post-sale stage; record it separately so it is not hidden.
+Use these stages and rename only if the business model needs it. The quick version's stages group them: life before us and first hears of us (1, 2), checks us out (3, 4), decides and buys (4, 5), uses (6 to 9), comes back (10, 12, 13), recommends (11). Support runs alongside every post-sale stage; record it separately so it is not hidden.
 
 1. Unaware
 2. Problem aware
@@ -75,6 +102,9 @@ Use these stages and rename only if the business model needs it. Support runs al
 | Actions | What the customer actually does |
 | Touchpoints and channels | Every place they meet the business or a third party (search, review sites, peers, email, app, phone) |
 | Thoughts and emotions | Quotes or observed behaviour, marked [E] or [A] |
+| Where they are and who they hear it from | Before the website too: friend, colleague, article, advert, social media, review, AI assistant |
+| Questions they ask | Each with its answer: satisfying, weak or none |
+| What validates it | The true proof from the quick version's list, or none |
 | Friction and failure points | Where effort is high, expectations are missed or people leave |
 | Moment of truth | The single interaction that most decides whether they move on |
 | Way to a fix | How the customer reaches a return, a refund, a complaint or a person, and in how many steps, counted in a test |

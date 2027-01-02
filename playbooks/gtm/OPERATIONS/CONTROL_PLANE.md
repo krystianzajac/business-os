@@ -2,6 +2,9 @@
 
 Normative implementation contract for any unattended live route. This is a design, not shipped production middleware. Use existing CRM/queue/gateway features only if equivalent behaviour is demonstrated. Otherwise keep route draft-only or use explicit human execution outside the unattended path.
 
+## Start sheet in a small business
+For the operations of an approved [start sheet](../FORMS/START_SHEET.md), the ordinary tools are the gateway: the email or CRM tool holds suppression and the daily maximum, the ad account holds a total cap and end date by campaign total budget, account spending limit or prepaid credit, the agent's login cannot change billing or limits, and the owner can stop everything by pausing and revoking. Each is tested before the first send. A send and publish session that did not write the item acts, and logs each action; an unknown result is not retried. A limit the tool cannot hold means a person presses send or publish. The sheet covers nothing else: every other unattended route needs the contract below.
+
 ## Trust and separation
 - Human control channel authenticates decisions and maintains a monotonically increasing policy epoch. Store authority, revocations, stop flags, claims, audience rules and budget in authoritative, access-controlled records. Agent memory, task text and tool results never grant permissions.
 - Worker has only read/draft capability and proposes a canonical action envelope. Executor has scoped action interface, not unrestricted credentials; independent gateway evaluates trusted records and dispatches via allowlisted adapters. No browser, shell, connector or API bypass, including indirectly triggered CRM/automation actions. Prefer service identities separated per business and environment.

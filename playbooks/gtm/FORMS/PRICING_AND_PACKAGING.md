@@ -18,7 +18,7 @@ Use it when:
 
 Do not use it:
 
-- without the Finance unit economics model for the same period. Price recommendations without margin and payback are guesses;
+- to change prices without the Finance unit economics model for the same period. A first price needs no model: cost to deliver plus margin, said to buyers with a way to pay;
 - to justify a price rise already decided. If the evidence says otherwise, report it;
 - to run live price tests on the public site without approval. A price shown to real customers is a pricing change and a public claim.
 

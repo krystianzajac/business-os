@@ -24,6 +24,8 @@
 | Text that replaces approved public copy needs an owner preview or the owner's written waiver. Either one names the exact copy it covers. Keep a saved copy to return to, and compare the live page with the approved copy before the task closes | `replace_copy`: `stage` (`publish` or `close`), `preview_approved_by`, `waived_in_writing_by`, `approved_copy` (the file or version), `saved_copy`, `live_matches_approved_copy` |
 | Each readable surface in a video says how it is made. Generated text needs a dated test of that tool and version. Each clip has a dated licence record, the frames are scanned for text nobody intended, and a new version changes only what was asked | `video`: `surfaces` (`surface`, `made_by`, `tool_tested`), `footage` (`clip`, `licence`, `dated`), `unintended_text_scan`, `unexplained_changes` |
 
+Under a start sheet, `money_screen` records the sheet as the approval to create, and the sheet with the verifier's read-back as the approval to activate.
+
 Run `replace_copy` twice: at stage `publish`, and again at stage `close`, which also needs the live page to match the approved copy. A waiver skips the preview, not the comparison. A refusal always means stop.
 
 **Count first.** `deals_expected`, `campaigns_expected` and `events_expected` come from the system itself, not from the exported list. An empty or short list is refused, because a failed export looks like a good week. Each row also needs its own identifier from the system (`deal`, `campaign`, `event`), and a repeated one is refused: a row copied twice would leave another unchecked. In `outbound_send`, each of the seven controls has exactly one row, whatever its capitals or spaces, and any other label is refused.

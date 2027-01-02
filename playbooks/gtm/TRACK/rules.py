@@ -130,6 +130,11 @@ def check_value(q, value, limits, where):
     elif kind == "money":
         if not is_money(value):
             bad('money is {"amount": 1250, "currency": "GBP"}, the amount in the smallest unit')
+        low = q.get("limits", {}).get("min")
+        if low and value["currency"] != low["currency"]:
+            bad("its lowest value is in %s" % low["currency"])
+        if low and value["amount"] < low["amount"]:
+            bad("below its lowest value")
     elif kind in ("list", "table"):
         if not isinstance(value, list):
             bad("expected a list")
@@ -204,6 +209,16 @@ def decide(rule, answers, today):
         for row in value if isinstance(value, list) else []:
             held += row.get("evidence", []) if isinstance(row, dict) else []
         return verdict(sum(e["kind"] in rule["of"] for e in held) >= rule["n"])
+    if kind == "in_order":
+        found = [row.get(rule["column"]) for row in matching(rows, rule)]
+        order = rule.get("values")
+        if any(v not in order if order else not (isinstance(v, str) and v) for v in found):
+            return verdict(False)
+        keys = [order.index(v) for v in found] if order else found
+        return verdict(keys == sorted(keys))
+    if kind == "once":
+        found = [row.get(rule["column"]) for row in matching(rows, rule)]
+        return verdict(all(v not in (None, "") and found.count(v) == 1 for v in found))
     if kind == "filled":
         return verdict(all(filled(row, c) for row in matching(rows, rule) for c in rule["columns"]))
     if kind == "rows_are":
@@ -218,6 +233,8 @@ def decide(rule, answers, today):
         currencies = sorted({x["currency"] for x in amounts + [limit] if isinstance(x, dict)})
         if len(currencies) > 1:
             return "not_run", "%s cannot be added together" % " and ".join(currencies)
+        if len({isinstance(x, dict) for x in amounts + [limit]}) > 1:
+            return "not_run", "a bare number cannot be held against money"
         plain = lambda x: number(x["amount"] if isinstance(x, dict) else x)
         total = sum(map(plain, amounts))
         return verdict(total <= plain(limit) if kind == "sum_max" else total >= plain(limit))

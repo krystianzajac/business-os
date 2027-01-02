@@ -2,7 +2,7 @@
 
 Time kills deals!
 
-Seven steps: buyer, journey, offer, price, strategy, tactics, scoreboard. `track.json` holds their questions and rules, `schemas/` the shapes, `track.py` decides. Python 3.9 or later on macOS or Linux, nothing to install. `vectors/` shows what each rule, state and hash comes to, so another implementation can show it agrees.
+Seven steps: buyer, journey, offer, price, strategy, tactics, scoreboard. `track.json` holds their questions and rules, `schemas/` the shapes, `track.py` decides. Python 3.9 or later on macOS or Linux, nothing to install. `vectors/` shows what each rule, state and hash comes to, so another implementation can show it agrees. This is format 3; files of an earlier format are not read.
 
 ## A run
 
@@ -18,11 +18,15 @@ python3 -I track.py verify RUN answers.json
 python3 -I track.py event refusal answers.json
 ```
 
-`owner.json` is `{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}}`: money is in the smallest unit. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record.
+`owner.json` is `{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}}`: money is in the smallest unit. A step marked `needs_sheet: false` sends, publishes and spends nothing: it starts without the sheet, and any such effect fails its run. The other steps need an approved sheet. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record.
 
 Also: `check STEP`, `audience ID` for another kind of buyer, `waive RULE --reason` for the owner, `skill STEP`, `version`, and `--json` on any command. `examples/path-a` and `examples/path-c` are invented businesses taken through all seven steps; `examples/broken` holds files that are refused.
 
-Deals live in each audience's `records`, shaped by `schemas/record.schema.json`. The track's stages say which amounts count. A friendly yes never does.
+Deals live in each audience's `records`, shaped by `schemas/record.schema.json`. The track's stages say which amounts count. A friendly yes never does. `status` lists who to contact next, and with `--json` every open record, longest wait first, and the money at each stage.
+
+A waiver lasts while what its rule reads stays the same, the list of records included. A least or a most held against money is written as money, with its currency; another currency never meets it.
+
+The track's events say which come from the clock: `every` (`day` or `week`) or `days_before_sheet_ends`. The program that runs the track fires them with `event`.
 
 A track names its own steps, audience, paths, stages and events. Another one goes in `tracks/NAME.json` and starts with `init --track ID`.
 

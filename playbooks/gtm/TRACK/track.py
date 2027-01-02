@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import Refused, answer_hash, as_date, canonical, check_value, decide, portable, score_summary, sha, shape, value_hash  # noqa: E402
+from rules import Refused, answer_hash, as_date, canonical, check_value, decide, is_money, portable, score_summary, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -49,7 +49,54 @@ def load_track(name=None):
     for stage in track["stages"]:
         if stage["id"] == "friendly_yes" and stage["counts"]:
             raise Refused("a friendly yes never counts as money")
+    check_events(track)
+    check_bounds(track)
     return track
+
+
+def check_events(track):
+    """A clock event says when it fires; every event a step or due_first names is one of the track's."""
+    ids = [e["id"] for e in track["events"]]
+    for e in track["events"]:
+        if "every" in e and "days_before_sheet_ends" in e:
+            raise Refused("event %s: every or days_before_sheet_ends, not both" % e["id"])
+        if e.get("days_before_sheet_ends", 0) < 0:
+            raise Refused("event %s: days_before_sheet_ends is 0 or more" % e["id"])
+    for name in list(track["due_first"]) + [x for s in track["steps"] for x in s["reopened_by"]]:
+        if name not in ids:
+            raise Refused("unknown event %s" % name)
+
+
+def check_bounds(track):
+    """A least or a most held against money is money; against anything else it is a number."""
+    known = questions(track)
+
+    def same(money, bound, where):
+        if money and not is_money(bound):
+            raise Refused('%s is money: write the limit as {"amount": 0, "currency": "GBP"}, not a bare number' % where)
+        if not money and type(bound) is not int:
+            raise Refused("%s is not money: write the limit as a number" % where)
+
+    for q in known.values():
+        if "min" in q.get("limits", {}):
+            same(q["type"] == "money", q["limits"]["min"], q["id"])
+    for rule in (r for s in track["steps"] for r in s["rules"] if r["kind"] in ("sum_max", "sum_min")):
+        bound = rule["kind"][4:]
+        if (bound in rule) == (bound + "_q" in rule):
+            raise Refused("rule %s: give one of %s and %s_q" % (rule["id"], bound, bound))
+        if rule["q"] == "@records":
+            money = rule.get("column") == "amount"
+        elif rule["q"] not in known:
+            continue
+        else:
+            q = known[rule["q"]]
+            if "column" in rule:
+                q = next((c for c in q.get("columns", []) if c["id"] == rule["column"]), q)
+            money = q["type"] == "money"
+        if bound in rule:
+            same(money, rule[bound], "rule " + rule["id"])
+        elif rule[bound + "_q"] in known and (known[rule[bound + "_q"]]["type"] == "money") != money:
+            raise Refused("rule %s: money is held only against money" % rule["id"])
 
 
 def track_path(name):
@@ -102,7 +149,7 @@ def new_audience(path):
 
 
 def new_business(track, business, owner, zone, audience, path, today):
-    return {"created": today.isoformat(), "format": 2, "track": {"id": track["id"], "version": track["track_version"]}, "business": business, "owner": owner,
+    return {"created": today.isoformat(), "format": 3, "track": {"id": track["id"], "version": track["track_version"]}, "business": business, "owner": owner,
             "zone": zone, "sheet": None, "answers": {}, "confirmations": {}, "reopened": {}, "waived": {},
             "audiences": {audience_id(audience): new_audience(path)}}
 
@@ -231,8 +278,8 @@ def zone_of(name):
 # ---------------------------------------------------------------- rules and states
 
 def covered(rule):
-    """The answers a rule or a waiver reads."""
-    return [x for x in (rule.get("q"), rule.get("max_q"), rule.get("min_q"), rule.get("to", {}).get("q")) if x and x[0] != "@"]
+    """What a rule reads and a waiver of it covers: answers, and the list of records."""
+    return [x for x in (rule.get("q"), rule.get("max_q"), rule.get("min_q"), rule.get("to", {}).get("q")) if x and x != "@audience"]
 
 
 def hashes(seen, ids):
@@ -441,8 +488,9 @@ def do_waive(track, data, audience, rule, name, reason, today):
 
 def do_event(track, data, audiences, event, today):
     """Something happened: the steps it touches are due again. Twice is the same as once."""
-    if event not in track["events"]:
-        raise Refused("no event %s; the events are %s" % (event, ", ".join(track["events"])))
+    events = [e["id"] for e in track["events"]]
+    if event not in events:
+        raise Refused("no event %s; the events are %s" % (event, ", ".join(events)))
     known, due = questions(track), []
     if event in track["due_first"]:
         due.append({"step": None, "audiences": audiences, "skill": None, "do": track["due_first"][event]})
@@ -557,6 +605,22 @@ def cmd_audience(args):
     return {"audiences": sorted(data["audiences"])}, "Added audience %s on path %s." % (args.id, args.path)
 
 
+def open_records(track, data, names):
+    """Records still open, the longest waiting first."""
+    still = {s["id"] for s in track["stages"] if s["open"]}
+    rows = [dict(r, audience=name) for name in names for r in data["audiences"][name]["records"] if r["stage"] in still]
+    return sorted(rows, key=lambda r: r["since"])
+
+
+def by_stage(track, records):
+    """Money at each stage, by currency."""
+    total = {s["id"]: {} for s in track["stages"]}
+    for r in records:
+        if r["amount"] is not None:
+            total[r["stage"]][r["currency"]] = total[r["stage"]].get(r["currency"], 0) + r["amount"]
+    return total
+
+
 def cmd_status(args):
     track, data = load(args.file)
     names = [pick(data, args.audience)] if args.audience else sorted(data["audiences"])
@@ -564,7 +628,7 @@ def cmd_status(args):
     for name in names:
         out[name] = status(track, data, name, day(args, data))
         if len(data["audiences"]) > 1:
-            lines.append("Buyer %s, path %s" % (name, data["audiences"][name]["path"]))
+            lines.append("%s %s, path %s" % (track["audience"]["one"], name, data["audiences"][name]["path"]))
         for row in out[name]:
             lines.append("%-11s %-16s %s" % (row["step"], row["state"].replace("_", " "), row["why"]))
             if row["next_question"]:
@@ -573,7 +637,13 @@ def cmd_status(args):
     if waiting:
         lines.append("Waiting, oldest first:")
         lines += ["  since %s  %-11s for the %s%s" % (r["since"], r["step"], r["waiting_for"], ", audience " + r["audience"] if len(names) > 1 else "") for r in waiting]
-    return {"motto": track["motto"], "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
+    still = open_records(track, data, names)
+    contact = [r for r in still if r["next_move"] == "us"]
+    if contact:
+        lines.append("To contact next, waiting longest first:")
+        lines += ["  since %s  %s: %s%s" % (r["since"], r["who"], r["next_step"] or "no next step written",
+                                           ", by " + r["next_step_by"] if r["next_step_by"] else "") for r in contact]
+    return {"motto": track["motto"], "open_records": still, "by_stage": {n: by_stage(track, data["audiences"][n]["records"]) for n in names}, "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
 
 
 def table(checks):

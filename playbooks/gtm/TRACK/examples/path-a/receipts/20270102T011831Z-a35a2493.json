@@ -1,11 +1,11 @@
 {
- "format": 2,
- "run": "20270102T004556Z-5acf2965",
- "business": "Pawprint Liners (invented)",
- "audience": "dog-owners",
+ "format": 3,
+ "run": "20270102T011831Z-a35a2493",
+ "business": "Redfern Print Care (invented)",
+ "audience": "office-managers",
  "track": {
-  "version": "2.0.0",
-  "sha256": "0b7293150a3d15ee1d09d97de979d514236ecbe33cb6193e8471097a0eb2c59e"
+  "version": "3.0.0",
+  "sha256": "a560abe02f8bdf68be5983aa65107b9dfbc4f25b681d928111ebcabdaee406e6"
  },
  "step": {
   "id": "journey",
@@ -32,88 +32,84 @@
  ],
  "answers": [
   {
+   "id": "buyer.approach",
+   "version": 1,
+   "sha256": "5269c50b2b3925e1fff6aea3d58abf9ebc225a8374a2873c0ba3a59d7aebc919"
+  },
+  {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "6da9acd816f58ca25d5225e9ae6e55634b839db233422481d1a4410e79057542"
+   "sha256": "d80a01e4cae0af4a9c9e7069a112900b677239195acb6bcd33943849c04b5402"
+  },
+  {
+   "id": "buyer.deciders",
+   "version": 1,
+   "sha256": "921d9bd33cd8636ae84e5ebfc6c8817a6dd6987a9fa83129e7cc545a8839d84c"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "c544b6af2f283bbf460fbb301bff0c50de4347714e8e8e0a1406a70f4e2cddc0"
+   "sha256": "ebe3e71b3669f702291bfe95d17fa38874d816d8fca8aad2a074b023464a191a"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "61f183145aaa441403bc463b7caedfc9572df59f6fea500d37a5e342bb64b117"
-  },
-  {
-   "id": "buyer.places",
-   "version": 1,
-   "sha256": "d33fd4577e57f86ac8728eb1a70a2f803f384d9e7e8c9be471f6e18cad972f4c"
+   "sha256": "8abdb76168ab3034641cee3e537280916771e81c427bbb5bed5f7e5e0ff6619a"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "68e913d48d58d22c2c972d9404be19c160b3261d83261b78b7f1e6ab566b673a"
+   "sha256": "2aa595f7910b42f3415bedc7c6709991addee609a7b0d32eca60fe401bba4a83"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "ac7c45701c248b1b28f093a9e76c8a0e1cda61609a53ad2b2dda52490dd2f8cd"
+   "sha256": "ec229a32811949b5bd3f28e2fcfa0c8339eb4265974a9d05690bd9055507c5f9"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "7f94a6545352a59c11464ed81498cfd683a536ed506dff7e1f7785d2a1ab5e00"
+   "sha256": "0745308ee77560d16fe5165ab7ea06261993a1786deec5dd7bed0d22bbbf3d10"
   },
   {
    "id": "buyer.turn_away",
    "version": 1,
-   "sha256": "62da7e8157a58d1a7f083a0051a1e3147e6790e5f6fed28e2f793f06ce80dd7d"
+   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
   },
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "8c651442b287d81284509052e93435349237b845f0915f39694838b37115b1ca"
+   "sha256": "9bcdb456c4932034236454ac7c70003804b37a0a338774cddc140b81c097055a"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "9b00086c5a99924597d0b2d1dc3e80f65ed13fa8633226e7bf7df2dfcf93dad4"
+   "sha256": "8f380697170443a43843310ca75a778416b0d34107ba07b9c4752e1710f5dfa2"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "67e871bf6b8b619c16b29056fa4a2076c83bcd312a77ee0a5a231f64adb65d84"
+   "sha256": "e6c6f87ce51e203b8cd6926788d6af1882ab1fda5af9f5d51dac7aa534ab5fbe"
   },
   {
    "id": "buyer.worth",
    "version": 1,
-   "sha256": "6b350ea6c6fb05ebf4c48715b3999a22a7ce826eea3325e21546ffa69250eb56"
+   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
   },
   {
    "id": "journey.first_heard",
    "version": 1,
-   "sha256": "1735c56728e7747f894298902622f287bb3c8b3ce7aa75936ec7179109b062c1"
+   "sha256": "d88154e1d2c5bfd0a9ae78120fa5dc60ba8c26820a5d1618286675221423fdc7"
   }
  ],
  "limits": {
-  "may": [
-   "send",
-   "publish"
-  ],
-  "money_cap": {
-   "amount": 30000,
-   "currency": "GBP"
-  },
-  "per_day": 20,
-  "expires": "2027-04-02"
+  "end_date": "2027-02-28"
  },
- "start": "2027-01-02T00:45:56Z",
- "end": "2027-01-02T00:45:56Z",
+ "start": "2027-01-02T01:18:31Z",
+ "end": "2027-01-02T01:18:31Z",
  "result": {
-  "path": "receipts/20270102T004556Z-5acf2965.output.json",
-  "sha256": "47fd166784b40e45af1e77e642c5057865a396c6f19c11e1aa7763b443e7cece"
+  "path": "receipts/20270102T011831Z-a35a2493.output.json",
+  "sha256": "61371213f58c3b025e9612047db90e53dba109ae0cebd0cb548af473670c7d9f"
  },
  "checks": [
   {
@@ -128,6 +124,11 @@
   },
   {
    "rule": "output:journey.repairs",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:journey.walks",
    "outcome": "passed",
    "why": "fits"
   },
@@ -148,6 +149,11 @@
   },
   {
    "rule": "answered:journey.repairs",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:journey.walks",
    "outcome": "passed",
    "why": "answered"
   },

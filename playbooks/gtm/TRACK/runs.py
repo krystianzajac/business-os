@@ -37,7 +37,7 @@ def skill_bundle(step):
 
 def build_pack(track, data, audience, step, today):
     seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
-    sheet = data["sheet"]
+    sheet = data["sheet"] if step["needs_sheet"] else None
     limits = {k: sheet[k] for k in ("may", "money_cap", "per_day", "expires")} if sheet else {}
     if "strategy.end_date" in seen["answers"]:
         limits["end_date"] = seen["answers"]["strategy.end_date"]["value"]
@@ -45,7 +45,7 @@ def build_pack(track, data, audience, step, today):
     def plain(value):
         return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
 
-    pack = {"format": 2, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
+    pack = {"format": 3, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
             "business": data["business"], "audience": audience, "path": seen["path"], "today": today.isoformat(),
             "step": step["id"], "purpose": step["purpose"], "number": step["number"],
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
@@ -126,12 +126,14 @@ def cmd_start(args):
                 if states[need]["state"] != "confirmed":
                     raise Refused("%s needs %s, which is %s: %s" % (step["id"], need, states[need]["state"].replace("_", " "), states[need]["why"]))
         sheet, name = data["sheet"], step["skill"]["name"]
-        if not sheet:
-            raise Refused("no start sheet: %s approves one with the sheet command" % data["owner"])
-        if today > as_date(sheet["expires"]):
-            raise Refused("the start sheet expired on %s" % sheet["expires"])
-        if name not in sheet["skills"]:
-            raise Refused("the start sheet does not name the skill %s" % name)
+        # a step that sends and spends nothing needs no approval to start; finish refuses any effect it reports
+        if step["needs_sheet"]:
+            if not sheet:
+                raise Refused("no start sheet: %s approves one with the sheet command" % data["owner"])
+            if today > as_date(sheet["expires"]):
+                raise Refused("the start sheet expired on %s" % sheet["expires"])
+            if name not in sheet["skills"]:
+                raise Refused("the start sheet does not name the skill %s" % name)
         if args.agent == data["owner"]:
             raise Refused("an agent cannot run under the owner's name")
         pack = build_pack(track, data, audience, step, today)
@@ -142,7 +144,7 @@ def cmd_start(args):
             files.append({"path": "business:" + real.relative_to(folder).as_posix(), "sha256": file_hash(real)})
         seen = t.view(data, audience)
         run = now().replace(":", "").replace("-", "") + "-" + secrets.token_hex(4)
-        receipt = {"format": 2, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
+        receipt = {"format": 3, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
@@ -152,7 +154,7 @@ def cmd_start(args):
     return dict(pack, run=run), "RUN %s\n%s" % (run, json.dumps(pack, indent=1, ensure_ascii=False))
 
 
-def effect_checks(file, data, receipt, effects, today, limit):
+def effect_checks(file, data, step, receipt, effects, today, limit):
     """What was sent, published or spent, against the start sheet's limits."""
     limits, checks = receipt["limits"], []
 
@@ -160,6 +162,9 @@ def effect_checks(file, data, receipt, effects, today, limit):
         checks.append({"rule": rule, "outcome": outcome, "why": why})
 
     if not effects:
+        return checks
+    if not step["needs_sheet"]:
+        add("effect:allowed", "failed", "this step needs no start sheet, so it may send, publish and spend nothing")
         return checks
     sheet = data["sheet"]
     ends = [x for x in (limits.get("expires"), limits.get("end_date"), sheet and sheet["expires"]) if x]
@@ -258,7 +263,7 @@ def cmd_finish(args):
             if check["outcome"] == "failed" and qid not in after["answers"] and "agent" not in known[qid]["who"]:
                 check = dict(check, outcome="not_run", why="waits for the %s: %s" % (known[qid]["who"][0], known[qid]["ask"]))
             checks.append(check)
-        checks += effect_checks(args.file, data, receipt, effects, today, track["limits"]["file"])
+        checks += effect_checks(args.file, data, step, receipt, effects, today, track["limits"]["file"])
         outcomes = {c["outcome"] for c in checks}
         verdict = "failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed_with_waivers" if "waived" in outcomes else "passed"
         copy = receipt_path(args.file, args.run_id, ".output.json")

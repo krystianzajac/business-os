@@ -1,9 +1,9 @@
 {
  "created": "2027-01-02",
- "format": 2,
+ "format": 3,
  "track": {
   "id": "gtm-growth",
-  "version": "2.0.0"
+  "version": "3.0.0"
  },
  "business": "Pawprint Liners (invented)",
  "owner": "Jo Reid",
@@ -298,7 +298,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004601Z-837c7c72",
+   "source": "run 20270102T011834Z-159df20f",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -326,7 +326,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004601Z-837c7c72",
+   "source": "run 20270102T011834Z-159df20f",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -375,7 +375,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004601Z-837c7c72",
+   "source": "run 20270102T011834Z-159df20f",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -400,7 +400,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004601Z-837c7c72",
+   "source": "run 20270102T011834Z-159df20f",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -502,6 +502,191 @@
       "date": "2027-01-02"
      }
     },
+    "journey.first_heard": {
+     "version": 1,
+     "value": [
+      "A friend in the walking group"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.what": {
+     "version": 1,
+     "value": "A washable boot liner cut to the car",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "A washable boot liner cut to the car"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.used_by": {
+     "version": 1,
+     "value": [
+      "Two friends in the walking group, who may be quoted"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.amount": {
+     "version": 1,
+     "value": {
+      "amount": 3900,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.pay": {
+     "version": 1,
+     "value": "checkout",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "checkout"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.terms": {
+     "version": 1,
+     "value": "30-day refund",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "30-day refund"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.cost": {
+     "version": 1,
+     "value": {
+      "amount": 1400,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
     "buyer.asks_first": {
      "version": 1,
      "value": [
@@ -518,7 +703,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -545,7 +730,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -572,7 +757,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -634,7 +819,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -659,7 +844,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -684,7 +869,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -709,7 +894,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -737,7 +922,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -762,7 +947,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -787,38 +972,11 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004555Z-97c90885",
+     "source": "run 20270102T011833Z-b13cf5b6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
       "name": "example agent"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "journey.first_heard": {
-     "version": 1,
-     "value": [
-      "A friend in the walking group"
-     ],
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
      },
      "confirmed_by": {
       "name": "Jo Reid",
@@ -1000,7 +1158,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-5acf2965",
+     "source": "run 20270102T011833Z-827d1196",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1071,63 +1229,11 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-5acf2965",
+     "source": "run 20270102T011833Z-827d1196",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
       "name": "example agent"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "offer.what": {
-     "version": 1,
-     "value": "A washable boot liner cut to the car",
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": "A washable boot liner cut to the car"
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "offer.used_by": {
-     "version": 1,
-     "value": [
-      "Two friends in the walking group, who may be quoted"
-     ],
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
      },
      "confirmed_by": {
       "name": "Jo Reid",
@@ -1161,7 +1267,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-643d855d",
+     "source": "run 20270102T011833Z-ad7cdd34",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1186,7 +1292,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-643d855d",
+     "source": "run 20270102T011833Z-ad7cdd34",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1211,7 +1317,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-643d855d",
+     "source": "run 20270102T011833Z-ad7cdd34",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1252,7 +1358,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-643d855d",
+     "source": "run 20270102T011833Z-ad7cdd34",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1277,117 +1383,11 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004556Z-643d855d",
+     "source": "run 20270102T011833Z-ad7cdd34",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
       "name": "example agent"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "price.amount": {
-     "version": 1,
-     "value": {
-      "amount": 3900,
-      "currency": "GBP"
-     },
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "price.pay": {
-     "version": 1,
-     "value": "checkout",
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": "checkout"
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "price.terms": {
-     "version": 1,
-     "value": "30-day refund",
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": "30-day refund"
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
-     },
-     "confirmed_by": {
-      "name": "Jo Reid",
-      "date": "2027-01-02"
-     }
-    },
-    "price.cost": {
-     "version": 1,
-     "value": {
-      "amount": 1400,
-      "currency": "GBP"
-     },
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Jo Reid",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Jo Reid",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Jo Reid"
      },
      "confirmed_by": {
       "name": "Jo Reid",
@@ -1410,7 +1410,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004557Z-d29360f8",
+     "source": "run 20270102T011833Z-b7f86afe",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1438,7 +1438,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004558Z-8c29ea0d",
+     "source": "run 20270102T011833Z-7bf1555d",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1482,7 +1482,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004600Z-6e2d86c9",
+     "source": "run 20270102T011833Z-35bc9f44",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",

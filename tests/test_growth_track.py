@@ -137,6 +137,8 @@ class Rules(Case):
                     track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
                 elif a["do"] == "event":
                     track.do_event(self.track, data, [buyer], a["name"], day)
+                elif a["do"] == "records":
+                    data["audiences"][buyer]["records"] = a["records"]
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
             with self.subTest(vector["name"]):
@@ -317,6 +319,89 @@ class Commands(Case):
         self.assertIn(self.track["track_version"], self.ok("version"))
 
 
+class Format3(Case):
+    def empty(self):
+        file = self.tmp / "answers.json"
+        self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "A")
+        return file
+
+    def test_a_step_that_needs_no_sheet_starts_without_one_and_the_others_do_not(self):
+        file = self.empty()
+        self.assertEqual({s["id"] for s in self.track["steps"] if s["needs_sheet"]}, {"tactics"})
+        pack = json.loads(self.ok("start", "buyer", file, "--agent", "helper", "--model", "m", "--json"))
+        self.assertEqual(pack["limits"], {})
+        self.assertNotIn("may", json.loads(self.ok("pack", "price", self.business("path-c"), "--json"))["limits"])
+        sheetless = self.business()
+        data = load(sheetless)
+        data["sheet"] = None
+        sheetless.write_text(json.dumps(data), encoding="utf-8")
+        self.refused("no start sheet", "start", "tactics", sheetless, "--agent", "helper", "--model", "m")
+
+    def test_a_step_that_needs_no_sheet_may_send_publish_and_spend_nothing(self):
+        for kind in ("send", "publish", "spend"):
+            with self.subTest(kind):
+                file = self.business()
+                run = json.loads(self.ok("start", "price", file, "--agent", "helper", "--model", "m", "--json"))["run"]
+                output = {"effects": [{"kind": kind, "what": "x", "record": "log"}]}
+                code, text = self.run_cli("finish", run, self.json_file(output), file, "--json")
+                checks = {c["rule"]: c["outcome"] for c in json.loads(text)["checks"]}
+                self.assertEqual((code, checks["effect:allowed"]), (1, "failed"))
+                shutil.rmtree(file.parent)
+
+    def test_a_limit_on_money_is_money_and_only_on_money(self):
+        def changed(step, rule=None, question=None):
+            other = copy.deepcopy(self.track)
+            found = next(s for s in other["steps"] if s["id"] == step)
+            if rule:
+                found["rules"].append(dict(rule, id="x", say="s"))
+            if question:
+                next(q for q in found["questions"] if q["id"] == question[0])["limits"] = {"min": question[1]}
+            return other
+
+        gbp = {"amount": 1, "currency": "GBP"}
+        track.check_bounds(changed("strategy", {"kind": "sum_min", "q": "strategy.channels", "column": "cap", "min": gbp}))
+        track.check_bounds(changed("price", question=("price.amount", gbp)))
+        for bad, why in (
+                (changed("strategy", {"kind": "sum_min", "q": "strategy.channels", "column": "cap", "min": 1}), "bare number"),
+                (changed("scoreboard", {"kind": "sum_max", "q": "@records", "column": "amount", "max": 1}), "bare number"),
+                (changed("price", question=("price.amount", 0)), "bare number"),
+                (changed("strategy", question=("strategy.capacity", gbp)), "not money"),
+                (changed("strategy", {"kind": "sum_max", "q": "strategy.capacity", "max": gbp}), "not money"),
+                (changed("strategy", {"kind": "sum_max", "q": "strategy.channels", "column": "cap", "max_q": "strategy.capacity"}), "only against money"),
+                (changed("strategy", {"kind": "sum_max", "q": "strategy.capacity"}), "give one of")):
+            with self.subTest(why), self.assertRaisesRegex(rules.Refused, why):
+                track.check_bounds(bad)
+        question = {"type": "money", "limits": {"min": {"amount": 100, "currency": "GBP"}}}
+        rules.check_value(question, {"amount": 100, "currency": "GBP"}, self.track["limits"], "q")
+        for value in ({"amount": 99, "currency": "GBP"}, {"amount": 500, "currency": "EUR"}):
+            with self.assertRaisesRegex(rules.Refused, "lowest value"):
+                rules.check_value(question, value, self.track["limits"], "q")
+
+    def test_the_track_says_which_events_come_from_the_clock(self):
+        clock = {e["id"]: {k: v for k, v in e.items() if k != "id"} for e in self.track["events"] if len(e) > 1}
+        self.assertEqual(clock, {"new_day": {"every": "day"}, "new_week": {"every": "week"}, "sheet_expires_7d": {"days_before_sheet_ends": 7}})
+        for events, why in (([{"id": "a", "every": "day", "days_before_sheet_ends": 1}], "not both"), ([{"id": "a", "days_before_sheet_ends": -1}], "0 or more"),
+                            ([], "unknown event")):
+            with self.assertRaisesRegex(rules.Refused, why):
+                track.check_events(dict(self.track, events=events))
+
+    def test_status_gives_open_records_longest_wait_first_and_money_by_stage(self):
+        file = self.business()
+        data = load(file)
+        record = {"amount": 100, "currency": "GBP", "stage": "talking", "next_move": "them", "next_step": "call", "next_step_by": "2027-01-09"}
+        next(iter(data["audiences"].values()))["records"] = [
+            dict(record, id="new", who="New", since="2027-01-02"), dict(record, id="old", who="Old", since="2026-12-01", next_move="us"),
+            dict(record, id="done", who="Done", since="2026-11-01", stage="paid", amount=250)]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        out = json.loads(self.ok("status", file, "--json"))
+        self.assertEqual([r["who"] for r in out["open_records"]], ["Old", "New"])
+        stages = next(iter(out["by_stage"].values()))
+        self.assertEqual((stages["talking"], stages["paid"], stages["no"]), ({"GBP": 200}, {"GBP": 250}, {}))
+        text = self.ok("status", file)
+        self.assertIn("To contact next, waiting longest first:\n  since 2026-12-01  Old", text)
+        self.assertNotIn("New: call", text)
+
+
 class SecondTrack(Case):
     """Other step ids, audience and paths on the same engine."""
 
@@ -326,7 +411,7 @@ class SecondTrack(Case):
         shutil.copytree(ROOT / "recipes/ideal-customer-profile", self.tmp / "recipes/ideal-customer-profile")
         question = {"scope": "audience", "why": "w", "who": ["agent"], "required": True, "evidence": False, "confirm": ["owner"], "needs": [], "paste": "p", "good": "g", "weak": "w"}
         skill = {"name": "ideal-customer-profile", "path": "recipes/ideal-customer-profile/SKILL.md", "with": []}
-        step = {"version": 1, "purpose": "p", "skill": skill, "number": {"what": "w", "rule": "r"}}
+        step = {"version": 1, "needs_sheet": False, "purpose": "p", "skill": skill, "number": {"what": "w", "rule": "r"}}
         tiny = dict(self.track, id="tiny", audience={"id": "investor", "one": "Investor", "many": "Investors"}, paths=[{"id": "seed", "name": "Seed"}],
                     stages=[{"id": "met", "name": "Met", "counts": False, "open": True}, {"id": "friendly_yes", "name": "Friendly yes", "counts": False, "open": True},
                             {"id": "received", "name": "Money received", "counts": True, "open": False}],
@@ -357,6 +442,17 @@ class SecondTrack(Case):
         self.ok("confirm", "daily", file, "--by", "Sam")
         self.ok("event", "new_day", file, today="2027-01-03")
         self.assertEqual(self.states(file)["daily"], "out_of_date")
+
+    def test_a_track_with_a_bare_limit_on_money_or_an_unknown_event_is_refused(self):
+        path = self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json"
+        good = load(path)
+        init = ["init", self.tmp / "x.json", "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "seed"]
+        bare, unknown = copy.deepcopy(good), copy.deepcopy(good)
+        bare["steps"][1]["rules"][0] = {"id": "daily.r1", "kind": "sum_min", "q": "daily.target", "min": 1, "say": "s"}
+        unknown["steps"][1]["reopened_by"] = ["full_moon"]
+        for bad, why in ((bare, "bare number"), (unknown, "unknown event")):
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            self.refused(why, *init)
 
     def test_a_friendly_yes_can_never_count(self):
         path = self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json"

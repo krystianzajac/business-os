@@ -1,9 +1,9 @@
 {
  "created": "2027-01-02",
- "format": 2,
+ "format": 3,
  "track": {
   "id": "gtm-growth",
-  "version": "2.0.0"
+  "version": "3.0.0"
  },
  "business": "Redfern Print Care (invented)",
  "owner": "Sam Okafor",
@@ -298,7 +298,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004553Z-43de609f",
+   "source": "run 20270102T011832Z-3a5502f2",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -326,7 +326,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004553Z-43de609f",
+   "source": "run 20270102T011832Z-3a5502f2",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -375,7 +375,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004553Z-43de609f",
+   "source": "run 20270102T011832Z-3a5502f2",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -400,7 +400,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T004553Z-43de609f",
+   "source": "run 20270102T011832Z-3a5502f2",
    "date": "2027-01-02",
    "given_by": {
     "role": "agent",
@@ -489,6 +489,195 @@
      "version": 1,
      "value": {
       "amount": 140000,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "journey.first_heard": {
+     "version": 1,
+     "value": [
+      "Kite Lettings: a neighbour said we come the same day",
+      "Harbour Dental: a colleague's recommendation",
+      "Orchard Nursery: saw the van",
+      "Fernby Accountants: searched printer repair near me",
+      "Northgate Garage: a friend of the owner"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.what": {
+     "version": 1,
+     "value": "A fixed monthly visit and same-day printer repair",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "A fixed monthly visit and same-day printer repair"
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.used_by": {
+     "version": 1,
+     "value": [
+      "Priya, a friend, used it in March and may be quoted"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "price.amount": {
+     "version": 1,
+     "value": {
+      "amount": 18000,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "price.pay": {
+     "version": 1,
+     "value": "invoice",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "invoice"
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "price.terms": {
+     "version": 1,
+     "value": "Cancel with 30 days' notice",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Sam Okafor",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "Cancel with 30 days' notice"
+      }
+     ],
+     "guess": null,
+     "source": "said by Sam Okafor",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Sam Okafor"
+     },
+     "confirmed_by": {
+      "name": "Sam Okafor",
+      "date": "2027-01-02"
+     }
+    },
+    "price.cost": {
+     "version": 1,
+     "value": {
+      "amount": 7000,
       "currency": "GBP"
      },
      "status": "confirmed",
@@ -658,7 +847,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -686,7 +875,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -736,7 +925,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -765,7 +954,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -794,7 +983,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -819,7 +1008,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -844,7 +1033,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -869,7 +1058,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -897,7 +1086,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -922,7 +1111,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -947,42 +1136,11 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004547Z-da91c088",
+     "source": "run 20270102T011831Z-be93b677",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
       "name": "example agent"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "journey.first_heard": {
-     "version": 1,
-     "value": [
-      "Kite Lettings: a neighbour said we come the same day",
-      "Harbour Dental: a colleague's recommendation",
-      "Orchard Nursery: saw the van",
-      "Fernby Accountants: searched printer repair near me",
-      "Northgate Garage: a friend of the owner"
-     ],
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
      },
      "confirmed_by": {
       "name": "Sam Okafor",
@@ -1164,7 +1322,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004548Z-814990ad",
+     "source": "run 20270102T011831Z-a35a2493",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1235,7 +1393,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004548Z-814990ad",
+     "source": "run 20270102T011831Z-a35a2493",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1274,63 +1432,11 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004548Z-814990ad",
+     "source": "run 20270102T011831Z-a35a2493",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
       "name": "example agent"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "offer.what": {
-     "version": 1,
-     "value": "A fixed monthly visit and same-day printer repair",
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": "A fixed monthly visit and same-day printer repair"
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "offer.used_by": {
-     "version": 1,
-     "value": [
-      "Priya, a friend, used it in March and may be quoted"
-     ],
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
      },
      "confirmed_by": {
       "name": "Sam Okafor",
@@ -1364,7 +1470,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004549Z-c02d0ec2",
+     "source": "run 20270102T011832Z-6f33c327",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1389,7 +1495,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004549Z-c02d0ec2",
+     "source": "run 20270102T011832Z-6f33c327",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1414,7 +1520,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004549Z-c02d0ec2",
+     "source": "run 20270102T011832Z-6f33c327",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1455,7 +1561,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004549Z-c02d0ec2",
+     "source": "run 20270102T011832Z-6f33c327",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1480,117 +1586,11 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004549Z-c02d0ec2",
+     "source": "run 20270102T011832Z-6f33c327",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
       "name": "example agent"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "price.amount": {
-     "version": 1,
-     "value": {
-      "amount": 18000,
-      "currency": "GBP"
-     },
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "price.pay": {
-     "version": 1,
-     "value": "invoice",
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": "invoice"
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "price.terms": {
-     "version": 1,
-     "value": "Cancel with 30 days' notice",
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": "Cancel with 30 days' notice"
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
-     },
-     "confirmed_by": {
-      "name": "Sam Okafor",
-      "date": "2027-01-02"
-     }
-    },
-    "price.cost": {
-     "version": 1,
-     "value": {
-      "amount": 7000,
-      "currency": "GBP"
-     },
-     "status": "confirmed",
-     "evidence": [
-      {
-       "kind": "owner_words",
-       "source": "said by Sam Okafor",
-       "date": "2027-01-02",
-       "checked_by": null,
-       "quote": ""
-      }
-     ],
-     "guess": null,
-     "source": "said by Sam Okafor",
-     "date": "2027-01-02",
-     "given_by": {
-      "role": "owner",
-      "name": "Sam Okafor"
      },
      "confirmed_by": {
       "name": "Sam Okafor",
@@ -1613,7 +1613,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004550Z-58844eff",
+     "source": "run 20270102T011832Z-357dcfe8",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1641,7 +1641,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004551Z-b9bb5f5f",
+     "source": "run 20270102T011832Z-446db959",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",
@@ -1685,7 +1685,7 @@
       }
      ],
      "guess": null,
-     "source": "run 20270102T004552Z-b2cb7efb",
+     "source": "run 20270102T011832Z-f2079ec6",
      "date": "2027-01-02",
      "given_by": {
       "role": "agent",

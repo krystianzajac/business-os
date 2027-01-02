@@ -9,7 +9,7 @@
   "format": {
    "type": "integer",
    "enum": [
-    2
+    3
    ]
   },
   "audience": {
@@ -93,7 +93,26 @@
   "events": {
    "type": "array",
    "items": {
-    "type": "string"
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "every": {
+      "type": "string",
+      "enum": [
+       "day",
+       "week"
+      ]
+     },
+     "days_before_sheet_ends": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
    }
   },
   "evidence_kinds": {
@@ -364,7 +383,10 @@
          "type": "object",
          "properties": {
           "min": {
-           "type": "integer"
+           "type": [
+            "integer",
+            "object"
+           ]
           }
          },
          "required": [],
@@ -642,7 +664,10 @@
            "type": "string"
           },
           "max": {
-           "type": "integer"
+           "type": [
+            "integer",
+            "object"
+           ]
           },
           "max_q": {
            "type": "string"
@@ -696,7 +721,10 @@
            "type": "string"
           },
           "min": {
-           "type": "integer"
+           "type": [
+            "integer",
+            "object"
+           ]
           },
           "min_q": {
            "type": "string"
@@ -956,10 +984,117 @@
           "to"
          ],
          "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "in_order"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "column": {
+           "type": "string"
+          },
+          "values": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "column"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "once"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "column": {
+           "type": "string"
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "column"
+         ],
+         "additionalProperties": false
         }
        ],
        "because": "%s: not a known kind of rule with its own fields"
       }
+     },
+     "needs_sheet": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -967,6 +1102,7 @@
      "version",
      "purpose",
      "needs",
+     "needs_sheet",
      "skill",
      "reopened_by",
      "number",

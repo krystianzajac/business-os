@@ -3,7 +3,7 @@
 Three checks that stop a tester or a release from failing on the way in. It builds on 11.0.0. There is no plugin for this version: read the pages from this release.
 
 ## What is new
-- **Before you ask a person to test**, walk the whole way in as that person: invitation, every sign-in method, password reset link, test data. The request says `done`, `failed`, `not checked` or `not applicable` for each (`BOOTSTRAP/QUALITY_BASELINE.md`, `AGENTS/lead.md`).
+- **Before you ask a person to test**, walk the whole way in as that person: invitation, every sign-in method, password reset link, test data. The request says `done`, `failed`, `not checked` or `not applicable` for each, and names one way in that works. Without one, the request waits or becomes smaller (`BOOTSTRAP/QUALITY_BASELINE.md`, `AGENTS/lead.md`).
 - **The sign-in return address** is the same in what the app sends, what the installed app registers and what the sign-in provider allows, with one test for each app variant (`BOOTSTRAP/QUALITY_BASELINE.md`, T24).
 - **As soon as a release is in sight, and again before it goes**, the setting names that the new version reads are compared with those in the hosting account; it does not go while a needed one is missing (`CONTROL/RELEASE_ENFORCEMENT.md`, S12).
 

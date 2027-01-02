@@ -1614,7 +1614,9 @@ class Upgrade(Case):
         box["answers"]["strategy.max_per_order"].update(status="proposed", confirmed_by=None)
         other = data["audiences"]["second"] = copy.deepcopy(box)
         other["records"] = []
-        other["confirmations"].pop("strategy")
+        # both steps that hold this answer: a later step confirmed on it is a yes to it too
+        for step in ("strategy", "tactics"):
+            other["confirmations"].pop(step)
         old.write_text(json.dumps(data), encoding="utf-8")
         self.ok("upgrade", old, new)
         now = load(new)

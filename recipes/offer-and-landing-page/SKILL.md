@@ -5,6 +5,8 @@ description: Turn positioning into one offer and one landing page that sells, wi
 
 # Offer and landing page
 
+Time kills deals!
+
 **First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
 
 More of the visitors you already have buy or enquire.
@@ -17,18 +19,17 @@ From `ideal-customer-profile`: *Who*, *Problem in their words*, *Why us*, *Why n
 
 ## Steps
 
-1. [agent] **Write the offer:** for whom, which problem, what beats their other options (doing nothing too), what they get, price, what removes the risk in *Why not*, next step.
+1. [agent] **Write the offer:** for whom, which problem, what beats their other options (doing nothing too), what they get, price, what removes the risk in *Why not*. Show answer, price and payment unasked; the next step works now, at night too.
 2. [agent] **One lead message** in their words, at most three reasons, each with proof.
-3. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md): headline (what, for whom) keeping the promise that brought them; why; button; problem; how; proof; price; open questions; button. Each section answers one question or feeling from the map.
-4. [agent] **One action.** Mark the plan to take. Show a limit or end date beside the button. Check it on a phone and run [AI ready website](../ai-ready-website/RECIPE.md).
+3. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md): headline (what, for whom) keeping the promise that brought them; why; button; problem; how; proof; price; open questions; button. Each section answers one question or feeling. A careful purchase gets full facts.
+4. [agent] **One action.** Mark the plan to take. Show a limit or end date beside the button. Check on a phone; run [AI ready website](../ai-ready-website/RECIPE.md).
 5. [agent] **Check the owner's start sheet** for offer, price, guarantee, claims and contact; ask only beyond it. Ask three buyers: what is this, for whom, what next?
-6. [agent] **Publish and test** one change, biggest first: offer, headline, proof, form, button. Under 100 sales a version is a lean; with few visitors, compare big changes over whole weeks.
+6. [agent] **Publish and test** one change, biggest first: offer, headline, proof, form, button. Under 100 sales a version is a lean; with few visitors, compare whole weeks.
 
-The agent does all of it.
 
 ## Early proof
 
-Start today, and swap in stronger proof as it arrives.
+Swap in stronger proof as it arrives.
 
 | Rung | Ask, and when | How to show it so it sells |
 |---|---|---|
@@ -63,4 +64,4 @@ Buyers (B2B: qualified enquiries) per 100 visitors; for price changes, gross pro
 
 **B2B.** Oakhurst checks fire doors. "Complete compliance solutions" becomes "Fire door checks for managers of blocks of flats. Report within five working days", with a sample report and "Book a check".
 
-**D2C.** Marrow and Pine: twelve slippers in a grid become one page, "Wool slippers that grip on wooden stairs", price, free returns for 30 days, "Buy now".
+**D2C.** Marrow and Pine: a grid of slippers becomes one page, "Wool slippers that grip on wooden stairs", price, free returns for 30 days, "Buy now".

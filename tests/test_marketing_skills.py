@@ -27,6 +27,11 @@ PROOF_POINTERS = ("customer-journey-map", "email-from-sign-up-to-sale")
 # carry no definition, no caution and no link to a regulator.
 PROOF_MARKS = ("## Early proof", "Own use and demonstration", "Friends and family", "First users", "Own score, 0 to 5",
                "Public reviews", "Named cases", "How happy are you with it, 0 to 5?", "What nearly stopped you?")
+# Time is work in each skill, not only a slogan: the line that makes it so.
+FIRST_PRINCIPLE = "Time kills deals!"
+PACE = {"ideal-customer-profile": "Approach the first ten the same day", "customer-journey-map": "Our longest wait is always among the leaks examined.",
+        "offer-and-landing-page": "at night too", "search-ads-that-bring-buyers": "answered within the hour in working time",
+        "email-from-sign-up-to-sale": "Answer replies before sending anything new.", "content-that-gets-found": "just before they buy"}
 OWNER_DECIDES = "The business owner decides which proof to use and how to present it."
 LECTURES = ("invented", "breaks the core rules", "the law", "not allowed", "ico.org.uk", "asa.org.uk", "ftc.gov", "gov.uk")
 SHARED = ("## Inputs", "## Steps", "## What you hand over", "## The one number", "## Worked example")
@@ -51,6 +56,9 @@ def faults(root, rid):
         texts[name] = (folder / name).read_text(encoding="utf-8")
     recipe, skill = texts["RECIPE.md"], texts["SKILL.md"]
     limits = dict(LIMITS, **{"RECIPE.md": 1100}) if rid == JOURNEY else LIMITS
+    if skill.split("\n# ", 1)[-1].split("\n\n")[1:2] != [FIRST_PRINCIPLE]:
+        errs.append("SKILL.md does not open with the first principle")
+    errs += [f"{name} loses the pace: {PACE[rid]!r}" for name in ("RECIPE.md", "SKILL.md") if PACE[rid] not in texts[name]]
     if OWNER_DECIDES not in recipe:
         errs.append("RECIPE.md does not leave the proof to the owner")
     errs += [f"{name} lectures: {word!r}" for name in ("RECIPE.md", "SKILL.md") for word in LECTURES if word in texts[name].lower()]
@@ -144,6 +152,17 @@ class MarketingSkills(unittest.TestCase):
                     self.copy(PROOF)
                     self.cut(f"recipes/{PROOF}/{name}", "## Steps", "## Steps\n\n" + word)
                     self.assertIn(f"{name} lectures: {word!r}", faults(self.tmp, PROOF))
+
+    def test_time_is_in_every_skill(self):
+        for rid in IDS:
+            self.copy(rid)
+            self.cut(f"recipes/{rid}/SKILL.md", FIRST_PRINCIPLE, "x")
+            self.assertIn("SKILL.md does not open with the first principle", faults(self.tmp, rid))
+            for name in ("RECIPE.md", "SKILL.md"):
+                with self.subTest(recipe=rid, file=name):
+                    self.copy(rid)
+                    self.cut(f"recipes/{rid}/{name}", PACE[rid], "x")
+                    self.assertIn(f"{name} loses the pace: {PACE[rid]!r}", faults(self.tmp, rid))
 
     def test_each_part_is_needed(self):
         for rid in IDS:

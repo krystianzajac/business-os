@@ -28,7 +28,7 @@ From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Where to re
 
 ## Steps
 
-1. [agent] **List real questions:** first those whose *Answer* is weak or none, then support messages and search data. Sort: ready to buy, comparing, learning.
+1. [agent] **List real questions:** first those buyers ask just before they buy, then those whose *Answer* is weak or none, then support messages and search data. Sort: ready to buy, comparing, learning.
 2. [agent] **Search each** and read what answers it now. Pick those near a purchase that you can answer better.
 3. [agent] **Plan** one page per question group: address, title, own evidence, next step, who may want to link or share. Improve an existing page before adding one.
 4. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Plan, claims, prices and new contacts are covered by it; ask only if they aren't. First page live the same week.

@@ -5,6 +5,8 @@ description: Take people from sign-up to purchase by email, with the sign-up pro
 
 # Email from sign-up to sale
 
+Time kills deals!
+
 **First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
 
 More of the people who sign up buy.
@@ -20,7 +22,7 @@ From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Why us*, *W
 1. [agent] **Make the mail arrive.** Set up SPF, DKIM and DMARC for the sending domain and one-click unsubscribe. Send a test to the large mail services and read the checks. Keep complaints under 0.3% ([Google's sender rules](https://support.google.com/a/answer/81126), which ask most of senders of over 5,000 a day); hold marketing at 0.1%.
 2. [agent] **Sort the list** by where each address came from and what that person asked for.
 3. [agent] **Write the promise** on the form: what arrives, how often, what happens to the address. It covers the welcome messages too. Ask only what the follow-up needs.
-4. [agent] **Write the sequence,** starting where each person's questions stand, with [copywriting](../copywriting/RECIPE.md), one action each: at once, what was promised; day 2, help with *Problem in their words*; day 4, proof (`offer-and-landing-page`, Early proof); day 7, the offer; day 10, the main *Why not* answered. Purchase or reply ends it.
+4. [agent] **Write the sequence,** starting where each person's questions stand, with [copywriting](../copywriting/RECIPE.md), one action each: at once, never later, what was promised; day 2, help with *Problem in their words*; day 4, proof (`offer-and-landing-page`, Early proof); day 7, the offer; day 10, the main *Why not* answered. Purchase or reply ends it. Answer replies before sending anything new.
 5. [agent] **Add follow-ups** triggered by behaviour: left basket, quote or price page without a purchase. Two at most.
 6. [agent] **Split by behaviour:** bought, showed intent, neither. Fill names and details from checked fields.
 7. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Messages, offer, price, claims, frequency and triggers are covered by it; ask only beyond it.

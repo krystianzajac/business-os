@@ -167,7 +167,7 @@ A first draft must pass every draft quality item. Adoption gates stay open until
 - [ ] Suppression checked at queueing and immediately before send.
 - [ ] Sequence copy approved as an exact version; claims approved for email or phone.
 - [ ] Volume, frequency and stop thresholds are enforced by the executor.
-- [ ] Human sample review completed and recorded.
+- [ ] Sample review done and recorded: by a person, or by the verifier on every record under a start sheet.
 - [ ] Reply handling owners and time limits agreed.
 - [ ] Complaint and opt-out counter-metrics are reported.
 

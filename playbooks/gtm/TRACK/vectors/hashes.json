@@ -141,6 +141,22 @@
   {
    "step": "offer",
    "sha256": "6f6daf12ca6dd6e5ad4f38aebae186c86925c5d0bca3e99e1b1c1a419395391d"
+  },
+  {
+   "step": "price",
+   "sha256": "8b92ad400d5beed289d70f01beddf55be0c790abf5e6c739e74f2c4a5273b700"
+  },
+  {
+   "step": "strategy",
+   "sha256": "aa94a174268e2804ef6a02f86750a5dd01882ae45701b0847220705d0061173a"
+  },
+  {
+   "step": "tactics",
+   "sha256": "907d1287cffcf819197737cb1dd1fffc1b66bb181bb9bed3ec3c9590abfd40a1"
+  },
+  {
+   "step": "scoreboard",
+   "sha256": "451757c92bf76fe1cccebb2fd06d4132a06ed4149be544b392a926209685cf37"
   }
  ],
  "refused_too_large": [

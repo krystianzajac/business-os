@@ -162,6 +162,7 @@ class Rules(Case):
             with self.subTest(item["path"]):
                 self.assertEqual(hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest(), item["sha256"])
         steps = {step["id"]: step for step in self.track["steps"]}
+        self.assertEqual([item["step"] for item in hashes["skill_bundles"]], [step["id"] for step in self.track["steps"]])
         for item in hashes["skill_bundles"]:
             with self.subTest(item["step"]):
                 self.assertEqual(runs.skill_bundle(steps[item["step"]])["sha256"], item["sha256"])

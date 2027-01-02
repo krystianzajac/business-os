@@ -9,7 +9,7 @@ One page, one approval, first offers the same day. It builds on 5.0.0.
 - **Approve once, on one start sheet:** your agents then send, publish, follow up and run capped ads inside it.
 - **Use six new sales and marketing skills:** buyer profile, journey map, offer page, search ads, sign-up email, content that gets found.
 - **Check five numbers a week:** offers seen, conversations or checkouts, paid orders, money in, money spent.
-- **Try the growth track (first version):** seven steps with checks and receipts. It runs from the command line in a copy of the repository; screens are to come.
+- **Try the growth track (first version):** it needs the whole repository, so download "Source code (zip)" from the `gtm-v6.0.0` release page. Seven steps with checks and receipts, run from the command line; screens are to come.
 - **Start sooner:** drafts need no approval, and a first price needs no Finance model.
 
 **What you have to do:** nothing, if your team is live. To use the front door, fill the start sheet. An approved sheet lets agents act without the earlier shadow promotion; the tools must hold the limits it names.
@@ -39,7 +39,7 @@ One page, one approval, first offers the same day. It builds on 5.0.0.
 | `TRACK/schemas/track.schema.json` | `ecbbb3fc711dcf6a6b73ae39de87624a4d09668c1fd61faf82dc235830441dfb` |
 | `TRACK/track.json` | `e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158` |
 | `TRACK/track.py` | `280cf78075fa422d70e6008f713f74afa0f6b331f73abdc7dcf6964948c9554f` |
-| `TRACK/vectors/hashes.json` | `3ec6314ecb814825d0b5443bf668a2c1f7be453b93a4f654ffba529b6d2cea78` |
+| `TRACK/vectors/hashes.json` | `6baec205f234f8dcf4a7188060617bcf8741f788bb0b4b99e0e42fd0fd424b51` |
 | `TRACK/vectors/records.json` | `379dda6ebae0bf0706a8763370a61aeff286a18a4d76eb352cf10514a28a89fd` |
 | `TRACK/vectors/rules.json` | `319c4df3a1fcde3dd187296d10b545433d9efdfc5af3b80221799d6733ac959e` |
 | `TRACK/vectors/states.json` | `6b31ef4266025fcf1673a219bf23c34d5b3581a26191b51ec62a3b76530eb22e` |

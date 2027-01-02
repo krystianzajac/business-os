@@ -651,7 +651,7 @@ def cmd_status(args):
             waits.append(name)
             why = "was never finished" if r["verdict"] == "open" else "was ended without a result" if r["result"] is None else "has an unclear effect"
             lines.append("Run %s (%s) %s: %s settles it." % (name, r["step"]["id"], why, data["owner"]))
-        elif r["verdict"] == "open" and r["limits"].get("may"):
+        elif r["verdict"] == "open" and runs.may_act(r):
             lines.append("Run %s (%s) is in progress." % (name, r["step"]["id"]))
     return {"unsettled": waits, "motto": track["motto"], "open_records": still, "by_stage": {n: by_stage(track, data["audiences"][n]["records"]) for n in names}, "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
 

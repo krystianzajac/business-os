@@ -47,17 +47,24 @@ def limits_of(data, audience, step):
     return limits
 
 
-def authority(data, audience, step, today):
-    """In words, from the sheet: what this run may do. The attached skills are parts of longer texts, so this says it."""
+def draft_only(data, audience, step, today):
+    """Why a run of this step may not act on this day, or None where the start sheet lets it."""
     sheet, name, limits = data["sheet"], step["skill"]["name"], limits_of(data, audience, step)
     end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date, default=None)
-    why = ("this step needs no start sheet" if not step["needs_sheet"] else
+    return ("this step needs no start sheet" if not step["needs_sheet"] else
            "there is no start sheet" if not sheet else
            "the time allowed ended on %s" % end if today > as_date(end) else
            "the start sheet does not name the skill %s" % name if name not in sheet["skills"] else
            "the start sheet allows no action" if not sheet["may"] else None)
+
+
+def authority(data, audience, step, today):
+    """In words, from the sheet: what this run may do. The attached skills are parts of longer texts, so this says it."""
+    why = draft_only(data, audience, step, today)
     if why:
         return "Draft only: %s. This run sends, publishes and spends nothing, whatever a skill below says." % why
+    sheet, limits = data["sheet"], limits_of(data, audience, step)
+    end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date)
     said = ["This run may: %s." % ", ".join(sheet["may"]),
             "Everything else a skill below tells you to do, switching an ad on or spending included, is draft only.",
             "Writing and sending are two jobs: %s." % ("send what you write yourself, inside these limits, once the verifier has checked it against the sheet" if "send" in sheet["may"]
@@ -185,7 +192,7 @@ def cmd_start(args):
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
-                   "limits": pack["limits"], "day": today.isoformat(), "start": now(), "end": None, "result": None, "checks": [], "effects": [], "verdict": "open"}
+                   "limits": pack["limits"], "may_act": draft_only(data, audience, step, today) is None, "day": today.isoformat(), "start": now(), "end": None, "result": None, "checks": [], "effects": [], "verdict": "open"}
         receipt_path(args.file, run).parent.mkdir(exist_ok=True)
         save_receipt(receipt_path(args.file, run), receipt)
     return dict(pack, run=run), "RUN %s\n%s" % (run, json.dumps(pack, indent=1, ensure_ascii=False))
@@ -264,10 +271,19 @@ def reported(output):
     return kept
 
 
+def may_act(receipt):
+    """Decided once, at the start. A receipt from before that value says it by its frozen limits."""
+    return receipt.get("may_act", bool(receipt["limits"].get("may")))
+
+
 def unsettled(receipt, today):
-    """Waits for the owner: an unclear effect, a run ended without a result that could act, or one left open since an earlier day."""
-    left = receipt["verdict"] == "open" and receipt["limits"].get("may") and (receipt.get("day") or receipt["start"][:10]) < today.isoformat()
-    return "settled" not in receipt and bool(receipt.get("unsettled") or left)
+    """Waits for the owner, by what the receipt holds: an unclear effect, a run ended without a result that could act,
+    or one left open since an earlier day."""
+    if "settled" in receipt:
+        return False
+    if receipt["verdict"] != "open":
+        return any(map(fault, receipt["effects"])) or receipt["result"] is None and may_act(receipt)
+    return may_act(receipt) and (receipt.get("day") or receipt["start"][:10]) < today.isoformat()
 
 
 def receipts(file, limit, but=None):
@@ -321,6 +337,8 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
     if not step["needs_sheet"]:
         add("effect:allowed", "failed", "this step needs no start sheet, so it may send, publish and spend nothing")
         return checks
+    if not may_act(receipt):
+        add("effect:may_act", "failed", "this run was draft only at its start")
     sheet, now = data["sheet"], limits_of(data, receipt["audience"], step)
     both = (frozen, now)
     add("effect:skill", "passed" if sheet and step["skill"]["name"] in sheet["skills"] else "failed", "the start sheet names the skill")
@@ -411,10 +429,11 @@ def cmd_end(args):
             raise Refused("--reason says why the run is over")
         receipt.update(end=now(), day=t.day(args, data).isoformat(), verdict="not_proven",
                        checks=[{"rule": "run:ended", "outcome": "not_run", "why": args.reason}])
-        if receipt["limits"].get("may"):
-            receipt["unsettled"] = True
+        waits = may_act(receipt)
+        if waits:
+            receipt["unsettled"] = True  # for a reader; unsettled() goes by what the receipt holds
         save_receipt(path, receipt)
-    return receipt, "Run %s ended with no result: %s.%s" % (args.run_id, args.reason, " %s settles it." % data["owner"] if "unsettled" in receipt else ""), 0
+    return receipt, "Run %s ended with no result: %s.%s" % (args.run_id, args.reason, " %s settles it." % data["owner"] if waits else ""), 0
 
 
 def cmd_settle(args):
@@ -427,7 +446,7 @@ def cmd_settle(args):
             raise Refused("only %s settles a run" % data["owner"])
         if "settled" in receipt:
             raise Refused("run %s is already settled" % args.run_id)
-        if not (still_open or receipt.get("unsettled")):
+        if not (still_open or unsettled(receipt, t.day(args, data))):
             raise Refused("run %s is not unsettled: there is nothing to settle" % args.run_id)
         effects = t.read_json(args.effects, track["limits"]["result"], "the effects")
         if not isinstance(effects, list):

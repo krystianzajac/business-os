@@ -746,6 +746,77 @@ class Settling(Acting):
         self.assertEqual(self.run_cli("finish", run, self.json_file({}), self.file)[0], 1)
         self.refused("closed as not proven", "end", run, self.file, "--reason", "again")
 
+    def waiting(self, today="2027-01-02"):
+        return json.loads(self.ok("status", self.file, "--json", today=today))["unsettled"]
+
+    def test_a_receipt_with_an_old_marker_is_unclear_by_what_it_holds(self):
+        self.fresh(per_day=5)
+        receipt, _ = self.report(self.effect())
+        path = self.file.parent / "receipts" / (receipt["run"] + ".json")
+        receipt["effects"] = [{"kind": "send", "what": "mail", "record": "log", "unresolved": ["count"]}]
+        receipt["verdict"] = "failed"
+        receipt.pop("unsettled", None)
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.assertEqual(self.waiting(), [receipt["run"]])
+        five, bad = self.report(dict(self.effect(), count=5))
+        self.assertEqual((five["verdict"], bad), ("not_proven", {"effect:settled"}))
+        shutil.rmtree(path.parent)
+        path.parent.mkdir()
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.settled(receipt["run"], [dict(self.effect(), count=2)])
+        self.assertEqual(self.report(dict(self.effect(), count=3))[0]["verdict"], "passed")
+        self.assertEqual(self.report(self.effect())[1], {"effect:per_day"})
+
+    def draft_only(self, reason):
+        """A business and a day on which authority() says draft only, for this reason."""
+        self.fresh()
+        step, day = "tactics", "2027-01-02"
+        if reason == "no sheet needed":
+            step = "price"
+        elif reason == "no action allowed":
+            self.sheet(self.file)
+        elif reason == "skill not named":
+            self.sheet(self.file, "send", skill="brief-and-scope")
+        elif reason == "time ended by the sheet":
+            day = "2027-05-01"
+        elif reason == "time ended by the strategy":
+            day = "2027-03-15"
+        else:
+            data = load(self.file)
+            data["sheet"] = None
+            self.file.write_text(json.dumps(data), encoding="utf-8")
+        said = json.loads(self.ok("pack", step, self.file, "--json", today=day))["authority"]
+        self.assertTrue(said.startswith("Draft only"), (reason, said))
+        return step, day
+
+    def test_a_run_that_was_draft_only_at_its_start_never_waits_for_the_owner(self):
+        start = ("--agent", "helper", "--model", "m", "--json")
+        for reason in ("no sheet", "time ended by the sheet", "skill not named"):  # these do not start at all
+            with self.subTest(reason):
+                step, day = self.draft_only(reason)
+                self.assertEqual(self.run_cli("start", step, self.file, *start, today=day)[0], 1)
+                self.assertEqual(self.waiting("2027-06-01"), [])
+        for reason in ("no sheet needed", "time ended by the strategy", "no action allowed"):
+            for ended in (True, False):
+                with self.subTest(reason, ended=ended):
+                    step, day = self.draft_only(reason)
+                    receipt = json.loads(self.ok("start", step, self.file, *start, today=day))
+                    if ended:
+                        closed = json.loads(self.ok("end", receipt["run"], self.file, "--reason", "stopped", "--json", today=day))
+                        self.assertNotIn("unsettled", closed)
+                    self.assertEqual(self.waiting("2027-06-01"), [])
+                    self.assertNotIn("in progress", self.ok("status", self.file, today=day))
+
+    def test_a_run_that_was_draft_only_at_its_start_may_not_act_at_its_finish(self):
+        for reason in ("time ended by the strategy", "no action allowed"):
+            with self.subTest(reason):
+                step, day = self.draft_only(reason)
+                run = self.start_on(day)
+                self.sheet(self.file, "send")
+                _, text = self.run_cli("finish", run, self.json_file({"effects": [self.effect()]}), self.file, "--json", today="2027-01-02")
+                checks = {(c["rule"], c["outcome"]) for c in json.loads(text)["checks"]}
+                self.assertIn(("effect:may_act", "failed"), checks)
+
     def test_a_second_report_for_one_run_is_refused_and_changes_nothing(self):
         self.fresh()
         receipt, _ = self.report(self.effect())

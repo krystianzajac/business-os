@@ -192,6 +192,7 @@
    "type": "array"
   },
   "unsettled": {"type": "boolean"},
+  "may_act": {"type": "boolean"},
   "settled": {
    "type": "object",
    "properties": {

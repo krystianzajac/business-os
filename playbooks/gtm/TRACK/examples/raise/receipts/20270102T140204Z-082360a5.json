@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T132426Z-c33ed299",
+ "run": "20270102T140204Z-082360a5",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
@@ -8,7 +8,7 @@
   "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
  },
  "step": {
-  "id": "investors",
+  "id": "waiting",
   "version": 1
  },
  "agent": {
@@ -16,27 +16,21 @@
   "model": "invented"
  },
  "skill": {
-  "name": "screen-and-enrich-contact-list",
+  "name": "copywriting",
   "version": "v0.1.0-rc.1",
-  "sha256": "eca4c98cc83c02abdf919edacc13322d626102a57d0455cd6bda3441cb2fd699"
+  "sha256": "a9f41d324c5742435eeaecac10b3080ce4f586a8bd09e0fcd5fbb7a7a083b446"
  },
  "files": [
   {
-   "path": "repo:recipes/screen-and-enrich-contact-list/RECIPE.md",
-   "sha256": "64ec7f3da319c872ac1e0a12623f27e62c8cc180383004165aff47f11a20bf76"
+   "path": "repo:recipes/copywriting/RECIPE.md",
+   "sha256": "291d857d35eb859c3a5b5d4dfd0de1c9043fec86c906b7009d315bba807843fa"
+  },
+  {
+   "path": "repo:recipes/keep-every-promise/RECIPE.md",
+   "sha256": "f65de24d6c80490b76dc7a187e1a8eced8211d5e5184518330da6c0fa831c563"
   }
  ],
  "answers": [
-  {
-   "id": "investors.if_no",
-   "version": 1,
-   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
-  },
-  {
-   "id": "investors.if_over",
-   "version": 1,
-   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
-  },
   {
    "id": "round.documents",
    "version": 1,
@@ -70,22 +64,30 @@
   {
    "id": "story.facts",
    "version": 4,
-   "sha256": "626549791ffbce560ded41a3ac4514c270cf083810bfa6dbd997adfb4e8664fd"
+   "sha256": "c432dfbdc66654c4f436e2cf8f6d22678027c1d48f7900c0f6f93a8b4ba23628"
   },
   {
    "id": "story.hard",
    "version": 1,
-   "sha256": "73e2dc1ba5002af9dcdf7341d3e55bbb62c2a52301242d722c033cab44cb2f69"
+   "sha256": "0da7ed1fab842cc19525379d619af2e2a8d97c0a8fabf92e8b526f9058b62b1e"
   }
  ],
- "limits": {},
- "may_act": false,
+ "limits": {
+  "may": [
+   "send",
+   "answer"
+  ],
+  "money_cap": null,
+  "per_day": 10,
+  "expires": "2027-03-31"
+ },
+ "may_act": true,
  "day": "2027-01-04",
- "start": "2027-01-02T13:24:26Z",
- "end": "2027-01-02T13:24:26Z",
+ "start": "2027-01-02T14:02:04Z",
+ "end": "2027-01-02T14:02:04Z",
  "result": {
-  "path": "receipts/20270102T132426Z-c33ed299.output.json",
-  "sha256": "f55aa57ae24d2b5d768b7f6ad11c8b442898a1d192d94539f29392dc7f05a796"
+  "path": "receipts/20270102T140204Z-082360a5.output.json",
+  "sha256": "1c717a0c092be944176d58e8c9548ac05c2f6a245cc39d7609aebad5b8307d4d"
  },
  "checks": [
   {
@@ -94,7 +96,7 @@
    "why": "fits"
   },
   {
-   "rule": "output:investors.list",
+   "rule": "output:waiting.questions",
    "outcome": "passed",
    "why": "fits"
   },
@@ -104,46 +106,53 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:investors.list",
+   "rule": "answered:waiting.questions",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:investors.if_no",
+   "rule": "waiting.r1",
    "outcome": "passed",
-   "why": "answered"
+   "why": "Nobody is waiting for an answer from us."
   },
   {
-   "rule": "answered:investors.if_over",
+   "rule": "waiting.r2",
    "outcome": "passed",
-   "why": "answered"
+   "why": "The oldest question is at the top."
   },
   {
-   "rule": "investors.r1",
+   "rule": "waiting.r3",
    "outcome": "passed",
-   "why": "Somebody is on the list."
+   "why": "Each question says when, who, what, and whether its answer changes what others may be told."
   },
   {
-   "rule": "investors.r2",
+   "rule": "waiting.r4",
    "outcome": "passed",
-   "why": "Each one has a name, how close they are, an amount and a basis."
+   "why": "Each answered question has the answer and the day."
   },
   {
-   "rule": "investors.r3",
+   "rule": "effect:skill",
    "outcome": "passed",
-   "why": "Each person is listed once."
+   "why": "the start sheet names the skill"
   },
   {
-   "rule": "investors.r4",
+   "rule": "effect:in_time",
    "outcome": "passed",
-   "why": "People already inside come first, then warm, then new."
+   "why": "nothing is done after the end date"
   },
   {
-   "rule": "investors.r5",
+   "rule": "effect:allowed",
    "outcome": "passed",
-   "why": "Signed money and the rest of the list add up to the target or more."
+   "why": "the start sheet allows answer"
   }
  ],
- "effects": [],
+ "effects": [
+  {
+   "kind": "answer",
+   "what": "two answers to investor questions",
+   "count": 2,
+   "record": "sent folder, 4 January"
+  }
+ ],
  "verdict": "passed"
 }

@@ -134,7 +134,7 @@
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/receipt.schema.json",
-   "sha256": "5c0080355ec29b0ebfcea42532ce7dae88d65712458b95ef4dbe9623a65415f3"
+   "sha256": "e3367cc376068ecfd25ee91c539bcdb4dfddab126f2b11f18dc161c23bdeaafe"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/record.schema.json",

@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T132425Z-f30e9088",
+ "run": "20270102T140204Z-c955c469",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
@@ -8,7 +8,7 @@
   "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
  },
  "step": {
-  "id": "round",
+  "id": "scoreboard",
   "version": 1
  },
  "agent": {
@@ -16,14 +16,14 @@
   "model": "invented"
  },
  "skill": {
-  "name": "brief-and-scope",
-  "version": "v0.2.0-rc.1",
-  "sha256": "132e61461371a4dc2ca873e1eaf09f5dc28944d9f6e202ce49310734c4770afa"
+  "name": "kpi-dashboard-and-review",
+  "version": "v0.1.0-rc.1",
+  "sha256": "0ee1a748a389bab30d2f73aaf7d76324184816e420244d5b6b9252a662b396a3"
  },
  "files": [
   {
-   "path": "repo:recipes/brief-and-scope/RECIPE.md",
-   "sha256": "bd46d2170032ffc349e57dd069b4bca032e015cbbaf037483e9e11b6b5be2918"
+   "path": "repo:recipes/kpi-dashboard-and-review/RECIPE.md",
+   "sha256": "dc342417b7b68e6f9231cff196afb519f91d4dc61d127bb2fac790a7f3c82d7d"
   }
  ],
  "answers": [
@@ -51,20 +51,30 @@
    "id": "round.valuation",
    "version": 1,
    "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
+  },
+  {
+   "id": "scoreboard.day7",
+   "version": 1,
+   "sha256": "b889f0d3279d2257ba7c5e7001845aedd4a80068b1eb407dfe6b6bc9e6d530ad"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T13:24:25Z",
- "end": "2027-01-02T13:24:25Z",
+ "start": "2027-01-02T14:02:04Z",
+ "end": "2027-01-02T14:02:04Z",
  "result": {
-  "path": "receipts/20270102T132425Z-f30e9088.output.json",
-  "sha256": "30cc94ca9f57cdd903181fbf31f3fa1b19ba6a7620c8b3b330f20bda628d11a4"
+  "path": "receipts/20270102T140204Z-c955c469.output.json",
+  "sha256": "3f11041fb0f623ab063b8de644ab99eeb9de7acfae658c25e29bc90140300622"
  },
  "checks": [
   {
    "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:scoreboard.waits_for",
    "outcome": "passed",
    "why": "fits"
   },
@@ -74,44 +84,29 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:round.target",
+   "rule": "answered:scoreboard.waits_for",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:round.maximum",
+   "rule": "answered:scoreboard.day7",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:round.minimum",
+   "rule": "scoreboard.r3",
    "outcome": "passed",
-   "why": "answered"
+   "why": "Every open investor has a next step and a day."
   },
   {
-   "rule": "answered:round.valuation",
+   "rule": "scoreboard.r6",
    "outcome": "passed",
-   "why": "answered"
+   "why": "What happens 7 days after your first ask is decided."
   },
   {
-   "rule": "answered:round.documents",
+   "rule": "scoreboard.r7",
    "outcome": "passed",
-   "why": "answered"
-  },
-  {
-   "rule": "round.r1",
-   "outcome": "passed",
-   "why": "The maximum is not under the target."
-  },
-  {
-   "rule": "round.r2",
-   "outcome": "passed",
-   "why": "The target is not under the minimum."
-  },
-  {
-   "rule": "round.r4",
-   "outcome": "passed",
-   "why": "You have looked at what the documents allow."
+   "why": "Money received says where it was seen, with the reference and the day."
   }
  ],
  "effects": [],

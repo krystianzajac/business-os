@@ -993,7 +993,7 @@ class OneFault(Case):
                 self.assertEqual(receipt["verdict"], "failed" if bad else "not_proven")
                 for text in (file.read_text(encoding="utf-8"), json.dumps(receipt), (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8"), said):
                     self.assertNotRegex(text, r"(?i)\bines\b")
-                self.assertEqual([(e["kind"], e.get("count")) for e in receipt["effects"]], [("send", -1 if bad else 2)])
+                self.assertEqual([(e.get("kind"), e.get("count")) for e in receipt["effects"]], [(None, None) if bad else ("send", 2)])
                 self.assertNotEqual(self.states(file)["ask"], "in_progress")
                 self.assertNotIn("other effects", self.run_cli("finish", run["run"], path, file)[1])
 
@@ -1004,18 +1004,34 @@ class OneFault(Case):
         self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
         return file, run, file.parent / "receipts" / (run["run"] + ".json")
 
-    def test_a_report_that_was_not_whole_stays_so_and_the_owner_can_settle_it(self):
+    def test_nothing_of_a_report_that_did_not_pass_is_kept_and_the_owner_can_settle_it(self):
         whole = {"kind": "send", "what": "to Ines Marr", "record": "mail to Ines", "count": 1, "amount": None}
-        for lacks in ("record", "what", "count", "kind"):
-            with self.subTest(lacks):
+        reports = {"no " + key: [{k: v for k, v in whole.items() if k != key}] for key in ("record", "what", "count", "kind")}
+        reports.update({"a string holding a whole effect": [json.dumps(whole)], "a count too big": [dict(whole, count=2 ** 53 + 1)],
+                        "a negative number": [dict(whole, count=-3)], "a fraction": [dict(whole, count=1.5)], "a list": [["Ines", whole]],
+                        "null": [None], "a nested object": [dict(whole, count={"of": "Ines"})], "a sum too big": [dict(whole, amount={"amount": 2 ** 53 + 1, "currency": "GBP"})],
+                        "effects is an object": {"Ines": whole}, "effects is one effect": whole, "effects is words": "told Ines", "effects is null": None})
+        for label, effects in reports.items():
+            with self.subTest(label):
                 file, run, path = self.open_then_forgotten()
-                out = {"answers": {}, "effects": [{k: v for k, v in whole.items() if k != lacks}]}
-                self.run_cli("finish", run["run"], self.json_file(out, "out.json"), file)
-                self.assertTrue(runs.unsettled(load(path), DAY))
-                self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                out = self.json_file({"answers": {}, "effects": effects}, "out.json")
+                said = self.run_cli("finish", run["run"], out, file)[1]
+                self.assertIn("could not be read, please say what happened", said)
+                receipt = load(path)  # reopened
+                self.assertEqual((receipt["effects"], receipt["verdict"] == "open", runs.unsettled(receipt, DAY)), ([{"unreadable": True}], False, True))
+                for text in (path.read_text(encoding="utf-8"), (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8")):
+                    self.assertNotIn("Ines", text)
+                self.assertNotIn("other effects", self.run_cli("finish", run["run"], out, file)[1])
                 self.ok("settle", run["run"], self.json_file([whole], "effects.json"), file, "--by", OWNER)
-                self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
                 self.assertEqual([(e["kind"], e["count"]) for e in load(path)["settled"]["effects"]], [("send", 1)])
+
+    def test_nothing_is_written_where_the_receipt_could_not_be(self):
+        file, run, path = self.open_then_forgotten()
+        before = file.read_bytes(), path.read_bytes()
+        with mock.patch.object(runs, "sealed", side_effect=runs.Refused("receipt: no")):
+            self.refused("receipt: no", "finish", run["run"], self.json_file({"answers": {}, "effects": []}, "out.json"), file)
+        self.assertEqual((file.read_bytes(), path.read_bytes()), before)
+        self.assertFalse((path.parent / (run["run"] + ".output.json")).exists())
 
     def test_however_an_erased_run_is_closed_no_words_are_kept(self):
         effect = {"kind": "send", "what": "to Ines Marr", "record": "mail to Ines", "count": 3, "amount": None}

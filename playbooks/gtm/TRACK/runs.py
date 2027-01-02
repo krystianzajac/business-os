@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 from pathlib import Path
 
 import track as t
@@ -256,7 +257,13 @@ def load_receipt(file, run, limit):
 
 
 def save_receipt(path, receipt):
-    """The one way a receipt is written, by whichever command. Of a run that was not closed for good when somebody was
+    """The one way a receipt is written, by whichever command."""
+    sealed(receipt)
+    t.write(path, receipt)
+
+
+def sealed(receipt):
+    """The receipt as it may be written, refused here if it may not be: to be asked before anything else is written. Of a run that was not closed for good when somebody was
     forgotten, no words are kept: not what it said it did, nor why it ended, nor what the owner said happened."""
     if receipt.get("erased_meanwhile"):
         receipt["effects"] = wordless(receipt["run"], receipt.get("effects", []))
@@ -266,7 +273,6 @@ def save_receipt(path, receipt):
                              for c in receipt.get("checks", [])]
     portable(receipt, "receipt")
     shape(receipt, t.schema("receipt"), "receipt")
-    t.write(path, receipt)
 
 
 def now():
@@ -351,35 +357,23 @@ def forget_in_open_runs(track, data, folder):
         save_receipt(path, receipt)
 
 
+# what an erased run's receipt holds for an effect that did not pass its check: nothing of the report, and never a valid effect
+UNREADABLE = {"unreadable": True}
+
+
 def wordless(run, effects):
-    """What is kept of what was done, by a run's report or the owner's word, where somebody has been forgotten meanwhile: the
-    kind, the number and the sum. The words, the record's reference too, may name them. What was whole stays whole and what
-    was not stays not: words are put in the place of words only where the report passed its check."""
-    out = []
-    for n, effect in enumerate(effects, 1):
-        if isinstance(effect, str):
-            try:
-                effect = json.loads(effect, parse_float=Sent)
-            except ValueError:
-                pass
-        effect = effect if isinstance(effect, dict) else {}
-        kept = {} if fault(effect) else {"what": "words not kept: somebody was forgotten", "record": "run %s, effect %d" % (run, n)}
-        if effect.get("kind") in KINDS:
-            kept["kind"] = effect["kind"]
-        if type(effect.get("count")) is int:
-            kept["count"] = effect["count"]
-        if is_money(effect.get("amount")) and re.fullmatch("[A-Z]{3}", effect["amount"]["currency"]):
-            kept["amount"] = {k: effect["amount"][k] for k in ("amount", "currency")}
-        out.append(kept)
-    return out
+    """Where somebody has been forgotten meanwhile: of an effect that passes its check as it came, the kind, the number and
+    the sum are kept, and no words, as the record's reference too may name them. Of any other, nothing is kept."""
+    return [dict({k: e[k] for k in ("kind", "count", "amount") if k in e}, what="words not kept: somebody was forgotten",
+                 record="run %s, effect %d" % (run, n)) if not fault(e) else dict(UNREADABLE) for n, e in enumerate(effects, 1)]
 
 
 def nameless(receipt, output):
     """The output of a run that was open when somebody was forgotten: its effects without words, and nothing else."""
     if isinstance(output, dict) and "effects" not in output:
         return {}
-    items = output["effects"] if isinstance(output, dict) else output
-    return {"effects": wordless(receipt["run"], items if isinstance(items, list) else [items])}
+    items = output["effects"] if isinstance(output, dict) else None
+    return {"effects": wordless(receipt["run"], items) if isinstance(items, list) else [dict(UNREADABLE)]}
 
 
 def since_start(track, data, receipt, mine, handed_in):
@@ -689,7 +683,8 @@ def cmd_finish(args):
         forgot = receipt.get("erased_meanwhile")
         if forgot:
             # its answers are not taken; what it says it did is checked as it came and kept without words
-            output = ({k: v for k, v in output.items() if k == "effects"}) if isinstance(output, dict) else {"effects": [output]}
+            listed = isinstance(output, dict) and isinstance(output.get("effects", []), list)
+            output = {k: v for k, v in output.items() if k == "effects"} if listed else nameless(receipt, output)
             raw = (json.dumps(nameless(receipt, output), ensure_ascii=False, indent=1) + "\n").encode()
         reported_output = json.loads(json.dumps(output))
         seen = t.view(data, audience)
@@ -728,15 +723,18 @@ def cmd_finish(args):
         outcomes = {c["outcome"] for c in checks}
         verdict = "failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed_with_waivers" if "waived" in outcomes else "passed"
         copy = receipt_path(args.file, args.run_id, ".output.json")
-        copy.write_bytes(raw)
         receipt.pop("given", None)  # it was for this comparison only
         receipt.update(end=now(), result={"path": "receipts/" + copy.name, "sha256": sha(raw)}, checks=checks, effects=effects, verdict=verdict)
+        sealed(receipt)  # nothing is written where the receipt could not be
+        copy.write_bytes(raw)
         if verdict != "failed":
             t.save(track, args.file, merged)
         save_receipt(path, receipt)
     text = "%s\nRun %s: %s." % (t.table(checks), args.run_id, verdict.replace("_", " "))
     if receipt.get("erased_meanwhile"):
         text += " Nothing of its answers was taken over, because somebody was forgotten in the meantime: start the step again."
+        if UNREADABLE in receipt["effects"]:
+            text += " This report could not be read, please say what happened: python3 -I TRACK/track.py settle %s effects.json %s --by \"your name\"" % (args.run_id, shlex.quote(args.file))
     return receipt, text, 0 if verdict.startswith("passed") else 1
 
 

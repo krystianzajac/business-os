@@ -8,6 +8,7 @@ import datetime
 import io
 import hashlib
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -199,6 +200,27 @@ class Commands(Case):
         self.assertEqual({r["waiting_for"] for r in out["audiences"]["main"][1:]}, {None})
         self.refused("needs buyer", "start", "journey", file, "--agent", "helper", "--model", "m")
         self.refused("is not ready", "confirm", "journey", file, "--by", "Sam")
+
+    def test_the_walk_through_in_the_readme_runs(self):
+        text = (TRACK / "README.md").read_text(encoding="utf-8").split("\n## A run\n", 1)[1]
+        lines = text.split("\n```\n", 2)[1].splitlines()
+        self.assertTrue(lines[0].startswith("TRACK="))
+        run = None
+        for line in lines[1:]:
+            with self.subTest(line):
+                words = [word.replace("$TRACK", str(TRACK)) for word in shlex.split(line)]
+                if words[0] == "cp":
+                    shutil.copy(words[1], self.tmp / words[2])
+                elif words[0] == "echo":
+                    (self.tmp / words[3]).write_text(words[1], encoding="utf-8")
+                else:
+                    self.assertEqual(words[:2], ["python3", "-I"])
+                    words = [run if word == "RUN" else word for word in words[2:]]
+                    done = subprocess.run([sys.executable, "-I", "-B", *words, "--today", DAY.isoformat()],
+                                          cwd=self.tmp, capture_output=True, text=True)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    if "start" in words:
+                        run = done.stdout.split()[1]
 
     def test_the_examples_are_confirmed_and_their_receipts_passed(self):
         for example in ("path-a", "path-c"):

@@ -6,19 +6,24 @@ Seven steps: buyer, journey, offer, price, strategy, tactics, scoreboard. `track
 
 ## A run
 
+Run this in an empty folder, with `TRACK` set to where this folder is. It takes the first step for an invented business; `output.json`, what an agent hands back, is copied from the example.
+
 ```
-python3 -I track.py init answers.json --business "Redfern" --owner "Sam Okafor" --path A
-python3 -I track.py status answers.json
-python3 -I track.py sheet answers.json --by "Sam Okafor" --expires 2027-04-02 --skill ideal-customer-profile --may send --money-cap 30000 --per-day 20
-python3 -I track.py answer owner.json answers.json --by "Sam Okafor"
-python3 -I track.py start buyer answers.json --agent helper --model NAME
-python3 -I track.py finish RUN output.json answers.json
-python3 -I track.py confirm buyer answers.json --by "Sam Okafor"
-python3 -I track.py verify RUN answers.json
-python3 -I track.py event refusal answers.json
+TRACK=/path/to/business-os/playbooks/gtm/TRACK
+python3 -I "$TRACK/track.py" init answers.json --business "Redfern" --owner "Sam Okafor" --path A
+python3 -I "$TRACK/track.py" status answers.json
+python3 -I "$TRACK/track.py" sheet answers.json --by "Sam Okafor" --expires 2027-04-02 --skill copywriting --may send --money-cap 30000 --per-day 20
+echo '{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}, "buyer.turn_away": {"value": "One-off call-outs from homes"}}' > owner.json
+python3 -I "$TRACK/track.py" answer owner.json answers.json --by "Sam Okafor"
+python3 -I "$TRACK/track.py" start buyer answers.json --agent helper --model NAME
+cp "$TRACK/examples/path-a/receipts/20270102T011831Z-be93b677.output.json" output.json
+python3 -I "$TRACK/track.py" finish RUN output.json answers.json
+python3 -I "$TRACK/track.py" confirm buyer answers.json --by "Sam Okafor"
+python3 -I "$TRACK/track.py" verify RUN answers.json
+python3 -I "$TRACK/track.py" event refusal answers.json
 ```
 
-`owner.json` is `{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}}`: money is in the smallest unit. A step marked `needs_sheet: false` sends, publishes and spends nothing: it starts without the sheet, and any such effect fails its run. The other steps need an approved sheet. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record.
+`RUN` is the id that `start` prints. `owner.json` holds the owner's own answers; money is in the smallest unit. The sheet names `copywriting`, the skill of the one step that needs a sheet, tactics. A step marked `needs_sheet: false` sends, publishes and spends nothing: it starts without the sheet, and any such effect fails its run. The other steps need an approved sheet. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record.
 
 Also: `check STEP`, `audience ID` for another kind of buyer, `waive RULE --reason` for the owner, `skill STEP`, `version`, and `--json` on any command. `examples/path-a` and `examples/path-c` are invented businesses taken through all seven steps; `examples/broken` holds files that are refused.
 

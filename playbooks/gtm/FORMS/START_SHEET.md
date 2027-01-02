@@ -37,9 +37,11 @@ The one approval for [FIRST_CUSTOMERS.md](../FIRST_CUSTOMERS.md). Copy into your
 | Money | £300 search ads, ends 28 February, at most £200 an order, 7 days |
 | Capacity | 3 new contracts a week |
 | The agent may | Answer enquiries, send email, publish the offer page, run search ads; email tool, website, ad account |
-| Skills it may run | ideal-customer-profile, customer-journey-map, offer-and-landing-page, search-ads-that-bring-buyers |
+| Skills it may run | ideal-customer-profile, customer-journey-map, offer-and-landing-page, search-ads-that-bring-buyers, copywriting |
 | Stays with a person | Messages to the owner's contacts; visits |
-| Wording, publishing, sending and spending | Yes, yes, yes |
+| Yes to the wording | Yes |
+| Yes to publishing | Yes |
+| Yes to sending and spending | Yes |
 | Approved | Sam Okafor, 4 January, expires 4 April |
 
 ## Filled example, path C (invented)
@@ -57,7 +59,9 @@ The one approval for [FIRST_CUSTOMERS.md](../FIRST_CUSTOMERS.md). Copy into your
 | Money | £250 search ads and marketplace fees, ends 28 February, at most £12 an order, 7 days |
 | Capacity | 60 orders a week |
 | The agent may | Edit the product page, list on one marketplace, run search ads, send sign-up emails, answer buyers |
-| Skills it may run | ideal-customer-profile, customer-journey-map, offer-and-landing-page, search-ads-that-bring-buyers, email-from-sign-up-to-sale |
+| Skills it may run | ideal-customer-profile, customer-journey-map, offer-and-landing-page, search-ads-that-bring-buyers, email-from-sign-up-to-sale, copywriting |
 | Stays with a person | Packing, posting and refunds above one order |
-| Wording, publishing, sending and spending | Yes, yes, yes |
+| Yes to the wording | Yes |
+| Yes to publishing | Yes |
+| Yes to sending and spending | Yes |
 | Approved | Jo Reid, 4 January, expires 4 April |

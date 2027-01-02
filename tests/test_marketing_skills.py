@@ -23,8 +23,7 @@ IDS = (
 FOUNDATION = ("ideal-customer-profile", "customer-journey-map")
 PROOF = "offer-and-landing-page"
 PROOF_POINTERS = ("customer-journey-map", "email-from-sign-up-to-sale")
-# How a young business gets proof and shows it. What counts as proof is the business owner's choice, so the recipes
-# carry no definition, no caution and no link to a regulator.
+# How a young business gets proof and shows it.
 PROOF_MARKS = ("## Early proof", "Own use and demonstration", "Friends and family", "First users", "Own score, 0 to 5",
                "Public reviews", "Named cases", "How happy are you with it, 0 to 5?", "What nearly stopped you?")
 # Time is work in each skill, not only a slogan: the line that makes it so.

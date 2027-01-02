@@ -26,7 +26,7 @@ Wording, publishing, and sending or spending each get a yes: the one approval, a
 - Log every action; never retry an unknown result blind.
 - **Stop a channel** and tell the owner on a complaint, a spam report, 3 bounces in 100, a reached cap or full capacity.
 
-The owner sends only to people who know the owner.
+Only the owner sends to people who know the owner.
 
 ## Contact and selling rules (UK)
 

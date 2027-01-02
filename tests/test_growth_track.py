@@ -6,6 +6,7 @@ import contextlib
 import copy
 import datetime
 import io
+import hashlib
 import json
 import shutil
 import subprocess
@@ -153,6 +154,17 @@ class Rules(Case):
         track.check_records(self.track, records["records"])
         self.assertEqual(track.counted(self.track, records["records"]), records["counted"])
         self.assertEqual(track.record_rows(self.track, records["records"]), records["rows"])
+
+    def test_the_fingerprints_match_the_files(self):
+        hashes = load(TRACK / "vectors/hashes.json")
+        self.assertTrue(hashes["files"] and hashes["skill_bundles"])
+        for item in hashes["files"]:
+            with self.subTest(item["path"]):
+                self.assertEqual(hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest(), item["sha256"])
+        steps = {step["id"]: step for step in self.track["steps"]}
+        for item in hashes["skill_bundles"]:
+            with self.subTest(item["step"]):
+                self.assertEqual(runs.skill_bundle(steps[item["step"]])["sha256"], item["sha256"])
 
     def test_each_broken_example_is_refused_for_its_own_reason(self):
         expected = load(TRACK / "examples/broken/expected.json")

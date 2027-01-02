@@ -8,7 +8,7 @@
 | Checked by | missing |
 | Record | missing |
 | Status | draft-only |
-| Owner, approver | The brand owner chooses the site and approves the message and each list; the privacy owner confirms who may be contacted; Customer experience confirms open problems |
+| Owner, approver | The brand owner chooses the site and the friends and family setting, and approves the message and each list; the privacy owner confirms who may be contacted; Customer experience confirms open problems |
 | Capabilities | Read access to the sales, suppression and case records; `workspace.write` for the list; `message.draft` only |
 | Policy pins | The adopter's contact rules and suppression list; [recipe contract](../recipe-contract/CONTRACT.md) v0.1 |
 
@@ -30,14 +30,16 @@ Read on 13 December 2026; read them again before the first use. This is not lega
 - **US.** Do not ask only customers you think will be positive, and do not ask people who have not used the product ([FTC guide for marketers](https://www.ftc.gov/business-guidance/resources/soliciting-paying-online-reviews-guide-marketers)). A reward may never depend on whether the review is positive or negative ([16 CFR 465.4](https://www.law.cornell.edu/cfr/text/16/465.4)). Staff, family and friends need a clear disclosure (the same guide).
 - **The review site** has its own rules, and some are stricter. Read them too.
 
-This recipe is stricter than both: no reward at all, and no staff, family or friends.
+This recipe offers no reward and does not ask staff.
+
+**Setting, the owner's choice:** ask friends and family too: yes or no.
 
 ## Steps
 
 1. [agent] List **every** customer with a finished order or job in the period, from the sales record: one row each, with their latest order. Write down the record's own number of customers.
 2. [agent] For each, read three records: may we contact them for this, did they opt out, is a problem open? Write yes, no or unknown. Never guess, and never record a mood, score or likely rating.
 3. [agent] Give one decision; the first that fits wins:
-   - **never:** opted out, contact is not allowed, or the person is staff, family or a friend.
+   - **never:** opted out, contact is not allowed, or the person is staff, or a friend or family member while the setting is no.
    - **done:** already asked within the period.
    - **hold:** any of the three is unknown. Write the date to look again and who will find out.
    - **wait:** a problem is open. Write the day it began and the date to look again. The delay ends when the problem is closed, **whatever the outcome**, or when the owner's longest wait is over, even if the problem is still open. Then the customer is asked like everyone else. Suggested longest wait: 30 days, our starting point, not measured. The pages below do not mention such a wait, so a qualified person confirms this rule before first use.
@@ -61,7 +63,7 @@ Reads from: sales, suppression and case records. Writes to: the list and one dra
 
 ## Private configuration
 
-The site, period, message, owners and lists. Kept by the adopter.
+The site, period, message, friends and family setting, owners and lists. Kept by the adopter.
 
 ## Inputs and provenance
 

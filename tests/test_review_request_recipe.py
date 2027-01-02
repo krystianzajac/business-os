@@ -51,14 +51,28 @@ class Requests(unittest.TestCase):
         self.assertEqual(self.row(ASK, mood="unhappy")[0], 2)       # there is no place for a mood
 
     def test_unknown_means_hold(self):
-        for field in ("contact_allowed", "opted_out", "open_problem", "asked_before", "staff_or_family"):
+        for field in ("contact_allowed", "opted_out", "open_problem", "asked_before", "staff", "friend_or_family"):
             self.refused("the records say 'hold'", self.row(ASK, **{field: "unknown"}))
 
-    def test_an_opt_out_or_staff_is_never_asked(self):
+    def test_an_opt_out_or_a_left_out_person_is_never_asked(self):
         for place in (OPTED_OUT, STAFF):
             self.refused("the records say 'never'", self.row(place, decision="ask"))
         self.refused("the records say 'never'", self.row(ASK, contact_allowed="no"))
         self.refused("the records say 'never'", self.row(HOLD, opted_out="yes"))      # a clear no wins over an unknown
+
+    def test_the_owner_chooses_whether_friends_and_family_are_asked(self):
+        data = copy.deepcopy(DATA)
+        data["ask_friends_and_family"] = "yes"
+        self.refused("the records say 'ask'", self.run_it(data))                    # Customer E is a friend
+        data["customers"][STAFF]["decision"] = "ask"
+        self.assertEqual(self.run_it(data)[0], 0)
+        data["customers"][ASK]["friend_or_family"] = "unknown"                      # no need to know
+        self.assertEqual(self.run_it(data)[0], 0)
+        data["customers"][ASK]["staff"] = "yes"
+        self.refused("the records say 'never'", self.run_it(data))
+        for setting in ("", "maybe", None):
+            self.refused("yes or no", self.run_it({**DATA, "ask_friends_and_family": setting}))
+        self.assertEqual(self.run_it({k: v for k, v in DATA.items() if k != "ask_friends_and_family"})[0], 2)
 
     def test_an_open_problem_delays_and_the_delay_ends(self):
         self.refused("the records say 'wait'", self.row(WAIT, decision="ask"))

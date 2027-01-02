@@ -5,6 +5,8 @@ description: Find what buyers search and ask, publish pages that answer buying q
 
 # Content that gets found
 
+Time kills deals!
+
 **First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
 
 Buyers who did not know you find your answer in search or an AI answer, and some of them buy.
@@ -17,13 +19,13 @@ From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Where to re
 
 ## Steps
 
-1. [agent] **List real questions:** first those whose *Answer* is weak or none, then support messages and search data. Sort: ready to buy, comparing, learning.
+1. [agent] **List real questions:** first those buyers ask just before they buy, then those whose *Answer* is weak or none, then support messages and search data. Sort: ready to buy, comparing, learning.
 2. [agent] **Search each** and read what answers it now. Pick those near a purchase that you can answer better.
 3. [agent] **Plan** one page per question group: address, title, own evidence, next step, who may want to link or share. Improve an existing page before adding one.
 4. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Plan, claims, prices and new contacts are covered by it; ask only if they aren't. First page live the same week.
-5. [agent] **Write** with [copywriting](../copywriting/RECIPE.md): the answer first, your evidence, who wrote it and when, one next step. Never mass-produce near-copies. Keep prices, safety and help open; ask for an email only for a tool or template worth it.
+5. [agent] **Write** with [copywriting](../copywriting/RECIPE.md): the answer first, your evidence, who wrote it and when, one next step. Ask for an email only for a tool or template worth it.
 6. [agent] **Make it findable:** indexable, clear title, linked from related pages, [AI ready website](../ai-ready-website/RECIPE.md). Google's AI answers need [no special file or markup](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
-7. [agent] **Publish and spread:** your list, your channels, and people with a reason to cite it, such as suppliers, trade bodies or local press. Never [buy or trade links](https://developers.google.com/search/docs/essentials/spam-policies).
+7. [agent] **Publish and spread:** your list, your channels, and people with a reason to cite it, such as suppliers, trade bodies or local press.
 8. [agent] **Reuse** each page as an email, short posts and a sales reply.
 9. [agent] **Weekly:** check new pages are indexed and read the numbers; monthly, run the [search visibility report](../monthly-search-visibility-report/RECIPE.md), refresh what slipped, merge overlaps.
 

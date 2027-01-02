@@ -29,8 +29,8 @@ From `ideal-customer-profile`: *Worth*, *Problem in their words*, *Trigger*, *Tu
 ## Steps
 
 1. [agent] **Set the ceiling.** Most you pay for one customer = gross profit per new customer times the share the owner gives up to win one. Most you pay per click = that ceiling times the share of clicks that become customers (start with 2 in 100 until measured).
-2. [agent] **Collect words** from *Problem in their words*, *Trigger*, *What they ask*, emails, call notes, reviews and the keyword planner. If a click costs more than your most, narrow the phrase. Sort by intent: ready to buy (product plus price, supplier, order, near me), comparing (best, against, alternative), learning. Test only the first two.
-3. [agent] **Prove tracking.** Count one real action, a sale or a qualified enquiry, and test it end to end. Feed offline sales back to the account.
+2. [agent] **Collect words** from *Problem in their words*, *Trigger*, *What they ask*, emails, call notes, reviews and the keyword planner. Narrow costly phrases. Sort by intent: ready to buy (product plus price, supplier, order, near me), comparing (best, against, alternative), learning. Test only the first two.
+3. [agent] **Prove tracking.** Count one real action, a sale or a qualified enquiry, and test it end to end. Feed offline sales back. No ad runs to an enquiry route not answered within the hour in working time.
 4. [agent] **Build.** Search network only. One campaign per budget and area, one ad group per need, exact and phrase match. Add broad match only when sales are tracked. Exclude jobs, free, course, what *Turn away* names and what you do not sell, with each plural and variant: [excluded words do not match close variants](https://support.google.com/google-ads/answer/2453972).
 5. [agent] **Write ads** with [copywriting](../copywriting/RECIPE.md): the searched words, the offer, one proof, the action. Pick up the question the searcher is on. Switch automatically written ad text off.
 6. [agent] **Match the page** to the ad: same words, same offer, one next step (`offer-and-landing-page`).
@@ -39,7 +39,6 @@ From `ideal-customer-profile`: *Worth*, *Problem in their words*, *Trigger*, *Tu
 9. [agent] **Launch and read back** every setting.
 10. [agent] **Weekly:** read the real searches and exclude the wasted ones; pause any phrase that spent one ceiling with no customer; change one ad or page element; match enquiries to sales.
 
-The agent does all of it.
 
 ## What you hand over
 
@@ -53,7 +52,7 @@ Weekly: spend | clicks | enquiries | customers | cost per customer | excluded th
 
 Cost per new customer = ad spend divided by new customers from the ads.
 
-- At or under the ceiling: keep, and raise the budget by a fifth at a time inside the approved sum.
+- At or under the ceiling: raise the budget by a fifth at a time.
 - Over it, with customers: fix the weakest step (searches, ad, page) and run one more round inside the approved sum.
 - Three ceilings spent and no customer: stop.
 
@@ -63,7 +62,7 @@ Long sales: use cost per qualified enquiry, ceiling times the share that buy.
 
 **B2B.** Brightwell services office coffee machines. A contract earns £600; a third is £200, the ceiling. One qualified enquiry in four buys: £50 an enquiry. Test £800. Ad group "breakdown": "office coffee machine repair company". Excluded: job, jobs, domestic, manual.
 
-**D2C.** Marrow and Pine sells wool slippers: ceiling £12. At 3 buyers in 100 clicks, a click is worth £0.36, so test "wool slippers with rubber sole", not "slippers".
+**D2C.** Marrow and Pine's ceiling is £12. At 3 buyers in 100 clicks, a click is worth £0.36, so test "wool slippers with rubber sole", not "slippers".
 
 ## Human touchpoints
 
@@ -71,7 +70,7 @@ The start sheet. Ask only for more money, a new claim or price.
 
 ## Authority and limits
 
-The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. 
+The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. The business owner decides which proof to use and how to present it.
 
 ## Chain
 
@@ -83,8 +82,8 @@ Margins, budgets, ceilings, account access and the excluded word list.
 
 ## Acceptance evidence
 
-Every ad group has a page and tracking was tested; weekly spend matches the account and customers match sales.
+Each ad group has a page, tracking is tested, and spend and customers match the records.
 
 ## Evidence level
 
-SPECIFIED. The repository's test checks that the parts are present and the two texts agree. Results are proven only by your own numbers.
+SPECIFIED. The repository's test checks that the parts are present and the two texts agree.

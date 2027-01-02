@@ -4,6 +4,18 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v6.4.1 | 2 January 2027
+##### If you are on 6.4.0
+Nothing changes for the playbook's rules, and an answers file of 6.4.0 opens as it is. If you have erased somebody, run `record erase` for them again with `--yes`: it now finds the spellings it missed, and lists the files that still name them. "Found nowhere" is good news.
+
+##### What is different
+- Erasing a person finds their name however it is written: across a line break, with extra or no-break spaces, with accents typed either way, in escaped text.
+- A name that matches nothing is no longer reported as forgotten: you see the closest names and choose.
+- Erase reads the files again and says where the name still stands.
+
+##### Scripts and example files that changed
+`TRACK/rules.py`, `TRACK/records.py`, `TRACK/runs.py` and `TRACK/track.py`. The release note lists them with their checksums.
+
 #### v6.4.0 | 2 January 2027
 ##### If you are on 6.3.0
 Approvals are unchanged. The paid campaign and creative video routes have new steps. An answers file of 6.3.0 opens as it is.

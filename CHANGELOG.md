@@ -14,7 +14,17 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Product management playbook | 1.2.0 | `product-management-v1.2.0` | 1.1.0 |
 | Hardware and firmware playbook | 0.3.0 | `hardware-firmware-v0.3.0` | 0.2.0 |
 
-## GTM 6.4.0 (prepared, not yet published)
+## GTM 6.4.1 (released 2 January 2027)
+
+**A person you have erased is gone however their name was written.** A name that matches nothing is no longer reported as forgotten.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Universal GTM playbook | 6.4.1 | `gtm-v6.4.1` | 6.4.0 |
+
+Details in the playbook's CHANGELOG.md; the way back is in `docs/release-notes/gtm-v6.4.1.md`.
+
+## GTM 6.4.0 (released 2 January 2027)
 
 **Check your landing page before you pay for visitors.** Also one question, not a form, when you say yes in your own words to six marketing skills.
 

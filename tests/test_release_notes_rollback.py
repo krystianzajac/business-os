@@ -44,8 +44,9 @@ LATER.append(({"gtm": ("6.2.0", "6.1.0")}, ("no longer stops your day", "nothing
 LATER.append(({"coding": ("12.0.0", "11.0.0")}, ("whole way in", "return address", "setting names", "no plugin")))
 LATER.append(({"gtm": ("6.3.0", "6.2.0")}, ("nobody had looked at it", "asks again only when")))
 LATER.append(({"gtm": ("6.4.0", "6.3.0")}, ("before you pay for visitors", "one question")))
+LATER.append(({"gtm": ("6.4.1", "6.4.0")}, ("however it was written", "closest names")))
 # end of the later sets
-SMALLER = ({"coding": "8.8.0"}, {"coding": "9.0.0"}, {"gtm": "5.0.0"}, {"coding": "10.0.0"}, {"coding": "11.0.0"}, {"gtm": "6.0.0"}, {p: "1.8.0" for p in RELEASES if p not in ("coding", "gtm")}, {"customer-experience": "1.9.0", "quality-management": "1.9.0"}, {"gtm": "6.1.0"}, {"gtm": "6.2.0"}, {"coding": "12.0.0"}, {"gtm": "6.3.0"}, {"gtm": "6.4.0"})   # the sets that release only some of the eleven, each declared here in full
+SMALLER = ({"coding": "8.8.0"}, {"coding": "9.0.0"}, {"gtm": "5.0.0"}, {"coding": "10.0.0"}, {"coding": "11.0.0"}, {"gtm": "6.0.0"}, {p: "1.8.0" for p in RELEASES if p not in ("coding", "gtm")}, {"customer-experience": "1.9.0", "quality-management": "1.9.0"}, {"gtm": "6.1.0"}, {"gtm": "6.2.0"}, {"coding": "12.0.0"}, {"gtm": "6.3.0"}, {"gtm": "6.4.0"}, {"gtm": "6.4.1"})   # the sets that release only some of the eleven, each declared here in full
 NEW_IN = tuple(LATER)
 NEWEST_RELEASES = {pid: pair for releases, _ in LATER for pid, pair in releases.items()}   # each package's newest
 

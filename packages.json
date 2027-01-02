@@ -55,7 +55,7 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "6.4.0",
+      "version": "6.4.1",
       "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/gtm",
@@ -120,7 +120,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "17a68aee44bc0efdd71a93563f443cb8f102baa9ef13a23492307fb20a6e0018"
+      "manifest_sha256": "ad07ada773b4eb85626fa48d260f30df3566093cbc6c263de8e12af86b503172"
     },
     {
       "id": "design-kit",

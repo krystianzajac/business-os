@@ -4,15 +4,18 @@ Run: python3 -I -m unittest discover -s tests -p test_raise_track.py
 """
 import copy
 import json
+import os
 import shlex
 import shutil
 import sys
+import unicodedata
 import unittest
 from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_growth_track import DAY, TRACK, Case, load, rules, runs, track  # noqa: E402
+import records  # noqa: E402
 
 OWNER = "Robin Vale"
 HUGE = {"amount": 10 ** 12, "currency": "GBP"}
@@ -1893,6 +1896,218 @@ class OneFault(Case):
                 for q in step["questions"]:
                     if q["required"]:
                         self.assertIn(q.get("fault"), ("line", "step"), q["id"])
+
+
+def nfd(name):
+    return unicodedata.normalize("NFD", name)
+
+
+def escaped(name):
+    return json.dumps(name)[1:-1].replace("/", "\\/")
+
+
+# the ways one name gets written, by people and by programs
+NAMES = ("Zo\u00eb Vantorix", 'Ann "Bo" Quell', "Jo/Sam Trell", "Mirel Quorvane", "Nia O'Brelt", "\uc774\ubbfc \uc218")
+WAYS = {
+    "as typed": str, "capitals": str.upper, "across a line break": lambda n: n.replace(" ", "\n", 1), "two spaces": lambda n: n.replace(" ", "  ", 1),
+    "no-break space": lambda n: n.replace(" ", "\u00a0", 1), "decomposed": nfd, "escaped": escaped, "escaped twice": lambda n: escaped(escaped(n)),
+    "invisible characters": lambda n: n[:2] + "\u200b" + n[2:].replace(" ", "\u00ad ", 1),
+    "typographic marks": lambda n: n.replace("'", "\u2019").replace('"', "\u201c", 1).replace('"', "\u201d", 1),
+}
+
+
+class Names(Case):
+    """A name is the same name however it is written; somebody else's is not."""
+
+    def test_every_way_of_writing_a_name_is_found_and_replaced_where_it_stands(self):
+        for name in NAMES:
+            for way, write in WAYS.items():
+                for stored, typed in ((write(name), name), (name, write(name))):
+                    with self.subTest(name, way=way, stored=stored):
+                        found = rules.Named([typed])
+                        self.assertEqual(found.sub("X", "Ring %s, today." % stored), "Ring X, today.")
+                        self.assertEqual(found.sub("X", " %s\n" % stored), "X")  # a field that holds nothing but the name
+                        self.assertEqual(rules.name_key(stored), rules.name_key(typed))
+        self.assertEqual(rules.Named(["Mirel Quorvane"]).sub("X", "\u0041\\u00e9 \u00e9 Mirel\\nQuorvane\\tat 5"), "A\\u00e9 \u00e9 X\\tat 5")
+
+    def test_nobody_elses_name_is_taken_for_it(self):
+        for name, other in (("Ann", "Annual report, Joann, Anne and Ann_x"), ("Ann Bo", "Joann Bo, Ann Boyd, Ann and Bo"),
+                            ("Zo\u00eb Vantorix", "Zoe Vantorix, Zo\u00eb Vantorixson"), ("Jo Trell", "Jo/Trell, Jo. Trell"),
+                            ("\u0930\u093e\u092e", "\u0930\u093e\u092e\u093e")):
+            with self.subTest(name):
+                self.assertEqual((rules.Named([name]).spans(other), rules.Named([name]).sub("X", other)), ([], other))
+        self.assertEqual(rules.Named(["Will"], cased=True).sub("X", "Will will call"), "X will call")
+
+    def planted(self, name, write):
+        """A business with this person on a line, written one way, and their name everywhere a name gets typed."""
+        shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+        file = self.business("raise")
+        text, say = write(name), lambda *a: self.run_cli(*a, "--by", OWNER)
+        rows = [{"id": r["id"], "cells": r["cells"]} for r in load(file)["answers"]["investors.list"]["value"]]
+        rows[1]["cells"]["why"] = "introduced by " + text
+        rows.append({"id": "i9", "cells": {"name": text, "kind": "warm", "amount": {"amount": 100, "currency": "GBP"}, "basis": "our_guess", "why": "a fair"}})
+        evidence = [{"kind": "record", "source": "inbox", "date": "2027-01-02", "quote": text + " said so", "checked_by": None}]
+        self.ok("answer", self.json_file({"investors.list": {"value": rows, "evidence": evidence}, "investors.if_no": {"value": "Ring %s first." % text}}), file, "--by", OWNER)
+        say("record", "add", file, "--who", "Other Quibble", "--stage", "talking", "--amount", "GBP 5", "--next", "ring " + text)
+        say("question", "add", file, "--who", "Other Quibble", "--asks", "what did %s say" % text, "--changes", "no")
+        say("waive", "ask.r2", file, "--reason", text + " agreed")
+        say("reject", "investors.if_no", file, "--seen", "999", "--reason", text + " said no")
+        effect = {"kind": "send", "what": "told " + text, "record": "x " + text, "count": 1}
+        for ascii_file in (False, True):
+            for effects in ([effect], [dict(effect, count=1.5)], ["told " + text]):
+                run = json.loads(self.ok("start", "scoreboard", file, "--agent", "h", "--model", "m", "--json"))["run"]
+                out = self.tmp / "out.json"
+                out.write_text(json.dumps({"answers": {}, "effects": effects, "notes": text}, ensure_ascii=ascii_file), encoding="utf-8")
+                self.run_cli("finish", run, out, file)
+        run = json.loads(self.ok("start", "ask", file, "--agent", "h", "--model", "m", "--json"))["run"]
+        self.run_cli("end", run, file, "--reason", text + " rang")
+        self.run_cli("settle", run, self.json_file([effect], "fx.json"), file, "--by", OWNER)
+        return file
+
+    def test_erasing_leaves_no_way_of_writing_the_name_in_the_file_and_lists_every_other_file(self):
+        for name, way in zip(NAMES + NAMES, WAYS):
+            with self.subTest(name, way=way):
+                file = self.planted(name, WAYS[way])
+                said = self.ok("record", "erase", name, file, "--by", OWNER)
+                found = rules.Named([name])
+                for path in file.parent.rglob("*.json"):
+                    rel = path.relative_to(file.parent).as_posix()
+                    if records.names_them(found, path):
+                        self.assertTrue(path != file and rel in said, "%s still names them: %s" % (rel, said))
+                self.assertNotIn("still stands", said)
+
+    def test_a_name_that_matches_nothing_forgets_nobody_and_shows_the_closest(self):
+        file = self.business("raise")
+        before = {p: p.read_bytes() for p in file.parent.rglob("*.json")}
+        for typed, close in (("Ines Mar", "Ines Marr"), ("In\u00e9s Marr", "Ines Marr"), ("Marr Ines", "Ines Marr"), ("Zebedee Quux", None)):
+            with self.subTest(typed):
+                code, said = self.run_cli("record", "erase", typed, file, "--by", OWNER)
+                self.assertEqual((code, "nothing is forgotten" in said, "closest names here" in said), (1, True, close is not None), said)
+                self.assertIn(close or "nothing here", said)
+                self.assertEqual({p: p.read_bytes() for p in file.parent.rglob("*.json")}, before)
+        self.refused("say the whole name", "record", "erase", "Marr", file, "--by", OWNER)
+        self.assertRegex(self.ok("record", "erase", "ines  marr", file, "--by", OWNER), r"\(\d+ places\)")
+        self.assertNotIn("Ines", file.read_text(encoding="utf-8"))
+
+    def test_a_letter_written_as_two_escapes_is_one_letter_and_half_a_letter_is_not_nothing(self):
+        named = rules.Named(["Ana \U00020bb7"])
+        self.assertEqual(named.sub("X", r"Call Ana \ud842\udfb7."), "Call X.")
+        self.assertEqual(named.sub("X", r"Call Ana \\ud842\\udfb7."), "Call X.")
+        self.assertNotEqual(rules.name_key("Ana \\ud842"), rules.name_key("Ana"))
+        file = self.business("raise")
+        self.ok("question", "add", file, "--who", "Ana \U00020bb7", "--asks", "when", "--changes", "no", "--by", OWNER)
+        note = file.parent / "note.json"
+        note.write_text(json.dumps({"call": "Ana \U00020bb7"}), encoding="ascii")
+        said = self.ok("record", "erase", "Ana \U00020bb7", file, "--by", OWNER)
+        self.assertIn("note.json", said)
+        self.assertEqual(json.loads(note.read_text(encoding="ascii")), {"call": "Ana \U00020bb7"})
+        self.assertNotIn("\U00020bb7", json.dumps(load(file), ensure_ascii=False))
+
+    def open_run(self):
+        file = self.business("raise")
+        run = json.loads(self.ok("start", "ask", file, "--agent", "h", "--model", "m", "--json"))["run"]
+        return file, file.parent / "receipts" / (run + ".json")
+
+    def test_a_neighbour_that_cannot_be_read_stops_nothing_and_is_named(self):
+        file, receipt = self.open_run()
+        (file.parent / "archive.json").mkdir()
+        (file.parent / "receipts" / "old.json").mkdir()
+        locked = file.parent / "locked.json"
+        locked.write_text("{}", encoding="utf-8")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o600)
+        said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        looked = said.split("could not be read, please look yourself: ")[1].split("\n")[0]
+        for name in ("archive.json", "receipts/old.json") + (() if os.access(str(locked), os.R_OK) else ("locked.json",)):
+            self.assertIn(name, looked)
+        self.assertNotIn("Ines Marr", file.read_text(encoding="utf-8"))
+        self.assertTrue(load(receipt)["erased_meanwhile"])
+
+    def test_where_any_write_fails_the_same_command_finishes_the_job(self):
+        for failing in (1, 2):  # the receipt, then the answers file, which is the last
+            with self.subTest(failing):
+                shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+                file, receipt = self.open_run()
+                before, written, count = file.read_bytes(), track.write, []
+
+                def write(*a, **k):
+                    count.append(a[0])
+                    if len(count) == failing:
+                        raise OSError("disk full")
+                    return written(*a, **k)
+
+                with mock.patch.object(track, "write", write):
+                    code, said = self.run_cli("record", "erase", "Ines Marr", file, "--by", OWNER)
+                self.assertEqual((code, "disk full" in said, file.read_bytes()), (1, True, before), said)
+                self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+                self.assertNotIn("Ines Marr", file.read_text(encoding="utf-8"))
+                self.assertEqual((load(receipt)["erased_meanwhile"], "given" in load(receipt)), (True, False))
+
+    def test_a_write_that_fails_leaves_no_copy_behind_and_an_old_one_is_listed(self):
+        file = self.business("raise")
+        before = set(file.parent.rglob("*"))
+        with mock.patch.object(os, "fsync", side_effect=OSError("disk full")):
+            code, said = self.run_cli("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertEqual((code, set(file.parent.rglob("*")) - before - {file.parent / ".track.lock"}), (1, set()), said)
+        (file.parent / ".track-left").write_text('{"who": "Ines Marr"}', encoding="utf-8")
+        said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertIn(".track-left", said.split("These files still name them")[1])
+
+    def test_what_cannot_be_read_is_said_from_the_last_look(self):
+        file = self.business("raise")
+        (file.parent / "note.json").write_text("{}", encoding="utf-8")
+        looked, real = [], records.names_them
+
+        def fails_the_second_time(named, path):
+            if path.name == "note.json":
+                looked.append(path)
+                if len(looked) == 2:
+                    raise OSError("gone")
+            return real(named, path)
+
+        with mock.patch.object(records, "names_them", fails_the_second_time):
+            said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertIn("These could not be read, please look yourself: note.json.", said.split("\n"))
+
+    def test_a_name_only_in_an_open_runs_receipt_is_not_called_unchanged(self):
+        file = self.business("raise")
+        run = json.loads(self.ok("start", "ask", file, "--agent", "Nobody Quell", "--model", "m", "--json"))["run"]
+        receipt = file.parent / "receipts" / (run + ".json")
+        before, answers = receipt.read_bytes(), file.read_bytes()
+        result = json.loads(self.ok("record", "erase", "Nobody Quell", file, "--by", OWNER, "--yes", "--json"))
+        self.assertNotEqual(receipt.read_bytes(), before)
+        self.assertEqual((file.read_bytes(), load(receipt)["erased_meanwhile"], result["files"]), (answers, True, ["receipts/%s.json" % run]))
+        shutil.rmtree(self.tmp / "raise")
+        file = self.business("raise")
+        run = json.loads(self.ok("start", "ask", file, "--agent", "Nobody Quell", "--model", "m", "--json"))["run"]
+        said = self.ok("record", "erase", "Nobody Quell", file, "--by", OWNER, "--yes")
+        self.assertIn("Rewritten, so that a run keeps nothing of what it was given: receipts/%s.json." % run, said)
+        self.assertNotIn("not changed", said)
+
+    def test_nothing_found_anywhere_is_never_called_forgotten(self):
+        file, receipt = self.open_run()
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        before = {p: p.read_bytes() for p in file.parent.rglob("*.json")}
+        for name, close in (("Ines Marr", False), ("Tobias Fen", True)):
+            for p in list(before):
+                if p.name.endswith(".output.json") and b"Ines Marr" in before[p]:
+                    p.unlink(missing_ok=True)
+                    del before[p]
+            with self.subTest(name):
+                said = self.ok("record", "erase", name, file, "--by", OWNER, "--yes")
+                self.assertTrue(said.startswith("Found nowhere") and "nothing is changed" in said and "is forgotten" not in said, said)
+                self.assertEqual("Tobias Fenn" in said, close, said)
+                self.assertEqual({p: p.read_bytes() for p in file.parent.rglob("*.json")}, before)
+        (file.parent / "note.json").write_text('{"call": "Ines Marr"}', encoding="utf-8")
+        said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER, "--yes")
+        self.assertTrue("note.json" in said and "is forgotten" not in said, said)
+
+    def test_what_erase_cannot_replace_it_says(self):
+        file = self.business("raise")
+        self.ok("question", "add", file, "--who", "Will", "--asks", "when", "--changes", "no", "--by", OWNER)
+        self.ok("question", "add", file, "--who", "Other Quibble", "--asks", "WILL they come", "--changes", "no", "--by", OWNER)
+        said = self.ok("record", "erase", "Will", file, "--by", OWNER, "--yes")
+        self.assertIn("still stands in this file at: answers.waiting.questions", said)
 
 
 if __name__ == "__main__":

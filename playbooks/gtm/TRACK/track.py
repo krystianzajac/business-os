@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import added_up, BIG, KINDS, Refused, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import added_up, BIG, KINDS, Refused, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, name_key, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -788,7 +788,7 @@ NOT_NAMED = "not named"
 
 def reserved(name):
     """Whether a name is the words the program writes for somebody unnamed."""
-    return str(name).strip().casefold() == NOT_NAMED
+    return name_key(name) == NOT_NAMED
 
 
 def is_owner(data, name):
@@ -2256,17 +2256,27 @@ def load(file):
     return track, data
 
 
-def write(path, value, limit=None):
-    """Temporary file, then rename, so a reader sees the old file or the new one."""
+def rendered(value, limit=None):
+    """A file's text as it will be written, refused where it may not be."""
     text = json.dumps(value, indent=1, ensure_ascii=False) + "\n"
     if limit and len(text.encode("utf-8")) > limit:
         raise Refused("the file would be over %d bytes" % limit)
+    return text
+
+
+def write(path, value, limit=None):
+    """Temporary file, then rename, so a reader sees the old file or the new one."""
+    text = rendered(value, limit)
     handle, temporary = tempfile.mkstemp(dir=str(path.parent), prefix=".track-")
-    with os.fdopen(handle, "w", encoding="utf-8") as out:
-        out.write(text)
-        out.flush()
-        os.fsync(out.fileno())
-    os.replace(temporary, str(path))
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temporary, str(path))
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(temporary)  # where it was not renamed: it holds the whole content, names and all
 
 
 @contextlib.contextmanager

@@ -1788,10 +1788,15 @@ def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None
         targets = [r for r in a["value"] if isinstance(r, dict) and r["id"] == row_id] if row_id else [a]
         if not targets and not items:
             raise Refused("%s has no row %s" % (qid, row_id))
+        # shown only cells of a line, or only lines of a list, the owner's yes is not to the rest: the line or list stays
+        # confirmed if it was, and does not become so. A change of the kind of person is a yes to the kind
         kind = known[qid].get("approved_kind")
-        # shown only something else on a line, the owner has not said yes to its kind of person
-        if row_id and kind and items and all(p["field"] not in (None, kind) for p in items):
-            targets = [t for t in targets if t["cells"].get(kind) in approved_of(kind, a)]
+        if items and known[qid]["type"] == "table" and all(p["line"] is not None and (not row_id or p["field"] not in (None, kind)) for p in items):
+            was = held[items[0]["audience"], qid] or {}
+            if row_id:
+                was = next((r for r in was.get("value", []) if r["id"] == row_id), {})
+            if was.get("status") != "confirmed" and not was.get("wrote", {}).get("over_yes"):
+                targets = []
         for target in [] if one and items[0]["field"] == EVIDENCE else targets:
             target.update(status="confirmed", confirmed_by=stamp)
             target.pop("wrote", None)

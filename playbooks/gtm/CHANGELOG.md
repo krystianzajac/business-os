@@ -11,7 +11,7 @@ Nothing changes for the playbook's rules, and an answers file of 6.2.0 opens as 
 ##### What is different
 - Fixed: after a second change, a step could count as confirmed again although nobody had looked at it. A change now carries over only what had the owner's yes right before it, and of a list only the lines it touched.
 - Your yes to a waiting line, or to its step, lasts. It asks again only when the same value changes again; a line 6.2.0 marked asks again at any later replaced value.
-- A yes to a proposal releases a waiting line only when it changes what carries the old value.
+- A yes reaches only what you were shown: the cells it changes, in that audience. A change to a line and one to its removal are never both taken.
 - Somebody added before their kind of person was approved now counts once you approve that kind.
 - Until a kind of person is approved, nobody an agent added counts; confirming the step approves the kinds shown. This holds for lists written by 6.2.0 and earlier too.
 - A step's state goes by what is in force in earlier steps; what waits there counts neither way.

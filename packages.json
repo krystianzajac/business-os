@@ -120,7 +120,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "f8136970619178fa49e9a59bc1c061e92845588e656ebff037e5fe750a69e5e5"
+      "manifest_sha256": "596eae5d364a462e1bd6f7a2fe22f1a812b16e640bef1c88c5e6e62763a48940"
     },
     {
       "id": "design-kit",
@@ -846,7 +846,7 @@
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "612f7b2afcd5bf9408d3add09980af38766fdcca1fd4d3d7e7e88c9ef4c806ea",
+      "manifest_sha256": "2f01f2c04218aec030f5a641987bfd7633a1ef824092e6f3c6c0e008b3416d95",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1115,7 +1115,7 @@
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "0a91e5420010025b0c3e9109b2816115dc52ecf00c604ccf42b6788eee0d60ec",
+      "manifest_sha256": "d3fa1b02936856491d0f7be2b7d1477d415f509aa75efc86a9600bbde1934783",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1146,7 +1146,7 @@
       "path": "playbooks/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "62e57d84e25e0609ad646ad2aa7610fb8977823e8df326df5bb596b5925738c9",
+      "manifest_sha256": "a40dc838a091be0058de4a7f1d785be6b9691b1d76e23dce1fca2a2bfe3383c5",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -1174,7 +1174,7 @@
       "path": "playbooks/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "2c92ebc85e26beda7204f744ac28a27d0046b3890e7169047044a7c9cf00b924",
+      "manifest_sha256": "73346ad5a6d0c8c7a1520e94abcd6e9791688a0940d95477632cf664cfeca9be",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -1200,7 +1200,7 @@
       "path": "playbooks/hardware-firmware",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "1aea49caa4d32bdb6172b7d229e3f064d8fc4d79d2513349f60d6dcf7cd6c72c",
+      "manifest_sha256": "ab3ce630c784c1bba44047e95084805c0b8907c95229cfeeed3d982274b72520",
       "requires": [],
       "recipes": [
         "brief-and-scope",

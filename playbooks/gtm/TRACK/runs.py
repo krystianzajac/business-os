@@ -58,7 +58,9 @@ def authority(data, audience, step, today):
     if why:
         return "Draft only: %s. This run sends, publishes and spends nothing, whatever a skill below says." % why
     said = ["This run may: %s." % ", ".join(sheet["may"]),
-            "Everything else a skill below tells you to do, switching an ad on or spending included, is draft only."]
+            "Everything else a skill below tells you to do, switching an ad on or spending included, is draft only.",
+            "Writing and sending are two jobs: %s." % ("send what you write yourself, inside these limits" if "send" in sheet["may"]
+                                                      else "hand each message to the message owner to send")]
     if sheet["per_day"] is not None:
         said.append("Messages sent and followed up: at most %d a day." % sheet["per_day"])
     cap = sheet["money_cap"]
@@ -91,7 +93,8 @@ def build_pack(track, data, audience, step, today):
                               {"kind": "record", "source": "...", "date": "YYYY-MM-DD", "quote": "...", "checked_by": None}]}},
                           "effects": [{"kind": "send", "what": "...", "count": 1, "amount": None, "record": "where it is logged"}]},
             "how": "Answer only questions an agent may answer, never for the owner. Money is in the smallest unit. "
-                   "Each answer has evidence, or a guess with its test and date. A table row is {id, cells}."}
+                   "Each answer has evidence, or a guess with its test and date. A table row is {id, cells}. "
+                   "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."}
     size = len(json.dumps(pack, ensure_ascii=False).encode("utf-8"))
     if size >= track["limits"]["pack"]:
         raise Refused("the pack is %d bytes; the limit is %d" % (size, track["limits"]["pack"]))
@@ -279,7 +282,7 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
     add("effect:in_time", "passed" if today <= min(map(as_date, ends)) else "failed", "nothing is done after the end date")
     for e in effects:
         add("effect:allowed", "passed" if all(e["kind"] in x.get("may", []) for x in both) else "failed", "the start sheet allows %s" % e["kind"])
-        add("effect:recorded", "passed" if e["record"].strip() else "not_run", "%s has a record: %s" % (e["kind"], e["what"]))
+        add("effect:recorded", "passed" if e["record"].strip() else "failed", "%s has a record: %s" % (e["kind"], e["what"]))
         if (e["kind"] in MESSAGES or "count" in e) and count_of(e) is None:
             add("effect:count", "failed", "%s says how many it reached, a whole number of 1 or more" % e["kind"])
         if (e["kind"] == "spend" or e.get("amount") is not None) and money_of(e) is None:
@@ -291,13 +294,18 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
             day = other.get("day") or (other["end"] or "")[:10]
             earlier += [(day, e) for e in other.get("effects", [])]
     same_day = [e for day, e in earlier if day == today.isoformat()]
-    said = [json.dumps(e, sort_keys=True) for e in effects]
-    if len(set(said)) < len(said) or set(said) & {json.dumps(e, sort_keys=True) for e in same_day}:
-        add("effect:once", "not_run", "the same effect is reported twice; it counts twice until each is told apart")
-
     def costs(e):
-        return e["kind"] == "spend" or e.get("amount") is not None
+        return e["kind"] == "spend" or e.get("amount") is not None or "amount" in e.get("unresolved", [])
 
+    def reference(e):
+        return e["record"].strip().casefold()
+
+    # Money is told apart by its record, over the history the cap adds up; a message by its whole text, per day.
+    paid, mine = {reference(e) for _, e in earlier if costs(e)}, [reference(e) for e in effects if costs(e)]
+    said = [json.dumps(e, sort_keys=True) for e in effects if not costs(e)]
+    if (any(r and (r in paid or mine.count(r) > 1) for r in mine) or len(set(said)) < len(said)
+            or set(said) & {json.dumps(e, sort_keys=True) for e in same_day}):
+        add("effect:once", "not_run", "the same effect or record of money is reported twice; it counts twice until each is told apart")
     if any(map(costs, effects)):
         caps = [x.get("money_cap") for x in both]
         all_costs = [e for _, e in earlier if costs(e)] + [e for e in effects if costs(e)]
@@ -309,12 +317,12 @@ def effect_checks(file, data, step, receipt, effects, today, limit):
         elif sum(x["amount"] for x in spent) > min(c["amount"] for c in caps):
             add("effect:money_cap", "failed", "all money spent stays within the cap")
         elif len(spent) < len(all_costs):
-            add("effect:money_cap", "not_run", "a spend with no amount cannot be added up")
+            add("effect:money_cap", "not_run", "a cost that cannot be counted is on record")
         else:
             add("effect:money_cap", "passed", "all money spent stays within the cap")
     maximums = [x["per_day"] for x in both if x.get("per_day") is not None]
     if any(e["kind"] in MESSAGES for e in effects) and maximums:
-        messages = [e for e in same_day + effects if e["kind"] in MESSAGES]
+        messages = [e for e in same_day + effects if e["kind"] in MESSAGES or "count" in e.get("unresolved", [])]
         counts = [count_of(e) for e in messages]
         if sum(c for c in counts if c) > min(maximums):
             add("effect:per_day", "failed", "no more than %d a day" % min(maximums))
@@ -338,12 +346,22 @@ def reported(output, attempt):
 
         if attempt("output:effect%d" % (n + 1), fits):
             kept.append(e)
-        elif isinstance(e, dict) and e.get("kind") in item_rule["properties"]["kind"]["enum"]:
+        elif isinstance(e, dict):
+            known = e.get("kind") in item_rule["properties"]["kind"]["enum"]
+            if not known and e.get("amount") is None and "count" not in e:
+                continue
             part = {k: e[k] if isinstance(e.get(k), str) else "" for k in ("kind", "what", "record")}
-            if count_of(e):
-                part["count"] = e["count"]
+            unresolved = []
             if is_money(e.get("amount")):
                 part["amount"] = e["amount"]
+            elif e.get("amount") is not None:
+                unresolved.append("amount")
+            if known and count_of(e):
+                part["count"] = e["count"]
+            elif "count" in e:
+                unresolved.append("count")
+            if unresolved:
+                part["unresolved"] = unresolved
             kept.append(part)
     return kept
 

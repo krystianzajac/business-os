@@ -260,7 +260,7 @@ class Commands(Case):
                  ({"kind": "send", "what": "mail", "count": 21, "record": "log"}, "failed"),
                  ({"kind": "publish", "what": "page", "record": "log", "amount": {"amount": 30001, "currency": "GBP"}}, "failed"),
                  ({"kind": "publish", "what": "page", "record": "log", "amount": {"amount": 1, "currency": "EUR"}}, "not_proven"),
-                 ({"kind": "send", "what": "mail", "count": 1, "record": ""}, "not_proven")]
+                 ({"kind": "send", "what": "mail", "count": 1, "record": ""}, "failed")]
         for effect, verdict in cases:
             with self.subTest(effect=effect):
                 run = self.start(file)["run"]
@@ -414,7 +414,7 @@ class Authority(Case):
             with self.subTest(effect=effect):
                 self.assertEqual(self.one([effect])[0]["verdict"], "failed")
         self.assertEqual(self.one([money(1, "EUR")])[0]["verdict"], "not_proven")
-        self.assertEqual(self.one([dict(money(1), record=" ")])[0]["verdict"], "not_proven")
+        self.assertEqual(self.one([dict(money(1), record=" ")])[0]["verdict"], "failed")
         self.assertEqual(self.one([money(1), send(1)])[0]["verdict"], "passed")
 
     def test_follow_ups_count_towards_the_daily_maximum(self):
@@ -481,6 +481,72 @@ class Authority(Case):
         self.assertIn("Until %s." % pack["limits"]["end_date"], pack["authority"])
         late = json.loads(self.ok("pack", "tactics", file, "--json", today="2098-01-01"))
         self.assertTrue(late["authority"].startswith("Draft only"))
+
+    def two_runs(self, first, second, days=("2027-01-02", "2027-01-02"), **sheet):
+        shutil.rmtree(self.tmp / "path-a", True)
+        file = self.business()
+        self.sheet(file, "send", "publish", "spend", "follow_up", **sheet)
+        before = self.finish(file, self.start(file)["run"], [first], today=days[0])[0]
+        return (before,) + self.finish(file, self.start(file)["run"], [second], today=days[1])
+
+    def test_a_cost_or_count_that_cannot_be_counted_stays_in_the_receipt(self):
+        gbp = lambda amount, record: {"kind": "spend", "what": "ads", "amount": {"amount": amount, "currency": "GBP"}, "record": record}
+        for name, bad_cost in (("no currency", {"kind": "publish", "what": "paid post", "amount": 80, "record": "inv 1"}),
+                               ("half an amount", {"kind": "send", "what": "paid mail", "count": 1, "amount": {"amount": 80}, "record": "inv 1"}),
+                               ("unknown kind", {"kind": "boost", "what": "post", "amount": 80, "record": "inv 1"})):
+            with self.subTest(name):
+                first, receipt, bad = self.two_runs(bad_cost, gbp(100, "inv 2"), cap=100)
+                self.assertEqual((first["verdict"], first["effects"][0]["unresolved"]), ("failed", ["amount"]))
+                self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:money_cap"}))
+        for kind in ("send", "boost"):
+            with self.subTest(count=kind):
+                first, receipt, bad = self.two_runs({"kind": kind, "what": "mail", "count": "80", "record": "log"}, self.MAIL)
+                self.assertEqual(first["effects"][0]["unresolved"], ["count"])
+                self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:per_day"}))
+
+    def test_one_record_of_money_is_paid_once_whatever_the_day_and_the_text(self):
+        pay = lambda what, record, kind="spend": {"kind": kind, "what": what, "amount": {"amount": 10, "currency": "GBP"}, "record": record}
+        days = ("2027-01-02", "2027-01-03")
+        for name, second in (("same", pay("ads", "INV-7")), ("other words", pay("search", " inv-7 ", "publish"))):
+            with self.subTest(name):
+                _, receipt, bad = self.two_runs(pay("ads", "INV-7"), second, days)
+                self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:once"}))
+        self.assertEqual(self.two_runs(pay("ads", "INV-7 payment 1"), pay("ads", "INV-7 payment 2"), days)[1]["verdict"], "passed")
+        self.assertEqual(self.two_runs(self.MAIL, self.MAIL, days)[1]["verdict"], "passed")
+        self.assertIn("their own reference", self.start(self.business_again())["how"])
+
+    def business_again(self):
+        shutil.rmtree(self.tmp / "path-a", True)
+        file = self.business()
+        self.sheet(file, "send")
+        return file
+
+    def test_a_blank_record_fails_whatever_the_kind(self):
+        for kind in ("publish", "send", "answer", "follow_up", "run_ads", "spend"):
+            with self.subTest(kind):
+                effect = {"kind": kind, "what": "x", "record": "  ", "count": 1}
+                if kind == "spend":
+                    effect["amount"] = {"amount": 1, "currency": "GBP"}
+                receipt, bad = self.one([effect], may=("publish", "send", "answer", "follow_up", "run_ads", "spend"))
+                self.assertEqual((receipt["verdict"], bad), ("failed", {"effect:recorded"}))
+
+    def test_writing_and_sending_are_two_jobs_everywhere(self):
+        file = self.business()
+        self.sheet(file, "send")
+        self.assertIn("send what you write yourself", self.start(file)["authority"])
+        self.sheet(file, "publish")
+        self.assertIn("to the message owner", self.start(file)["authority"])
+        read = lambda path: (ROOT / path).read_text(encoding="utf-8")
+        recipe = read("recipes/copywriting/RECIPE.md")
+        for story in (recipe, read("playbooks/gtm/START_HERE.md")):
+            for words in ("Writing and sending are two jobs", "names `copywriting` and allows sending", "the message owner"):
+                self.assertIn(words, story)
+        for words in ("It never sends", "The agent does not send it", "It does not send"):
+            self.assertNotIn(words, recipe)
+        for name in ("gtm", "code-health", "customer-experience", "hardware-firmware", "product-management", "quality-management"):
+            row, = [l for l in read("playbooks/%s/COOKBOOK.md" % name).splitlines() if l.startswith("| [copywriting]")]
+            self.assertNotIn("never sends", row, name)
+            self.assertIn("Writing and sending are two jobs", row, name)
 
 
 class Format3(Case):

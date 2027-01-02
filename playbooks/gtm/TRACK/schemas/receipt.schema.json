@@ -193,17 +193,7 @@
    "items": {
     "type": "object",
     "properties": {
-     "kind": {
-      "type": "string",
-      "enum": [
-       "publish",
-       "send",
-       "answer",
-       "follow_up",
-       "run_ads",
-       "spend"
-      ]
-     },
+     "kind": {"type": "string"},
      "what": {
       "type": "string"
      },
@@ -229,6 +219,7 @@
       ],
       "additionalProperties": false
      },
+     "unresolved": {"type": "array", "items": {"type": "string"}},
      "record": {
       "type": "string"
      }

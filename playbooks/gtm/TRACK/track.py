@@ -1707,6 +1707,10 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         targets = [r for r in a["value"] if isinstance(r, dict) and r["id"] == row_id] if row_id else [a]
         if not targets and not items:
             raise Refused("%s has no row %s" % (qid, row_id))
+        kind = known[qid].get("approved_kind")
+        # shown only something else on a line, the owner has not said yes to its kind of person
+        if row_id and kind and items and all(p["field"] not in (None, kind) for p in items):
+            targets = [t for t in targets if t["cells"].get(kind) in approved_of(kind, a)]
         for target in [] if one and items[0]["field"] == EVIDENCE else targets:
             target.update(status="confirmed", confirmed_by=stamp)
             target.pop("wrote", None)

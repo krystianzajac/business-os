@@ -204,6 +204,9 @@ class Rules(Case):
                 if a["do"] == "left_out":
                     aside = track.sort_out(engine, track.view(data, buyer, engine), day)[1]
                     self.assertEqual(sorted(x["line"] for x in aside if x["rule"] == "kind:" + a["question"]), a["lines"], vector["name"])
+                elif a["do"] == "cell":
+                    rows = data["audiences"][buyer]["answers"][a["question"]]["value"]
+                    self.assertEqual(next(r for r in rows if r["id"] == a["line"])["cells"][a["column"]], a["want"], vector["name"])
                 elif a["do"] == "answer":
                     track.do_answer(engine, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
                 elif a["do"] == "agent_answer":

@@ -180,6 +180,10 @@ def write_table(track, data, audience, qid, rows, by, today):
     if by == data["owner"]:
         t.do_answer(track, data, audience, {qid: {"value": rows}}, by, "owner", today)
     else:
+        answers = data["answers"] if t.questions(track)[qid]["scope"] == "business" else data["audiences"][audience]["answers"]
+        if qid in answers and t.same_value(t.questions(track)[qid], answers[qid]["value"], rows):
+            # nothing moved: the note that somebody wrote a record is no evidence for the list
+            return
         item = {"value": rows, "evidence": [{"kind": "record", "source": "written by " + by, "date": today.isoformat(), "quote": "", "checked_by": None}]}
         t.put(track, data, audience, qid, item, "agent", by, today)
         data["proposals"] += [p for p in waiting if not any(p == q for q in data["proposals"])]

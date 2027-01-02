@@ -713,7 +713,7 @@ class OneFault(Case):
         self.agent(file, "story.facts", changed)
         self.agent(file, "investors.if_no", before)
         self.agent(file, "story.facts", rows)
-        self.assertEqual([(p["by"], p["value"]) for p in load(file)["proposals"]], [("another", "Close smaller.")])
+        self.assertEqual([(p["by"], p["value"]) for p in load(file)["proposals"] if p["field"] != "@evidence"], [("another", "Close smaller.")])
 
     def test_a_command_printed_for_the_business_works_with_two_audiences_as_pasted(self):
         self.reads_first = False

@@ -285,6 +285,14 @@ def apply(data, items):
         box = data if p["audience"] is None else data["audiences"][p["audience"]]
         a = box["answers"].get(p["q"])
         value = p["value"]
+        if p["field"] == EVIDENCE:
+            # the evidence is replaced, with its date; the value and who confirmed it stay
+            if p["line"] is None:
+                box["answers"][p["q"]] = dict(a, version=a["version"] + 1, evidence=value, guess=p["guess"], date=p["when"])
+            else:
+                rows = [dict(r, evidence=value) if r["id"] == p["line"] else r for r in a["value"]]
+                box["answers"][p["q"]] = dict(a, version=a["version"] + 1, value=rows, date=p["when"])
+            continue
         if p["line"] is not None:
             rows = [dict(r, cells=dict(r["cells"])) for r in a["value"]] if a else []
             row = next((r for r in rows if r["id"] == p["line"]), None)
@@ -313,6 +321,46 @@ def place_of(p):
 def content(q, value):
     """A value without what is written about it."""
     return [(r["id"], r["cells"]) for r in value] if q["type"] == "table" and isinstance(value, list) else value
+
+
+# the field of a proposal that changes no value, only what the value rests on
+EVIDENCE = "@evidence"
+
+
+def piece(e):
+    """One piece of evidence, as it is compared: where it stands in the list says nothing."""
+    return canonical({k: e.get(k) for k in ("kind", "source", "date", "quote")}) if isinstance(e, dict) else repr(e)
+
+
+def says_more(held, held_guess, handed, guess):
+    """Whether a value handed back unchanged brings anything: evidence the answer in force does not have, or a guess where
+    it has neither. Another source, or a guess beside evidence, is nothing new."""
+    return bool({piece(e) for e in handed or []} - {piece(e) for e in held or []}) or bool(guess) and not held and not held_guess
+
+
+def same_value(q, held, handed):
+    try:
+        return content(q, held) == content(q, handed)
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
+def rests_on(evidence, guess):
+    """Evidence, or the guess where there is none, in words."""
+    if evidence:
+        return "; ".join("%s: %s, %s%s" % (e["kind"], e["source"], e["date"], ' "%s"' % " ".join(e["quote"].split()) if e.get("quote") else "") for e in evidence)
+    return "a guess, to be tested by %s: %s" % (guess["by"], " ".join(guess["test"].split())) if guess else "nothing"
+
+
+def drop_outdated(data, q, where, old, new):
+    """Evidence proposed for a value, or a line, that has since changed goes: it was never about what is there now."""
+    def at(answer, line):
+        if not answer:
+            return None
+        return content(q, answer["value"]) if line is None else next((r["cells"] for r in answer["value"] if r["id"] == line), None)
+
+    data["proposals"] = [p for p in data.get("proposals", []) if not (p["field"] == EVIDENCE and p["audience"] == where
+                         and p["q"] == q["id"] and at(old, p["line"]) != at(new, p["line"]))]
 
 
 def named(track, data, audience, what, seen=None):
@@ -376,6 +424,16 @@ def change_in_words(track, data, p):
     box = data if p["audience"] is None else data["audiences"][p["audience"]]
     a = box["answers"].get(p["q"])
     what, old, new = q["ask"].rstrip("?"), a["value"] if a else None, p["value"]
+    if p["field"] == EVIDENCE:
+        held, guess = a or {}, (a or {}).get("guess")
+        if p["line"] is not None:
+            row = next((r for r in old or [] if r["id"] == p["line"]), {"cells": {}})
+            held, guess = row, None
+            what = "%s, %s" % (what, next((in_words(row["cells"][c["id"]]) for c in q["columns"] if c["type"] == "text" and c["id"] in row["cells"]), "line " + p["line"]))
+        before = held.get("evidence") or []
+        kept = {piece(e) for e in new or []}
+        lost = [e for e in before if piece(e) not in kept]
+        return what + ", evidence", rests_on(before, guess), rests_on(new, p["guess"]) + ("; lost: " + rests_on(lost, None) if lost else "")
     if p["line"] is not None:
         row = next((r for r in old or [] if r["id"] == p["line"]), None)
         cells = row["cells"] if row else (new or {}) if p["field"] is None else {}
@@ -842,6 +900,9 @@ def put(track, data, audience, qid, item, role, name, today):
     new = {"version": old["version"] + 1 if old else 1, "value": value, "status": "proposed", "evidence": item.get("evidence") or [],
            "guess": item.get("guess"), "source": item.get("source") or "said by " + name, "date": today.isoformat(),
            "given_by": {"role": role, "name": name}, "confirmed_by": None}
+    if role != "owner" and old and same_value(q, old["value"], value):
+        handed_back(data, q, where, old, value, item, role, name, today)
+        return
     check_answer(track, data, q, new)
     if kind:
         added(new["value"], before, kind, role, name)
@@ -868,6 +929,8 @@ def put(track, data, audience, qid, item, role, name, today):
             if p["line"] is None:
                 return not old or old["value"] != value or p["value"] == value
             line, field = p["line"], p["field"]
+            if field == EVIDENCE:
+                return was.get(line) != now.get(line)
             if field is None:
                 return was.get(line) != now.get(line) or now.get(line) == p["value"]
             return was.get(line, {}).get(field) != now.get(line, {}).get(field) or now.get(line, {}).get(field) == p["value"]
@@ -876,6 +939,7 @@ def put(track, data, audience, qid, item, role, name, today):
         return
     if q.get("progress") and not kind:
         keep(q, box, old, new, today)
+        drop_outdated(data, q, where, old, box["answers"].get(qid))
         return
 
     def withdraw(line, field):
@@ -913,20 +977,11 @@ def put(track, data, audience, qid, item, role, name, today):
 
     # an empty list for a table nobody has filled is a decision too
     if q["type"] != "table" or not old and not kind and value == []:
-        if not old or old["value"] != value:
-            propose(None, None, value)
-        else:
-            withdraw(None, None)
-            if new["evidence"]:
-                keep(q, box, old, new, today)
+        propose(None, None, value)
         return
     moving = {c["id"] for c in q["columns"] if c.get("progress")}
     decided_columns = {kind, "name"} if kind else {c["id"] for c in q["columns"]} - moving
     direct = []
-    if old and content(q, old["value"]) == content(q, value):
-        if new["evidence"]:
-            keep(q, box, old, dict(new, value=old["value"]), today)
-        waiting[:] = [p for p in waiting if not same_place(p) or p["by"] != name]
     for row in value:
         prior = before.get(row["id"])
         if not prior:
@@ -938,6 +993,8 @@ def put(track, data, audience, qid, item, role, name, today):
             continue
         cells = dict(prior["cells"])
         withdraw(row["id"], None)
+        if row["cells"] == cells and says_more(prior.get("evidence"), None, row.get("evidence"), None):
+            propose(row["id"], EVIDENCE, row["evidence"])
         for field in sorted(set(cells) | set(row["cells"]) | decided_columns):
             if prior["cells"].get(field) == row["cells"].get(field):
                 withdraw(row["id"], field)
@@ -956,6 +1013,7 @@ def put(track, data, audience, qid, item, role, name, today):
             direct.append(prior)
     if (old or kind) and (not old or direct != old["value"]):
         keep(q, box, old, dict(new, value=direct), today)
+        drop_outdated(data, q, where, old, box["answers"].get(qid))
 
 
 def remember(q, rows, before, role, name, today):
@@ -969,6 +1027,41 @@ def remember(q, rows, before, role, name, today):
                                        for c in watched if prior["cells"].get(c) != row["cells"].get(c)]
         if past:
             row["past"] = past
+
+
+def handed_back(data, q, where, old, value, item, role, name, today):
+    """A value equal to the one in force, from somebody other than the owner. Nothing in force is touched; what they
+    proposed before for this question goes; new evidence, for a line where it hangs on the line and for the answer, is
+    proposed."""
+    wanted = {}
+    for carried in [item] + (value if q["type"] == "table" else []):
+        shape(carried.get("evidence") or [], part("evidences"), q["id"])
+        for e in carried.get("evidence") or []:
+            as_date(e["date"], q["id"])
+    if item.get("guess"):
+        as_date(item["guess"]["by"], q["id"])
+    if says_more(old["evidence"], old["guess"], item.get("evidence"), item.get("guess")):
+        wanted[None] = (item.get("evidence") or [], item.get("guess"))
+    if q["type"] == "table":
+        held = {r["id"]: r for r in old["value"]}
+        for row in value:
+            if says_more(held[row["id"]].get("evidence"), None, row.get("evidence"), None):
+                wanted[row["id"]] = (row["evidence"], None)
+    if wanted and role not in q["who"] and not (role == "agent" and name == NOT_NAMED):
+        raise Refused("%s: %s cannot answer this; it is for %s" % (q["id"], role, " or ".join(q["who"])))
+    waiting = data.setdefault("proposals", [])
+
+    def stays(p):
+        return p["field"] == EVIDENCE and wanted.get(p["line"]) == (p["value"], p["guess"])
+
+    waiting[:] = [p for p in waiting if not (p["audience"] == where and p["q"] == q["id"] and p["by"] == name) or stays(p)]
+    for line, (evidence, guess) in wanted.items():
+        if any(p["audience"] == where and p["q"] == q["id"] and p["by"] == name and p["line"] == line for p in waiting):
+            continue
+        entry = {"audience": where, "q": q["id"], "line": line, "field": EVIDENCE, "value": evidence, "by": name, "role": role,
+                 "when": today.isoformat(), "evidence": evidence, "guess": guess, "source": item.get("source") or "said by " + name}
+        data["numbered"] = data.get("numbered", 0) + 1
+        waiting.append(dict({"id": data["numbered"]}, **entry))
 
 
 def added(rows, before, kind, role, name):
@@ -1254,8 +1347,13 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         if name != data["owner"] and ("agent" not in known[p["q"]]["confirm"] or name == p["by"]):
             raise Refused("%s: only %s confirms this" % (p["q"], data["owner"]))
     before = snapshot(data, audience)
-    apply(data, items)
+    touched = {(p["audience"], p["q"]) for p in items}
+    held = {(where, q): json.loads(json.dumps((data if where is None else data["audiences"][where])["answers"].get(q))) for where, q in touched}
+    # evidence for what is there goes in first: a change taken with it brings its own
+    apply(data, sorted(items, key=lambda p: p["field"] != EVIDENCE))
     data["proposals"] = [p for p in data.get("proposals", []) if not any(p is taken for taken in items)]
+    for (where, q), old in held.items():
+        drop_outdated(data, known[q], where, old, (data if where is None else data["audiences"][where])["answers"].get(q))
     if one:
         for p in [p for p in data["proposals"] if place_of(p) == place_of(items[0])]:
             decline(data, p, name, "the other one was taken", today)
@@ -1270,7 +1368,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         targets = [r for r in a["value"] if isinstance(r, dict) and r["id"] == row_id] if row_id else [a]
         if not targets and not items:
             raise Refused("%s has no row %s" % (qid, row_id))
-        for target in targets:
+        for target in [] if one and items[0]["field"] == EVIDENCE else targets:
             target.update(status="confirmed", confirmed_by=stamp)
         if name == data["owner"]:
             ripple(track, data, audience, before, name, today)

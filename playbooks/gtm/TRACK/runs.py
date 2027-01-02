@@ -197,6 +197,7 @@ def build_pack(track, data, audience, step, today):
                           "effects": [{"kind": "send", "what": "...", "count": 1, "amount": None, "record": "where it is logged"}]},
             "how": "Answer only questions an agent may answer, never for the owner. Money is in the smallest unit. "
                    "Each answer has evidence, or a guess with its test and date. A table row is {id, cells}. "
+                   "Leave out an answer you would not change. "
                    "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."
                    + ("" if draft_only(data, audience, step, today) else " Always give effects: an empty list if nothing was sent, published or spent.")}
     # the last 30 days, 20 at most, newest first; the file keeps all
@@ -336,7 +337,9 @@ def try_output(track, data, receipt, step, output, today):
                 raise Refused("%s is not a question of %s" % (qid, step["id"]))
             if "agent" not in mine[qid]["who"]:
                 raise Refused("%s is for the %s; an agent cannot answer it" % (qid, " or ".join(mine[qid]["who"])))
-            if not item.get("evidence") and not item.get("guess"):
+            held = (merged if mine[qid]["scope"] == "business" else merged["audiences"][receipt["audience"]])["answers"].get(qid)
+            # an unchanged value needs nothing said for it: it is the answer in force
+            if not item.get("evidence") and not item.get("guess") and not (held and t.same_value(mine[qid], held["value"], item.get("value"))):
                 raise Refused("%s: give evidence, or a guess with its test and date" % qid)
             item.setdefault("source", "run " + receipt["run"])
             trial = json.loads(json.dumps(merged))
@@ -344,11 +347,7 @@ def try_output(track, data, receipt, step, output, today):
             t.check_answers(track, trial)
             merged.clear()
             merged.update(trial)
-        box = merged if qid in mine and mine[qid]["scope"] == "business" else merged["audiences"][receipt["audience"]]
-        held = box["answers"].get(qid)
-        if attempt("output:" + qid, one) and held and held["status"] == "confirmed" and item.get("evidence") not in (None, [], held["evidence"]) \
-                and t.content(mine[qid], held["value"]) == t.content(mine[qid], item["value"]):
-            checks[-1]["why"] = "fits; the answer is confirmed, so the new evidence stays in this receipt only"
+        attempt("output:" + qid, one)
     return merged, effects, checks
 
 

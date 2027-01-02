@@ -1632,15 +1632,56 @@ class Upgrade(Case):
                       "--proof", "bank", "statement line 9", "2027-01-02", "--by", load(file)["owner"])
         self.assertIn("No amount given: taken the quoted price", out)
 
-    def test_a_run_hands_back_a_confirmed_value_with_other_evidence_and_only_the_receipt_keeps_it(self):
+    def test_a_value_handed_back_unchanged_is_nothing_new_unless_its_evidence_is(self):
+        held = load(TRACK / "vectors/states.json")["hand_back"]
+        qid = held["question"]
+        for vector in held["vectors"]:
+            with self.subTest(vector["name"]):
+                file = self.business()
+                data = load(file)
+                audience, own = next(iter(data["audiences"].items()))
+                answer = own["answers"][qid]
+                answer.update(vector["held"])
+                before = copy.deepcopy(answer)
+                item = dict(vector["handed"], value=answer["value"])
+                track.put(self.track, data, audience, qid, item, "agent", "example agent", DAY)
+                self.assertEqual(own["answers"][qid], before)
+                want = vector["proposal"]
+                made = data.get("proposals", [])
+                self.assertEqual([(p["field"], p["value"], p["guess"]) for p in made], [("@evidence", want["evidence"], want["guess"])] if want else [])
+                if want:
+                    new = track.change_in_words(self.track, data, made[0])[2]
+                    for source in want["lost"]:
+                        self.assertIn("lost: record: %s" % source, new)
+                    self.assertEqual("lost:" in new, bool(want["lost"]))
+                shutil.rmtree(file.parent)
+
+    def test_a_run_may_hand_back_a_value_in_force_and_the_owner_takes_new_evidence_or_not(self):
+        pack_line = load(TRACK / "vectors/states.json")["hand_back"]["pack"]
         file = self.business()
+        owner = load(file)["owner"]
         before = next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"]
-        run = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--json"))["run"]
-        output = self.same_output(file)
-        output["answers"]["tactics.pieces"]["evidence"] = [{"kind": "record", "source": "another place", "date": "2027-01-02", "quote": "", "checked_by": None}]
-        _, text = self.run_cli("finish", run, self.json_file(dict(output, effects=[])), file)
-        self.assertIn("the new evidence stays in this receipt only", text)
+        other = [{"kind": "record", "source": "another place", "date": "2027-01-02", "quote": "", "checked_by": None}]
+
+        def run(evidence):
+            pack = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--json"))
+            self.assertIn(pack_line, pack["how"])
+            output = self.same_output(file)
+            output["answers"]["tactics.pieces"].pop("evidence")
+            if evidence:
+                output["answers"]["tactics.pieces"]["evidence"] = evidence
+            self.ok("finish", pack["run"], self.json_file(dict(output, effects=[])), file)
+            self.assertEqual(next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"], before)
+            return load(file)["proposals"]
+
+        self.assertEqual(run(None), [])
+        number = run(other)[0]["id"]
+        self.assertIn(", evidence: ", self.ok("status", file))
+        self.ok("reject", "p%d" % number, file, "--by", owner)
         self.assertEqual(next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"], before)
+        self.ok("confirm", "p%d" % run(other)[0]["id"], file, "--by", owner)
+        after = next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"]
+        self.assertEqual((after["evidence"], after["value"], after["status"], after["confirmed_by"]), (other, before["value"], before["status"], before["confirmed_by"]))
 
     def test_a_longer_title_is_not_another_person_and_the_name_in_it_goes(self):
         file = self.business()

@@ -256,6 +256,24 @@ class PackageControls(base.Fixture):
         self.assertTrue(any("START_HERE.md does not match" in e for e in errs), errs)
 
 
+class UnknownChecksum(unittest.TestCase):
+    """A release whose note or entry holds 64 zeros for the release before it is refused by the tag build."""
+
+    def test_zeros_in_the_note_or_the_entry_are_refused(self):
+        tmp = Path(tempfile.mkdtemp(prefix="pb-zeros-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "playbooks/x").mkdir(parents=True)
+        note = tmp / "docs/release-notes/x-v1.1.0.md"
+        note.parent.mkdir(parents=True)
+        pkg = {"id": "x", "version": "1.1.0", "path": "playbooks/x", "published": False, "last_published": {"asset": {"sha256": "a" * 64}}}
+        for name, said, entry, refused in (("filled", "a" * 64, "a" * 64, False), ("note", "0" * 64, "a" * 64, True), ("entry", "a" * 64, "0" * 64, True)):
+            with self.subTest(name):
+                note.write_text("check it against SHA-256 `%s`\n" % said, encoding="utf-8")
+                pkg["last_published"]["asset"]["sha256"] = entry
+                errs = package_release.check_tag_build(tmp, pkg, "https://github.com/o/r", "0" * 40, False)
+                self.assertEqual(any("64 zeros" in e for e in errs), refused, errs)
+
+
 class VerifyZipControls(base.Fixture):
     """Each structural check inside verify_zip, proved by a ZIP built to break only that check."""
 
@@ -274,7 +292,7 @@ class VerifyZipControls(base.Fixture):
         self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
         _, self.old = package_release.open_links(self.tmp, self.pkg, repo, COMMIT, package_release.recipe_files(self.tmp, ids))
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids, old=self.old)
-        self.expected = 153 + len(self.added)
+        self.expected = 173 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"

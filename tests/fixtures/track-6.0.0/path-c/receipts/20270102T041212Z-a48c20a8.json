@@ -1,0 +1,230 @@
+{
+ "format": 3,
+ "run": "20270102T041212Z-a48c20a8",
+ "business": "Pawprint Liners (invented)",
+ "audience": "dog-owners",
+ "track": {
+  "version": "3.0.0",
+  "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
+ },
+ "step": {
+  "id": "price",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "offer-and-landing-page",
+  "version": "v0.1.0-rc.1",
+  "sha256": "043068f21a19384916927f080e76a6caf86a944d29aae05435158e8db4b33c4a"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/offer-and-landing-page/SKILL.md",
+   "sha256": "93dc5deaea1d1b30ea9c0b8985bf1de76141dee3741d4712a5a03924d2cb1b41"
+  },
+  {
+   "path": "repo:playbooks/gtm/FORMS/PRICING_AND_PACKAGING.md",
+   "sha256": "2f60f9f0a051b337eaca82fb4b6c39d61a78a47899299c7befce0ddc4d87ce80"
+  }
+ ],
+ "answers": [
+  {
+   "id": "buyer.asks_first",
+   "version": 1,
+   "sha256": "83f7d83d28880cbd7488857dc80d4a3fcf9f9ad0efc2f5a7d91e529d00e8d7d1"
+  },
+  {
+   "id": "buyer.first_hear",
+   "version": 1,
+   "sha256": "8499a59508585fe1989caa6acc83234f66a60446b9006b6ac7abf913ff3632d6"
+  },
+  {
+   "id": "buyer.instead",
+   "version": 1,
+   "sha256": "674f3ab8ad7b8490e93fb3ce0ed268fcdad3b8ab48069a31061955b359eba24b"
+  },
+  {
+   "id": "buyer.places",
+   "version": 1,
+   "sha256": "b7bc97c6bc747d8eda079a685224338006bc658e458053782da4de8398c41fd5"
+  },
+  {
+   "id": "buyer.problem",
+   "version": 1,
+   "sha256": "8127b0bb3d57c6db667062798d918c4c88af37ac32a544c3867f6bb83071a307"
+  },
+  {
+   "id": "buyer.segment",
+   "version": 1,
+   "sha256": "c90bea31c432446eda12516c200962854e902b9d9a3c81ac28fa1a54a684602f"
+  },
+  {
+   "id": "buyer.trigger",
+   "version": 1,
+   "sha256": "3135c01acb7f8a2fe2139ac84e9f59c5adeacef4a00bad1fe8ab5864092a5f29"
+  },
+  {
+   "id": "buyer.turn_away",
+   "version": 1,
+   "sha256": "62da7e8157a58d1a7f083a0051a1e3147e6790e5f6fed28e2f793f06ce80dd7d"
+  },
+  {
+   "id": "buyer.where",
+   "version": 1,
+   "sha256": "16650e868fc0d7bbe291f7635e1af8b75d84691f06fefa659f90817bef78ed61"
+  },
+  {
+   "id": "buyer.why_not",
+   "version": 1,
+   "sha256": "d06bb7c1ede64f60e4b9d080528d7574e4410957f043de9e5ede73f8e1af52c1"
+  },
+  {
+   "id": "buyer.why_us",
+   "version": 1,
+   "sha256": "b695b38c9940806be65726ef4291028d1c0719429369a2b30c54d9e0a96018cd"
+  },
+  {
+   "id": "buyer.worth",
+   "version": 1,
+   "sha256": "6b350ea6c6fb05ebf4c48715b3999a22a7ce826eea3325e21546ffa69250eb56"
+  },
+  {
+   "id": "journey.first_heard",
+   "version": 1,
+   "sha256": "1735c56728e7747f894298902622f287bb3c8b3ce7aa75936ec7179109b062c1"
+  },
+  {
+   "id": "journey.map",
+   "version": 1,
+   "sha256": "a8874e0aa3f1efbaba14f1f1246b610d8948c300c4af8f08f89bd14c869d2a12"
+  },
+  {
+   "id": "journey.repairs",
+   "version": 1,
+   "sha256": "b99d03516e1c0701be454a7fb96f438e68a07d1991be5b6b8ff8631a8fd0d92f"
+  },
+  {
+   "id": "offer.claims",
+   "version": 1,
+   "sha256": "95b859fabd0cb1283a5a7f0988f1964900ecba88a93d73eb2ce3c02d5833c1c3"
+  },
+  {
+   "id": "offer.message",
+   "version": 1,
+   "sha256": "40fa5d8f70e2e70f7b36f632a7b590a5bcf4b00c551cb45fdc9edf3c1b82383c"
+  },
+  {
+   "id": "offer.next_step",
+   "version": 1,
+   "sha256": "8fc22e95790cf32f0083e26b10289a4fedb6a5be9a90c332c0d2586e536a2984"
+  },
+  {
+   "id": "offer.proof",
+   "version": 1,
+   "sha256": "acc9b4e1fb040d8bb7e8f825a6a0112f32f18faceb7321d7e156816092b9bcee"
+  },
+  {
+   "id": "offer.risk",
+   "version": 1,
+   "sha256": "f4b77f03b4a7595cc6c0b7f653ea7fe945f07a38492b95743cbb32167a63a484"
+  },
+  {
+   "id": "offer.used_by",
+   "version": 1,
+   "sha256": "5724e70e204aae55bac510a688daf69c4d93ae0702c494fe7e535c4fc3d16bc4"
+  },
+  {
+   "id": "offer.what",
+   "version": 1,
+   "sha256": "83b0ddebcd8d94c3377179d8b3301ce36aadd5c62aee7db277a2e083d4d48f1d"
+  },
+  {
+   "id": "price.amount",
+   "version": 1,
+   "sha256": "b61a075f02e89b37c5935850ba589fea98bac9bbef163456a094a15dafb4f60f"
+  },
+  {
+   "id": "price.cost",
+   "version": 1,
+   "sha256": "c7bede6f91702d3ec67e535d4ced24a97518ff4e5a377807c01b549a48e2598e"
+  },
+  {
+   "id": "price.pay",
+   "version": 1,
+   "sha256": "195dcd315c6d59c1c425bde89c6729cbd0abd8310ce29410854b78ff99dcd6c7"
+  },
+  {
+   "id": "price.terms",
+   "version": 1,
+   "sha256": "f71b1976e9dbab2f5fb10fb3012597f151f76655de2b9b2cdcdcbe40fe1a2567"
+  }
+ ],
+ "limits": {
+  "end_date": "2027-02-28"
+ },
+ "may_act": false,
+ "day": "2027-01-02",
+ "start": "2027-01-02T04:12:12Z",
+ "end": "2027-01-02T04:12:12Z",
+ "result": {
+  "path": "receipts/20270102T041212Z-a48c20a8.output.json",
+  "sha256": "97acfa6423b74842b52601c9c42daed0010fae45ef68884da6610e37f633c499"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:price.compare",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:price.amount",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:price.pay",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:price.terms",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:price.cost",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:price.compare",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "price.r1",
+   "outcome": "passed",
+   "why": "A price is present."
+  },
+  {
+   "rule": "price.r2",
+   "outcome": "passed",
+   "why": "A way to pay is present."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

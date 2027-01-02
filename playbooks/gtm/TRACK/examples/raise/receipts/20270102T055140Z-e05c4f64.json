@@ -1,0 +1,134 @@
+{
+ "format": 4,
+ "run": "20270102T055140Z-e05c4f64",
+ "business": "Hartwell Bicycle Lockers (invented)",
+ "audience": "main",
+ "track": {
+  "version": "2.1.0",
+  "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
+ },
+ "step": {
+  "id": "story",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "label-financial-figures",
+  "version": "v0.1.0-rc.1",
+  "sha256": "44c24e063246ba6f46dd56daec0bf3f1da81a9a0fc7e513d3318acaf6411db44"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/label-financial-figures/RECIPE.md",
+   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
+  }
+ ],
+ "answers": [
+  {
+   "id": "round.documents",
+   "version": 1,
+   "sha256": "260b608e44bb8f6618126cc3d2cefdb23c19b2c0c7463f5e80235c2b320b1557"
+  },
+  {
+   "id": "round.maximum",
+   "version": 1,
+   "sha256": "92e872cd7f4323ad6d1a697c82d01b5bebf5895bc602168827c18cc78c231314"
+  },
+  {
+   "id": "round.minimum",
+   "version": 1,
+   "sha256": "cb6a30331b0f0e6e13e62bbe1b5aea072cdc6873ef387091db15afc2f63543f9"
+  },
+  {
+   "id": "round.target",
+   "version": 1,
+   "sha256": "fe770a00148b16c4285a6f02582946d108733407eed341d13a00e87e5dcdc7ef"
+  },
+  {
+   "id": "round.valuation",
+   "version": 1,
+   "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
+  },
+  {
+   "id": "story.as_of",
+   "version": 1,
+   "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
+  }
+ ],
+ "limits": {},
+ "may_act": false,
+ "day": "2027-01-04",
+ "start": "2027-01-02T05:51:40Z",
+ "end": "2027-01-02T05:51:40Z",
+ "result": {
+  "path": "receipts/20270102T055140Z-e05c4f64.output.json",
+  "sha256": "69a658af806547c865fa6b39e070a25f85d19be0ed4d0c539b890272e8fa7d91"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:story.facts",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:story.hard",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:story.as_of",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:story.facts",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:story.hard",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "story.r1",
+   "outcome": "passed",
+   "why": "The figures were checked in the last 30 days."
+  },
+  {
+   "rule": "story.r2",
+   "outcome": "passed",
+   "why": "The sheet has at least one figure."
+  },
+  {
+   "rule": "story.r3",
+   "outcome": "passed",
+   "why": "Each figure says what sort it is, where it comes from and its date."
+  },
+  {
+   "rule": "story.r4",
+   "outcome": "passed",
+   "why": "The hard question is written down."
+  },
+  {
+   "rule": "story.r5",
+   "outcome": "passed",
+   "why": "Each hard question has its answer."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

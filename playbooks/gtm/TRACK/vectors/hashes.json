@@ -122,41 +122,175 @@
  "files": [
   {
    "path": "playbooks/gtm/TRACK/track.json",
-   "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
+   "sha256": "eb96ad2dbe71cb100560f07da350b578f4d599c2b3759876f76761ba742ea528"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/tracks/raise.json",
+   "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/answers.schema.json",
-   "sha256": "3ac975310aa95830b695df45dc2396cee5efa01de456dcde232fddf0a6d7d007"
+   "sha256": "7c459c4f3e8068dcc5622fe322a6629eb212eba1e5ae4641aa892d2dbe492933"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/schemas/receipt.schema.json",
+   "sha256": "79e9c474146c75da0f0e4bb4fe633f1cae15c57a7a06924e7a599c17dd74e4ff"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/schemas/record.schema.json",
+   "sha256": "2fc0fd59635c03767a5bfc04b6b926b4eeda6701e4a4300fea9692238d7fc276"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/schemas/track.schema.json",
+   "sha256": "ef4c0e60616d185d0012076ee2f52199cef19c3a625e27200734c0c922eda711"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/skills/raise.json",
+   "sha256": "f98c6cf837dc233bf968dfc2b46f5e37797341c55452bdde5db5d0f72cac5a7e"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/skills/sales.json",
+   "sha256": "df76cd76cc8cd8272343a14877fc0b57dde51cd296824c4d4c58a44e01770e76"
+  },
+  {
+   "path": "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",
+   "sha256": "33ba9f36cc32d4cd6825f87c4fa296b6fecb7b1a4bca06e425186d3e55ae3394"
+  },
+  {
+   "path": "playbooks/gtm/FORMS/GTM_STRATEGY_QUESTIONS.md",
+   "sha256": "a9c39c3d37b233f899b2d739d594c1005d5cb2b24b37f283907507bc7f55c489"
+  },
+  {
+   "path": "playbooks/gtm/FORMS/IDEAL_CUSTOMER_PROFILE.md",
+   "sha256": "8faf235e2c9b9c6b8d4cd32afac1d58528c89a1b33390b15831a06a63e1cb378"
+  },
+  {
+   "path": "playbooks/gtm/FORMS/PRICING_AND_PACKAGING.md",
+   "sha256": "2f60f9f0a051b337eaca82fb4b6c39d61a78a47899299c7befce0ddc4d87ce80"
+  },
+  {
+   "path": "playbooks/gtm/FORMS/WEEKLY_SCOREBOARD.md",
+   "sha256": "7bef2c7936322d04823b9e17632fdac4b03ab43d813d67142a09d4b30564f26f"
+  },
+  {
+   "path": "recipes/brief-and-scope/RECIPE.md",
+   "sha256": "bd46d2170032ffc349e57dd069b4bca032e015cbbaf037483e9e11b6b5be2918"
+  },
+  {
+   "path": "recipes/content-that-gets-found/SKILL.md",
+   "sha256": "f7b2546a7f759ab2d727ae224523c1be7a5fde4601169423f584125a899ebc6f"
+  },
+  {
+   "path": "recipes/copywriting/RECIPE.md",
+   "sha256": "291d857d35eb859c3a5b5d4dfd0de1c9043fec86c906b7009d315bba807843fa"
+  },
+  {
+   "path": "recipes/customer-journey-map/SKILL.md",
+   "sha256": "b1484eae086432100e54539cb023fd6b0dd4f5df74ff3311e76b3fb5fa0cdb9c"
+  },
+  {
+   "path": "recipes/email-from-sign-up-to-sale/SKILL.md",
+   "sha256": "8d344b16dd0b84ade946dd3c90ea4f877b37646861bc6d9c72612dddb0de37da"
+  },
+  {
+   "path": "recipes/ideal-customer-profile/SKILL.md",
+   "sha256": "c3076172f85b280779dddb9d75eed10644d5e8e198543e8265cabced2bb935e6"
+  },
+  {
+   "path": "recipes/keep-every-promise/RECIPE.md",
+   "sha256": "f65de24d6c80490b76dc7a187e1a8eced8211d5e5184518330da6c0fa831c563"
+  },
+  {
+   "path": "recipes/kpi-dashboard-and-review/RECIPE.md",
+   "sha256": "dc342417b7b68e6f9231cff196afb519f91d4dc61d127bb2fac790a7f3c82d7d"
+  },
+  {
+   "path": "recipes/label-financial-figures/RECIPE.md",
+   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
+  },
+  {
+   "path": "recipes/offer-and-landing-page/SKILL.md",
+   "sha256": "93dc5deaea1d1b30ea9c0b8985bf1de76141dee3741d4712a5a03924d2cb1b41"
+  },
+  {
+   "path": "recipes/screen-and-enrich-contact-list/RECIPE.md",
+   "sha256": "64ec7f3da319c872ac1e0a12623f27e62c8cc180383004165aff47f11a20bf76"
+  },
+  {
+   "path": "recipes/search-ads-that-bring-buyers/SKILL.md",
+   "sha256": "6611a19f4aa1994f08552377623c81efd3ab83b8cf83c587b88355443c0805db"
   }
  ],
  "skill_bundles": [
   {
+   "track": "gtm-growth",
    "step": "buyer",
-   "sha256": "88fa1aaa467c0137d61a91fb8d46acd96b1a03fe74a28822e1cdc5ccd11946f0"
+   "sha256": "78f89bcfab84c619911b9afe6f0c8d6de85ad40988f6e63d69a70e0eda11a9d3"
   },
   {
+   "track": "gtm-growth",
    "step": "journey",
-   "sha256": "e3755578b1496ba88d77ef72792438a724044cf848db8275ec331f2bf494789a"
+   "sha256": "8d0d4f6b5ecb4cf02cec876927e6cdfcb752e4bf1d7a980de1c2573c85da1d8b"
   },
   {
+   "track": "gtm-growth",
    "step": "offer",
-   "sha256": "a9615bb91414139549233a3d25bc8d4a6aa01b0e2304282bb9b1757205940154"
+   "sha256": "def82571340b51c30655617c050e7abc1f68e65b1886a11ffbabdc518e6493bd"
   },
   {
+   "track": "gtm-growth",
    "step": "price",
-   "sha256": "043068f21a19384916927f080e76a6caf86a944d29aae05435158e8db4b33c4a"
+   "sha256": "cf49bbd8b2d5864bcfe4074ce6a25103b22ae7c8c6b3d145512dc0b0ae01eed8"
   },
   {
+   "track": "gtm-growth",
    "step": "strategy",
    "sha256": "aa94a174268e2804ef6a02f86750a5dd01882ae45701b0847220705d0061173a"
   },
   {
+   "track": "gtm-growth",
    "step": "tactics",
-   "sha256": "be2689fd3dd8478fc952105a18ec266ddcf5932293ed564e8d4307b0c93d5aac"
+   "sha256": "842f2e7034213397f6af80c0abf16067e53964026bf51be20441427959189de6"
   },
   {
+   "track": "gtm-growth",
    "step": "scoreboard",
-   "sha256": "451757c92bf76fe1cccebb2fd06d4132a06ed4149be544b392a926209685cf37"
+   "sha256": "87c492cf079cab349b9c0a8c0c2e7dc6742a15199b2d06e339645fbe5cf9c34f"
+  },
+  {
+   "track": "raise",
+   "step": "round",
+   "sha256": "949cae74f3ee6a7d2ef338df6f9bfbc6f0af7c7858a9a2a54557041bf172e522"
+  },
+  {
+   "track": "raise",
+   "step": "story",
+   "sha256": "44c24e063246ba6f46dd56daec0bf3f1da81a9a0fc7e513d3318acaf6411db44"
+  },
+  {
+   "track": "raise",
+   "step": "investors",
+   "sha256": "48410d9c23a5fcbadbe881be9f39e4917a7fa209baf67dee2fd7a992666c7d4d"
+  },
+  {
+   "track": "raise",
+   "step": "chain",
+   "sha256": "e10f59331bcc8323c427619ad2bcb7bd0444a839ac857a80e32fc83c1ad53378"
+  },
+  {
+   "track": "raise",
+   "step": "waiting",
+   "sha256": "5580b9f98f173534782b87c4b269d34d9c2ba7750eb03890868d73cd4d653337"
+  },
+  {
+   "track": "raise",
+   "step": "ask",
+   "sha256": "bc24e7e49cb5ad9f850411cce238f3fe7c72010830ec93579d8f37c7bd839863"
+  },
+  {
+   "track": "raise",
+   "step": "scoreboard",
+   "sha256": "d7b64dda5dcd141152009b9afb5a07948a768630255695170bab89c09efefb3d"
   }
  ],
  "refused_too_large": [

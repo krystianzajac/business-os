@@ -76,7 +76,7 @@ class FrontDoor(unittest.TestCase):
         quick = section(read("FORMS/CUSTOMER_JOURNEY_MAP.md"), "## Quick version")
         table = rows(quick)
         self.assertEqual(table[0], ["Stage", "Where they are, who they hear it from", "What they do", "What they feel", "What they ask",
-                                    "Answer: satisfying, weak, none", "What validates it", "Loss", "Leak"])
+                                    "What we answer", "Answer: satisfying, weak, none", "What validates it", "Loss", "Leak"])
         self.assertEqual([row[0].split(" (")[0] for row in table[2:]], ["Life before us", "First hears of us", "Checks us out", "Decides", "Buys", "Uses", "Comes back", "Recommends"])
         for principle in ("Reciprocity", "Commitment and consistency", "Social proof", "Authority", "Liking", "Scarcity", "Unity"):
             self.assertIn(f"- {principle}:", quick)

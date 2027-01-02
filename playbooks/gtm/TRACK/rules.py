@@ -184,8 +184,22 @@ def matching(rows, rule):
     return [row for row in rows if all(row.get(c) in allowed for c, allowed in rule.get("where", {}).items())]
 
 
+def in_range(rule):
+    """The rule with its records named by its range: the audience's own, or with "range": "business" the whole business's.
+    Everything that reads what a rule reads comes through here."""
+    if rule.get("range") != "business":
+        return rule
+    def named(q):
+        return "@business_records" if q == "@records" else q
+    rule = dict(rule, q=named(rule["q"]))
+    if "plus" in rule:
+        rule["plus"] = dict(rule["plus"], q=named(rule["plus"]["q"]))
+    return rule
+
+
 def decide(rule, answers, today):
     """One rule against {question id: answer}, on the day given. Returns (passed, failed or not_run; why or None)."""
+    rule = in_range(rule)
     kind, answer = rule["kind"], answers.get(rule["q"])
 
     def verdict(ok):
@@ -219,25 +233,20 @@ def decide(rule, answers, today):
     if kind == "once":
         found = [row.get(rule["column"]) for row in matching(rows, rule)]
         return verdict(all(v not in (None, "") and found.count(v) == 1 for v in found))
+    if kind == "same_by":
+        first = {}
+        return verdict(all(first.setdefault(row[rule["by"]], row.get(rule["column"])) == row.get(rule["column"]) for row in matching(rows, rule) if filled(row, rule["by"])))
     if kind == "filled":
         return verdict(all(filled(row, c) for row in matching(rows, rule) for c in rule["columns"]))
+    if kind == "blank":
+        return verdict(not any(filled(row, c) for row in matching(rows, rule) for c in rule["columns"]))
     if kind == "rows_are":
         return verdict([row.get(rule["column"]) for row in rows] == rule["values"])
     if kind in ("sum_max", "sum_min"):
-        amounts = [row[rule["column"]] for row in matching(rows, rule) if filled(row, rule["column"])] if "column" in rule else [value]
-        bound = kind[4:]
-        other = rule.get(bound + "_q")
-        if other and other not in answers:
-            return "not_run", "%s has no answer" % other
-        limit = answers[other]["value"] if other else rule[bound]
-        currencies = sorted({x["currency"] for x in amounts + [limit] if isinstance(x, dict)})
-        if len(currencies) > 1:
-            return "not_run", "%s cannot be added together" % " and ".join(currencies)
-        if len({isinstance(x, dict) for x in amounts + [limit]}) > 1:
-            return "not_run", "a bare number cannot be held against money"
-        plain = lambda x: number(x["amount"] if isinstance(x, dict) else x)
-        total = sum(map(plain, amounts))
-        return verdict(total <= plain(limit) if kind == "sum_max" else total >= plain(limit))
+        why, total, limit = added_up(rule, answers)
+        if why:
+            return "not_run", why
+        return verdict(total <= limit if kind == "sum_max" else total >= limit)
     if kind in ("refers", "has_entry"):
         other = answers.get(rule["to"]["q"])
         mine = [row.get(rule["column"]) for row in matching(rows, rule)]
@@ -247,6 +256,78 @@ def decide(rule, answers, today):
         theirs = [cells(row).get(column) for row in other["value"]] if column else [other["value"]]
         return verdict(all(v not in (None, "") and v in theirs for v in mine))
     return "not_run", "unknown kind of rule: %s" % kind
+
+
+def round_line(block, answers, records):
+    """A round's figures from its answers and its records (rows), so that nobody types a sum. None until there is a target."""
+    target = answers.get(block["target"])
+    if not target:
+        return None
+    currency = target["value"]["currency"]
+    held = [cells(r) for r in records]
+
+    def money(amount):
+        return {"amount": amount, "currency": currency}
+
+    def at(stages):
+        return sum(row["amount"]["amount"] for row in held if row["stage"] in stages and filled(row, "amount") and row["amount"]["currency"] == currency)
+
+    goal, signed = target["value"]["amount"], at(block["signed"])
+    listed = {r["id"] for r in answers[block["list"]]["value"]} if block["list"] in answers else set()
+    over = max(0, signed - goal)
+    most, documents = answers.get(block["maximum"]), answers.get(block["documents"]["q"])
+    allowed = None
+    if over and most and documents and most["value"]["currency"] == currency:
+        allowed = signed <= most["value"]["amount"] and documents["value"] in block["documents"]["allow_over"]
+    return {"target": money(goal), "signed": money(signed), "received": money(at(block["received"])), "open": money(max(0, goal - signed)),
+            "yes_in_words": money(at(block["words"])), "oversubscribed_by": money(over), "oversubscription_allowed": allowed,
+            "not_on_the_list": [{"id": row["id"], "who": row.get("who", "")} for row in held if row.get("row") not in listed and row.get("stage") not in block["gone"]],
+            "other_currencies": sorted({row["amount"]["currency"] for row in held if filled(row, "amount")} - {currency})}
+
+
+def added_up(rule, answers):
+    """A sum rule's two sides as (why it cannot be added or None, total, limit)."""
+    value = answers[rule["q"]]["value"]
+    summed = matching([cells(r) for r in value] if isinstance(value, list) else [], rule)
+    added = []
+    if "plus" in rule:
+        # a second list; a row of the first that the second already has (by id), or has dropped, is not counted
+        plus = rule["plus"]
+        if plus["q"] not in answers:
+            return "%s has no answer" % plus["q"], None, None
+        mine, theirs = plus["same"]
+        second = [cells(r) for r in answers[plus["q"]]["value"]]
+        held = matching(second, plus)
+        known = held + (matching(second, {"where": plus["drop"]}) if "drop" in plus else [])
+        taken = {row[theirs] for row in known if filled(row, theirs)}
+        summed = [row for row in summed if row.get(mine) not in taken]
+        added = [row[plus["column"]] for row in held if filled(row, plus["column"])]
+    amounts = added + ([row[rule["column"]] for row in summed if filled(row, rule["column"])] if "column" in rule else [value])
+    bound = rule["kind"][4:]
+    other = rule.get(bound + "_q")
+    if other and other not in answers:
+        return "%s has no answer" % other, None, None
+    limit = answers[other]["value"] if other else rule[bound]
+    currencies = sorted({x["currency"] for x in amounts + [limit] if isinstance(x, dict)})
+    if len(currencies) > 1:
+        return "%s cannot be added together" % " and ".join(currencies), None, None
+    if len({isinstance(x, dict) for x in amounts + [limit]}) > 1:
+        return "a bare number cannot be held against money", None, None
+    plain = lambda x: number(x["amount"] if isinstance(x, dict) else x)
+    return None, sum(map(plain, amounts)), plain(limit)
+
+
+def short_by(rule, answers):
+    """How far a sum_min is from its limit, as money where the limit is money; None where it cannot be added."""
+    rule = in_range(rule)
+    if rule["q"] not in answers:
+        return None
+    why, total, limit = added_up(rule, answers)
+    if why:
+        return None
+    bound = answers[rule["min_q"]]["value"] if "min_q" in rule else rule["min"]
+    gap = int(max(0, limit - total))
+    return {"amount": gap, "currency": bound["currency"]} if isinstance(bound, dict) else gap
 
 
 def value_hash(answer):

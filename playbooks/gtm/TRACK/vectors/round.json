@@ -1,0 +1,628 @@
+[
+ {
+  "name": "no target yet",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {},
+  "records": [],
+  "line": null
+ },
+ {
+  "name": "signed includes received, a yes in words does not count",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {
+   "round.target": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    }
+   },
+   "round.maximum": {
+    "value": {
+     "amount": 150,
+     "currency": "GBP"
+    }
+   },
+   "round.documents": {
+    "value": "up_to_maximum"
+   }
+  },
+  "records": [
+   {
+    "id": "r0",
+    "cells": {
+     "stage": "signed",
+     "amount": {
+      "amount": 30,
+      "currency": "GBP"
+     }
+    }
+   },
+   {
+    "id": "r1",
+    "cells": {
+     "stage": "received",
+     "amount": {
+      "amount": 20,
+      "currency": "GBP"
+     }
+    }
+   },
+   {
+    "id": "r2",
+    "cells": {
+     "stage": "friendly_yes",
+     "amount": {
+      "amount": 40,
+      "currency": "GBP"
+     }
+    }
+   },
+   {
+    "id": "r3",
+    "cells": {
+     "stage": "talking",
+     "amount": {
+      "amount": 9,
+      "currency": "GBP"
+     }
+    }
+   }
+  ],
+  "line": {
+   "target": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "signed": {
+    "amount": 50,
+    "currency": "GBP"
+   },
+   "received": {
+    "amount": 20,
+    "currency": "GBP"
+   },
+   "open": {
+    "amount": 50,
+    "currency": "GBP"
+   },
+   "yes_in_words": {
+    "amount": 40,
+    "currency": "GBP"
+   },
+   "oversubscribed_by": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscription_allowed": null,
+   "other_currencies": [],
+   "not_on_the_list": [
+    {
+     "id": "r0",
+     "who": ""
+    },
+    {
+     "id": "r1",
+     "who": ""
+    },
+    {
+     "id": "r2",
+     "who": ""
+    },
+    {
+     "id": "r3",
+     "who": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "another currency is named and never counted",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {
+   "round.target": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    }
+   },
+   "round.maximum": {
+    "value": {
+     "amount": 150,
+     "currency": "GBP"
+    }
+   },
+   "round.documents": {
+    "value": "up_to_maximum"
+   }
+  },
+  "records": [
+   {
+    "id": "r0",
+    "cells": {
+     "stage": "signed",
+     "amount": {
+      "amount": 500,
+      "currency": "EUR"
+     }
+    }
+   }
+  ],
+  "line": {
+   "target": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "signed": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "received": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "open": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "yes_in_words": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscribed_by": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscription_allowed": null,
+   "other_currencies": [
+    "EUR"
+   ],
+   "not_on_the_list": [
+    {
+     "id": "r0",
+     "who": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "over the target, within the maximum",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {
+   "round.target": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    }
+   },
+   "round.maximum": {
+    "value": {
+     "amount": 150,
+     "currency": "GBP"
+    }
+   },
+   "round.documents": {
+    "value": "up_to_maximum"
+   }
+  },
+  "records": [
+   {
+    "id": "r0",
+    "cells": {
+     "stage": "signed",
+     "amount": {
+      "amount": 150,
+      "currency": "GBP"
+     }
+    }
+   }
+  ],
+  "line": {
+   "target": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "signed": {
+    "amount": 150,
+    "currency": "GBP"
+   },
+   "received": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "open": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "yes_in_words": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscribed_by": {
+    "amount": 50,
+    "currency": "GBP"
+   },
+   "oversubscription_allowed": true,
+   "other_currencies": [],
+   "not_on_the_list": [
+    {
+     "id": "r0",
+     "who": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "over the maximum",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {
+   "round.target": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    }
+   },
+   "round.maximum": {
+    "value": {
+     "amount": 150,
+     "currency": "GBP"
+    }
+   },
+   "round.documents": {
+    "value": "up_to_maximum"
+   }
+  },
+  "records": [
+   {
+    "id": "r0",
+    "cells": {
+     "stage": "signed",
+     "amount": {
+      "amount": 151,
+      "currency": "GBP"
+     }
+    }
+   }
+  ],
+  "line": {
+   "target": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "signed": {
+    "amount": 151,
+    "currency": "GBP"
+   },
+   "received": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "open": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "yes_in_words": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscribed_by": {
+    "amount": 51,
+    "currency": "GBP"
+   },
+   "oversubscription_allowed": false,
+   "other_currencies": [],
+   "not_on_the_list": [
+    {
+     "id": "r0",
+     "who": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "documents stop at the target",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {
+   "round.target": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    }
+   },
+   "round.maximum": {
+    "value": {
+     "amount": 150,
+     "currency": "GBP"
+    }
+   },
+   "round.documents": {
+    "value": "target_only"
+   }
+  },
+  "records": [
+   {
+    "id": "r0",
+    "cells": {
+     "stage": "signed",
+     "amount": {
+      "amount": 101,
+      "currency": "GBP"
+     }
+    }
+   }
+  ],
+  "line": {
+   "target": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "signed": {
+    "amount": 101,
+    "currency": "GBP"
+   },
+   "received": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "open": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "yes_in_words": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscribed_by": {
+    "amount": 1,
+    "currency": "GBP"
+   },
+   "oversubscription_allowed": false,
+   "other_currencies": [],
+   "not_on_the_list": [
+    {
+     "id": "r0",
+     "who": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "a record on a row of the list, and one that said no, are not named as missing from it",
+  "block": {
+   "target": "round.target",
+   "maximum": "round.maximum",
+   "documents": {
+    "q": "round.documents",
+    "allow_over": [
+     "up_to_maximum"
+    ]
+   },
+   "signed": [
+    "signed",
+    "received"
+   ],
+   "received": [
+    "received"
+   ],
+   "words": [
+    "friendly_yes"
+   ],
+   "list": "investors.list",
+   "gone": [
+    "no"
+   ]
+  },
+  "answers": {
+   "round.target": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    }
+   },
+   "round.maximum": {
+    "value": {
+     "amount": 150,
+     "currency": "GBP"
+    }
+   },
+   "round.documents": {
+    "value": "up_to_maximum"
+   },
+   "investors.list": {
+    "value": [
+     {
+      "id": "i1",
+      "cells": {}
+     }
+    ]
+   }
+  },
+  "records": [
+   {
+    "id": "r0",
+    "cells": {
+     "who": "Ann",
+     "stage": "signed",
+     "amount": {
+      "amount": 30,
+      "currency": "GBP"
+     },
+     "row": "i1"
+    }
+   },
+   {
+    "id": "r1",
+    "cells": {
+     "who": "Bo",
+     "stage": "no"
+    }
+   }
+  ],
+  "line": {
+   "target": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "signed": {
+    "amount": 30,
+    "currency": "GBP"
+   },
+   "received": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "open": {
+    "amount": 70,
+    "currency": "GBP"
+   },
+   "yes_in_words": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscribed_by": {
+    "amount": 0,
+    "currency": "GBP"
+   },
+   "oversubscription_allowed": null,
+   "other_currencies": [],
+   "not_on_the_list": []
+  }
+ }
+]

@@ -1,0 +1,1315 @@
+{
+ "motto": "Time kills deals!",
+ "format": 4,
+ "id": "raise",
+ "name": "Raising",
+ "track_version": "2.1.0",
+ "audience": {
+  "id": "round",
+  "one": "Round",
+  "many": "Rounds"
+ },
+ "due_first": {
+  "investor_asked": "An investor is waiting for an answer: answer now. If the answer changes what other investors may be told, mark it yes: new approaches wait for it."
+ },
+ "limits": {
+  "text": 4000,
+  "cell": 1000,
+  "quote": 2000,
+  "rows": 200,
+  "evidence": 50,
+  "file": 2000000,
+  "answer": 1048576,
+  "pack": 65536,
+  "result": 65536
+ },
+ "events": [
+  {
+   "id": "investor_asked"
+  },
+  {
+   "id": "investor_out"
+  },
+  {
+   "id": "terms_changed"
+  },
+  {
+   "id": "figures_changed"
+  },
+  {
+   "id": "link_moved"
+  },
+  {
+   "id": "new_day",
+   "every": "day"
+  }
+ ],
+ "evidence_kinds": [
+  "owner_words",
+  "audience_words",
+  "message",
+  "web_page",
+  "record",
+  "payment_record"
+ ],
+ "rule_kinds": {
+  "present": "The question has an answer. Every other kind is not_run without one, and so is an unknown kind.",
+  "at_least": "The list or table has at least n entries (with where: rows that match).",
+  "one_of": "The value, or the column in every matching row, is one of values.",
+  "not_older": "The date answered is no more than days before today.",
+  "sum_max": "The value, or the column summed, is not over the number max or the answer max_q; two currencies are not_run.",
+  "sum_min": "At least min or the answer min_q. With plus, the rows of a second list count too; a row of the first that the second already has, or has dropped (drop), is left out, matched by id (same). With notice, once the step has been confirmed a shortfall is told, not failed.",
+  "filled": "Every matching row has each of columns filled.",
+  "refers": "Every matching row's column equals the answer in to, or an entry of that column of it (id is the row id, @audience the audience id).",
+  "in_order": "The column of the matching rows runs in the order of values; with no values, smallest first (dates: oldest first).",
+  "once": "No value of the column appears in two matching rows, and none is empty.",
+  "same_by": "Matching rows with the same value in the column by have the same value in column."
+ },
+ "states": [
+  {
+   "id": "empty",
+   "name": "empty"
+  },
+  {
+   "id": "in_work",
+   "name": "in work"
+  },
+  {
+   "id": "ready_for_owner",
+   "name": "proposed, ready for the owner"
+  },
+  {
+   "id": "confirmed",
+   "name": "confirmed"
+  },
+  {
+   "id": "out_of_date",
+   "name": "out of date"
+  },
+  {
+   "id": "blocked",
+   "name": "locked"
+  }
+ ],
+ "stages": [
+  {
+   "id": "listed",
+   "name": "On the list",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "asked",
+   "name": "Asked",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "talking",
+   "name": "In talks",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "friendly_yes",
+   "name": "Yes in words",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "signed",
+   "name": "Signed",
+   "counts": true,
+   "open": true
+  },
+  {
+   "id": "received",
+   "name": "Money received",
+   "counts": true,
+   "open": false
+  },
+  {
+   "id": "no",
+   "name": "No",
+   "counts": false,
+   "open": false
+  }
+ ],
+ "retired_ids": [],
+ "round": {
+  "target": "round.target",
+  "maximum": "round.maximum",
+  "documents": {
+   "q": "round.documents",
+   "allow_over": [
+    "up_to_maximum"
+   ]
+  },
+  "signed": [
+   "signed",
+   "received"
+  ],
+  "received": [
+   "received"
+  ],
+  "words": [
+   "friendly_yes"
+  ],
+  "list": "investors.list",
+  "gone": [
+   "no"
+  ]
+ },
+ "questions_to_us": {
+  "q": "waiting.questions",
+  "open": {
+   "status": [
+    "waiting"
+   ]
+  },
+  "holds": {
+   "changes": [
+    "yes"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "id": "round",
+   "name": "The round",
+   "version": 1,
+   "needs_sheet": false,
+   "purpose": "Fix the round: how much, the least you will close on, and what is already signed.",
+   "needs": [],
+   "skill": {
+    "name": "brief-and-scope",
+    "path": "recipes/brief-and-scope/RECIPE.md#Steps",
+    "with": []
+   },
+   "reopened_by": [
+    "terms_changed"
+   ],
+   "number": {
+    "what": "Money signed against the target",
+    "rule": "If the terms change, tell everybody already asked the same new terms."
+   },
+   "questions": [
+    {
+     "id": "round.target",
+     "scope": "business",
+     "ask": "How much do you want to raise?",
+     "why": "Everything else is measured against it.",
+     "who": [
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Your plan or board note.",
+     "good": "GBP 420,000",
+     "weak": "About half a million"
+    },
+    {
+     "id": "round.maximum",
+     "scope": "business",
+     "ask": "What is the most you will take?",
+     "why": "It says how far over the target you can go.",
+     "who": [
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The limit in your documents or from your board.",
+     "good": "GBP 500,000",
+     "weak": "As much as we can"
+    },
+    {
+     "id": "round.minimum",
+     "scope": "business",
+     "ask": "What is the least you can close on?",
+     "why": "Below this there is no closing.",
+     "who": [
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The costs the money has to cover.",
+     "good": "GBP 250,000",
+     "weak": "Anything helps"
+    },
+    {
+     "id": "round.valuation",
+     "scope": "business",
+     "ask": "At what valuation, or on what price terms?",
+     "why": "Every investor asks it first, and all of them get one answer.",
+     "who": [
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The term sheet or your own note.",
+     "good": "GBP 2.1 million before the new money",
+     "weak": "Open to offers"
+    },
+    {
+     "id": "round.documents",
+     "scope": "business",
+     "ask": "What do your documents let you take?",
+     "why": "It says what happens if more people say yes than you need.",
+     "who": [
+      "owner"
+     ],
+     "type": "choice",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The resolution or agreement that sets the round up.",
+     "good": "Up to the maximum",
+     "weak": "We will sort it out later",
+     "choices": [
+      {
+       "id": "up_to_maximum",
+       "name": "more than the target, up to the maximum"
+      },
+      {
+       "id": "target_only",
+       "name": "the target and no more"
+      },
+      {
+       "id": "not_checked",
+       "name": "not checked yet"
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "round.r1",
+     "kind": "sum_min",
+     "q": "round.maximum",
+     "say": "The maximum is not under the target.",
+     "min_q": "round.target"
+    },
+    {
+     "id": "round.r2",
+     "kind": "sum_min",
+     "q": "round.target",
+     "say": "The target is not under the minimum.",
+     "min_q": "round.minimum"
+    },
+    {
+     "id": "round.r4",
+     "kind": "one_of",
+     "q": "round.documents",
+     "say": "You have looked at what the documents allow.",
+     "values": [
+      "up_to_maximum",
+      "target_only"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "story",
+   "name": "Story and numbers",
+   "version": 1,
+   "needs_sheet": false,
+   "purpose": "One fact sheet, each figure with its source and date, and an answer to the hard question.",
+   "needs": [
+    "round"
+   ],
+   "skill": {
+    "name": "label-financial-figures",
+    "path": "recipes/label-financial-figures/RECIPE.md#Steps",
+    "with": [],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot open the accounts or any other source. A figure you do not have is never guessed: say it is missing and name what the owner could paste in: the accounts, invoices, signed orders or bank statement."
+   },
+   "reopened_by": [
+    "figures_changed"
+   ],
+   "number": {
+    "what": "Investor questions the sheet already answers",
+    "rule": "When a figure changes, change the sheet first and then every message that quotes it."
+   },
+   "questions": [
+    {
+     "id": "story.as_of",
+     "scope": "business",
+     "ask": "On what day were the figures last checked against their sources?",
+     "why": "Old figures lose trust.",
+     "who": [
+      "owner",
+      "agent"
+     ],
+     "type": "date",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Today's date, once you have checked.",
+     "good": "2027-01-02",
+     "weak": "Last quarter"
+    },
+    {
+     "id": "story.facts",
+     "scope": "business",
+     "ask": "Which figures do you tell investors, and where does each come from?",
+     "why": "One sheet, so nobody hears two numbers.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Accounts, invoices, signed orders and the bank statement.",
+     "good": "Invoiced GBP 310,000, accounts package, 31 December",
+     "weak": "Revenue is about 400k",
+     "columns": [
+      {
+       "id": "figure",
+       "name": "Figure",
+       "type": "text"
+      },
+      {
+       "id": "value",
+       "name": "What it says",
+       "type": "text"
+      },
+      {
+       "id": "kind",
+       "name": "What sort of figure",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "invoiced",
+         "name": "invoiced"
+        },
+        {
+         "id": "won",
+         "name": "won, not yet invoiced"
+        },
+        {
+         "id": "forecast",
+         "name": "forecast"
+        },
+        {
+         "id": "banked",
+         "name": "money in the bank"
+        },
+        {
+         "id": "other",
+         "name": "another fact"
+        }
+       ]
+      },
+      {
+       "id": "source",
+       "name": "Source",
+       "type": "text"
+      },
+      {
+       "id": "date",
+       "name": "As of",
+       "type": "date"
+      }
+     ]
+    },
+    {
+     "id": "story.hard",
+     "scope": "business",
+     "ask": "What is the hardest question an investor will ask, and what is your answer?",
+     "why": "They will ask it. Better answered before than guessed at in the room.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The question that worries you most, and what is true about it.",
+     "good": "The second product is four months late: a supplier stopped, a new one is signed, first units 15 March",
+     "weak": "Why us",
+     "columns": [
+      {
+       "id": "question",
+       "name": "Question",
+       "type": "text"
+      },
+      {
+       "id": "answer",
+       "name": "Answer",
+       "type": "text"
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "story.r1",
+     "kind": "not_older",
+     "q": "story.as_of",
+     "say": "The figures were checked in the last 30 days.",
+     "days": 30
+    },
+    {
+     "id": "story.r2",
+     "kind": "at_least",
+     "q": "story.facts",
+     "say": "The sheet has at least one figure.",
+     "n": 1
+    },
+    {
+     "id": "story.r3",
+     "kind": "filled",
+     "q": "story.facts",
+     "say": "Each figure says what sort it is, where it comes from and its date.",
+     "columns": [
+      "figure",
+      "value",
+      "kind",
+      "source",
+      "date"
+     ]
+    },
+    {
+     "id": "story.r4",
+     "kind": "at_least",
+     "q": "story.hard",
+     "say": "The hard question is written down.",
+     "n": 1
+    },
+    {
+     "id": "story.r5",
+     "kind": "filled",
+     "q": "story.hard",
+     "say": "Each hard question has its answer.",
+     "columns": [
+      "question",
+      "answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "investors",
+   "name": "Investors",
+   "version": 1,
+   "needs_sheet": false,
+   "purpose": "List who can bring how much, people already inside first, and see that it adds up.",
+   "needs": [
+    "story"
+   ],
+   "skill": {
+    "name": "screen-and-enrich-contact-list",
+    "path": "recipes/screen-and-enrich-contact-list/RECIPE.md#Steps",
+    "with": [],
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot look anybody up. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: the shareholder list, past investors, the introductions offered and what each person said about an amount."
+   },
+   "reopened_by": [
+    "investor_out"
+   ],
+   "number": {
+    "what": "Amount on the list against the target",
+    "rule": "If the list no longer reaches the target, add names before chasing the same ones harder."
+   },
+   "questions": [
+    {
+     "id": "investors.list",
+     "scope": "business",
+     "ask": "Who has not signed yet, how much can each bring, and how do you know?",
+     "why": "The arithmetic of reaching the target starts here. Keep the people in the order you will go to them.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Shareholders, past investors, people who have asked, introductions offered. Money already signed goes in the investor records, not here.",
+     "good": "Ines Marr, already a shareholder, GBP 80,000, her words",
+     "weak": "Some angels",
+     "columns": [
+      {
+       "id": "name",
+       "name": "Who",
+       "type": "text"
+      },
+      {
+       "id": "kind",
+       "name": "How close",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "inside",
+         "name": "already inside"
+        },
+        {
+         "id": "warm",
+         "name": "warm"
+        },
+        {
+         "id": "new",
+         "name": "new"
+        }
+       ]
+      },
+      {
+       "id": "amount",
+       "name": "How much",
+       "type": "money"
+      },
+      {
+       "id": "basis",
+       "name": "On what basis",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "their_words",
+         "name": "their words"
+        },
+        {
+         "id": "our_guess",
+         "name": "our guess"
+        }
+       ]
+      },
+      {
+       "id": "why",
+       "name": "What that rests on",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "id": "investors.if_no",
+     "scope": "business",
+     "ask": "If the largest one says no, who makes up the amount?",
+     "why": "One large yes can fail. It is better to know the next move now.",
+     "who": [
+      "owner",
+      "agent"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "investors.list"
+     ],
+     "paste": "Your list, without its largest line.",
+     "good": "Two of the warm names at GBP 50,000 each and one more introduction",
+     "weak": "We will find someone"
+    },
+    {
+     "id": "investors.if_over",
+     "scope": "business",
+     "ask": "If more say yes than there is room for, who gets in first?",
+     "why": "Say it before it happens, and nobody feels pushed out.",
+     "who": [
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "investors.list"
+     ],
+     "paste": "What your documents allow and what you have already told people.",
+     "good": "Signed in the order they sign, shareholders first",
+     "weak": "We will see"
+    }
+   ],
+   "rules": [
+    {
+     "id": "investors.r1",
+     "kind": "at_least",
+     "q": "investors.list",
+     "say": "Somebody is on the list.",
+     "n": 1
+    },
+    {
+     "id": "investors.r2",
+     "kind": "filled",
+     "q": "investors.list",
+     "say": "Each one has a name, how close they are, an amount and a basis.",
+     "columns": [
+      "name",
+      "kind",
+      "amount",
+      "basis"
+     ]
+    },
+    {
+     "id": "investors.r3",
+     "kind": "once",
+     "q": "investors.list",
+     "say": "Each person is listed once.",
+     "column": "name"
+    },
+    {
+     "id": "investors.r4",
+     "kind": "in_order",
+     "q": "investors.list",
+     "say": "People already inside come first, then warm, then new.",
+     "column": "kind",
+     "values": [
+      "inside",
+      "warm",
+      "new"
+     ]
+    },
+    {
+     "id": "investors.r5",
+     "kind": "sum_min",
+     "q": "investors.list",
+     "say": "Signed money and the rest of the list add up to the target or more.",
+     "column": "amount",
+     "min_q": "round.target",
+     "range": "business",
+     "plus": {
+      "q": "@records",
+      "column": "amount",
+      "where": {
+       "stage": [
+        "signed",
+        "received"
+       ]
+      },
+      "drop": {
+       "stage": [
+        "no"
+       ]
+      },
+      "same": [
+       "id",
+       "row"
+      ]
+     },
+     "notice": "The list is short by"
+    }
+   ]
+  },
+  {
+   "id": "chain",
+   "name": "Steps to closing",
+   "version": 1,
+   "needs_sheet": false,
+   "purpose": "Name each link to the first closing, who holds it and by when.",
+   "needs": [
+    "investors"
+   ],
+   "skill": {
+    "name": "keep-every-promise",
+    "path": "recipes/keep-every-promise/RECIPE.md#Steps",
+    "with": []
+   },
+   "reopened_by": [
+    "link_moved",
+    "terms_changed"
+   ],
+   "number": {
+    "what": "Days the slowest link is late",
+    "rule": "A link past its date: agree a new date with its holder the same day."
+   },
+   "questions": [
+    {
+     "id": "chain.date",
+     "scope": "business",
+     "ask": "By what day do you want the first closing?",
+     "why": "A closing with no day drifts.",
+     "who": [
+      "owner"
+     ],
+     "type": "date",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Your plan.",
+     "good": "2027-02-12",
+     "weak": "Spring"
+    },
+    {
+     "id": "chain.links",
+     "scope": "business",
+     "ask": "What has to happen before the first closing, who holds each part and by when?",
+     "why": "The closing waits for its slowest link, not for the link you like working on.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Documents, consents, signatures, checks, bank account.",
+     "good": "Shareholder consent, Robin Vale, 22 January",
+     "weak": "Legal stuff",
+     "columns": [
+      {
+       "id": "link",
+       "name": "Link",
+       "type": "text"
+      },
+      {
+       "id": "holder",
+       "name": "Who holds it",
+       "type": "text"
+      },
+      {
+       "id": "by",
+       "name": "By",
+       "type": "date"
+      },
+      {
+       "id": "state",
+       "name": "Where it stands",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "done",
+         "name": "done"
+        },
+        {
+         "id": "open",
+         "name": "not done"
+        }
+       ]
+      },
+      {
+       "id": "waits",
+       "name": "Does the closing wait on this one",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "yes",
+         "name": "yes"
+        },
+        {
+         "id": "no",
+         "name": "no"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "chain.r1",
+     "kind": "present",
+     "q": "chain.date",
+     "say": "The first closing has a day."
+    },
+    {
+     "id": "chain.r2",
+     "kind": "at_least",
+     "q": "chain.links",
+     "say": "At least one link is named.",
+     "n": 1
+    },
+    {
+     "id": "chain.r3",
+     "kind": "filled",
+     "q": "chain.links",
+     "say": "Each link has a holder, a day and where it stands.",
+     "columns": [
+      "link",
+      "holder",
+      "by",
+      "state"
+     ]
+    },
+    {
+     "id": "chain.r4",
+     "kind": "at_least",
+     "q": "chain.links",
+     "say": "The link the closing really waits for is marked.",
+     "n": 1,
+     "where": {
+      "waits": [
+       "yes"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "waiting",
+   "name": "Open questions",
+   "version": 1,
+   "needs_sheet": true,
+   "purpose": "Answer every investor who is waiting for us, oldest first.",
+   "needs": [
+    "story"
+   ],
+   "skill": {
+    "name": "copywriting",
+    "path": "recipes/copywriting/RECIPE.md#Steps",
+    "with": [
+     "recipes/keep-every-promise/RECIPE.md#Steps"
+    ],
+    "sending": "Writing and sending are two jobs: under an approved start sheet that names `copywriting` and allows sending, the sheet is the approval, the verifier checks each message against it and the run sends; otherwise the message owner approves and sends.",
+    "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot read the inbox. List only the questions in the pack, and name what the owner could paste in: investor messages and meeting notes since the start of the round."
+   },
+   "reopened_by": [
+    "investor_asked"
+   ],
+   "number": {
+    "what": "Questions waiting for our answer",
+    "rule": "Answer the oldest first. Only a question whose answer changes what other investors may be told holds new approaches."
+   },
+   "questions": [
+    {
+     "id": "waiting.questions",
+     "scope": "business",
+     "ask": "Which investor questions have come in, and is each one answered?",
+     "why": "Somebody who has asked is closer than anybody you have not met. An empty list is a fine answer.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Inbox, messages and meeting notes since the start of the round.",
+     "good": "2 January, Oren Pike: who owns the designs? Answered 3 January",
+     "weak": "A few emails to get to",
+     "columns": [
+      {
+       "id": "asked_on",
+       "name": "Asked on",
+       "type": "date"
+      },
+      {
+       "id": "who",
+       "name": "Who",
+       "type": "text"
+      },
+      {
+       "id": "question",
+       "name": "Question",
+       "type": "text"
+      },
+      {
+       "id": "status",
+       "name": "Where it stands",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "waiting",
+         "name": "waiting for us"
+        },
+        {
+         "id": "answered",
+         "name": "answered"
+        }
+       ]
+      },
+      {
+       "id": "answer",
+       "name": "Our answer",
+       "type": "text"
+      },
+      {
+       "id": "answered_on",
+       "name": "Answered on",
+       "type": "date"
+      },
+      {
+       "id": "changes",
+       "name": "Does the answer change what other investors may be told: terms, numbers or a fact in the story",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "yes",
+         "name": "yes"
+        },
+        {
+         "id": "no",
+         "name": "no"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "waiting.r1",
+     "kind": "one_of",
+     "q": "waiting.questions",
+     "say": "Nobody is waiting for an answer from us.",
+     "column": "status",
+     "values": [
+      "answered"
+     ]
+    },
+    {
+     "id": "waiting.r2",
+     "kind": "in_order",
+     "q": "waiting.questions",
+     "say": "The oldest question is at the top.",
+     "column": "asked_on"
+    },
+    {
+     "id": "waiting.r3",
+     "kind": "filled",
+     "q": "waiting.questions",
+     "say": "Each question says when, who, what, and whether its answer changes what others may be told.",
+     "columns": [
+      "asked_on",
+      "who",
+      "question",
+      "status",
+      "changes"
+     ]
+    },
+    {
+     "id": "waiting.r4",
+     "kind": "filled",
+     "q": "waiting.questions",
+     "say": "Each answered question has the answer and the day.",
+     "columns": [
+      "answer",
+      "answered_on"
+     ],
+     "where": {
+      "status": [
+       "answered"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ask",
+   "name": "Asking investors",
+   "version": 1,
+   "needs_sheet": true,
+   "purpose": "Send each person one message with one question and a day.",
+   "needs": [
+    "investors",
+    "chain"
+   ],
+   "skill": {
+    "name": "copywriting",
+    "path": "recipes/copywriting/RECIPE.md#Steps",
+    "with": [],
+    "sending": "Writing and sending are two jobs: under an approved start sheet that names `copywriting` and allows sending, the sheet is the approval, the verifier checks each message against it and the run sends; otherwise the message owner approves and sends."
+   },
+   "reopened_by": [
+    "figures_changed"
+   ],
+   "number": {
+    "what": "Answers from the messages sent",
+    "rule": "No answer by the day: ask once more, short, then ask for a yes or a no."
+   },
+   "questions": [
+    {
+     "id": "ask.messages",
+     "scope": "business",
+     "ask": "What have you sent to each person you are asking now?",
+     "why": "A draft moves nothing. Only a message that went out counts.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The messages as sent, from your sent folder.",
+     "good": "Ines Marr: 'Will you take GBP 80,000 of the GBP 360,000 still open? Could you tell me by Friday?'",
+     "weak": "Draft to everyone, to go next week",
+     "columns": [
+      {
+       "id": "who",
+       "name": "Who (row id in the list)",
+       "type": "text",
+       "row_of": "investors.list"
+      },
+      {
+       "id": "message",
+       "name": "The message",
+       "type": "text"
+      },
+      {
+       "id": "question",
+       "name": "Its one question",
+       "type": "text"
+      },
+      {
+       "id": "reply_by",
+       "name": "Answer wanted by",
+       "type": "date"
+      },
+      {
+       "id": "open_told",
+       "name": "Open amount it told, as status showed it that day",
+       "type": "money"
+      },
+      {
+       "id": "status",
+       "name": "Where it stands",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "draft",
+         "name": "draft"
+        },
+        {
+         "id": "sent",
+         "name": "sent"
+        },
+        {
+         "id": "answered",
+         "name": "answered"
+        }
+       ]
+      },
+      {
+       "id": "sent_on",
+       "name": "Sent on",
+       "type": "date"
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "ask.r1",
+     "kind": "at_least",
+     "q": "ask.messages",
+     "say": "At least one person has been asked.",
+     "n": 1
+    },
+    {
+     "id": "ask.r2",
+     "kind": "one_of",
+     "q": "ask.messages",
+     "say": "Every message has gone out: a draft is not a step done.",
+     "column": "status",
+     "values": [
+      "sent",
+      "answered"
+     ]
+    },
+    {
+     "id": "ask.r3",
+     "kind": "filled",
+     "q": "ask.messages",
+     "say": "Each message has a person, one question, a day and the open amount.",
+     "columns": [
+      "who",
+      "message",
+      "question",
+      "reply_by",
+      "open_told",
+      "sent_on"
+     ]
+    },
+    {
+     "id": "ask.r4",
+     "kind": "once",
+     "q": "ask.messages",
+     "say": "One message per person.",
+     "column": "who"
+    },
+    {
+     "id": "ask.r5",
+     "kind": "refers",
+     "q": "ask.messages",
+     "say": "Each person is on the investor list.",
+     "column": "who",
+     "to": {
+      "q": "investors.list",
+      "column": "id"
+     }
+    },
+    {
+     "id": "ask.r6",
+     "kind": "same_by",
+     "q": "ask.messages",
+     "say": "Messages sent on one day quote the same open amount.",
+     "column": "open_told",
+     "by": "sent_on"
+    },
+    {
+     "id": "ask.r7",
+     "kind": "one_of",
+     "q": "waiting.questions",
+     "say": "No open question changes what other investors may be told.",
+     "column": "status",
+     "values": [
+      "answered"
+     ],
+     "where": {
+      "changes": [
+       "yes"
+      ]
+     },
+     "holds": true
+    }
+   ]
+  },
+  {
+   "id": "scoreboard",
+   "name": "Daily numbers",
+   "version": 1,
+   "needs_sheet": false,
+   "purpose": "See what is signed, received and open, and who is waiting for us, from the investor records.",
+   "needs": [
+    "round"
+   ],
+   "skill": {
+    "name": "kpi-dashboard-and-review",
+    "path": "recipes/kpi-dashboard-and-review/RECIPE.md#Steps",
+    "with": []
+   },
+   "reopened_by": [
+    "new_day"
+   ],
+   "number": {
+    "what": "Signed or received money against the target",
+    "rule": "Below the target 7 days after your first ask, do what you decided then."
+   },
+   "questions": [
+    {
+     "id": "scoreboard.waits_for",
+     "scope": "business",
+     "ask": "What is the round waiting for today, and who holds it?",
+     "why": "It is the one thing to push today.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The marked link in the chain.",
+     "good": "Shareholder consent, Robin Vale, due 22 January",
+     "weak": "Investors"
+    },
+    {
+     "id": "scoreboard.day7",
+     "scope": "business",
+     "ask": "If the target is not reached 7 days after your first ask, what happens?",
+     "why": "Decide it now, before you are tired of waiting.",
+     "who": [
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Your own plan: close the minimum, extend, add names or stop.",
+     "good": "Close the signed money if it is over the minimum and keep the rest open to 12 February",
+     "weak": "Keep going"
+    }
+   ],
+   "rules": [
+    {
+     "id": "scoreboard.r3",
+     "kind": "filled",
+     "q": "@records",
+     "say": "Every open investor has a next step and a day.",
+     "columns": [
+      "next_step",
+      "next_step_by"
+     ],
+     "range": "business",
+     "where": {
+      "open": [
+       "yes"
+      ]
+     }
+    },
+    {
+     "id": "scoreboard.r6",
+     "kind": "present",
+     "q": "scoreboard.day7",
+     "say": "What happens 7 days after your first ask is decided."
+    },
+    {
+     "id": "scoreboard.r7",
+     "kind": "filled",
+     "q": "@records",
+     "say": "Money received says where it was seen, with the reference and the day.",
+     "columns": [
+      "proof_seen_in",
+      "proof_reference",
+      "proof_day"
+     ],
+     "range": "business",
+     "where": {
+      "stage": [
+       "received"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

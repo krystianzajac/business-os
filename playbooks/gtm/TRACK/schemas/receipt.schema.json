@@ -6,7 +6,7 @@
   "format": {
    "type": "integer",
    "enum": [
-    3
+    3, 4
    ]
   },
   "run": {
@@ -173,7 +173,8 @@
        "passed",
        "failed",
        "not_run",
-       "waived"
+       "waived",
+       "notice"
       ]
      },
      "why": {

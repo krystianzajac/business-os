@@ -2,7 +2,7 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
-## Customer experience and Quality management 1.9.0, Code health and maintenance and Product management 1.2.0 and Hardware and firmware 0.3.0 (prepared, not yet published)
+## Customer experience and Quality management 1.9.0, Code health and maintenance and Product management 1.2.0 and Hardware and firmware 0.3.0 (released 2 January 2027)
 
 **A start sheet switches a recipe on.** When an owner's approved start sheet names the copywriting, brief and scope or KPI dashboard recipe, agents may use it for what the sheet allows. Nothing is removed.
 
@@ -14,7 +14,17 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Product management playbook | 1.2.0 | `product-management-v1.2.0` | 1.1.0 |
 | Hardware and firmware playbook | 0.3.0 | `hardware-firmware-v0.3.0` | 0.2.0 |
 
-## GTM 6.0.0 (prepared, not yet published)
+## GTM 6.1.0 (prepared, not yet published)
+
+**Close a funding round with the same kind of steps.** A second track, Raise, and a growth track that runs from the release ZIP alone. An answers file of the 6.0.0 track is taken over with the `upgrade` command.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Universal GTM playbook | 6.1.0 | `gtm-v6.1.0` | 6.0.0 |
+
+Details in the playbook's CHANGELOG.md; the way back is in `docs/release-notes/gtm-v6.1.0.md`.
+
+## GTM 6.0.0 (released 2 January 2027)
 
 **One page, one approval, first offers the same day.** A front door for a business with no or little revenue from marketing and sales, with three paths, a start sheet and a weekly scoreboard. With it come six sales and marketing skills and the growth track, a first version that runs from the command line.
 

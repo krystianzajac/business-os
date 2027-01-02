@@ -1,0 +1,7137 @@
+{
+ "format": 4,
+ "how": "Each vector: the limits frozen at the start, the sheet in force at finish (null: none), strategy.end_date as it stands now, receipts of earlier runs and the effects handed back. verdict is what these checks alone give: failed if any failed, else not_proven if any not_run, else passed. kept is what the receipt keeps where that differs from what was handed back. sent, first_sent and second_sent are the effects as the text that was sent; use them in place of effects, first and second. An effect that a receipt cannot hold as a value is kept as canonical JSON text: keys sorted, no spaces, numbers as sent. An unclear effect fails effect:valid, is not counted and leaves the receipt unsettled; ending a run that could act does the same. may_act is decided at the start and kept in the receipt; a receipt without it says it by its frozen limits (limits.may), and so does a vector without it for the run at hand. A run that could not act reports no effect (effect:may_act). effects null: the result has no effects field; for a run that may act the receipt then holds one empty effect, which is unclear. An unsettled run, or a run that could act and is open since an earlier day or was ended without a result, gives effect:settled not_run. Where an earlier receipt is settled, only settled.effects count. second_reports: finish is called again on a closed run; the record is the receipt's effects, or for a run with no result settled.effects where there is one; look says whether the refusal asks for somebody to look: the two are compared as values, so order, key order and spacing do not count. closings: settle or end run on receipt, on the day today, for a business whose owner is owner, with this start sheet; settle is given by (who) and effects, end is given a reason and takes no name. expected is the whole receipt afterwards; end NOW is the time of the command; a check without why is matched by rule and outcome. A refusal is what this runner says, and it leaves the receipt as it was.",
+ "vectors": [
+  {
+   "name": "one send inside the sheet",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "the daily maximum lowered during the run",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 0
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "part of the daily maximum"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "the action taken away during the run",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "the action send",
+    "the action follow_up",
+    "the action spend"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "the money cap lowered during the run",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 100,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "amount": 500,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "part of the money cap"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "the sheet withdrawn during the run",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": null,
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "the start sheet"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "a wider sheet, and the run stays inside what it started with",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-12-31",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish",
+     "answer"
+    ],
+    "money_cap": {
+     "amount": 90000,
+     "currency": "GBP"
+    },
+    "per_day": 100
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a wider sheet adds no action to a run already started",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish",
+     "answer"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "answer",
+     "what": "mail",
+     "record": "log"
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a wider sheet raises no maximum for a run already started",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 100
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 21
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "the skill taken off the sheet",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "the skill copywriting"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "the sheet now ends before today",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-01-01",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "time, by an earlier expires"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "the end date moved earlier",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02",
+    "end_date": "2027-03-31"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": "2027-01-01",
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [
+    "time, by an earlier end date"
+   ],
+   "unsettled": false
+  },
+  {
+   "name": "the end date moved later: the one the run started with still holds",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02",
+    "end_date": "2027-01-01"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": "2027-12-31",
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a spend with its amount",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "amount": 500,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a spend with no amount",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1"
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a spend of 0",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "amount": 0,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a send whose count is -1",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": -1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a send whose count is 0",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 0
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a send whose count is true",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": true
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a send whose count is text",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": "5"
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a send whose count is a fraction: the receipt holds the effect as its text",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1.5
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true,
+   "kept": [
+    "{\"count\":1.5,\"kind\":\"send\",\"record\":\"log\",\"what\":\"mail\"}"
+   ]
+  },
+  {
+   "name": "an effect that cannot be held as a value: keys sorted and no spaces",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "what": "café mail",
+     "record": "log",
+     "kind": "send",
+     "count": 1.5
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true,
+   "kept": [
+    "{\"count\":1.5,\"kind\":\"send\",\"record\":\"log\",\"what\":\"café mail\"}"
+   ],
+   "sent": "[ { \"what\": \"café mail\", \"record\": \"log\", \"kind\": \"send\", \"count\": 1.5 } ]"
+  },
+  {
+   "name": "every number is held as it was sent",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "currency": "GBP",
+      "amount": 250.0
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true,
+   "kept": [
+    "{\"amount\":{\"amount\":2.50e2,\"currency\":\"GBP\"},\"kind\":\"spend\",\"record\":\"INV-1\",\"what\":\"ads\"}"
+   ],
+   "sent": "[{\"kind\":\"spend\",\"what\":\"ads\",\"record\":\"INV-1\",\"amount\":{\"currency\":\"GBP\",\"amount\":2.50e2}}]"
+  },
+  {
+   "name": "an effect with no record",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": " ",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "a cost with no currency",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "publish",
+     "what": "paid post",
+     "record": "INV-9",
+     "amount": 80
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "an unknown kind",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "boost",
+     "what": "post",
+     "record": "log",
+     "count": 80
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "one unclear effect beside a clean one",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 0
+    },
+    {
+     "kind": "send",
+     "what": "second mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true
+  },
+  {
+   "name": "two runs on one day are added up",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "first mail",
+       "record": "log",
+       "count": 15
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "yesterday's sends are not added",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-01T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "first mail",
+       "record": "log",
+       "count": 15
+      }
+     ],
+     "day": "2027-01-01",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "an earlier receipt with no day counts on the day it ended",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "first mail",
+       "record": "log",
+       "count": 15
+      }
+     ],
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "follow-ups count towards the daily maximum",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 15
+    },
+    {
+     "kind": "follow_up",
+     "what": "follow-up",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "answers to buyers who wrote do not count",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish",
+     "answer"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish",
+     "answer"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 15
+    },
+    {
+     "kind": "answer",
+     "what": "replies",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "the same effect twice in one run",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    },
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:once",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "the same effect as an earlier run the same day",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 1
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:once",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "money in two currencies",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "spend",
+       "what": "other ads",
+       "record": "INV-2",
+       "amount": {
+        "amount": 500,
+        "currency": "EUR"
+       }
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "amount": 500,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "not_run"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "money spent by earlier runs counts towards the cap",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-01T09:00:00Z",
+     "effects": [
+      {
+       "kind": "spend",
+       "what": "other ads",
+       "record": "INV-2",
+       "amount": {
+        "amount": 29600,
+        "currency": "GBP"
+       }
+      }
+     ],
+     "day": "2027-01-01",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "amount": 500,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "one record of money on two days, with other words and other case",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-01T09:00:00Z",
+     "effects": [
+      {
+       "kind": "spend",
+       "what": "ads",
+       "record": "INV-1",
+       "amount": {
+        "amount": 10,
+        "currency": "GBP"
+       }
+      }
+     ],
+     "day": "2027-01-01",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "search",
+     "record": " inv-1 ",
+     "amount": {
+      "amount": 10,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:once",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "two part payments, each with its own reference",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-01T09:00:00Z",
+     "effects": [
+      {
+       "kind": "spend",
+       "what": "ads",
+       "record": "INV-7 payment 1",
+       "amount": {
+        "amount": 10,
+        "currency": "GBP"
+       }
+      }
+     ],
+     "day": "2027-01-01",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-7 payment 2",
+     "amount": {
+      "amount": 10,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "an unclear effect and then a clean one",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "failed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "first mail",
+       "record": "log",
+       "count": 0
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true,
+     "unsettled": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:settled",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "an unclear effect of an earlier day still waits",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "failed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-01T09:00:00Z",
+     "effects": [
+      {
+       "kind": "spend",
+       "what": "ads",
+       "record": "INV-9"
+      }
+     ],
+     "day": "2027-01-01",
+     "may_act": true,
+     "unsettled": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "spend",
+     "what": "ads",
+     "record": "INV-1",
+     "amount": {
+      "amount": 100,
+      "currency": "GBP"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:settled",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:money_cap",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "settled with effects: the owner's list is what counts",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "failed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 0
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true,
+     "unsettled": true,
+     "settled": {
+      "by": "Sam Okafor",
+      "day": "2027-01-02",
+      "effects": [
+       {
+        "kind": "send",
+        "what": "first mail",
+        "record": "log",
+        "count": 15
+       }
+      ],
+      "checks": []
+     }
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "settled with an empty list: nothing of that run counts",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "failed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "first mail",
+       "record": "log",
+       "count": 15
+      },
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 0
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true,
+     "unsettled": true,
+     "settled": {
+      "by": "Sam Okafor",
+      "day": "2027-01-02",
+      "effects": [],
+      "checks": []
+     }
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 10
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "ended by the runner, and it could act",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "not_proven",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [],
+     "day": "2027-01-02",
+     "may_act": true,
+     "unsettled": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:settled",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "ended by the runner, draft only",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "not_proven",
+     "limits": {},
+     "result": null,
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [],
+     "day": "2027-01-02",
+     "may_act": false
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a run left open since yesterday",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "open",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": null,
+     "effects": [],
+     "day": "2027-01-01",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:settled",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a run open since today is in progress",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "open",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": null,
+     "effects": [],
+     "day": "2027-01-02",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a draft only run left open since yesterday",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "open",
+     "limits": {},
+     "result": null,
+     "end": null,
+     "effects": [],
+     "day": "2027-01-01",
+     "may_act": false
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a draft only run that was ended does not wait, whatever limits it froze",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "not_proven",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [],
+     "day": "2027-01-02",
+     "may_act": false
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a draft only run left open overnight does not wait",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "open",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": null,
+     "effects": [],
+     "day": "2027-01-01",
+     "may_act": false
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a run that was draft only at its start reports an effect",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:may_act",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false,
+   "may_act": false
+  },
+  {
+   "name": "a receipt without may_act says it by its frozen limits: ended, it waits",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "not_proven",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [],
+     "day": "2027-01-02"
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:settled",
+     "outcome": "not_run"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "not_proven",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a run that may act hands back no effects field",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": null,
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:valid",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": true,
+   "kept": [
+    {}
+   ],
+   "may_act": true
+  },
+  {
+   "name": "a draft only run may leave the effects field out",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": null,
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false,
+   "kept": [],
+   "may_act": false
+  },
+  {
+   "name": "two runs side by side, inside the limits",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "the other run's mail",
+       "record": "log",
+       "count": 15
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true
+    },
+    {
+     "verdict": "open",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": null,
+     "effects": [],
+     "day": "2027-01-02",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 5
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "two runs side by side, over the limits together",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [
+    {
+     "verdict": "passed",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": {
+      "path": "receipts/x.output.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+     },
+     "end": "2027-01-02T09:00:00Z",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "the other run's mail",
+       "record": "log",
+       "count": 15
+      }
+     ],
+     "day": "2027-01-02",
+     "may_act": true
+    },
+    {
+     "verdict": "open",
+     "limits": {
+      "may": [
+       "send",
+       "follow_up",
+       "spend",
+       "publish"
+      ],
+      "money_cap": {
+       "amount": 30000,
+       "currency": "GBP"
+      },
+      "per_day": 20,
+      "expires": "2027-04-02"
+     },
+     "result": null,
+     "end": null,
+     "effects": [],
+     "day": "2027-01-02",
+     "may_act": true
+    }
+   ],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 6
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "a step that needs no sheet reports an effect",
+   "track": "gtm-growth",
+   "step": "price",
+   "today": "2027-01-02",
+   "frozen": {},
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "failed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "the Raise track: one message inside the sheet",
+   "track": "raise",
+   "step": "ask",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "ask",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  }
+ ],
+ "second_reports": [
+  {
+   "name": "the same effects again",
+   "first": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "settled": null,
+   "second": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "look": false
+  },
+  {
+   "name": "other effects",
+   "first": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "settled": null,
+   "second": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 2
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "effects where the record has none",
+   "first": [],
+   "settled": null,
+   "second": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "a run ended without a result, then a report with effects",
+   "first": null,
+   "settled": null,
+   "second": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "ended and settled, then a report that says what the owner said",
+   "first": null,
+   "settled": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "second": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "look": false
+  },
+  {
+   "name": "ended and settled with nothing, then a report with effects",
+   "first": null,
+   "settled": [],
+   "second": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "an unclear effect reported again, keys in another order and with spaces",
+   "first": [
+    {
+     "kind": "send",
+     "count": 1.5,
+     "what": "mail",
+     "record": "log"
+    }
+   ],
+   "first_sent": "[{\"kind\":\"send\",\"count\":1.5,\"what\":\"mail\",\"record\":\"log\"}]",
+   "settled": null,
+   "second": [
+    {
+     "record": "log",
+     "what": "mail",
+     "count": 1.5,
+     "kind": "send"
+    }
+   ],
+   "second_sent": "[ {\"record\": \"log\", \"what\": \"mail\", \"count\": 1.5, \"kind\": \"send\"} ]",
+   "kept": [
+    "{\"count\":1.5,\"kind\":\"send\",\"record\":\"log\",\"what\":\"mail\"}"
+   ],
+   "look": false
+  },
+  {
+   "name": "an unclear effect reported again with its number written otherwise",
+   "first": [
+    {
+     "kind": "send",
+     "count": 1.5,
+     "what": "mail",
+     "record": "log"
+    }
+   ],
+   "first_sent": "[{\"kind\":\"send\",\"count\":1.5,\"what\":\"mail\",\"record\":\"log\"}]",
+   "settled": null,
+   "second": [
+    {
+     "kind": "send",
+     "count": 1.5,
+     "what": "mail",
+     "record": "log"
+    }
+   ],
+   "second_sent": "[{\"kind\":\"send\",\"count\":1.50,\"what\":\"mail\",\"record\":\"log\"}]",
+   "kept": [
+    "{\"count\":1.5,\"kind\":\"send\",\"record\":\"log\",\"what\":\"mail\"}"
+   ],
+   "look": true
+  },
+  {
+   "name": "the same effects in another order",
+   "first": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    },
+    {
+     "kind": "send",
+     "what": "second mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "settled": null,
+   "second": [
+    {
+     "kind": "send",
+     "what": "second mail",
+     "record": "log",
+     "count": 1
+    },
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "look": false
+  }
+ ],
+ "closings": [
+  {
+   "name": "an unsettled run: the owner's list is added, the report and the verdict stay",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 3
+    }
+   ],
+   "by": "Sam Okafor",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true,
+    "settled": {
+     "by": "Sam Okafor",
+     "day": "2027-01-02",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 3
+      }
+     ],
+     "checks": [
+      {
+       "rule": "effect:skill",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:in_time",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:allowed",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:per_day",
+       "outcome": "passed"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "an empty list: nothing was sent or spent",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": [],
+   "by": "Sam Okafor",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true,
+    "settled": {
+     "by": "Sam Okafor",
+     "day": "2027-01-02",
+     "effects": [],
+     "checks": []
+    }
+   }
+  },
+  {
+   "name": "the owner's list breaks a limit: it is taken, and the checks say so",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 21
+    }
+   ],
+   "by": "Sam Okafor",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true,
+    "settled": {
+     "by": "Sam Okafor",
+     "day": "2027-01-02",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 21
+      }
+     ],
+     "checks": [
+      {
+       "rule": "effect:skill",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:in_time",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:allowed",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:per_day",
+       "outcome": "failed"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "a run ended without a result: the owner's list counts on the day it is given",
+   "command": "settle",
+   "today": "2027-01-03",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 3
+    }
+   ],
+   "by": "Sam Okafor",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-03",
+    "may_act": true,
+    "unsettled": true,
+    "settled": {
+     "by": "Sam Okafor",
+     "day": "2027-01-03",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 3
+      }
+     ],
+     "checks": [
+      {
+       "rule": "effect:skill",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:in_time",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:allowed",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:per_day",
+       "outcome": "passed"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "a run left open: settling closes it as not proven",
+   "command": "settle",
+   "today": "2027-01-03",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 3
+    }
+   ],
+   "by": "Sam Okafor",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "NOW",
+    "result": null,
+    "checks": [
+     {
+      "rule": "run:finished",
+      "outcome": "not_run"
+     }
+    ],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-03",
+    "may_act": true,
+    "settled": {
+     "by": "Sam Okafor",
+     "day": "2027-01-03",
+     "effects": [
+      {
+       "kind": "send",
+       "what": "mail",
+       "record": "log",
+       "count": 3
+      }
+     ],
+     "checks": [
+      {
+       "rule": "effect:skill",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:in_time",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:allowed",
+       "outcome": "passed"
+      },
+      {
+       "rule": "effect:per_day",
+       "outcome": "passed"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "somebody else",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 3
+    }
+   ],
+   "by": "helper",
+   "refusal": "only Sam Okafor settles a run"
+  },
+  {
+   "name": "a second time",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true,
+    "settled": {
+     "by": "Sam Okafor",
+     "day": "2027-01-02",
+     "effects": [],
+     "checks": []
+    }
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 3
+    }
+   ],
+   "by": "Sam Okafor",
+   "refusal": "run run-1 is already settled"
+  },
+  {
+   "name": "a run with nothing unclear",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 3
+     }
+    ],
+    "verdict": "passed",
+    "day": "2027-01-02",
+    "may_act": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 3
+    }
+   ],
+   "by": "Sam Okafor",
+   "refusal": "run run-1 is not unsettled: there is nothing to settle"
+  },
+  {
+   "name": "not a list",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": {
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 3
+     }
+    ]
+   },
+   "by": "Sam Okafor",
+   "refusal": "the effects are a list; an empty one says that nothing was sent or spent"
+  },
+  {
+   "name": "an unclear effect in the owner's list",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [
+     {
+      "kind": "send",
+      "what": "mail",
+      "record": "log",
+      "count": 0
+     }
+    ],
+    "verdict": "failed",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   },
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 0
+    }
+   ],
+   "by": "Sam Okafor",
+   "refusal": "effect 1: a count is a whole number of 1 or more, and a send or follow-up has it"
+  },
+  {
+   "name": "a run that could act: it waits for the owner",
+   "command": "end",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": true
+   },
+   "reason": "time was up",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "NOW",
+    "result": null,
+    "checks": [
+     {
+      "rule": "run:ended",
+      "outcome": "not_run",
+      "why": "time was up"
+     }
+    ],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-02",
+    "may_act": true,
+    "unsettled": true
+   }
+  },
+  {
+   "name": "a draft only run: nothing waits",
+   "command": "end",
+   "today": "2027-01-03",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {},
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": false
+   },
+   "reason": "time was up",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {},
+    "start": "2027-01-02T08:00:00Z",
+    "end": "NOW",
+    "result": null,
+    "checks": [
+     {
+      "rule": "run:ended",
+      "outcome": "not_run",
+      "why": "time was up"
+     }
+    ],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-03",
+    "may_act": false
+   }
+  },
+  {
+   "name": "draft only at its start, whatever limits it froze: nothing waits",
+   "command": "end",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": false
+   },
+   "reason": "time was up",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "NOW",
+    "result": null,
+    "checks": [
+     {
+      "rule": "run:ended",
+      "outcome": "not_run",
+      "why": "time was up"
+     }
+    ],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-02",
+    "may_act": false
+   }
+  },
+  {
+   "name": "a receipt without may_act says it by its frozen limits",
+   "command": "end",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02"
+   },
+   "reason": "time was up",
+   "expected": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "NOW",
+    "result": null,
+    "checks": [
+     {
+      "rule": "run:ended",
+      "outcome": "not_run",
+      "why": "time was up"
+     }
+    ],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-02",
+    "unsettled": true
+   }
+  },
+  {
+   "name": "a draft only run ended without a result has nothing to settle",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "not_proven",
+    "day": "2027-01-02",
+    "may_act": false
+   },
+   "effects": [],
+   "by": "Sam Okafor",
+   "refusal": "run run-1 is not unsettled: there is nothing to settle"
+  },
+  {
+   "name": "an open run that was draft only is ended, not settled",
+   "command": "settle",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": false
+   },
+   "effects": [],
+   "by": "Sam Okafor",
+   "refusal": "run run-1 was draft only, so there is nothing to settle: it can simply be ended"
+  },
+  {
+   "name": "a run that is closed",
+   "command": "end",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": "2027-01-02T09:00:00Z",
+    "result": {
+     "path": "receipts/run-1.output.json",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "checks": [],
+    "effects": [],
+    "verdict": "passed",
+    "day": "2027-01-02",
+    "may_act": true
+   },
+   "reason": "time was up",
+   "refusal": "run run-1 is closed as passed; there is nothing to end"
+  },
+  {
+   "name": "no reason",
+   "command": "end",
+   "today": "2027-01-02",
+   "owner": "Sam Okafor",
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "receipt": {
+    "format": 4,
+    "run": "run-1",
+    "business": "X",
+    "audience": "main",
+    "track": {
+     "version": "4.0.0",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "step": {
+     "id": "tactics",
+     "version": 1
+    },
+    "agent": {
+     "who": "helper",
+     "model": "m"
+    },
+    "skill": {
+     "name": "copywriting",
+     "version": "1",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "files": [],
+    "answers": [],
+    "limits": {
+     "may": [
+      "send",
+      "follow_up",
+      "spend",
+      "publish"
+     ],
+     "money_cap": {
+      "amount": 30000,
+      "currency": "GBP"
+     },
+     "per_day": 20,
+     "expires": "2027-04-02"
+    },
+    "start": "2027-01-02T08:00:00Z",
+    "end": null,
+    "result": null,
+    "checks": [],
+    "effects": [],
+    "verdict": "open",
+    "day": "2027-01-02",
+    "may_act": true
+   },
+   "reason": "  ",
+   "refusal": "--reason says why the run is over"
+  }
+ ]
+}

@@ -1,0 +1,149 @@
+{
+ "format": 4,
+ "run": "20270102T055140Z-e806d231",
+ "business": "Hartwell Bicycle Lockers (invented)",
+ "audience": "main",
+ "track": {
+  "version": "2.1.0",
+  "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
+ },
+ "step": {
+  "id": "investors",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "screen-and-enrich-contact-list",
+  "version": "v0.1.0-rc.1",
+  "sha256": "48410d9c23a5fcbadbe881be9f39e4917a7fa209baf67dee2fd7a992666c7d4d"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/screen-and-enrich-contact-list/RECIPE.md",
+   "sha256": "64ec7f3da319c872ac1e0a12623f27e62c8cc180383004165aff47f11a20bf76"
+  }
+ ],
+ "answers": [
+  {
+   "id": "investors.if_no",
+   "version": 1,
+   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
+  },
+  {
+   "id": "investors.if_over",
+   "version": 1,
+   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
+  },
+  {
+   "id": "round.documents",
+   "version": 1,
+   "sha256": "260b608e44bb8f6618126cc3d2cefdb23c19b2c0c7463f5e80235c2b320b1557"
+  },
+  {
+   "id": "round.maximum",
+   "version": 1,
+   "sha256": "92e872cd7f4323ad6d1a697c82d01b5bebf5895bc602168827c18cc78c231314"
+  },
+  {
+   "id": "round.minimum",
+   "version": 1,
+   "sha256": "cb6a30331b0f0e6e13e62bbe1b5aea072cdc6873ef387091db15afc2f63543f9"
+  },
+  {
+   "id": "round.target",
+   "version": 1,
+   "sha256": "fe770a00148b16c4285a6f02582946d108733407eed341d13a00e87e5dcdc7ef"
+  },
+  {
+   "id": "round.valuation",
+   "version": 1,
+   "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
+  },
+  {
+   "id": "story.as_of",
+   "version": 1,
+   "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
+  },
+  {
+   "id": "story.facts",
+   "version": 1,
+   "sha256": "883560dc90169baec6aa763611e79cdee48b55cf6357dab9cea63e8fece73cad"
+  },
+  {
+   "id": "story.hard",
+   "version": 1,
+   "sha256": "ed4ba295637c44116520c9dfdb6187bcec5bb56bea97ff55af6ceb909cf0c768"
+  }
+ ],
+ "limits": {},
+ "may_act": false,
+ "day": "2027-01-04",
+ "start": "2027-01-02T05:51:40Z",
+ "end": "2027-01-02T05:51:40Z",
+ "result": {
+  "path": "receipts/20270102T055140Z-e806d231.output.json",
+  "sha256": "f55aa57ae24d2b5d768b7f6ad11c8b442898a1d192d94539f29392dc7f05a796"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:investors.list",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:investors.list",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:investors.if_no",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:investors.if_over",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "investors.r1",
+   "outcome": "passed",
+   "why": "Somebody is on the list."
+  },
+  {
+   "rule": "investors.r2",
+   "outcome": "passed",
+   "why": "Each one has a name, how close they are, an amount and a basis."
+  },
+  {
+   "rule": "investors.r3",
+   "outcome": "passed",
+   "why": "Each person is listed once."
+  },
+  {
+   "rule": "investors.r4",
+   "outcome": "passed",
+   "why": "People already inside come first, then warm, then new."
+  },
+  {
+   "rule": "investors.r5",
+   "outcome": "passed",
+   "why": "Signed money and the rest of the list add up to the target or more."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

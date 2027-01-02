@@ -4,6 +4,21 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v6.1.0 | 2 January 2027
+##### If you are on 6.0.0
+Nothing changes for the playbook's rules. Take an answers file of the 6.0.0 growth track over with `track.py upgrade OLD-FILE NEW-FILE`; the old file is not changed.
+
+##### What is different
+- A second track, Raise, takes an owner through closing a funding round with the same kind of steps: the round, the story and numbers, investors, the steps to closing, open questions, the ask and daily numbers. It says who to contact next and what the round waits for. An open question holds new approaches only where its answer changes what other investors may be told.
+- The track runs from the release ZIP alone: `TRACK/skills/` holds the text each step hands to an agent.
+- Money is added up from the records, never typed. Money received says where it was seen, with the reference and the day.
+- The journey map holds what you answer the buyer at each stage.
+- A step says what to do when the agent has no web access.
+- The track's file format is 4.
+
+##### Scripts and example files that changed
+`TRACK/` changed: the scripts, and the track, schema, skill, vector and example files beside them. The release note lists each with its checksum.
+
 #### v6.0.0 | 2 January 2027
 ##### If you are on 5.0.0
 Nothing changes for a team that is live. With little or no revenue from marketing and sales, start at [FIRST_CUSTOMERS.md](FIRST_CUSTOMERS.md).

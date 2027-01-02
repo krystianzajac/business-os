@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,6 +26,7 @@ class Versions(unittest.TestCase):
         for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]:
             if (ROOT / p["path"]).is_dir() and not (self.tmp / p["path"]).exists():
                 shutil.copytree(ROOT / p["path"], self.tmp / p["path"], ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "docs/release-notes", self.tmp / "docs/release-notes")
         if not as_released:
             as_candidate.as_candidate(self.tmp)
 
@@ -215,6 +217,100 @@ class Versions(unittest.TestCase):
         self.reset()
         self.edit("releases.json", "design-kit", last_published=good)
         self.refused("releases.json design-kit: last_published")
+
+    def test_last_published_holds_what_that_release_had(self):
+        manifest, zipped = "b" * 64, "a" * 64
+        name = "Coding-Playbook-v98.0.1.zip"
+        good = {"version": "98.0.1", "tag": "coding-v98.0.1", "release_date": "2026-01-01", "manifest_sha256": manifest, "file_count": 7,
+                "release_url": "https://github.com/krystianzajac/business-os/releases/tag/coding-v98.0.1",
+                "asset": {"name": name, "sha256": zipped}}
+        candidate = {"version": "98.1.0-rc.1", "tag": "coding-v98.1.0-rc.1", "status": "release prepared", "published": False,
+                     "manifest_sha256": "c" * 64}
+        note = self.tmp / "docs/release-notes/coding-v98.1.0-rc.1.md"
+
+        def errors(**change):
+            self.edit("releases.json", "coding", **candidate, last_published={**good, **change})
+            return [line for line in self.run_check()[1].splitlines() if "releases.json coding: last_published" in line]
+
+        git = lambda *args: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                            "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+        git("init", "-q")
+        self.edit("releases.json", "coding", version="98.0.1", tag="coding-v98.0.1", manifest_sha256=manifest, file_count=7)
+        git("add", "releases.json")
+        git("commit", "-q", "-m", "released")
+        git("tag", "coding-v98.0.1")
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text("Go back: download `%s` from there, check it against SHA-256 `%s`, and replace the folder.\n" % (name, zipped), encoding="utf-8")
+        self.assertEqual(errors(), [])
+        # the slip this is for: the new version's manifest hash written over the old one's, with or without a tag
+        self.assertIn("is the manifest hash of 98.1.0-rc.1", "".join(errors(manifest_sha256="c" * 64)))
+        self.assertIn("which the tag coding-v98.0.1 has", "".join(errors(manifest_sha256="d" * 64)))
+        self.assertIn("file_count 8 is not 7", "".join(errors(file_count=8)))
+        self.assertIn("differs from the one coding-v98.1.0-rc.1.md gives", "".join(errors(asset={"name": name, "sha256": "e" * 64})))
+        # without the tag, the history still has the version: a value left over from work on the next one fails too
+        git("tag", "-d", "coding-v98.0.1")
+        self.assertEqual(errors(), [])
+        self.assertIn("is not '%s', which commit" % manifest, "".join(errors(manifest_sha256="d" * 64)))
+        self.assertIn("is the manifest hash of", "".join(errors(manifest_sha256="c" * 64)))
+        # the record may leave these two out; what it says is still checked
+        self.assertEqual(errors(manifest_sha256=None, file_count=None), [])
+        # a misspelt ZIP name is found, and so is the SHA-256 it was hiding
+        found = "".join(errors(asset={"name": "Coding-Playbok-v98.0.1.zip", "sha256": "e" * 64}))
+        self.assertIn("asset name 'Coding-Playbok-v98.0.1.zip' is not '%s'" % name, found)
+        self.assertIn("differs from the one coding-v98.1.0-rc.1.md gives", found)
+        note.write_text("Go back by downloading the earlier ZIP.\n", encoding="utf-8")
+        self.assertIn("gives no SHA-256 for %s" % name, "".join(errors()))
+        # a longer name that ends the same way is another file
+        note.write_text("Go back: download `backup-%s`, check it against SHA-256 `%s`.\n" % (name, zipped), encoding="utf-8")
+        self.assertIn("gives no SHA-256 for %s" % name, "".join(errors()))
+        # a release without its notes says nowhere how to go back; a candidate may be without
+        note.unlink()
+        self.assertEqual(errors(), [])
+        candidate.update(version="98.1.0", tag="coding-v98.1.0")
+        self.assertIn("coding-v98.1.0.md is missing", "".join(errors()))
+
+    def test_a_candidate_handed_out_later_is_not_the_last_published_version(self):
+        git = lambda *args: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                            "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+        git("init", "-q")
+        self.edit("releases.json", "coding", version="98.0.1", tag="coding-v98.0.1", file_count=7)
+        git("add", "releases.json")
+        git("commit", "-q", "-m", "released")
+        # the tag of 98.0.1 points at a commit whose entry already holds the next candidate
+        self.edit("releases.json", "coding", version="98.1.0-rc.1", tag="coding-v98.1.0-rc.1", file_count=8)
+        git("commit", "-qam", "candidate")
+        git("tag", "coding-v98.0.1")
+        then, source, _ = check_versions.entry_of_release(self.tmp, "coding", "98.0.1")
+        self.assertEqual((then["version"], then["file_count"], source.split()[0]), ("98.0.1", 7, "commit"))
+
+    def test_every_real_last_published_record_says_its_manifest_and_file_count(self):
+        for package in json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))["packages"]:
+            if "last_published" in package:
+                with self.subTest(package["id"]):
+                    self.assertTrue(package["last_published"].get("manifest_sha256"))
+                    self.assertTrue(package["last_published"].get("file_count"))
+
+    def test_a_track_file_with_new_words_needs_a_new_number(self):
+        git = lambda *args: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                            "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+        git("init", "-q")
+        self.edit("releases.json", "gtm", version="98.0.1", tag="gtm-v98.0.1")
+        git("add", "releases.json", "playbooks/gtm/TRACK")
+        git("commit", "-q", "-m", "released")
+        git("tag", "gtm-v98.0.1")
+        self.edit("releases.json", "gtm", version="98.1.0", status="release prepared", published=False, tag="gtm-v98.1.0",
+                  last_published={"version": "98.0.1", "tag": "gtm-v98.0.1"})
+        errors = lambda: [line for line in self.run_check()[1].splitlines() if "track_version" in line]
+        self.assertEqual(errors(), [])
+        for name in ("track.json", "tracks/raise.json"):
+            file = self.tmp / "playbooks/gtm/TRACK" / name
+            file.write_text(file.read_text(encoding="utf-8").replace("Time kills deals!", "Time kills every deal!"), encoding="utf-8")
+        self.assertEqual(len(errors()), 2)
+        file = self.tmp / "playbooks/gtm/TRACK/track.json"
+        held = json.loads(file.read_text(encoding="utf-8"))
+        file.write_text(json.dumps(dict(held, track_version="99.0.0")), encoding="utf-8")
+        self.assertEqual(len(errors()), 1)
+        self.assertIn("tracks/raise.json", errors()[0])
 
     # Item 1: every package type states its version in its entry, its notice and its own files.
     def test_non_playbooks_need_an_entry_line_and_a_notice(self):

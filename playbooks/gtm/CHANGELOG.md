@@ -14,6 +14,7 @@ Nothing changes for the playbook's rules, and an answers file of 6.2.0 opens as 
 - A yes to a proposal releases a waiting line only when it changes what carries the old value.
 - Somebody added before their kind of person was approved now counts once you approve that kind.
 - Until a kind of person is approved, nobody an agent added counts; confirming the step approves the kinds shown.
+- A step's state goes by what is in force in earlier steps; what waits there counts neither way.
 - Only `reject` says no to a proposal. An unchanged save leaves it waiting; one written over is shown as out of date.
 - A business-wide answer changed from one audience holds only the lines that carry the old value, in every audience.
 - A line somebody writes in loses its "confirmed"; the approval of its kind of person stays.

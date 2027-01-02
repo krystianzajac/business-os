@@ -7,7 +7,7 @@ The growth track is a small script that asks you plain questions, checks the ans
 - **Your yes lasts:** `confirm QUESTION#ROW` keeps a waiting line as it stands, and confirming the step does the same. It asks again only when the same value changes again; a line 6.2.0 left waiting may ask once more often than needed. A yes to a change of one cell does not release a line that still carries an old value.
 - **One change, every audience:** a business-wide answer changed from one audience holds only the lines that carry the old value.
 - **Only `reject` says no:** saving a form unchanged no longer turns down what an agent proposed, and a proposal you have since written over is shown as out of date.
-- **Nobody before your yes:** until you have approved a kind of person, nobody an agent added is contacted.
+- **Nobody before your yes:** until you have approved a kind of person, nobody an agent added is contacted; and a step is no longer called ready, or not ready, because of something still waiting in an earlier step.
 - **One truth per line:** a line somebody writes in is no longer shown as confirmed. The kind of person you approved stays approved.
 - **Caps and left-out lines:** when channel caps are over your total only with a line that is left out, you are told.
 - **Also fixed:** a rule this version does not know holds its step; a new order of rows no longer ends a waiver; a changed value no longer keeps the evidence of the old one.

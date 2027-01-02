@@ -533,7 +533,7 @@ def cmd_finish(args):
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
-        after, known = t.view(merged, audience, track, proposed=True), t.questions(track)
+        after, known = t.view(merged, audience, track, proposed=step["id"]), t.questions(track)
         rules = {r["id"]: r for r in step["rules"]}
         for check in t.check_step(track, after, step["id"], today):
             qid = check["rule"].partition(":")[2] or rules[check["rule"]]["q"]

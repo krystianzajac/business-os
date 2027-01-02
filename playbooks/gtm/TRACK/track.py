@@ -525,10 +525,12 @@ def preview(data, track=None):
 
 def view(data, audience, track=None, proposed=False):
     """One audience's picture: the business's answers and the audience's own, as they are in force. The answers are the
-    same objects, not copies. With proposed, a copy that shows what waits for the owner as if taken."""
+    same objects, not copies. With proposed, the name of a step: a copy that shows what waits for the owner in that step
+    as if taken, since a yes to it takes that and nothing of an earlier step."""
     pending = sorted({p["q"] for p in waiting_for_owner(data, audience)})
     if proposed and pending:
-        data = preview(dict(data, proposals=[p for p in data["proposals"] if not p.get("out_of_date")]), track)
+        known = questions(track)
+        data = preview(dict(data, proposals=[p for p in data["proposals"] if not p.get("out_of_date") and known[p["q"]]["step"] == proposed]), track)
     own = data["audiences"][audience]
     merged = {k: dict(data.get(k, {}), **own.get(k, {})) for k in ("answers", "confirmations", "confirmed_once", "reopened", "waived")}
     merged["answers"]["@audience"] = {"value": audience}
@@ -541,7 +543,7 @@ def view(data, audience, track=None, proposed=False):
 def standing(data, audience, track, step):
     """What a step is judged on: what is in force once the owner has confirmed it, and before that what is proposed."""
     seen = view(data, audience, track)
-    return seen if step in seen["confirmations"] else view(data, audience, track, proposed=True)
+    return seen if step in seen["confirmations"] else view(data, audience, track, proposed=step)
 
 
 def keeper(data, audience, business):
@@ -1007,7 +1009,7 @@ def step_state(track, seen, step, today, done, draft=None):
     record = seen["confirmations"].get(name)
     # a step the owner has not confirmed yet is judged on what is proposed for it
     if not record and draft:
-        seen = draft
+        seen = draft(name)
     path, answers = seen["path"], seen["answers"]
     mine = [q for q in step["questions"] if applies(q, path)]
     held = [answers[q["id"]] for q in mine if q["id"] in answers]
@@ -1082,7 +1084,7 @@ def walk(track, seen, today, stop=None, also=(), draft=None):
 def status(track, data, audience, today):
     def both(name):
         seen = view(data, name, track)
-        return seen, view(data, name, track, proposed=True) if seen["pending"] else None
+        return seen, (lambda step: view(data, name, track, proposed=step)) if seen["pending"] else None
 
     also = []
     for step in track["steps"]:

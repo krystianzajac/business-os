@@ -2,9 +2,21 @@
 
 Releases of the packages in this repository. The Coding and GTM playbooks keep their detailed history in their own CHANGELOG.md; the design kit has none, so this file is its release history; [`releases.json`](releases.json) pins each release's version, manifest hash and file count.
 
+## Customer experience and Quality management 1.9.0, Code health and maintenance and Product management 1.2.0 and Hardware and firmware 0.3.0 (prepared, not yet published)
+
+**A start sheet switches a recipe on.** An owner's written start sheet that names a shared recipe counts as the person's check for what the sheet covers. Nothing is removed.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Customer experience playbook | 1.9.0 | `customer-experience-v1.9.0` | 1.8.0 |
+| Quality management playbook | 1.9.0 | `quality-management-v1.9.0` | 1.8.0 |
+| Code health and maintenance playbook | 1.2.0 | `code-health-v1.2.0` | 1.1.0 |
+| Product management playbook | 1.2.0 | `product-management-v1.2.0` | 1.1.0 |
+| Hardware and firmware playbook | 0.3.0 | `hardware-firmware-v0.3.0` | 0.2.0 |
+
 ## GTM 6.0.0 (prepared, not yet published)
 
-**One page, one approval, first offers the same day.** A front door for a business with no or little revenue from marketing and sales, with three paths, a start sheet and a weekly scoreboard.
+**One page, one approval, first offers the same day.** A front door for a business with no or little revenue from marketing and sales, with three paths, a start sheet and a weekly scoreboard. With it come six sales and marketing skills and the growth track, a first version that runs from the command line.
 
 | Package | Version | Tag | Follows |
 |---|---|---|---|

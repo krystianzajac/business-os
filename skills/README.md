@@ -7,6 +7,19 @@ A skill teaches your assistant one job. Add it once, and your assistant can use 
 | Copywriting | Emails, landing pages, proposals and replies that are short, clear and true, with one thing to do | [Download copywriting.zip](https://github.com/krystianzajac/business-os/releases/download/skill-copywriting-1.0.0/copywriting.zip) or [read it first](copywriting/SKILL.md) |
 | GTM strategy session | One question at a time to a one-page plan: who to sell to, what to say, where to spend | Needs the whole repository: [gtm-strategy-session](gtm-strategy-session/SKILL.md) |
 
+## Sales and marketing
+
+Six more, used by the [GTM playbook](../playbooks/gtm/FIRST_CUSTOMERS.md). They are in this repository and in the GTM download; there is no separate ZIP.
+
+| Skill | What you get | Read it |
+|---|---|---|
+| Ideal customer profile | Who buys, who pays most and stays, and who to approach first | [ideal-customer-profile](../recipes/ideal-customer-profile/SKILL.md) |
+| Customer journey map | How a buyer comes to buy, and the leak to repair first | [customer-journey-map](../recipes/customer-journey-map/SKILL.md) |
+| Offer and landing page | One offer and one page that sells | [offer-and-landing-page](../recipes/offer-and-landing-page/SKILL.md) |
+| Search ads | New customers from paid search under a cost ceiling | [search-ads-that-bring-buyers](../recipes/search-ads-that-bring-buyers/SKILL.md) |
+| Email from sign-up to sale | More sign-ups become buyers | [email-from-sign-up-to-sale](../recipes/email-from-sign-up-to-sale/SKILL.md) |
+| Content that gets found | Buyers find you in search and AI answers | [content-that-gets-found](../recipes/content-that-gets-found/SKILL.md) |
+
 ## Claude
 
 1. Download the ZIP. Do not unpack it.

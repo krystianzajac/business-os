@@ -113,7 +113,15 @@ class Recipe(unittest.TestCase):
 
     def test_a_warning_goes_to_the_owner_once_with_a_date_to_ask_again(self):
         for words in ("also one that passed, goes to the owner the first time", "a date to ask again", "repeat it only if it changes or gets worse",
-                      "beside the list, not on a row", "on the date, raise it again"):
+                      "beside the list, not on a row", "Read that note at every check, before you report",
+                      "The first check that works on or after the date raises it again"):
+            self.assertIn(words, RECIPE)
+        self.assertEqual(RECIPE.count("the note of warnings sent, "), 2)                 # both lists of what a run reads
+
+    def test_the_owner_sees_only_what_is_new_worse_or_due(self):
+        self.assertNotIn("every line from step 5", RECIPE)
+        for words in ("each line from step 5 that is new, worse or due again", "the full output of the check stays in the record",
+                      'Monday: "New: no limit', 'Tuesday, unchanged: "1 warning waiting', 'Wednesday, the quota is 95% used: "Worse:', 'on Saturday: "Due again:'):
             self.assertIn(words, RECIPE)
 
     def test_the_rules_are_stated(self):

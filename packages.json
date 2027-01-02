@@ -652,6 +652,78 @@
       ]
     },
     {
+      "id": "ideal-customer-profile",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/ideal-customer-profile",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "customer-journey-map",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/customer-journey-map",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "offer-and-landing-page",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/offer-and-landing-page",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "search-ads-that-bring-buyers",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/search-ads-that-bring-buyers",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "email-from-sign-up-to-sale",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/email-from-sign-up-to-sale",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "content-that-gets-found",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/content-that-gets-found",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "ask-for-public-reviews",
       "type": "recipe",
       "version": "0.1.0-rc.1",

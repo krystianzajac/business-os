@@ -1,0 +1,52 @@
+{
+ "created": "2027-01-02",
+ "format": 3,
+ "track": {
+  "id": "gtm-growth",
+  "version": "3.0.0"
+ },
+ "business": "Broken (invented)",
+ "owner": "Sam Okafor",
+ "zone": "Europe/London",
+ "sheet": null,
+ "answers": {},
+ "confirmations": {},
+ "reopened": {},
+ "waived": {},
+ "audiences": {
+  "main": {
+   "path": "A",
+   "records": [],
+   "answers": {
+    "buyer.segment": {
+     "version": 1,
+     "value": "Offices",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "invented",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "helper"
+     },
+     "confirmed_by": {
+      "name": "helper",
+      "date": "2027-01-02"
+     }
+    }
+   },
+   "confirmations": {},
+   "reopened": {},
+   "waived": {}
+  }
+ }
+}

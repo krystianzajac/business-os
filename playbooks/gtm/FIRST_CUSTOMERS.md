@@ -10,6 +10,8 @@ For a business earning little or nothing from marketing and sales. You need this
 2. **Person, 30 minutes.** Answer the open lines of the filled start sheet, sent as one `FOR YOU:` message, and approve.
 3. **Agent.** Test the tools, check the first batch, send it today.
 
+[Track](TRACK/README.md): no receipt, unproven.
+
 ## The start sheet
 
 Copy [FORMS/START_SHEET.md](FORMS/START_SHEET.md). One line each: buyer, biggest leak, first ten to approach, offer with price and payment, claims and proof, contact, money cap and end date, capacity, what the agent may do, and the skills it may run by recipe name.

@@ -1,0 +1,275 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "receipt",
+ "type": "object",
+ "properties": {
+  "format": {
+   "type": "integer",
+   "enum": [
+    3
+   ]
+  },
+  "run": {
+   "type": "string"
+  },
+  "business": {
+   "type": "string"
+  },
+  "audience": {
+   "type": "string"
+  },
+  "track": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "version",
+    "sha256"
+   ],
+   "additionalProperties": false
+  },
+  "step": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "agent": {
+   "type": "object",
+   "properties": {
+    "who": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "who",
+    "model"
+   ],
+   "additionalProperties": false
+  },
+  "skill": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "version",
+    "sha256"
+   ],
+   "additionalProperties": false
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "answers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "sha256": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "sha256"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "limits": {
+   "type": "object"
+  },
+  "start": {
+   "type": "string"
+  },
+  "end": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "result": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "additionalProperties": false
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "rule": {
+      "type": "string"
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "passed",
+       "failed",
+       "not_run",
+       "waived"
+      ]
+     },
+     "why": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule",
+     "outcome",
+     "why"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "effects": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "publish",
+       "send",
+       "answer",
+       "follow_up",
+       "run_ads",
+       "spend"
+      ]
+     },
+     "what": {
+      "type": "string"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "amount": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "amount": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amount",
+       "currency"
+      ],
+      "additionalProperties": false
+     },
+     "record": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "what",
+     "record"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "verdict": {
+   "type": "string",
+   "enum": [
+    "open",
+    "passed",
+    "passed_with_waivers",
+    "failed",
+    "not_proven"
+   ]
+  }
+ },
+ "required": [
+  "format",
+  "run",
+  "business",
+  "audience",
+  "track",
+  "step",
+  "agent",
+  "skill",
+  "files",
+  "answers",
+  "limits",
+  "start",
+  "end",
+  "result",
+  "checks",
+  "effects",
+  "verdict"
+ ],
+ "additionalProperties": false
+}

@@ -1,0 +1,928 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "answers",
+ "type": "object",
+ "properties": {
+  "format": {
+   "type": "integer",
+   "enum": [
+    3
+   ]
+  },
+  "track": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "business": {
+   "type": "string"
+  },
+  "owner": {
+   "type": "string"
+  },
+  "zone": {
+   "type": "string"
+  },
+  "created": {
+   "type": "string"
+  },
+  "sheet": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "additionalProperties": false,
+   "required": [
+    "approved_by",
+    "date",
+    "expires",
+    "skills",
+    "may",
+    "money_cap",
+    "per_day"
+   ],
+   "properties": {
+    "approved_by": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "expires": {
+     "type": "string"
+    },
+    "skills": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "may": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "publish",
+       "send",
+       "answer",
+       "follow_up",
+       "run_ads",
+       "spend"
+      ]
+     }
+    },
+    "money_cap": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "amount": {
+       "type": "integer"
+      },
+      "currency": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "amount",
+      "currency"
+     ],
+     "additionalProperties": false
+    },
+    "per_day": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   }
+  },
+  "answers": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "version": {
+      "type": "integer"
+     },
+     "value": {},
+     "status": {
+      "type": "string",
+      "enum": [
+       "proposed",
+       "confirmed",
+       "out_of_date"
+      ]
+     },
+     "evidence": {
+      "$ref": "#/$defs/evidences"
+     },
+     "guess": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "test": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "by": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "test",
+       "by"
+      ],
+      "additionalProperties": false
+     },
+     "source": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "date": {
+      "type": "string"
+     },
+     "given_by": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "type": "string",
+        "enum": [
+         "agent",
+         "owner",
+         "audience"
+        ]
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "role",
+       "name"
+      ],
+      "additionalProperties": false
+     },
+     "confirmed_by": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "date": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "date"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "version",
+     "value",
+     "status",
+     "evidence",
+     "guess",
+     "source",
+     "date",
+     "given_by",
+     "confirmed_by"
+    ],
+    "additionalProperties": false,
+    "anyOf": [
+     {
+      "properties": {
+       "evidence": {
+        "minItems": 1
+       }
+      }
+     },
+     {
+      "properties": {
+       "guess": {
+        "type": "object"
+       }
+      }
+     }
+    ],
+    "because": "%s: give evidence, or a guess with its test and date"
+   }
+  },
+  "confirmations": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "by": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string"
+     },
+     "used": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "by",
+     "date",
+     "used"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "reopened": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "string"
+    }
+   }
+  },
+  "waived": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "by": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "covered": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "by",
+     "date",
+     "reason",
+     "covered"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "audiences": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/record"
+      },
+      "maxItems": 2000
+     },
+     "answers": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "version": {
+         "type": "integer"
+        },
+        "value": {},
+        "status": {
+         "type": "string",
+         "enum": [
+          "proposed",
+          "confirmed",
+          "out_of_date"
+         ]
+        },
+        "evidence": {
+         "$ref": "#/$defs/evidences"
+        },
+        "guess": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "test": {
+           "type": "string",
+           "maxLength": 1000
+          },
+          "by": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "test",
+          "by"
+         ],
+         "additionalProperties": false
+        },
+        "source": {
+         "type": "string",
+         "maxLength": 1000
+        },
+        "date": {
+         "type": "string"
+        },
+        "given_by": {
+         "type": "object",
+         "properties": {
+          "role": {
+           "type": "string",
+           "enum": [
+            "agent",
+            "owner",
+            "audience"
+           ]
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "role",
+          "name"
+         ],
+         "additionalProperties": false
+        },
+        "confirmed_by": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "date": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "name",
+          "date"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "version",
+        "value",
+        "status",
+        "evidence",
+        "guess",
+        "source",
+        "date",
+        "given_by",
+        "confirmed_by"
+       ],
+       "additionalProperties": false,
+       "anyOf": [
+        {
+         "properties": {
+          "evidence": {
+           "minItems": 1
+          }
+         }
+        },
+        {
+         "properties": {
+          "guess": {
+           "type": "object"
+          }
+         }
+        }
+       ],
+       "because": "%s: give evidence, or a guess with its test and date"
+      }
+     },
+     "confirmations": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "by": {
+         "type": "string"
+        },
+        "date": {
+         "type": "string"
+        },
+        "used": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "by",
+        "date",
+        "used"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "reopened": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      }
+     },
+     "waived": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "by": {
+         "type": "string"
+        },
+        "date": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string",
+         "maxLength": 1000
+        },
+        "covered": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "by",
+        "date",
+        "reason",
+        "covered"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "path",
+     "records",
+     "answers",
+     "confirmations",
+     "reopened",
+     "waived"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "format",
+  "track",
+  "business",
+  "owner",
+  "zone",
+  "created",
+  "sheet",
+  "answers",
+  "confirmations",
+  "reopened",
+  "waived",
+  "audiences"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "record": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "who": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "amount": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "currency": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "stage": {
+     "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "next_move": {
+     "type": "string",
+     "enum": [
+      "us",
+      "them"
+     ]
+    },
+    "next_step": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "next_step_by": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "who",
+    "amount",
+    "currency",
+    "stage",
+    "since",
+    "next_move",
+    "next_step",
+    "next_step_by"
+   ],
+   "additionalProperties": false
+  },
+  "evidences": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "source": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "date": {
+      "type": "string"
+     },
+     "quote": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "checked_by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "source",
+     "date",
+     "quote",
+     "checked_by"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 50
+  },
+  "row": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "cells": {
+     "type": "object",
+     "additionalProperties": {}
+    },
+    "evidence": {
+     "$ref": "#/$defs/evidences"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "proposed",
+      "confirmed",
+      "out_of_date"
+     ]
+    },
+    "confirmed_by": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "date": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "date"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "id",
+    "cells"
+   ],
+   "additionalProperties": false
+  },
+  "answer": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "integer"
+    },
+    "value": {},
+    "status": {
+     "type": "string",
+     "enum": [
+      "proposed",
+      "confirmed",
+      "out_of_date"
+     ]
+    },
+    "evidence": {
+     "$ref": "#/$defs/evidences"
+    },
+    "guess": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "test": {
+       "type": "string",
+       "maxLength": 1000
+      },
+      "by": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "test",
+      "by"
+     ],
+     "additionalProperties": false
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "date": {
+     "type": "string"
+    },
+    "given_by": {
+     "type": "object",
+     "properties": {
+      "role": {
+       "type": "string",
+       "enum": [
+        "agent",
+        "owner",
+        "audience"
+       ]
+      },
+      "name": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "role",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    "confirmed_by": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "date": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "date"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "version",
+    "value",
+    "status",
+    "evidence",
+    "guess",
+    "source",
+    "date",
+    "given_by",
+    "confirmed_by"
+   ],
+   "additionalProperties": false,
+   "anyOf": [
+    {
+     "properties": {
+      "evidence": {
+       "minItems": 1
+      }
+     }
+    },
+    {
+     "properties": {
+      "guess": {
+       "type": "object"
+      }
+     }
+    }
+   ],
+   "because": "%s: give evidence, or a guess with its test and date"
+  },
+  "given": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "value": {},
+     "evidence": {
+      "$ref": "#/$defs/evidences"
+     },
+     "guess": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "test": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "by": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "test",
+       "by"
+      ],
+      "additionalProperties": false
+     },
+     "source": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "result": {
+   "type": "object",
+   "properties": {
+    "answers": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "value": {},
+       "evidence": {
+        "$ref": "#/$defs/evidences"
+       },
+       "guess": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "test": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "by": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "test",
+         "by"
+        ],
+        "additionalProperties": false
+       },
+       "source": {
+        "type": "string",
+        "maxLength": 1000
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "effects": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "enum": [
+         "publish",
+         "send",
+         "answer",
+         "follow_up",
+         "run_ads",
+         "spend"
+        ]
+       },
+       "what": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer"
+       },
+       "amount": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "amount": {
+          "type": "integer"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amount",
+         "currency"
+        ],
+        "additionalProperties": false
+       },
+       "record": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "what",
+       "record"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ }
+}

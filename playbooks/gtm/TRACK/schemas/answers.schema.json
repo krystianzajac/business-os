@@ -629,6 +629,9 @@
      },
      "asked_as": {
       "type": "string"
+     },
+     "out_of_date": {
+      "type": "boolean"
      }
     },
     "required": [

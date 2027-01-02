@@ -490,7 +490,7 @@ def waiting_lines(track, data, items, file):
     out, steps = [], {}
     for p in items:
         what, old, new = change_in_words(track, data, p)
-        out.append("  p%d %s: %s -> %s (%s, %s). Yes: %s  No: %s" % (p["id"], what, old, new, p["by"], p["when"],
+        out.append("  p%d %s: %s -> %s (%s, %s%s). Yes: %s  No: %s" % (p["id"], what, old, new, p["by"], p["when"], ", out of date" if p.get("out_of_date") else "",
                    typed(data, p["audience"], file, "confirm p%d" % p["id"]), typed(data, p["audience"], file, "reject p%d" % p["id"])))
         key = questions(track)[p["q"]]["step"], p["audience"]
         steps[key] = max(p["id"], steps.get(key, 0))
@@ -1937,29 +1937,47 @@ OLD_TRACKS = ((3, {"id": "gtm-growth", "version": "3.0.0"}), (4, {"id": "gtm-gro
 DROPPED = ("scoreboard.longest_wait", "scoreboard.money_received")  # gone since 6.0.0: status works both out
 
 
-def left_waiting(q, a, covered):
+def owner_confirmed(item, owner):
+    return is_owner({"owner": owner}, (item.get("confirmed_by") or {}).get("name"))
+
+
+def left_waiting(q, a, covered, owner):
     """What of an answer of an earlier track was in force without the owner's yes: (the answer that stays, or None, and
-    [(line, value, the line's evidence)] to wait for the owner). Earlier tracks kept an agent's decisions straight in the
-    answers. What was there before is not known, so the place stays open. Progress stays, and what the owner gave."""
-    if q.get("progress") or covered or a["status"] != "proposed" or a["given_by"]["role"] == "owner":
+    [(line, value, the line's evidence, whether it was out of date)] to wait for the owner). Earlier tracks kept an agent's
+    decisions straight in the answers. What was there before is not known, so the place stays open. Everything waits that is
+    not progress, is not the owner's own, is not held by a confirmation and has none of the owner's on it, whatever its
+    status is called."""
+    if q.get("progress") or covered or a["given_by"]["role"] == "owner" or owner_confirmed(a, owner):
         return a, []
+
+    def old(item):
+        return "out_of_date" in (item.get("status"), a.get("status"))
+
     if q["type"] != "table" or not a["value"]:
-        return None, [(None, a["value"], None)]
+        return None, [(None, a["value"], None, old(a))]
     # a line waits whole: which of its fields changed is not known, and without them it says nothing
-    stays = [r for r in a["value"] if r.get("status") == "confirmed"]
-    waits = [(r["id"], r["cells"], r.get("evidence")) for r in a["value"] if r.get("status") != "confirmed"]
+    stays = [r for r in a["value"] if owner_confirmed(r, owner)]
+    waits = [(r["id"], r["cells"], r.get("evidence"), old(r)) for r in a["value"] if not owner_confirmed(r, owner)]
     if not waits:
         return a, []
     return dict(a, value=stays) if stays else None, waits
+
+
+def covered_by_owner(data):
+    """The (audience, question) pairs that a confirmation of the owner's holds exactly as they are, in a file of an earlier
+    track. An audience's answer is held by that audience's confirmations only; the business's own, audience None, by any."""
+    boxes = [(None, data)] + list(data["audiences"].items())
+    used = {audience: [held["used"] for held in box["confirmations"].values()] for audience, box in boxes}
+    every = [x for held in used.values() for x in held]
+    return {(audience, qid) for audience, box in boxes for qid, a in box["answers"].items()
+            if any(x.get(qid) == value_hash(a) for x in (every if audience is None else used[audience]))}
 
 
 def take_over(track, data):
     """An earlier answers file made into today's, in place. Each record starts with one version. Returns what had to go."""
     gone = set()
     # before the comparison below rewrites them: the answers a confirmation of the owner's holds exactly as they are
-    seen = [held["used"] for box in [data] + list(data["audiences"].values()) for held in box["confirmations"].values()]
-    covered = {(audience, qid) for audience, box in [(None, data)] + list(data["audiences"].items()) for qid, a in box["answers"].items()
-               if any(used.get(qid) == value_hash(a) for used in seen)}
+    covered = covered_by_owner(data)
     if data["format"] == 3:
         current = {r["id"] for s in track["steps"] for r in s["rules"]} | {"answered:" + q for q in questions(track)}
         for box in [data] + list(data["audiences"].values()):
@@ -1982,19 +2000,21 @@ def take_over(track, data):
     for audience, box in [(None, data)] + list(data["audiences"].items()):
         for qid in list(box["answers"]):
             a = box["answers"][qid]
-            kept, waits = left_waiting(questions(track)[qid], a, (audience, qid) in covered)
+            kept, waits = left_waiting(questions(track)[qid], a, (audience, qid) in covered, data["owner"])
             if not waits:
                 continue
             if kept:
                 box["answers"][qid] = kept
             else:
                 del box["answers"][qid]
-            for line, value, row_evidence in waits:
+            for line, value, row_evidence, stale in waits:
                 data["numbered"] = data.get("numbered", 0) + 1
                 entry = {"id": data["numbered"], "audience": audience, "q": qid, "line": line, "field": None, "value": value, "by": a["given_by"]["name"],
                          "role": a["given_by"]["role"], "when": a["date"], "evidence": a["evidence"], "guess": a["guess"], "source": a["source"]}
                 if row_evidence:
                     entry["row_evidence"] = row_evidence
+                if stale:
+                    entry["out_of_date"] = True
                 data["proposals"].append(entry)
     for qid, q in questions(track).items():
         kind = q.get("approved_kind")

@@ -1,5 +1,5 @@
 {
- "how": "Taking over a file of an earlier track, one answer at a time. covered: a confirmation of the owner's holds the answer exactly as it is. stays is the value left in force (null: the place is open). waits lists [line, value] to be proposed with the answer's evidence, author and date (line null: the whole answer).",
+ "how": "Taking over a file of an earlier track, one answer at a time. covered: a confirmation holds the answer exactly as it is. The owner is owner. stays is the value left in force (null: the place is open). waits lists [line, value, out of date] to be proposed with the answer's evidence, author and date (line null: the whole answer). covered_by: which answers of a file the confirmations hold, by audience (null: the business's own).",
  "cases": [
   {
    "name": "an agent's unconfirmed price waits",
@@ -22,7 +22,8 @@
      {
       "amount": 25000,
       "currency": "GBP"
-     }
+     },
+     false
     ]
    ]
   },
@@ -43,7 +44,10 @@
       "cells": {
        "claim": "As it was"
       },
-      "status": "confirmed"
+      "status": "confirmed",
+      "confirmed_by": {
+       "name": "Sam Okafor"
+      }
      }
     ],
     "status": "proposed",
@@ -57,7 +61,10 @@
      "cells": {
       "claim": "As it was"
      },
-     "status": "confirmed"
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Sam Okafor"
+     }
     }
    ],
    "waits": [
@@ -65,7 +72,8 @@
      "c1",
      {
       "claim": "A new claim"
-     }
+     },
+     false
     ]
    ]
   },
@@ -80,7 +88,10 @@
       "cells": {
        "claim": "As it was"
       },
-      "status": "confirmed"
+      "status": "confirmed",
+      "confirmed_by": {
+       "name": "Sam Okafor"
+      }
      },
      {
       "id": "c2",
@@ -100,7 +111,10 @@
      "cells": {
       "claim": "As it was"
      },
-     "status": "confirmed"
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Sam Okafor"
+     }
     }
    ],
    "waits": [
@@ -108,7 +122,8 @@
      "c2",
      {
       "claim": "Added"
-     }
+     },
+     false
     ]
    ]
   },
@@ -124,6 +139,9 @@
     "status": "confirmed",
     "given_by": {
      "role": "agent"
+    },
+    "confirmed_by": {
+     "name": "Sam Okafor"
     }
    },
    "stays": {
@@ -199,6 +217,79 @@
     }
    ],
    "waits": []
+  },
+  {
+   "name": "an event marked an unconfirmed answer out of date: it waits all the same",
+   "question": "strategy.max_per_order",
+   "covered": false,
+   "answer": {
+    "value": {
+     "amount": 25000,
+     "currency": "GBP"
+    },
+    "status": "out_of_date",
+    "confirmed_by": null,
+    "given_by": {
+     "role": "agent"
+    }
+   },
+   "stays": null,
+   "waits": [
+    [
+     null,
+     {
+      "amount": 25000,
+      "currency": "GBP"
+     },
+     true
+    ]
+   ]
+  }
+ ],
+ "owner": "Sam Okafor",
+ "covered_by": [
+  {
+   "name": "one audience's confirmation holds nothing of another's identical answer",
+   "data": {
+    "answers": {},
+    "confirmations": {},
+    "audiences": {
+     "one": {
+      "answers": {
+       "strategy.max_per_order": {
+        "value": {
+         "amount": 25000,
+         "currency": "GBP"
+        }
+       }
+      },
+      "confirmations": {
+       "strategy": {
+        "used": {
+         "strategy.max_per_order": "b46666037a86f15e81667039376783a00523162998ed04f73a9449cfaaf97e69"
+        }
+       }
+      }
+     },
+     "two": {
+      "answers": {
+       "strategy.max_per_order": {
+        "value": {
+         "amount": 25000,
+         "currency": "GBP"
+        }
+       }
+      },
+      "confirmations": {}
+     }
+    }
+   },
+   "covered": [
+    [
+     "one",
+     "strategy.max_per_order"
+    ]
+   ]
   }
  ]
 }

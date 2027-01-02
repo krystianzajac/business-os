@@ -1561,11 +1561,15 @@ class Upgrade(Case):
                     self.assertIn("since run", text, code)
 
     def test_what_an_agent_decided_and_nobody_confirmed_waits_after_the_upgrade(self):
-        for case in load(TRACK / "vectors/upgrade.json")["cases"]:
+        held = load(TRACK / "vectors/upgrade.json")
+        for case in held["cases"]:
             with self.subTest(case["name"]):
-                kept, waits = track.left_waiting(track.questions(self.track)[case["question"]], case["answer"], case["covered"])
+                kept, waits = track.left_waiting(track.questions(self.track)[case["question"]], case["answer"], case["covered"], held["owner"])
                 self.assertEqual(kept and kept["value"], case["stays"])
-                self.assertEqual([[line, value] for line, value, _ in waits], case["waits"])
+                self.assertEqual([[line, value, stale] for line, value, _, stale in waits], case["waits"])
+        for case in held["covered_by"]:
+            with self.subTest(case["name"]):
+                self.assertEqual(sorted(map(list, track.covered_by_owner(case["data"]))), case["covered"])
 
     def test_an_old_file_with_unconfirmed_decisions_by_an_agent(self):
         folder = self.tmp / "old"
@@ -1582,11 +1586,14 @@ class Upgrade(Case):
         for line in (changed, added):
             line.pop("status"), line.pop("confirmed_by")
         claims.update(agent, value=[changed, added])
+        # an event of the earlier track called it out of date; it waits all the same
+        price["status"] = "out_of_date"
         for step in ("offer", "strategy"):
             box["confirmations"].pop(step)
         old.write_text(json.dumps(data), encoding="utf-8")
         out = self.ok("upgrade", old, new)
         self.assertIn("now wait for your yes or no", out)
+        self.assertIn(", out of date)", out)
         now = load(new)
         answers = now["audiences"][name]["answers"]
         self.assertNotIn("strategy.max_per_order", answers)
@@ -1597,6 +1604,23 @@ class Upgrade(Case):
         answers = load(new)["audiences"][name]["answers"]
         self.assertEqual(answers["strategy.max_per_order"]["value"]["amount"], 25000)
         self.assertEqual([r["id"] for r in answers["offer.claims"]["value"]], ["c1", "c9"])
+
+    def test_one_audiences_confirmation_holds_nothing_of_anothers_identical_answer(self):
+        folder = self.tmp / "two"
+        shutil.copytree(ROOT / "tests/fixtures/track-6.1.0/path-a", folder)
+        old, new = folder / "answers.json", folder / "new.json"
+        data = load(old)
+        (name, box), = data["audiences"].items()
+        box["answers"]["strategy.max_per_order"].update(status="proposed", confirmed_by=None)
+        other = data["audiences"]["second"] = copy.deepcopy(box)
+        other["records"] = []
+        other["confirmations"].pop("strategy")
+        old.write_text(json.dumps(data), encoding="utf-8")
+        self.ok("upgrade", old, new)
+        now = load(new)
+        self.assertIn("strategy.max_per_order", now["audiences"][name]["answers"])
+        self.assertNotIn("strategy.max_per_order", now["audiences"]["second"]["answers"])
+        self.assertIn(("second", "strategy.max_per_order"), [(p["audience"], p["q"]) for p in now["proposals"]])
 
     def test_somebody_not_named_is_never_the_owner(self):
         self.refused("give the owner's own name", "init", self.tmp / "x.json", "--business", "X", "--owner", "Not Named", "--path", "A")

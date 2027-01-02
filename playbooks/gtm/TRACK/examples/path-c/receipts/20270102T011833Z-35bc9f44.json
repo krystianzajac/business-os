@@ -5,7 +5,7 @@
  "audience": "dog-owners",
  "track": {
   "version": "3.0.0",
-  "sha256": "a560abe02f8bdf68be5983aa65107b9dfbc4f25b681d928111ebcabdaee406e6"
+  "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
  },
  "step": {
   "id": "tactics",
@@ -18,7 +18,7 @@
  "skill": {
   "name": "copywriting",
   "version": "v0.1.0-rc.1",
-  "sha256": "cad3206d7b4255aa9e9eab3318f8e20dc77390c61c26055da2fc1c1243af3d1a"
+  "sha256": "907d1287cffcf819197737cb1dd1fffc1b66bb181bb9bed3ec3c9590abfd40a1"
  },
  "files": [
   {
@@ -27,15 +27,15 @@
   },
   {
    "path": "repo:recipes/search-ads-that-bring-buyers/SKILL.md",
-   "sha256": "d46bce8961e49d0b9a6419670e1093ee938ee9060dbef596c48734305e19e734"
+   "sha256": "23da32b6ffe4d85972c9c028eea4663fb8bb24de34549c7b185e944cbb18cfa0"
   },
   {
    "path": "repo:recipes/email-from-sign-up-to-sale/SKILL.md",
-   "sha256": "0250410f940a4c66060f3e7a7a5c0b57317c142ebdb0bd0bba26d0865b7bab82"
+   "sha256": "d744b03a724180487d4ec4d1994ee28d2008058b154a40d261fd7cad82ca3d2f"
   },
   {
    "path": "repo:recipes/content-that-gets-found/SKILL.md",
-   "sha256": "b91a2a84844d10a583b70e19f004d074cc9f573aac31b73b43524285ddaed410"
+   "sha256": "055e928b7a50629b8b9a7dfc99078a431db63227319897c9d2fbbdfa099905e2"
   }
  ],
  "answers": [

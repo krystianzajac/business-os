@@ -5,7 +5,7 @@
  "audience": "office-managers",
  "track": {
   "version": "3.0.0",
-  "sha256": "a560abe02f8bdf68be5983aa65107b9dfbc4f25b681d928111ebcabdaee406e6"
+  "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
  },
  "step": {
   "id": "buyer",
@@ -18,12 +18,12 @@
  "skill": {
   "name": "ideal-customer-profile",
   "version": "v0.1.0-rc.1",
-  "sha256": "22fbea77642e37fea354f804e349cd49327f337629ee957748ecf8f9d6d2a61f"
+  "sha256": "18214ed49aca537972fd12b68708c7a93f014470788e3e8f5598d1335fe9475f"
  },
  "files": [
   {
    "path": "repo:recipes/ideal-customer-profile/SKILL.md",
-   "sha256": "96f21d18dd8a692cdf1622dd04de38d730cdb7145645113d29d24ecea411a4a5"
+   "sha256": "9de7b9db2db1998f9eaa6d9e42756ebf99cef0c6c867d12c44a1d4574db35a59"
   },
   {
    "path": "repo:playbooks/gtm/FORMS/IDEAL_CUSTOMER_PROFILE.md",

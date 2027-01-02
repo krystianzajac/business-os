@@ -5,7 +5,7 @@
  "audience": "office-managers",
  "track": {
   "version": "3.0.0",
-  "sha256": "a560abe02f8bdf68be5983aa65107b9dfbc4f25b681d928111ebcabdaee406e6"
+  "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
  },
  "step": {
   "id": "journey",
@@ -18,16 +18,16 @@
  "skill": {
   "name": "customer-journey-map",
   "version": "v0.1.0-rc.1",
-  "sha256": "8308717d8fd936bdd09682830f8803786994178cecded6602840652456400fcc"
+  "sha256": "e95b8a2b112ffcb212fb2bc5236d09437bb2cbccf291e1b2a2ea227a416932ad"
  },
  "files": [
   {
    "path": "repo:recipes/customer-journey-map/SKILL.md",
-   "sha256": "27389f023a3c262d469959ec20819130e678a00ec7b0fb3b101db5334183f0d7"
+   "sha256": "1de9673e8fd755406cea315d0fb686e9d3fb6500981b3de3b2e1014b9c88abe4"
   },
   {
    "path": "repo:playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",
-   "sha256": "2dfab223c7ca9b0700e927423888cd03b727213ff981967fa372ab17f12f315c"
+   "sha256": "4d6bbda39b42681985d4281d62db54ca91413c0665cb17cf111bd5085615f23e"
   }
  ],
  "answers": [

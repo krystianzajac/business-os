@@ -5,7 +5,7 @@
  "audience": "dog-owners",
  "track": {
   "version": "3.0.0",
-  "sha256": "a560abe02f8bdf68be5983aa65107b9dfbc4f25b681d928111ebcabdaee406e6"
+  "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
  },
  "step": {
   "id": "strategy",

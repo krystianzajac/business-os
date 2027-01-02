@@ -85,7 +85,13 @@
         "work-with-other-agents",
         "one-task-list",
         "company-knowledge-pages",
-        "one-job-several-departments"
+        "one-job-several-departments",
+        "ideal-customer-profile",
+        "customer-journey-map",
+        "offer-and-landing-page",
+        "search-ads-that-bring-buyers",
+        "email-from-sign-up-to-sale",
+        "content-that-gets-found"
       ],
       "interfaces": [],
       "load": {

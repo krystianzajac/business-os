@@ -38,8 +38,8 @@ The owner sends only to people who know the owner.
 
 ## Every path starts here
 
-1. **Who buys. Agent, 1 hour.** A first [ideal customer profile](FORMS/IDEAL_CUSTOMER_PROFILE.md) from customers, deals, the owner, reviews and search words. Without customers, a dated guess for conversations or orders to confirm or kill. It ends in the first ten to approach. (ideal-customer-profile LINK-WHEN-MERGED)
-2. **How they buy. Agent, 1 hour.** A first [journey map](FORMS/CUSTOMER_JOURNEY_MAP.md) that starts where the buyer first hears of you (a friend, colleague, article, advert, social media, review or AI assistant) and follows what they do, feel and ask at each stage. Check that each question has a satisfying answer and that something confirms they are right: a friend, a customer like them, an expert, a small first step, a limit. Repair the biggest leak, money lost or the strongest unanswered doubt, before sending more people through. (customer-journey-map LINK-WHEN-MERGED)
+1. **Who buys. Agent, 1 hour.** A first [ideal customer profile](FORMS/IDEAL_CUSTOMER_PROFILE.md) from customers, deals, the owner, reviews and search words. Without customers, a dated guess for conversations or orders to confirm or kill. It ends in the first ten to approach. ([ideal-customer-profile](../../recipes/ideal-customer-profile/SKILL.md))
+2. **How they buy. Agent, 1 hour.** A first [journey map](FORMS/CUSTOMER_JOURNEY_MAP.md) that starts where the buyer first hears of you (a friend, colleague, article, advert, social media, review or AI assistant) and follows what they do, feel and ask at each stage. Check that each question has a satisfying answer and that something confirms they are right: a friend, a customer like them, an expert, a small first step, a limit. Repair the biggest leak, money lost or the strongest unanswered doubt, before sending more people through. ([customer-journey-map](../../recipes/customer-journey-map/SKILL.md))
 
 Start today on first versions.
 
@@ -54,18 +54,18 @@ Ask each recent buyer why they bought, where they first heard of you and what wa
 | 3. Find every route an enquiry can take (form, email, phone, social messages), send a test through each, see who answers and when. Then answer every enquiry within the hour in working time, from one list | Agent, 2 to set up, then daily | Enquiries answered in the hour | A route nobody answers is the first leak: repair it |
 | 4. Go back to open and lost deals and past customers with one offer. Never write to anyone who opted out, whoever presses send | Agent 2; owner sends to those who know them, 1 | Replies | 20 sent, no reply: change the offer |
 | 5. Ask customers and contacts for introductions to the profile's buyer. Nobody who opted out is written to, whoever sends | Agent 1; owner 1 | Introductions | 10 asks, none: name the buyer more closely |
-| 6. Turn why they bought into offer and page. (offer-and-landing-page LINK-WHEN-MERGED) | Agent 3; owner 1 | Offers accepted | 8 offers, none paid: change offer or price |
-| 7. Targeted email to 25 to 50 companies and search ads, side by side. (search-ads-that-bring-buyers LINK-WHEN-MERGED) | Agent 4 | Paid orders per channel | No positive reply from 25: new list. Ad share spent, no order: stop the ad |
+| 6. Turn why they bought into offer and page. ([offer-and-landing-page](../../recipes/offer-and-landing-page/SKILL.md)) | Agent 3; owner 1 | Offers accepted | 8 offers, none paid: change offer or price |
+| 7. Targeted email to 25 to 50 companies and search ads, side by side. ([search-ads-that-bring-buyers](../../recipes/search-ads-that-bring-buyers/SKILL.md)) | Agent 4 | Paid orders per channel | No positive reply from 25: new list. Ad share spent, no order: stop the ad |
 
 ## B. Sell a new offer to businesses
 
 | Step | Who and hours | Watch | Change or stop |
 |---|---|---|---|
-| 3. Offer page with price and a way to pay or book. (offer-and-landing-page LINK-WHEN-MERGED) | Agent 3 | Test payment works | No traffic until it does |
+| 3. Offer page with price and a way to pay or book. ([offer-and-landing-page](../../recipes/offer-and-landing-page/SKILL.md)) | Agent 3 | Test payment works | No traffic until it does |
 | 4. Offer it to people the owner knows who could buy or introduce | Agent 2; owner 2 | Conversations | 20 sent, under 3: change message or buyer |
 | 5. Email 25 to 50 companies that show the problem | Agent 4 | Positive replies | None after three messages: new segment |
-| 6. At the same time, search ads on what a buyer types. (search-ads-that-bring-buyers LINK-WHEN-MERGED) | Agent 2 | Paid orders, cost of each | Share spent, no order: stop |
-| 7. Answer buyers' questions where they search. (content-that-gets-found LINK-WHEN-MERGED) | Agent 2 a week | Enquiries from it | None in 12 weeks: stop |
+| 6. At the same time, search ads on what a buyer types. ([search-ads-that-bring-buyers](../../recipes/search-ads-that-bring-buyers/SKILL.md)) | Agent 2 | Paid orders, cost of each | Share spent, no order: stop |
+| 7. Answer buyers' questions where they search. ([content-that-gets-found](../../recipes/content-that-gets-found/SKILL.md)) | Agent 2 a week | Enquiries from it | None in 12 weeks: stop |
 
 8 offers and none paid: change offer or price, one at a time.
 
@@ -73,10 +73,10 @@ Ask each recent buyer why they bought, where they first heard of you and what wa
 
 | Step | Who and hours | Watch | Change or stop |
 |---|---|---|---|
-| 3. Product page: total price, delivery, returns, pay button. Place a real order and refund it. (offer-and-landing-page LINK-WHEN-MERGED) | Agent 4; owner 1 | Test order and refund work | No traffic until they do |
+| 3. Product page: total price, delivery, returns, pay button. Place a real order and refund it. ([offer-and-landing-page](../../recipes/offer-and-landing-page/SKILL.md)) | Agent 4; owner 1 | Test order and refund work | No traffic until they do |
 | 4. Show 20 people who fit and ask them to buy. Note why not | Owner or stall helper 5; agent 1 | Orders | 0 of 20: change offer or price |
-| 5. Search ads, beside one marketplace or community where buyers already are. (search-ads-that-bring-buyers LINK-WHEN-MERGED) | Agent 3 | Orders and cost of each | Share spent, no order, or cost above the sheet's most: stop |
-| 6. Email from sign-up to sale, consent at sign-up. (email-from-sign-up-to-sale LINK-WHEN-MERGED) | Agent 3 | Orders from email | 100 sign-ups, no order: change the emails |
+| 5. Search ads, beside one marketplace or community where buyers already are. ([search-ads-that-bring-buyers](../../recipes/search-ads-that-bring-buyers/SKILL.md)) | Agent 3 | Orders and cost of each | Share spent, no order, or cost above the sheet's most: stop |
+| 6. Email from sign-up to sale, consent at sign-up. ([email-from-sign-up-to-sale](../../recipes/email-from-sign-up-to-sale/SKILL.md)) | Agent 3 | Orders from email | 100 sign-ups, no order: change the emails |
 | 7. Ask every buyer for a review and an introduction | Agent, 1 a week | Repeat and referred orders | None after 20 buyers: fix the product experience |
 
 Not made yet? Step 4 sells a dated, refundable pre-order.

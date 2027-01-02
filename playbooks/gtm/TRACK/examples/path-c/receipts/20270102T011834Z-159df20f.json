@@ -5,7 +5,7 @@
  "audience": "dog-owners",
  "track": {
   "version": "3.0.0",
-  "sha256": "a560abe02f8bdf68be5983aa65107b9dfbc4f25b681d928111ebcabdaee406e6"
+  "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
  },
  "step": {
   "id": "scoreboard",
@@ -18,7 +18,7 @@
  "skill": {
   "name": "kpi-dashboard-and-review",
   "version": "v0.1.0-rc.1",
-  "sha256": "8455b213f5828c182b181b5ca8f5afb70d2a258b024720b0bccad24fa5509f31"
+  "sha256": "451757c92bf76fe1cccebb2fd06d4132a06ed4149be544b392a926209685cf37"
  },
  "files": [
   {
@@ -27,7 +27,7 @@
   },
   {
    "path": "repo:playbooks/gtm/FORMS/WEEKLY_SCOREBOARD.md",
-   "sha256": "a25fd67b7e162fcba8e8102dc8662e24cd5745d12d44de5c7ed47d86a21a7aae"
+   "sha256": "7bef2c7936322d04823b9e17632fdac4b03ab43d813d67142a09d4b30564f26f"
   }
  ],
  "answers": [

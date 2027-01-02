@@ -1384,7 +1384,9 @@
    "skill": {
     "name": "offer-and-landing-page",
     "path": "recipes/offer-and-landing-page/SKILL.md",
-    "with": []
+    "with": [
+     "playbooks/gtm/FORMS/PRICING_AND_PACKAGING.md#Template"
+    ]
    },
    "reopened_by": [
     "price_changed"

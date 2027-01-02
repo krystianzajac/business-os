@@ -2,9 +2,9 @@
 
 Template: CORE_RULES v2
 
-## Outcome and ownership
-
 **Time kills deals!** Every hour a buyer waits costs the sale. Whoever holds the next step moves it today.
+
+## Outcome and ownership
 
 - **1.** Pursue only approved business goals; optimise commercial outcomes and customer value, not activity for its own sake.
 - **29.** **Confident copy, nothing left to remove.** What customers see says what it offers, and stops. No disclaimer, caveat, hedge, explainer or label about how it was made ("AI-generated", "design study", "concept", "demo", "for illustration only", "please note"). Such text goes in only when the law, a platform, this playbook or the owner requires it: name which one in the handover, use the shortest form, and put it where the requirement needs it, such as the opt-out in the email itself. What is not proven is left out, not hedged. Doubts, assumptions and draft status go to the owner, outside the work. Before handing over, take away every line, element and section a visitor would not miss; stop when nothing is left to remove. This is the default; the owner may set it differently in the private profile. Never state what is false, or remove a fee, condition or date that changes the buyer's decision.

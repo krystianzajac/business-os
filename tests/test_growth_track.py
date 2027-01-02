@@ -233,6 +233,10 @@ class Rules(Case):
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
                 for qid, ids in vector.get("order", {}).items():
                     self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                if "notices" in vector:
+                    said = [x["say"] for x in track.notices(made, data, [buyer], day)]
+                    for words in vector["notices"]:
+                        self.assertIn(words, said)
                 if "proposals" in vector:
                     self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", [])], vector["proposals"])
                 if "needs_open" in vector:

@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import BIG, Refused, answer_hash, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import added_up, BIG, Refused, answer_hash, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -805,6 +805,9 @@ def notices(track, data, names, today):
             lines = [x for x in aside if x["step"] == step["id"]]
             found = list(lines)
             for rule in step["rules"]:
+                over = over_with_left(seen, rule, aside, today)
+                if over:
+                    found.append({"step": step["id"], "rule": rule["id"], "say": over})
                 held = seen["answers"].get(in_range(rule)["q"])
                 if rule["id"] not in told or not held or not held["value"] or any(x["rule"] == rule["id"] for x in lines):
                     continue
@@ -815,6 +818,24 @@ def notices(track, data, names, today):
                 found.append(item)
             out += [item for item in found if item not in out]
     return out
+
+
+def over_with_left(seen, rule, aside, today):
+    """A total that holds over the usable lines and not with the lines left out: words for a notice, which holds nothing."""
+    left = [x for x in aside if x["q"] == rule["q"]]
+    if rule["kind"] != "sum_max" or "max_q" not in rule or rule.get("reads") == "all" or not left or rule["q"] not in seen["answers"]:
+        return None
+    ids = {x["line"] for x in left}
+    answer = seen["answers"][rule["q"]]
+    usable = dict(seen["answers"], **{rule["q"]: dict(answer, value=[r for r in answer["value"] if r["id"] not in ids])})
+    why, total, limit = added_up(rule, seen["answers"])
+    if why or total <= limit or decide(rule, usable, today)[0] != "passed":
+        return None
+    counted = {r["id"] for r in answer["value"] if rule["column"] in r["cells"]}
+    names = " and ".join(dict.fromkeys(x["name"] for x in left if x["line"] in counted))
+    bound = seen["answers"][rule["max_q"]]["value"]
+    said = lambda n: money_text({"amount": int(n), "currency": bound["currency"]}) if isinstance(bound, dict) else str(n)
+    return "With %s the %ss come to %s, over your total of %s." % (names, rule["column"], said(total), said(limit))
 
 
 def notice_text(item):

@@ -323,8 +323,8 @@ def place_of(p):
 
 
 def content(q, value):
-    """A value without what is written about it."""
-    return [(r["id"], r["cells"]) for r in value] if q["type"] == "table" and isinstance(value, list) else value
+    """A value without what is written about it. A table's rows are told apart by id, whatever order they are in."""
+    return sorted(((r["id"], r["cells"]) for r in value), key=lambda row: row[0]) if q["type"] == "table" and isinstance(value, list) else value
 
 
 # the field of a proposal that changes no value, only what the value rests on
@@ -885,6 +885,11 @@ def status(track, data, audience, today):
 
 # ---------------------------------------------------------------- what changes the answers
 
+def say_who(data, q):
+    """Somebody not named may do what an agent may do, and no more."""
+    return '%s: only %s answers this. Say who you are: python3 -I TRACK/track.py me "Name", or add --by "your name"' % (q["id"], data["owner"])
+
+
 def put(track, data, audience, qid, item, role, name, today, written=False):
     """One answer in. The owner's goes straight into the answers. Anybody else's decision is a proposal that waits for the
     owner; only what is progress goes straight in. With written, it is a record being written down, not a hand-back:
@@ -909,12 +914,18 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
                 row.update({k: kept[k] for k in ("status", "confirmed_by") if k in kept})
             rows.append(row)
         value = rows
+        if role != "owner" and old:
+            # the order in force is the owner's: anybody else's rows are taken in it, new lines at the end
+            place = {i: n for n, i in enumerate(before)}
+            value = sorted(rows, key=lambda r: place.get(r["id"], len(place)))
     new = {"version": old["version"] + 1 if old else 1, "value": value, "status": "proposed", "evidence": item.get("evidence") or [],
            "guess": item.get("guess"), "source": item.get("source") or "said by " + name, "date": today.isoformat(),
            "given_by": {"role": role, "name": name}, "confirmed_by": None}
     if role != "owner" and old and same_value(q, old["value"], value):
         handed_back(data, q, where, old, value, item, role, name, today)
         return
+    if name == NOT_NAMED and role == "agent" and "agent" not in q["who"]:
+        raise Refused(say_who(data, q))
     check_answer(track, data, q, new)
     if kind:
         added(new["value"], before, kind, role, name)
@@ -925,8 +936,8 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         return p["audience"] == where and p["q"] == qid
 
     if role == "owner":
-        # the value in force, typed again while something else waits for it, is a no to what waits
-        again = old and content(q, old["value"]) == content(q, value)
+        # the value in force, typed again while something else waits for it, is a no to what waits. Another order is not that
+        again = old and value_hash(old) == value_hash(new)
         keep(q, box, old, new, today)
         if again:
             for p in [p for p in waiting if same_place(p)]:
@@ -939,7 +950,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
 
         def settled(p):
             if p["line"] is None:
-                return not old or old["value"] != value or p["value"] == value
+                return not old or content(q, old["value"]) != content(q, value) or p["value"] == value
             line, field = p["line"], p["field"]
             if field == EVIDENCE:
                 return was.get(line) != now.get(line)
@@ -1025,6 +1036,8 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         if line not in named and (not kind or prior.get("status") == "confirmed"):
             propose(line, None, None)
             direct.append(prior)
+    place = {i: n for n, i in enumerate(before)}
+    direct.sort(key=lambda r: place.get(r["id"], len(place)))
     if (old or kind) and (not old or direct != old["value"]):
         keep(q, box, old, dict(new, value=direct), today)
         drop_outdated(data, q, where, old, box["answers"].get(qid))
@@ -1061,7 +1074,9 @@ def handed_back(data, q, where, old, value, item, role, name, today):
         for row in value:
             if says_more(held[row["id"]].get("evidence"), None, row.get("evidence"), None):
                 wanted[row["id"]] = (row["evidence"], None)
-    if wanted and role not in q["who"] and not (role == "agent" and name == NOT_NAMED):
+    if wanted and name == NOT_NAMED and "agent" not in q["who"]:
+        raise Refused(say_who(data, q))
+    if wanted and role not in q["who"] and name != NOT_NAMED:
         raise Refused("%s: %s cannot answer this; it is for %s" % (q["id"], role, " or ".join(q["who"])))
     waiting = data.setdefault("proposals", [])
 
@@ -1105,7 +1120,7 @@ def keep(q, box, old, new, today):
         before = {r["id"]: r["cells"] for r in old["value"]}
         text = next(c["id"] for c in q["columns"] if c["type"] == "text")
         new["moved"] = [str(r["cells"].get(text, r["id"])) for r in new["value"] if before.get(r["id"]) != r["cells"]]
-    if old and value_hash(old) == value_hash(new):
+    if old and (value_hash(old) == value_hash(new) or q["type"] == "table" and content(q, old["value"]) == content(q, new["value"])):
         new.update(status=old["status"], confirmed_by=old["confirmed_by"], given_by=old["given_by"])
         if "moved" in old:
             new.update(moved=old["moved"], date=old["date"])
@@ -1738,7 +1753,11 @@ def cmd_answer(args):
             by, role = NOT_NAMED, "agent"
             for item in given.values():
                 item["evidence"] = item.get("evidence") or [{"kind": "record", "source": "typed by somebody not named", "date": today.isoformat(), "quote": "", "checked_by": None}]
-        said = do_answer(track, data, pick(data, args.audience), given, by, role, today)
+        try:
+            said = do_answer(track, data, pick(data, args.audience), given, by, role, today)
+        except Refused as error:
+            # why a saved name was not taken comes first: it is what to put right
+            raise Refused("%s %s" % (why, error)) if why else error
         if by == NOT_NAMED:
             said = [why] if why else ['Say who you are once: python3 -I TRACK/track.py me "Name"']
             said.append("Nobody is named, so a change to a decision waits for the owner.")

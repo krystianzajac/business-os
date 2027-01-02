@@ -218,6 +218,10 @@ class Rules(Case):
                     wanted = vector.get("next_question", {}).get(row["step"])
                     if wanted:
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
+                for qid, ids in vector.get("order", {}).items():
+                    self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                if "proposals" in vector:
+                    self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", [])], vector["proposals"])
                 if "needs_open" in vector:
                     self.assertEqual({r["step"]: r["needs_open"] for r in rows if r["needs_open"]}, vector["needs_open"])
 
@@ -1391,9 +1395,7 @@ class Records(Case):
         self.keyboard()
         for marker in ("CLAUDECODE", "CODEX_SANDBOX"):
             with self.subTest(marker), mock.patch.dict(os.environ, {marker: "1"}):
-                out = self.ok("answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
-                self.assertIn("was not taken: %s is set" % marker, out)
-                self.assertIn("waits for the owner", out)
+                self.refused("was not taken: %s is set" % marker, "answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
 
     def test_at_a_real_terminal_the_saved_name_is_taken(self):
         file = self.business()
@@ -1430,15 +1432,34 @@ class Records(Case):
 
     def test_a_decision_by_somebody_not_named_waits_for_the_owner(self):
         file = self.business()
-        out = self.ok("answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
+        before = file.read_text(encoding="utf-8")
+        # the owner's alone: as a named agent, so somebody not named
+        self.refused("Say who you are", "answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
+        self.assertEqual(file.read_text(encoding="utf-8"), before)
+        out = self.ok("answer", self.json_file({"buyer.problem": {"value": "It jams every Monday"}}), file)
         self.assertIn("waits for the owner", out)
         self.assertIn("Waits for your yes or no", self.ok("status", file))
-        self.assertEqual(self.states(file)["price"], "confirmed")
-        data = load(file)
-        held = data["answers"].get("price.amount") or next(iter(data["audiences"].values()))["answers"]["price.amount"]
-        self.assertEqual(held["value"], {"amount": 18000, "currency": "GBP"})
-        waiting = load(file)["proposals"]
-        self.assertEqual([(p["q"], p["value"]["amount"], p["by"]) for p in waiting], [("price.amount", 1, "not named")])
+        self.assertEqual(self.states(file)["buyer"], "confirmed")
+        self.assertEqual([(p["q"], p["value"], p["by"]) for p in load(file)["proposals"]], [("buyer.problem", "It jams every Monday", "not named")])
+
+    def test_rows_in_another_order_leave_a_confirmed_step_confirmed(self):
+        file = self.business()
+        owner = load(file)["owner"]
+        held = lambda: next(iter(load(file)["audiences"].values()))["answers"]["journey.map"]
+        before = held()
+        turned = [{"id": r["id"], "cells": r["cells"]} for r in reversed(before["value"])]
+        run = json.loads(self.ok("start", "journey", file, "--agent", "helper", "--model", "m", "--json"))["run"]
+        output = {"answers": {"journey.map": {"value": turned, "evidence": before["evidence"]}}, "effects": []}
+        self.ok("finish", run, self.json_file(output), file)
+        self.assertEqual(held(), before)
+        self.assertEqual(load(file).get("proposals", []), [])
+        self.assertEqual(self.states(file)["journey"], "confirmed")
+        # the owner's order counts, and stays confirmed
+        self.ok("answer", self.json_file({"journey.map": {"value": turned}}), file, "--by", owner)
+        after = held()
+        self.assertEqual([r["id"] for r in after["value"]], [r["id"] for r in turned])
+        self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
+        self.assertEqual(self.states(file)["journey"], "confirmed")
 
     def test_a_price_sent_records_the_message_and_the_price_and_proposes_the_next_step(self):
         file = self.business()

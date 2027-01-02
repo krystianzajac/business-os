@@ -374,12 +374,15 @@ class OneFault(Case):
         return self.ok("answer", self.json_file({qid: {"value": value}}), file, "--by", OWNER)
 
     def agent(self, file, qid, value, name="helper"):
-        # the terms are the owner's alone: a change to them that is not the owner's comes from somebody not named
-        if "agent" not in track.questions(self.track)[qid]["who"]:
-            name = track.NOT_NAMED
+        # a proposal for one of the owner's own questions is only in a file written earlier, by somebody not named: it is
+        # made here with a track that lets an agent answer that question
+        made = self.track
+        if "agent" not in track.questions(made)[qid]["who"]:
+            name, made = track.NOT_NAMED, copy.deepcopy(made)
+            track.questions(made)[qid]["who"].append("agent")
         data = load(file)
         item = {"value": value, "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": "", "checked_by": None}]}
-        track.put(self.track, data, "main", qid, item, "agent", name, DAY)
+        track.put(made, data, "main", qid, item, "agent", name, DAY)
         file.write_text(json.dumps(data), encoding="utf-8")
 
     def pack(self, file, step):
@@ -1001,6 +1004,33 @@ class OneFault(Case):
         self.agent(file, "investors.if_no", "Ask lena ash, then LENA ASH again.")
         self.ok("record", "erase", "Lena Ash", file, "--by", OWNER)
         self.assertNotIn("lena ash", file.read_text(encoding="utf-8").casefold())
+
+    def test_somebody_not_named_is_refused_where_a_named_agent_is(self):
+        file = self.business("raise")
+        before = file.read_text(encoding="utf-8")
+        given = self.json_file({"chain.date": {"value": "2027-03-01"}})
+        self.refused("Say who you are", "answer", given, file)
+        self.assertEqual(file.read_text(encoding="utf-8"), before)
+        self.ok("answer", given, file, "--by", OWNER)
+
+    def test_an_order_is_the_owners_and_a_new_one_keeps_what_was_confirmed_and_what_waits(self):
+        file = self.business("raise")
+        rows = self.table(file, "investors.list")
+        ids = [r["id"] for r in rows]
+        before = self.held(file, "investors.list")
+        # an agent's order is not taken, and a line it leaves out keeps its place
+        self.agent(file, "investors.list", list(reversed(rows))[1:])
+        self.assertEqual([r["id"] for r in self.held(file, "investors.list")["value"]], ids)
+        facts = self.table(file, "story.facts")
+        changed = [dict(facts[0], cells=dict(facts[0]["cells"], value="a bigger figure"))] + facts[1:]
+        self.agent(file, "story.facts", changed)
+        waiting = [p for p in self.waiting(file) if p[0] == "story.facts"]
+        for qid, lines in (("story.facts", facts), ("investors.list", rows)):
+            self.answer(file, qid, list(reversed(lines)))
+        self.assertEqual([p for p in self.waiting(file) if p[0] == "story.facts"], waiting)
+        after = self.held(file, "investors.list")
+        self.assertEqual([r["id"] for r in after["value"]], ids[::-1])
+        self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
 
     def test_every_rule_of_both_tracks_says_whether_it_holds_a_line_or_its_step(self):
         for made in (self.track, track.load_track()):

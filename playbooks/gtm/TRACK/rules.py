@@ -236,7 +236,7 @@ def decided(q, value):
     if q["type"] != "table" or not isinstance(value, list):
         return value
     moving = {c["id"] for c in q["columns"] if c.get("progress")}
-    return [{"id": r["id"], "cells": {k: v for k, v in r["cells"].items() if k not in moving}} for r in value]
+    return [{"id": r["id"], "cells": {k: v for k, v in r["cells"].items() if k not in moving}} for r in sorted(value, key=lambda r: r["id"])]
 
 
 def decide(rule, answers, today):

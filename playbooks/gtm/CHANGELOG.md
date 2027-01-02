@@ -13,7 +13,7 @@ Nothing changes for the playbook's rules. Take an answers file of the 6.1.0 grow
 - Records and questions by command: one line for each thing that happens, and nothing to confirm on a normal day.
 - A short command, `TRACK/track`, and `status` prints the next line ready to paste.
 - The same line records what was sent and the price or open amount it quoted, and proposes the usual next step and day.
-- `track.py me NAME` says once who types on a computer. It counts only when a person types at a terminal. Otherwise, without `--by`, progress is kept as "not named" and a change to a decision waits for the owner.
+- `track.py me NAME` says once who types on a computer. It counts only when a person types at a terminal. Otherwise, without `--by`, progress is kept as "not named" and a change to a decision waits for the owner. Somebody not named may answer only what an agent may answer.
 - What you change yourself counts at once, and the command says what it affects. What an agent proposes is kept apart and counts nowhere until you confirm it.
 - `status` shows each proposal with its old and new value. `confirm` takes only what was shown, and `track.py reject` says no.
 - Signed counts when the owner records it or the signed document is named. Only the owner lowers or withdraws money that counts. In a round one person is one record.

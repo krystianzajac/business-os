@@ -40,7 +40,7 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/examples/path-c/answers.json` | `b2c28cd76363b6bdafb30596a498a6d3b44ca9ca163bc60edc6383681902bcb2` |
 | `TRACK/examples/raise/answers.json` | `795079ee0ae4a8af554fa68d1415acefe3edc2973ff06a98b6d2e271b2136e50` |
 | `TRACK/records.py` | `ad08b282696268aec689764936b79905068304f1ff94c17aa557455919b1342c` |
-| `TRACK/rules.py` | `36e47cb891ed342a9e2aaa45b7ce705272e1cc8989ebb48aa237a143d07d2f4e` |
+| `TRACK/rules.py` | `15e21a2fc0e6733463b6650a0dde6ce59badbc2e7e668f1e11dec709c11fb162` |
 | `TRACK/runs.py` | `b1e03ce556f2d52a2bbb6ee9e736331c37b50a8c763d6ae1511bdc542dc41c25` |
 | `TRACK/schemas/answers.schema.json` | `9e55d646c403ce893a08679eb5597c72865ccf99dc134b952b2022a4ac1dff48` |
 | `TRACK/schemas/receipt.schema.json` | `b238c808a9c84834a51376a50e489e3d03e013e55afb82014815a32d0896a509` |
@@ -50,13 +50,13 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/skills/sales.json` | `ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1` |
 | `TRACK/track` | `a206c3100f7182e7a39c1474cefa01b72cb0f5c93256fc6c216903795e94658f` |
 | `TRACK/track.json` | `b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f` |
-| `TRACK/track.py` | `03f737f668ada85088cf02192dc400c8a3e4db50f4727e4de39c787169f4ac7c` |
+| `TRACK/track.py` | `046cc18b00de71fa2078a78a06fdcf33e07049e01b91260ada795bb94daaa28a` |
 | `TRACK/tracks/raise.json` | `890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e` |
 | `TRACK/vectors/effects.json` | `554d749a0b382b5cf72cc7867875388950621719d84640b4f653681af1304050` |
 | `TRACK/vectors/hashes.json` | `cf9026540fc542710e6e9334e1d51ffdf9e513852306b0854dbc3f438d947ca5` |
 | `TRACK/vectors/lines.json` | `fd35a77d4402af027c9c45fcb8f2097cef6086ba94d73557bad17fb016a9c5e4` |
 | `TRACK/vectors/records.json` | `fd8ca65e25f1b2fc3d20a1631e1b692a9d2b86d5f328b2486385f0b97b70a7a5` |
-| `TRACK/vectors/states.json` | `aa6d7be37c442a98d0869dae1e1d56eb9b6330a067cbb96bb9d8e0f1543f5fdf` |
+| `TRACK/vectors/states.json` | `dce9ae1898330029cb71161d7532c56b396ff8d17f555f5b53c757a45d610479` |
 
 ## How to go back
 Go back to 6.1.0: download `Universal-GTM-Playbook-v6.1.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.1.0, check it against SHA-256 `d3d2c1372568a7d88fa3dac51054ec010fd762bde4cad6a67811b1b044846cdf`, and replace the folder. Use your old answers file again: `upgrade` did not change it. 6.1.0 does not read the new one. Keep your own records and any pages you started, with their history; never remove them.

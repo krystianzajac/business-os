@@ -4,6 +4,7 @@ Run: python3 -I -m unittest discover -s tests -p test_raise_track.py
 """
 import copy
 import json
+import os
 import shlex
 import shutil
 import sys
@@ -1987,6 +1988,88 @@ class Names(Case):
         self.refused("say the whole name", "record", "erase", "Marr", file, "--by", OWNER)
         self.assertRegex(self.ok("record", "erase", "ines  marr", file, "--by", OWNER), r"\(\d+ places\)")
         self.assertNotIn("Ines", file.read_text(encoding="utf-8"))
+
+    def test_a_letter_written_as_two_escapes_is_one_letter_and_half_a_letter_is_not_nothing(self):
+        named = rules.Named(["Ana \U00020bb7"])
+        self.assertEqual(named.sub("X", r"Call Ana \ud842\udfb7."), "Call X.")
+        self.assertEqual(named.sub("X", r"Call Ana \\ud842\\udfb7."), "Call X.")
+        self.assertNotEqual(rules.name_key("Ana \\ud842"), rules.name_key("Ana"))
+        file = self.business("raise")
+        self.ok("question", "add", file, "--who", "Ana \U00020bb7", "--asks", "when", "--changes", "no", "--by", OWNER)
+        note = file.parent / "note.json"
+        note.write_text(json.dumps({"call": "Ana \U00020bb7"}), encoding="ascii")
+        said = self.ok("record", "erase", "Ana \U00020bb7", file, "--by", OWNER)
+        self.assertIn("note.json", said)
+        self.assertEqual(json.loads(note.read_text(encoding="ascii")), {"call": "Ana \U00020bb7"})
+        self.assertNotIn("\U00020bb7", json.dumps(load(file), ensure_ascii=False))
+
+    def open_run(self):
+        file = self.business("raise")
+        run = json.loads(self.ok("start", "ask", file, "--agent", "h", "--model", "m", "--json"))["run"]
+        return file, file.parent / "receipts" / (run + ".json")
+
+    def test_a_neighbour_that_cannot_be_read_stops_nothing_and_is_named(self):
+        file, receipt = self.open_run()
+        (file.parent / "archive.json").mkdir()
+        (file.parent / "receipts" / "old.json").mkdir()
+        locked = file.parent / "locked.json"
+        locked.write_text("{}", encoding="utf-8")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o600)
+        said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        looked = said.split("could not be read, please look yourself: ")[1].split("\n")[0]
+        for name in ("archive.json", "receipts/old.json") + (() if os.access(str(locked), os.R_OK) else ("locked.json",)):
+            self.assertIn(name, looked)
+        self.assertNotIn("Ines Marr", file.read_text(encoding="utf-8"))
+        self.assertTrue(load(receipt)["erased_meanwhile"])
+
+    def test_where_any_write_fails_the_same_command_finishes_the_job(self):
+        for failing in (1, 2):  # the receipt, then the answers file, which is the last
+            with self.subTest(failing):
+                shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+                file, receipt = self.open_run()
+                before, written, count = file.read_bytes(), track.write, []
+
+                def write(*a, **k):
+                    count.append(a[0])
+                    if len(count) == failing:
+                        raise OSError("disk full")
+                    return written(*a, **k)
+
+                with mock.patch.object(track, "write", write):
+                    code, said = self.run_cli("record", "erase", "Ines Marr", file, "--by", OWNER)
+                self.assertEqual((code, "disk full" in said, file.read_bytes()), (1, True, before), said)
+                self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+                self.assertNotIn("Ines Marr", file.read_text(encoding="utf-8"))
+                self.assertEqual((load(receipt)["erased_meanwhile"], "given" in load(receipt)), (True, False))
+
+    def test_a_write_that_fails_leaves_no_copy_behind_and_an_old_one_is_listed(self):
+        file = self.business("raise")
+        before = set(file.parent.rglob("*"))
+        with mock.patch.object(os, "fsync", side_effect=OSError("disk full")):
+            code, said = self.run_cli("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertEqual((code, set(file.parent.rglob("*")) - before - {file.parent / ".track.lock"}), (1, set()), said)
+        (file.parent / ".track-left").write_text('{"who": "Ines Marr"}', encoding="utf-8")
+        said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertIn(".track-left", said.split("These files still name them")[1])
+
+    def test_nothing_found_anywhere_is_never_called_forgotten(self):
+        file, receipt = self.open_run()
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        before = {p: p.read_bytes() for p in file.parent.rglob("*.json")}
+        for name, close in (("Ines Marr", False), ("Tobias Fen", True)):
+            for p in list(before):
+                if p.name.endswith(".output.json") and b"Ines Marr" in before[p]:
+                    p.unlink(missing_ok=True)
+                    del before[p]
+            with self.subTest(name):
+                said = self.ok("record", "erase", name, file, "--by", OWNER, "--yes")
+                self.assertTrue(said.startswith("Found nowhere") and "nothing is changed" in said and "is forgotten" not in said, said)
+                self.assertEqual("Tobias Fenn" in said, close, said)
+                self.assertEqual({p: p.read_bytes() for p in file.parent.rglob("*.json")}, before)
+        (file.parent / "note.json").write_text('{"call": "Ines Marr"}', encoding="utf-8")
+        said = self.ok("record", "erase", "Ines Marr", file, "--by", OWNER, "--yes")
+        self.assertTrue("note.json" in said and "is forgotten" not in said, said)
 
     def test_what_erase_cannot_replace_it_says(self):
         file = self.business("raise")

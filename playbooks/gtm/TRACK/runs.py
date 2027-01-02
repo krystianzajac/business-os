@@ -339,7 +339,9 @@ def fingerprint(salt, q, value):
 
 def forget_in_open_runs(track, data, folder):
     """After a person is forgotten, a run that is still open keeps nothing of what it was given, and none of its answers
-    will be taken: its words can no longer be recognised, so none of them can be trusted to be free of them."""
+    will be taken: its words can no longer be recognised, so none of them can be trusted to be free of them.
+    Writes nothing: returns (path, receipt) for each, ready to be saved."""
+    ready = []
     for path in sorted(Path(folder).glob("receipts/*.json")):
         if path.name.endswith(".output.json"):
             continue
@@ -354,7 +356,9 @@ def forget_in_open_runs(track, data, folder):
             continue
         receipt.pop("given", None)
         receipt["erased_meanwhile"] = True
-        save_receipt(path, receipt)
+        sealed(receipt)
+        ready.append((path, receipt))
+    return ready
 
 
 # what an erased run's receipt holds for an effect that did not pass its check: nothing of the report, and never a valid effect

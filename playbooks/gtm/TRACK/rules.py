@@ -401,7 +401,7 @@ def answer_hash(answer):
 PLAIN = dict.fromkeys("\u2018\u2019\u201a\u201b\u2032\u02bc\u00b4", "'")
 PLAIN.update(dict.fromkeys("\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033", '"'))
 PLAIN.update(dict.fromkeys("\u2010\u2011", "-"))
-ESCAPE = re.compile(r'\\(u[0-9a-fA-F]{4}|["\\/bfnrt])')
+ESCAPE = re.compile(r'\\(u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|["\\/bfnrt])')  # the first: one letter in two halves
 
 
 def unescaped(marks):
@@ -409,7 +409,7 @@ def unescaped(marks):
     text, out, i = "".join(c for c, _, _ in marks), [], 0
     for found in ESCAPE.finditer(text):
         code = found[1]
-        c = chr(int(code[1:], 16)) if len(code) > 1 else code if code in '"\\/' else " "
+        c = bytes.fromhex(code.replace("\\u", "")[1:]).decode("utf-16-be", "surrogatepass") if len(code) > 1 else code if code in '"\\/' else " "
         out += marks[i:found.start()] + [(c, marks[found.start()][1], marks[found.end() - 1][2])]
         i = found.end()
     return out + marks[i:]
@@ -426,8 +426,10 @@ def reading(text, cased=False):
         marks = unescaped(marks)
     letters = []
     for c, start, end in marks:
-        if unicodedata.category(c) in ("Cf", "Cs") or c == "\u034f" or "\ufe00" <= c <= "\ufe0f":
+        if unicodedata.category(c) == "Cf" or c == "\u034f" or "\ufe00" <= c <= "\ufe0f":
             continue
+        if unicodedata.category(c) == "Cs":
+            c = "\ufffd"  # half a letter: something stands there, though not what
         # a mark, or the second or third part of a Korean syllable, belongs to the letter before it
         if letters and (unicodedata.category(c)[0] == "M" or "\u1160" <= c <= "\u11ff"):
             letters[-1] = (letters[-1][0] + c, letters[-1][1], end)

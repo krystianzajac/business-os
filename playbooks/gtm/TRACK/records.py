@@ -699,6 +699,30 @@ def names_them(named, path):
         return bool(named.spans(text))
 
 
+def beside(named, folder, answers):
+    """(the files beside the answers file that name them, the ones that could not be read), by where they are in the folder."""
+    found, unread = [], []
+    for sub in ("", "receipts"):
+        try:
+            names = sorted(os.listdir(str(folder / sub)))
+        except FileNotFoundError:
+            continue
+        except OSError:
+            unread.append(sub or ".")
+            continue
+        for path in (folder / sub / name for name in names if name.endswith(".json") or name.startswith(".track-")):
+            try:
+                if path == answers:
+                    continue
+                if not path.is_file():
+                    raise OSError("not a file")
+                if names_them(named, path):
+                    found.append(path.relative_to(folder).as_posix())
+            except OSError:
+                unread.append(path.relative_to(folder).as_posix())
+    return found, unread
+
+
 def closest(who, names):
     """The names most like this one, for the owner to choose from: by spelling without accents, or by a word they share."""
     def plain(name):
@@ -767,9 +791,11 @@ def carry_over(track, data, before):
 
 
 def cmd_erase(args):
-    """A person is forgotten: the sums stay, the name and the free text about them go."""
+    """A person is forgotten: the sums stay, the name and the free text about them go. Everything is read and made ready
+    before anything is written; the receipts go first, so that where a write fails the same command finishes the job."""
     import runs
-    with t.changing(args.file) as (track, data):
+    with t.locked(args.file):
+        track, data = t.load(args.file)
         name, why = (args.by, None) if args.by else t.typing(args.file)
         who = args.who.strip()
         if not t.is_owner(data, name):
@@ -793,10 +819,20 @@ def cmd_erase(args):
         places, ids = [], stored_ids(track, data)
         scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, places)
         here = len([where for where, _ in places if ".versions." not in where])
-        if not places and not args.yes:
+        folder, answers = Path(args.file).resolve().parent, Path(args.file).resolve()
+        still, unread = beside(alike, folder, answers)
+        unseen = " These could not be read, please look yourself: %s." % ", ".join(unread) if unread else ""
+        if not places:
             close = closest(who, names)
-            raise Refused('nothing here is called "%s", so nothing is forgotten.%s If that is the name, and only files beside this one or '
-                          'a run still open hold it, add --yes.' % (who, " The closest names here: %s. Say which one you mean." % ", ".join(close) if close else ""))
+            close = " The closest names here: %s. Say which one you mean." % ", ".join(close) if close else ""
+            if not args.yes:
+                raise Refused('nothing here is called "%s", so nothing is forgotten.%s%s%s' % (
+                    who, close, " Files beside this one name them: %s. If that is the name, add --yes." % ", ".join(still) if still else
+                    " If that is the name, and only a run still open holds it, add --yes.", unseen))
+            if not still:
+                return {"records": 0, "files": []}, ('Found nowhere: nobody called "%s" is written in this file or in the files beside it%s, so '
+                                                      'nothing is changed. If you erased them before, that is good news.%s%s'
+                                                      % (who, " that could be read" if unread else "", close, unseen))
         if one and not args.yes:
             lines = []
             for where, text in places:
@@ -830,10 +866,19 @@ def cmd_erase(args):
         forget_replaced(track, data, word)
         clear_words(track, data)
         carry_over(track, data, before)
-        folder = Path(args.file).resolve().parent
-        runs.forget_in_open_runs(track, data, folder)
-        still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
-                       if p != Path(args.file).resolve() and names_them(alike, p))
+        receipts = runs.forget_in_open_runs(track, data, folder)
+        trial = json.loads(json.dumps(data))  # what cannot be saved is refused before any receipt is touched
+        t.check_answers(track, trial)
+        t.drop_marks(track, trial)
+        t.rendered(trial, track["limits"]["file"])
+        for path, receipt in receipts:
+            runs.save_receipt(path, receipt)
+        if not places:
+            return {"records": 0, "files": still}, ('"%s" is not written in this file, which is unchanged. These files name them and are not '
+                                                     'changed; you can delete them: %s.%s' % (who, ", ".join(still), unseen))
+        t.save(track, args.file, data)
+        # the files that name them still, now that the receipts are rewritten
+        still, unread = beside(alike, folder, answers)
         lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file (%d place%s). The sums stay."
                  % (who, records, here, "" if here == 1 else "s")]
         # the file itself, read once more as it will be saved
@@ -845,6 +890,8 @@ def cmd_erase(args):
             lines.append("Please read these yourself: %s." % ", ".join(read))
         if still:
             lines.append("These files still name them and are not changed; you can delete them: %s." % ", ".join(still))
+        if unread:
+            lines.append(unseen.strip())
         if gone:
             lines.append("Dropped, as they were about this person: %s." % ", ".join("p%d" % number for number in gone))
         lines.append("Text that calls them something else is not found.")

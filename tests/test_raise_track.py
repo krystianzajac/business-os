@@ -1010,6 +1010,19 @@ class OneFault(Case):
         self.ok("record", "add", "--who", "Lena Ash", "--stage", "asked", "--amount", "GBP 30000", "--by", "helper", "--file", file)
         self.assertEqual(left(), [rows[0]["id"]])
 
+    def test_a_record_command_of_the_owner_says_which_proposals_it_dropped(self):
+        file = self.business("raise")
+        rows = self.table(file, "ask.messages")
+        rows.append({"id": "m9", "cells": dict(rows[0]["cells"], who="Lena Ash", status="draft", sent_on="")})
+        self.answer(file, "ask.messages", rows)
+        seen = {"kind": "record", "source": "sent folder", "date": "2027-01-05", "quote": "", "checked_by": None}
+        # evidence for the whole list and for the draft that the record command will mark as sent
+        self.agent(file, "ask.messages", [dict(r, evidence=[seen]) if r["id"] == "m9" else r for r in self.table(file, "ask.messages")])
+        numbers = self.numbers(file)
+        out = self.ok("record", "add", "--who", "Lena Ash", "--stage", "asked", "--amount", "GBP 30000", "--by", OWNER, "--file", file)
+        self.assertIn("Dropped, as what they were about has changed or gone: %s." % ", ".join("p%d" % n for n in numbers), out)
+        self.assertEqual(self.numbers(file), [])
+
     def test_a_yes_to_one_line_leaves_the_evidence_of_the_answer_unless_it_brings_its_own(self):
         file = self.business("raise")
         held = {"kind": "record", "source": "signed sheet", "date": "2027-01-02", "quote": "", "checked_by": None}

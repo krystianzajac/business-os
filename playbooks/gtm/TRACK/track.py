@@ -739,7 +739,8 @@ FINE = ("passed", "waived", "notice")
 
 def mark_now(track, answers, key):
     """Both fingerprints of what a mark is about, as it is now, or None where it is gone. A key is a question, or
-    question#line. The first is the whole line, as 6.2.0 wrote it; the second is its own words."""
+    question#line. The first is the whole line, as 6.2.0 wrote it; the second is its own words. A line with no words
+    the owner decides on, on a list that is all progress, carries no mark: None."""
     known = questions(track)
     qid, _, line = key.partition("#")
     if qid not in known or qid not in answers:
@@ -748,7 +749,8 @@ def mark_now(track, answers, key):
     if not line:
         return (decision_hashes(known[qid], value)[qid],) * 2
     row = next((r for r in value if r["id"] == line), None)
-    return (sha(canonical(row["cells"])), decision_hashes(known[qid], [row])[key]) if row else None
+    words = row and decision_hashes(known[qid], [row]).get(key)
+    return (sha(canonical(row["cells"])), words) if words else None
 
 
 def unconfirm_written(track, data):
@@ -801,9 +803,10 @@ def marks_follow(track, data, items, held):
     for (where, qid, line), fields in changed.items():
         key = "%s#%s" % (qid, line)
         old = next((r for r in (held[where, qid] or {"value": []})["value"] if r["id"] == line), None)
-        if not old:
+        words = old and decision_hashes(known[qid], [old]).get(key)
+        if not words:
             continue
-        was = (sha(canonical(old["cells"])), decision_hashes(known[qid], [old])[key])
+        was = (sha(canonical(old["cells"])), words)
         for name in data["audiences"] if where is None else [where]:
             seen = view(data, name, track)
             for record in seen["confirmations"].values():
@@ -1159,7 +1162,8 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
             whether there is nothing left for it to be about."""
             line, field = p["line"], p["field"]
             if line is None:
-                return p["value"] == value, not old or content(q, old["value"]) != content(q, value), False
+                changed = not old or content(q, old["value"]) != content(q, value)
+                return p["value"] == value, changed, changed and field == EVIDENCE
             if field == EVIDENCE:
                 return False, was.get(line) != now.get(line), was.get(line) != now.get(line)
             if field is None:

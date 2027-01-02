@@ -1781,6 +1781,14 @@ class Upgrade(Case):
                 if published.parent.name != "raise":
                     self.refused("needs no upgrade", "upgrade", file, folder / "new.json")
 
+    def test_a_file_from_a_newer_version_says_what_to_do(self):
+        file = self.business()
+        whole = load(file)
+        for change in ({"a_later_field": 1}, {"format": 6}):
+            with self.subTest(change):
+                file.write_text(json.dumps(dict(whole, **change)), encoding="utf-8")
+                self.refused("newer version of the growth track", "status", file)
+
     def nothing_is_lost(self, old, new):
         made = track.load_track(new["track"]["id"])
         self.assertEqual(sorted(old["audiences"]), sorted(new["audiences"]))

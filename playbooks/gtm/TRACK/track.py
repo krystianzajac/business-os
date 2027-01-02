@@ -662,12 +662,20 @@ def check_answer(track, data, q, a):
         raise Refused("%s: the owner is %s, not %s" % (qid, data["owner"], name))
 
 
+# said with anything a newer version may have written that this one cannot read
+NEWER = "If a newer version of the growth track wrote this file, use that version."
+
+
 def check_answers(track, data):
     portable(data, "answers")
-    shape(data, schema("answers"), "answers")
+    try:
+        shape(data, schema("answers"), "answers")
+    except Refused as error:
+        newer = "unknown field" in str(error) or isinstance(data, dict) and type(data.get("format")) is int and data["format"] > 5
+        raise Refused("%s. %s" % (error, NEWER)) if newer else error
     if data["track"] != {"id": track["id"], "version": track["track_version"]}:
-        raise Refused("answers were written for track %s and this is %s %s: migrate them first"
-                      % (" ".join(data["track"].values()), track["id"], track["track_version"]))
+        raise Refused("answers were written for track %s and this is %s %s: migrate them first. %s"
+                      % (" ".join(data["track"].values()), track["id"], track["track_version"], NEWER))
     zone_of(data["zone"])
     for own in data["audiences"].values():
         known_path(track, own["path"])

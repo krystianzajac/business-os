@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T122737Z-1e198960",
+ "run": "20270102T132426Z-c33ed299",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
@@ -8,7 +8,7 @@
   "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
  },
  "step": {
-  "id": "story",
+  "id": "investors",
   "version": 1
  },
  "agent": {
@@ -16,17 +16,27 @@
   "model": "invented"
  },
  "skill": {
-  "name": "label-financial-figures",
+  "name": "screen-and-enrich-contact-list",
   "version": "v0.1.0-rc.1",
-  "sha256": "db9be424ec45a87c7166cc9efa233128fd6a5e2d273cce1f15103aa7b2664020"
+  "sha256": "eca4c98cc83c02abdf919edacc13322d626102a57d0455cd6bda3441cb2fd699"
  },
  "files": [
   {
-   "path": "repo:recipes/label-financial-figures/RECIPE.md",
-   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
+   "path": "repo:recipes/screen-and-enrich-contact-list/RECIPE.md",
+   "sha256": "64ec7f3da319c872ac1e0a12623f27e62c8cc180383004165aff47f11a20bf76"
   }
  ],
  "answers": [
+  {
+   "id": "investors.if_no",
+   "version": 1,
+   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
+  },
+  {
+   "id": "investors.if_over",
+   "version": 1,
+   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
+  },
   {
    "id": "round.documents",
    "version": 1,
@@ -56,16 +66,26 @@
    "id": "story.as_of",
    "version": 1,
    "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
+  },
+  {
+   "id": "story.facts",
+   "version": 4,
+   "sha256": "626549791ffbce560ded41a3ac4514c270cf083810bfa6dbd997adfb4e8664fd"
+  },
+  {
+   "id": "story.hard",
+   "version": 1,
+   "sha256": "73e2dc1ba5002af9dcdf7341d3e55bbb62c2a52301242d722c033cab44cb2f69"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T12:27:37Z",
- "end": "2027-01-02T12:27:37Z",
+ "start": "2027-01-02T13:24:26Z",
+ "end": "2027-01-02T13:24:26Z",
  "result": {
-  "path": "receipts/20270102T122737Z-1e198960.output.json",
-  "sha256": "69a658af806547c865fa6b39e070a25f85d19be0ed4d0c539b890272e8fa7d91"
+  "path": "receipts/20270102T132426Z-c33ed299.output.json",
+  "sha256": "f55aa57ae24d2b5d768b7f6ad11c8b442898a1d192d94539f29392dc7f05a796"
  },
  "checks": [
   {
@@ -74,12 +94,7 @@
    "why": "fits"
   },
   {
-   "rule": "output:story.facts",
-   "outcome": "passed",
-   "why": "fits"
-  },
-  {
-   "rule": "output:story.hard",
+   "rule": "output:investors.list",
    "outcome": "passed",
    "why": "fits"
   },
@@ -89,44 +104,44 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:story.as_of",
+   "rule": "answered:investors.list",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:story.facts",
+   "rule": "answered:investors.if_no",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:story.hard",
+   "rule": "answered:investors.if_over",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "story.r1",
+   "rule": "investors.r1",
    "outcome": "passed",
-   "why": "The figures were checked in the last 30 days."
+   "why": "Somebody is on the list."
   },
   {
-   "rule": "story.r2",
+   "rule": "investors.r2",
    "outcome": "passed",
-   "why": "The sheet has at least one figure."
+   "why": "Each one has a name, how close they are, an amount and a basis."
   },
   {
-   "rule": "story.r3",
+   "rule": "investors.r3",
    "outcome": "passed",
-   "why": "Each figure says what sort it is, where it comes from and its date."
+   "why": "Each person is listed once."
   },
   {
-   "rule": "story.r4",
+   "rule": "investors.r4",
    "outcome": "passed",
-   "why": "The hard question is written down."
+   "why": "People already inside come first, then warm, then new."
   },
   {
-   "rule": "story.r5",
+   "rule": "investors.r5",
    "outcome": "passed",
-   "why": "Each hard question has its answer."
+   "why": "Signed money and the rest of the list add up to the target or more."
   }
  ],
  "effects": [],

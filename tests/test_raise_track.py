@@ -997,6 +997,51 @@ class OneFault(Case):
                 self.assertNotEqual(self.states(file)["ask"], "in_progress")
                 self.assertNotIn("other effects", self.run_cli("finish", run["run"], path, file)[1])
 
+    def open_then_forgotten(self):
+        shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+        file = self.business("raise")
+        run = self.started(file, "ask")
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        return file, run, file.parent / "receipts" / (run["run"] + ".json")
+
+    def test_a_report_that_was_not_whole_stays_so_and_the_owner_can_settle_it(self):
+        whole = {"kind": "send", "what": "to Ines Marr", "record": "mail to Ines", "count": 1, "amount": None}
+        for lacks in ("record", "what", "count", "kind"):
+            with self.subTest(lacks):
+                file, run, path = self.open_then_forgotten()
+                out = {"answers": {}, "effects": [{k: v for k, v in whole.items() if k != lacks}]}
+                self.run_cli("finish", run["run"], self.json_file(out, "out.json"), file)
+                self.assertTrue(runs.unsettled(load(path), DAY))
+                self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                self.ok("settle", run["run"], self.json_file([whole], "effects.json"), file, "--by", OWNER)
+                self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                self.assertEqual([(e["kind"], e["count"]) for e in load(path)["settled"]["effects"]], [("send", 1)])
+
+    def test_however_an_erased_run_is_closed_no_words_are_kept(self):
+        effect = {"kind": "send", "what": "to Ines Marr", "record": "mail to Ines", "count": 3, "amount": None}
+        spend = {"kind": "spend", "what": "lunch with Ines Marr", "record": "card slip Ines", "amount": {"amount": 4200, "currency": "GBP"}}
+        for ended in (False, True):
+            with self.subTest(ended=ended):
+                file, run, path = self.open_then_forgotten()
+                if ended:
+                    self.ok("end", run["run"], file, "--reason", "Ines Marr rang and it stopped")
+                    self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                self.ok("settle", run["run"], self.json_file([effect, spend], "effects.json"), file, "--by", OWNER)
+                self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                self.assertEqual([(e["kind"], e.get("count"), e.get("amount")) for e in load(path)["settled"]["effects"]],
+                                 [("send", 3, None), ("spend", None, {"amount": 4200, "currency": "GBP"})])
+
+    def test_a_run_closed_and_still_waiting_for_the_owner_when_somebody_is_forgotten_keeps_no_words_either(self):
+        shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+        file = self.business("raise")
+        run = self.started(file, "ask")
+        path = file.parent / "receipts" / (run["run"] + ".json")
+        self.ok("end", run["run"], file, "--reason", "Ines Marr rang and it stopped")
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+        self.ok("settle", run["run"], self.json_file([{"kind": "send", "what": "to Ines", "record": "Ines thread", "count": 1}], "effects.json"), file, "--by", OWNER)
+        self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+
     def test_evidence_for_a_change_the_owner_overtook_is_not_kept(self):
         file = self.with_draft()
         run = self.started(file, "ask")

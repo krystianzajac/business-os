@@ -1,0 +1,119 @@
+{
+ "format": 5,
+ "run": "20270102T132425Z-f30e9088",
+ "business": "Hartwell Bicycle Lockers (invented)",
+ "audience": "main",
+ "track": {
+  "version": "3.0.0",
+  "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
+ },
+ "step": {
+  "id": "round",
+  "version": 1
+ },
+ "agent": {
+  "who": "example agent",
+  "model": "invented"
+ },
+ "skill": {
+  "name": "brief-and-scope",
+  "version": "v0.2.0-rc.1",
+  "sha256": "132e61461371a4dc2ca873e1eaf09f5dc28944d9f6e202ce49310734c4770afa"
+ },
+ "files": [
+  {
+   "path": "repo:recipes/brief-and-scope/RECIPE.md",
+   "sha256": "bd46d2170032ffc349e57dd069b4bca032e015cbbaf037483e9e11b6b5be2918"
+  }
+ ],
+ "answers": [
+  {
+   "id": "round.documents",
+   "version": 1,
+   "sha256": "260b608e44bb8f6618126cc3d2cefdb23c19b2c0c7463f5e80235c2b320b1557"
+  },
+  {
+   "id": "round.maximum",
+   "version": 1,
+   "sha256": "92e872cd7f4323ad6d1a697c82d01b5bebf5895bc602168827c18cc78c231314"
+  },
+  {
+   "id": "round.minimum",
+   "version": 1,
+   "sha256": "cb6a30331b0f0e6e13e62bbe1b5aea072cdc6873ef387091db15afc2f63543f9"
+  },
+  {
+   "id": "round.target",
+   "version": 1,
+   "sha256": "fe770a00148b16c4285a6f02582946d108733407eed341d13a00e87e5dcdc7ef"
+  },
+  {
+   "id": "round.valuation",
+   "version": 1,
+   "sha256": "451327f546c1d6410b2a4ee3f7aff0b10c2b084d3bec99e0abd84cad4a9894b4"
+  }
+ ],
+ "limits": {},
+ "may_act": false,
+ "day": "2027-01-04",
+ "start": "2027-01-02T13:24:25Z",
+ "end": "2027-01-02T13:24:25Z",
+ "result": {
+  "path": "receipts/20270102T132425Z-f30e9088.output.json",
+  "sha256": "30cc94ca9f57cdd903181fbf31f3fa1b19ba6a7620c8b3b330f20bda628d11a4"
+ },
+ "checks": [
+  {
+   "rule": "output:shape",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "inputs:unchanged",
+   "outcome": "passed",
+   "why": "what was handed over is still what is held"
+  },
+  {
+   "rule": "answered:round.target",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:round.maximum",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:round.minimum",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:round.valuation",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:round.documents",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "round.r1",
+   "outcome": "passed",
+   "why": "The maximum is not under the target."
+  },
+  {
+   "rule": "round.r2",
+   "outcome": "passed",
+   "why": "The target is not under the minimum."
+  },
+  {
+   "rule": "round.r4",
+   "outcome": "passed",
+   "why": "You have looked at what the documents allow."
+  }
+ ],
+ "effects": [],
+ "verdict": "passed"
+}

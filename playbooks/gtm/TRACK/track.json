@@ -1,6 +1,33 @@
 {
+ "motto": "Time kills deals!",
+ "format": 1,
  "id": "gtm-growth",
- "version": "1.0.0",
+ "track_version": "1.0.0",
+ "paths": [
+  {
+   "id": "A",
+   "name": "Businesses already buy from me"
+  },
+  {
+   "id": "B",
+   "name": "A new offer to businesses"
+  },
+  {
+   "id": "C",
+   "name": "I sell to consumers"
+  }
+ ],
+ "limits": {
+  "text": 4000,
+  "cell": 1000,
+  "quote": 2000,
+  "rows": 200,
+  "evidence": 50,
+  "file": 2000000,
+  "answer": 1048576,
+  "pack": 65536,
+  "result": 65536
+ },
  "events": [
   "new_enquiry",
   "sale",
@@ -31,17 +58,43 @@
   "record"
  ],
  "rule_kinds": {
-  "present": "The question has an answer.",
+  "present": "The question has an answer. Every other kind is not_run without one, and so is an unknown kind.",
   "at_least": "The list or table has at least n entries (with where: rows that match).",
   "one_of": "The value, or the column in every matching row, is one of values.",
   "not_older": "The date answered is no more than days before today.",
   "evidence": "The answer has at least n evidence entries of the kinds in of.",
-  "sum_max": "The value, or the column summed, is not over the number max or the answer max_q, in one currency.",
+  "sum_max": "The value, or the column summed, is not over the number max or the answer max_q; two currencies are not_run.",
   "filled": "Every matching row has each of columns filled.",
   "rows_are": "The column of the rows is exactly values, in that order.",
-  "refers": "Every matching row's column equals the answer in to, or an entry of that column of it.",
+  "refers": "Every matching row's column equals the answer in to, or an entry of that column of it (id is the row id, @buyer the buyer id).",
   "has_entry": "Every matching row has a row in to with the same value in column."
  },
+ "states": [
+  {
+   "id": "empty",
+   "name": "empty"
+  },
+  {
+   "id": "in_work",
+   "name": "in work"
+  },
+  {
+   "id": "ready_for_owner",
+   "name": "proposed, ready for the owner"
+  },
+  {
+   "id": "confirmed",
+   "name": "confirmed"
+  },
+  {
+   "id": "out_of_date",
+   "name": "out of date"
+  },
+  {
+   "id": "blocked",
+   "name": "locked"
+  }
+ ],
  "retired_ids": [],
  "steps": [
   {
@@ -53,7 +106,7 @@
     "name": "ideal-customer-profile",
     "path": "recipes/ideal-customer-profile/SKILL.md",
     "with": [
-     "playbooks/gtm/FORMS/IDEAL_CUSTOMER_PROFILE.md"
+     "playbooks/gtm/FORMS/IDEAL_CUSTOMER_PROFILE.md#Quick version: one page, one hour"
     ]
    },
    "reopened_by": [
@@ -66,6 +119,7 @@
    "questions": [
     {
      "id": "buyer.segment",
+     "scope": "buyer",
      "ask": "Who is the buyer, in one line?",
      "why": "Every page, ad and message is written to this person.",
      "who": [
@@ -80,13 +134,11 @@
      "needs": [],
      "paste": "The last five customers with what each bought and why.",
      "good": "Office managers in firms of 10 to 50 with no IT person",
-     "weak": "Anyone who needs IT help",
-     "limits": {
-      "max_chars": 200
-     }
+     "weak": "Anyone who needs IT help"
     },
     {
      "id": "buyer.problem",
+     "scope": "buyer",
      "ask": "What is the problem, in the buyer's own words?",
      "why": "Their words sell; ours describe.",
      "who": [
@@ -102,13 +154,11 @@
      "needs": [],
      "paste": "A few real enquiries, emails or reviews, copied as written.",
      "good": "\"The printer was down all morning and nobody came\"",
-     "weak": "Suboptimal print infrastructure",
-     "limits": {
-      "max_chars": 300
-     }
+     "weak": "Suboptimal print infrastructure"
     },
     {
      "id": "buyer.trigger",
+     "scope": "buyer",
      "ask": "What happens that sets them looking?",
      "why": "It says when to reach them.",
      "who": [
@@ -123,13 +173,11 @@
      "needs": [],
      "paste": "The first message a customer sent, or what they said on the first call.",
      "good": "A second printer failure in a month",
-     "weak": "They want to improve",
-     "limits": {
-      "max_chars": 300
-     }
+     "weak": "They want to improve"
     },
     {
      "id": "buyer.where",
+     "scope": "buyer",
      "ask": "Where can they be reached?",
      "why": "A channel with no buyers in it spends money for nothing.",
      "who": [
@@ -144,14 +192,12 @@
      "needs": [],
      "paste": "Groups, directories, marketplaces and places your customers mention.",
      "good": "Local business park newsletter",
-     "weak": "Online",
-     "limits": {
-      "max_items": 10
-     }
+     "weak": "Online"
     },
     {
      "id": "buyer.asks_first",
-     "ask": "Whom do they ask before buying?",
+     "scope": "buyer",
+     "ask": "Who do they ask before buying?",
      "why": "That person is often the first to say our name, or not.",
      "who": [
       "agent"
@@ -165,13 +211,11 @@
      "needs": [],
      "paste": "What customers said when asked how they chose.",
      "good": "The firm's accountant",
-     "weak": "Various people",
-     "limits": {
-      "max_items": 10
-     }
+     "weak": "Various people"
     },
     {
      "id": "buyer.first_hear",
+     "scope": "buyer",
      "ask": "Where do they first hear of firms like yours?",
      "why": "The journey starts there, long before the website.",
      "who": [
@@ -186,13 +230,11 @@
      "needs": [],
      "paste": "Answers customers gave to: where did you first hear of us?",
      "good": "A neighbouring firm on the same estate",
-     "weak": "Google",
-     "limits": {
-      "max_items": 10
-     }
+     "weak": "Google"
     },
     {
      "id": "buyer.why_not",
+     "scope": "buyer",
      "ask": "Why would they not buy, and what do they fear?",
      "why": "An unanswered fear loses the sale quietly.",
      "who": [
@@ -208,13 +250,88 @@
      "needs": [],
      "paste": "Lost quotes, refusals, complaints and bad reviews of the alternatives.",
      "good": "Fear of being tied to a long contract",
-     "weak": "Price",
-     "limits": {
-      "max_chars": 300
-     }
+     "weak": "Price"
+    },
+    {
+     "id": "buyer.why_us",
+     "scope": "buyer",
+     "ask": "Why do they buy from you?",
+     "why": "Their reason is what the next buyer needs to hear.",
+     "who": [
+      "agent",
+      "buyer"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "What customers said when they chose you, in their words.",
+     "good": "\"You came the same day\"",
+     "weak": "Quality and service"
+    },
+    {
+     "id": "buyer.instead",
+     "scope": "buyer",
+     "ask": "What do they do today instead, doing nothing included?",
+     "why": "The offer has to beat that, not a rival on paper.",
+     "who": [
+      "agent",
+      "buyer"
+     ],
+     "type": "list",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "What lost quotes chose, and how customers managed before.",
+     "good": "Ring a friend who knows computers",
+     "weak": "Competitors"
+    },
+    {
+     "id": "buyer.deciders",
+     "scope": "buyer",
+     "ask": "Who else has a say, and what does each one need to say yes?",
+     "why": "One unconvinced person stops the sale.",
+     "who": [
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "buyer.segment"
+     ],
+     "paste": "Who was on the call, who signed and who paid on the last few sales.",
+     "good": "Finance manager: a fixed monthly price",
+     "weak": "The management",
+     "paths": [
+      "A",
+      "B"
+     ],
+     "columns": [
+      {
+       "id": "who",
+       "name": "Who",
+       "type": "text"
+      },
+      {
+       "id": "needs",
+       "name": "What they need to say yes",
+       "type": "text"
+      }
+     ]
     },
     {
      "id": "buyer.turn_away",
+     "scope": "buyer",
      "ask": "Which customers would you rather not have again, and why?",
      "why": "It stops money being spent to win them.",
      "who": [
@@ -229,13 +346,11 @@
      "needs": [],
      "paste": "Two or three jobs or orders that cost more than they earned.",
      "good": "One-off call-outs from homes: long drive, slow to pay",
-     "weak": "Difficult ones",
-     "limits": {
-      "max_chars": 300
-     }
+     "weak": "Difficult ones"
     },
     {
      "id": "buyer.worth",
+     "scope": "buyer",
      "ask": "What does a good customer earn you in a year, after what it costs to serve them?",
      "why": "It sets the most worth paying to win one.",
      "who": [
@@ -249,7 +364,7 @@
      ],
      "needs": [],
      "paste": "A year of invoices for two or three typical customers and rough costs.",
-     "good": "GBP 900",
+     "good": "GBP 900 a year",
      "weak": "Quite a lot",
      "limits": {
       "min": 0
@@ -257,6 +372,7 @@
     },
     {
      "id": "buyer.approach",
+     "scope": "buyer",
      "ask": "Which ten can you approach first, by name?",
      "why": "With nobody named to approach, the profile is a poster.",
      "who": [
@@ -295,13 +411,11 @@
        "name": "How we know them",
        "type": "text"
       }
-     ],
-     "limits": {
-      "max_items": 50
-     }
+     ]
     },
     {
      "id": "buyer.places",
+     "scope": "buyer",
      "ask": "In which three places are the buyers already?",
      "why": "Consumers are found where they gather, not one by one.",
      "who": [
@@ -333,10 +447,7 @@
        "name": "Why buyers are there",
        "type": "text"
       }
-     ],
-     "limits": {
-      "max_items": 10
-     }
+     ]
     }
    ],
    "rules": [
@@ -377,6 +488,31 @@
      "say": "Three places where buyers already are."
     },
     {
+     "id": "buyer.r6",
+     "kind": "at_least",
+     "q": "buyer.deciders",
+     "n": 1,
+     "paths": [
+      "A",
+      "B"
+     ],
+     "say": "Who decides is named."
+    },
+    {
+     "id": "buyer.r7",
+     "kind": "filled",
+     "q": "buyer.deciders",
+     "columns": [
+      "who",
+      "needs"
+     ],
+     "paths": [
+      "A",
+      "B"
+     ],
+     "say": "Each person with a say has what they need to say yes."
+    },
+    {
      "id": "buyer.r4",
      "kind": "filled",
      "q": "buyer.places",
@@ -402,7 +538,7 @@
     "name": "customer-journey-map",
     "path": "recipes/customer-journey-map/SKILL.md",
     "with": [
-     "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md"
+     "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md#Quick version: one page, one hour"
     ]
    },
    "reopened_by": [
@@ -417,6 +553,7 @@
    "questions": [
     {
      "id": "journey.first_heard",
+     "scope": "buyer",
      "ask": "How did your last five customers first hear of you, and what had they been told?",
      "why": "Analytics sees the last click, not the friend who said your name.",
      "who": [
@@ -432,13 +569,11 @@
      "needs": [],
      "paste": "Five customers, each with how they found you and what was said.",
      "good": "A neighbour on the estate said we come the same day",
-     "weak": "Word of mouth",
-     "limits": {
-      "max_items": 20
-     }
+     "weak": "Word of mouth"
     },
     {
      "id": "journey.map",
+     "scope": "buyer",
      "ask": "What does the buyer do, feel and ask at each stage, and is the answer good enough?",
      "why": "A doubt left standing at any stage loses the buyer there.",
      "who": [
@@ -463,14 +598,38 @@
        "name": "Stage",
        "type": "choice",
        "choices": [
-        "Life before us",
-        "First hears of us",
-        "Checks us out (friends, reviews, profiles, our site)",
-        "Decides",
-        "Buys",
-        "Uses",
-        "Comes back",
-        "Recommends"
+        {
+         "id": "life_before",
+         "name": "Life before us"
+        },
+        {
+         "id": "first_hears",
+         "name": "First hears of us"
+        },
+        {
+         "id": "checks_us",
+         "name": "Checks us out (friends, reviews, profiles, our site)"
+        },
+        {
+         "id": "decides",
+         "name": "Decides"
+        },
+        {
+         "id": "buys",
+         "name": "Buys"
+        },
+        {
+         "id": "uses",
+         "name": "Uses"
+        },
+        {
+         "id": "comes_back",
+         "name": "Comes back"
+        },
+        {
+         "id": "recommends",
+         "name": "Recommends"
+        }
        ]
       },
       {
@@ -498,14 +657,62 @@
        "name": "Answer: satisfying, weak, none",
        "type": "choice",
        "choices": [
-        "satisfying",
-        "weak",
-        "none"
+        {
+         "id": "satisfying",
+         "name": "satisfying"
+        },
+        {
+         "id": "weak",
+         "name": "weak"
+        },
+        {
+         "id": "none",
+         "name": "none"
+        }
        ]
       },
       {
        "id": "validates",
        "name": "What validates it",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "reciprocity",
+         "name": "reciprocity"
+        },
+        {
+         "id": "commitment",
+         "name": "commitment and consistency"
+        },
+        {
+         "id": "social_proof",
+         "name": "social proof"
+        },
+        {
+         "id": "authority",
+         "name": "authority"
+        },
+        {
+         "id": "liking",
+         "name": "liking"
+        },
+        {
+         "id": "scarcity",
+         "name": "scarcity"
+        },
+        {
+         "id": "unity",
+         "name": "unity"
+        },
+        {
+         "id": "nothing_yet",
+         "name": "nothing yet"
+        }
+       ]
+      },
+      {
+       "id": "validates_what",
+       "name": "What that is, in this case",
        "type": "text"
       },
       {
@@ -518,18 +725,42 @@
        "name": "Leak",
        "type": "choice",
        "choices": [
-        "yes",
-        "no"
+        {
+         "id": "yes",
+         "name": "yes"
+        },
+        {
+         "id": "no",
+         "name": "no"
+        }
+       ]
+      },
+      {
+       "id": "wait_minutes",
+       "name": "How long they wait, in minutes",
+       "type": "number"
+      },
+      {
+       "id": "wait_for",
+       "name": "Who they wait for",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "us",
+         "name": "us"
+        },
+        {
+         "id": "themselves",
+         "name": "themselves"
+        }
        ]
       }
-     ],
-     "limits": {
-      "max_items": 8
-     }
+     ]
     },
     {
      "id": "journey.repairs",
-     "ask": "For each weak or missing answer, what is the repair, or why is it left?",
+     "scope": "buyer",
+     "ask": "For each weak answer or stage with nothing to validate it, what is the repair, or why is it left?",
      "why": "A leak with no owner stays open.",
      "who": [
       "agent"
@@ -552,14 +783,38 @@
        "name": "Stage",
        "type": "choice",
        "choices": [
-        "Life before us",
-        "First hears of us",
-        "Checks us out (friends, reviews, profiles, our site)",
-        "Decides",
-        "Buys",
-        "Uses",
-        "Comes back",
-        "Recommends"
+        {
+         "id": "life_before",
+         "name": "Life before us"
+        },
+        {
+         "id": "first_hears",
+         "name": "First hears of us"
+        },
+        {
+         "id": "checks_us",
+         "name": "Checks us out (friends, reviews, profiles, our site)"
+        },
+        {
+         "id": "decides",
+         "name": "Decides"
+        },
+        {
+         "id": "buys",
+         "name": "Buys"
+        },
+        {
+         "id": "uses",
+         "name": "Uses"
+        },
+        {
+         "id": "comes_back",
+         "name": "Comes back"
+        },
+        {
+         "id": "recommends",
+         "name": "Recommends"
+        }
        ]
       },
       {
@@ -567,8 +822,14 @@
        "name": "Repair or reason",
        "type": "choice",
        "choices": [
-        "repair",
-        "reason"
+        {
+         "id": "repair",
+         "name": "repair"
+        },
+        {
+         "id": "reason",
+         "name": "reason"
+        }
        ]
       },
       {
@@ -591,13 +852,11 @@
        "name": "Check on",
        "type": "date"
       }
-     ],
-     "limits": {
-      "max_items": 8
-     }
+     ]
     },
     {
      "id": "journey.walks",
+     "scope": "buyer",
      "ask": "Which ways in have been walked as a buyer, and what happened?",
      "why": "The walk finds what nobody reports.",
      "who": [
@@ -619,9 +878,18 @@
        "name": "Way in",
        "type": "choice",
        "choices": [
-        "friend",
-        "post or advert",
-        "search"
+        {
+         "id": "friend",
+         "name": "friend"
+        },
+        {
+         "id": "post_advert",
+         "name": "post or advert"
+        },
+        {
+         "id": "search",
+         "name": "search"
+        }
        ]
       },
       {
@@ -634,10 +902,7 @@
        "name": "What happened",
        "type": "text"
       }
-     ],
-     "limits": {
-      "max_items": 10
-     }
+     ]
     }
    ],
    "rules": [
@@ -647,14 +912,14 @@
      "q": "journey.map",
      "column": "stage",
      "values": [
-      "Life before us",
-      "First hears of us",
-      "Checks us out (friends, reviews, profiles, our site)",
-      "Decides",
-      "Buys",
-      "Uses",
-      "Comes back",
-      "Recommends"
+      "life_before",
+      "first_hears",
+      "checks_us",
+      "decides",
+      "buys",
+      "uses",
+      "comes_back",
+      "recommends"
      ],
      "say": "The map has every stage in order, beginning before the website."
     },
@@ -667,9 +932,26 @@
       "do",
       "feel",
       "ask",
-      "answer"
+      "answer",
+      "validates"
      ],
-     "say": "Every stage has a feeling, a question and a verdict."
+     "say": "Every stage has a feeling, a question, a verdict and what validates it."
+    },
+    {
+     "id": "journey.r8",
+     "kind": "has_entry",
+     "q": "journey.map",
+     "column": "stage",
+     "where": {
+      "validates": [
+       "nothing_yet"
+      ]
+     },
+     "to": {
+      "q": "journey.repairs",
+      "column": "stage"
+     },
+     "say": "Each stage where nothing validates it yet has a repair or a reason."
     },
     {
      "id": "journey.r3",
@@ -731,16 +1013,14 @@
   {
    "id": "offer",
    "version": 1,
-   "purpose": "Make one offer to this buyer and hold the proof for every claim.",
+   "purpose": "Make one offer to this buyer and show why they should believe it.",
    "needs": [
     "journey"
    ],
    "skill": {
     "name": "offer-and-landing-page",
     "path": "recipes/offer-and-landing-page/SKILL.md",
-    "with": [
-     "playbooks/gtm/FORMS/POSITIONING_AND_MESSAGING.md"
-    ]
+    "with": []
    },
    "reopened_by": [
     "complaint"
@@ -749,8 +1029,277 @@
     "what": "Buyers or qualified enquiries per 100 visitors",
     "rule": "Three changes with no movement: stop testing the page and go back to the profile and journey."
    },
-   "questions": [],
-   "rules": []
+   "questions": [
+    {
+     "id": "offer.what",
+     "scope": "buyer",
+     "ask": "What do you sell to this buyer, and what exactly do they get?",
+     "why": "Nobody buys what they cannot picture.",
+     "who": [
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "A quote, invoice or price list you already send.",
+     "good": "A fixed monthly visit and same-day printer repair",
+     "weak": "IT solutions"
+    },
+    {
+     "id": "offer.used_by",
+     "scope": "buyer",
+     "ask": "Who has used it already, friends and family included, and may we quote them?",
+     "why": "Early proof from real users is enough to start.",
+     "who": [
+      "owner"
+     ],
+     "type": "list",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Names, what each said in their own words, and whether you may quote them.",
+     "good": "Priya, a friend, used it in March: yes, quote me",
+     "weak": "Lots of people liked it"
+    },
+    {
+     "id": "offer.risk",
+     "scope": "buyer",
+     "ask": "What takes the buyer's risk away?",
+     "why": "It answers why not.",
+     "who": [
+      "agent"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "buyer.why_not"
+     ],
+     "paste": "Your refund, cancellation and guarantee terms as you state them today.",
+     "good": "Cancel with 30 days' notice",
+     "weak": "We are reliable"
+    },
+    {
+     "id": "offer.message",
+     "scope": "buyer",
+     "ask": "What is the one lead message, in the buyer's words?",
+     "why": "One message is remembered, five are not.",
+     "who": [
+      "agent"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "buyer.problem"
+     ],
+     "paste": "Phrases customers used when praising or complaining.",
+     "good": "Printer down? Someone is there today",
+     "weak": "Excellence in every interaction"
+    },
+    {
+     "id": "offer.next_step",
+     "scope": "buyer",
+     "ask": "What is the one next step the buyer takes?",
+     "why": "Two buttons halve the answer.",
+     "who": [
+      "agent"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "How customers order or book today.",
+     "good": "Book a first visit",
+     "weak": "Get in touch or browse or subscribe"
+    },
+    {
+     "id": "offer.proof",
+     "scope": "buyer",
+     "ask": "What proof do you hold, and who gave it?",
+     "why": "It is what the buyer can check before paying.",
+     "who": [
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "offer.used_by"
+     ],
+     "paste": "Messages, photos, test sheets, reviews and records, as they are.",
+     "good": "Priya, a friend, early user: 'Fixed in an hour'",
+     "weak": "Customers love us",
+     "columns": [
+      {
+       "id": "name",
+       "name": "Proof name",
+       "type": "text"
+      },
+      {
+       "id": "kind",
+       "name": "Kind, such as own use, expert or public review",
+       "type": "text"
+      },
+      {
+       "id": "who",
+       "name": "Who gave it",
+       "type": "text"
+      },
+      {
+       "id": "words",
+       "name": "Original words",
+       "type": "text"
+      },
+      {
+       "id": "file",
+       "name": "File",
+       "type": "text"
+      },
+      {
+       "id": "date",
+       "name": "Date",
+       "type": "date"
+      }
+     ]
+    },
+    {
+     "id": "offer.score",
+     "scope": "buyer",
+     "ask": "What did people score it, from 0 to 5?",
+     "why": "A score from the people who tried it is proof you can gather early.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "score",
+     "required": false,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The question you asked, how many you asked and each answer.",
+     "good": "Asked 12, answered 9: 5,5,4,5,4,5,3,5,4",
+     "weak": "Average about 4.8"
+    },
+    {
+     "id": "offer.claims",
+     "scope": "buyer",
+     "ask": "What will we say about you, and why should the buyer believe each one?",
+     "why": "The same claims are used on every page, ad and message.",
+     "who": [
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "offer.proof"
+     ],
+     "paste": "Each sentence you would like to say and why a buyer should believe it.",
+     "good": "\"We repair the same working day\", proof: job log",
+     "weak": "We are the best",
+     "columns": [
+      {
+       "id": "claim",
+       "name": "Claim",
+       "type": "text"
+      },
+      {
+       "id": "proof",
+       "name": "Proof it rests on (row id)",
+       "type": "text",
+       "row_of": "offer.proof"
+      }
+     ]
+    },
+    {
+     "id": "offer.ladder",
+     "scope": "buyer",
+     "ask": "What is the next step up in proof?",
+     "why": "Proof grows in steps; name only the next one.",
+     "who": [
+      "agent"
+     ],
+     "type": "choice",
+     "required": false,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "offer.proof"
+     ],
+     "paste": "Nothing to paste: the agent reads the proof table.",
+     "good": "first ten strangers",
+     "weak": "everything at once",
+     "choices": [
+      {
+       "id": "own_use",
+       "name": "own use"
+      },
+      {
+       "id": "friends_family",
+       "name": "friends and family"
+      },
+      {
+       "id": "first_ten_strangers",
+       "name": "first ten strangers"
+      },
+      {
+       "id": "own_score",
+       "name": "own score"
+      },
+      {
+       "id": "public_reviews",
+       "name": "public reviews"
+      },
+      {
+       "id": "named_cases",
+       "name": "named cases"
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "offer.r1",
+     "kind": "at_least",
+     "q": "offer.proof",
+     "n": 1,
+     "say": "There is at least one proof."
+    },
+    {
+     "id": "offer.r2",
+     "kind": "at_least",
+     "q": "offer.claims",
+     "n": 1,
+     "say": "There is at least one claim to use on pages, ads and messages."
+    }
+   ]
   },
   {
    "id": "price",
@@ -762,9 +1311,7 @@
    "skill": {
     "name": "offer-and-landing-page",
     "path": "recipes/offer-and-landing-page/SKILL.md",
-    "with": [
-     "playbooks/gtm/FORMS/PRICING_AND_PACKAGING.md"
-    ]
+    "with": []
    },
    "reopened_by": [
     "price_changed"
@@ -773,8 +1320,141 @@
     "what": "Offers paid for",
     "rule": "Eight offers and none paid: change the offer or the price, one at a time."
    },
-   "questions": [],
-   "rules": []
+   "questions": [
+    {
+     "id": "price.amount",
+     "scope": "buyer",
+     "ask": "What do you charge, tax included?",
+     "why": "An offer with no price cannot be accepted.",
+     "who": [
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Your price list or the last three quotes.",
+     "good": "GBP 180 a month",
+     "weak": "It depends",
+     "limits": {
+      "min": 0
+     }
+    },
+    {
+     "id": "price.pay",
+     "scope": "buyer",
+     "ask": "How does a buyer pay?",
+     "why": "A sale counts when the money arrives.",
+     "who": [
+      "owner"
+     ],
+     "type": "choice",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "How the last few customers paid.",
+     "good": "invoice",
+     "weak": "however they like",
+     "choices": [
+      {
+       "id": "checkout",
+       "name": "checkout"
+      },
+      {
+       "id": "payment_link",
+       "name": "payment link"
+      },
+      {
+       "id": "invoice",
+       "name": "invoice"
+      },
+      {
+       "id": "deposit",
+       "name": "deposit"
+      }
+     ]
+    },
+    {
+     "id": "price.terms",
+     "scope": "buyer",
+     "ask": "What are your refund and cancellation terms?",
+     "why": "The page states them before the buyer asks.",
+     "who": [
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Your terms as written or as you say them.",
+     "good": "30 days' notice, unused months refunded",
+     "weak": "Usual terms"
+    },
+    {
+     "id": "price.cost",
+     "scope": "buyer",
+     "ask": "What does it cost you to deliver one?",
+     "why": "A price under cost loses money on every sale.",
+     "who": [
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Materials, hours and fees for one typical order.",
+     "good": "GBP 70 a month",
+     "weak": "Not much",
+     "limits": {
+      "min": 0
+     }
+    },
+    {
+     "id": "price.compare",
+     "scope": "buyer",
+     "ask": "What do the alternatives cost, and when was that seen?",
+     "why": "Buyers compare, so we should know what they see.",
+     "who": [
+      "agent"
+     ],
+     "type": "list",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Rival quotes or price pages a customer showed you.",
+     "good": "Rival monthly visit GBP 210, seen 2 January",
+     "weak": "Others are dearer"
+    }
+   ],
+   "rules": [
+    {
+     "id": "price.r1",
+     "kind": "present",
+     "q": "price.amount",
+     "say": "A price is present."
+    },
+    {
+     "id": "price.r2",
+     "kind": "present",
+     "q": "price.pay",
+     "say": "A way to pay is present."
+    }
+   ]
   },
   {
    "id": "strategy",
@@ -785,9 +1465,9 @@
    ],
    "skill": {
     "name": "brief-and-scope",
-    "path": "recipes/brief-and-scope/RECIPE.md",
+    "path": "recipes/brief-and-scope/RECIPE.md#Steps",
     "with": [
-     "playbooks/gtm/FORMS/GTM_STRATEGY_QUESTIONS.md"
+     "playbooks/gtm/FORMS/GTM_STRATEGY_QUESTIONS.md#Questions"
     ]
    },
    "reopened_by": [
@@ -797,23 +1477,225 @@
     "what": "Cost of each paid order by channel",
     "rule": "A channel that spent its share and brought no order stops."
    },
-   "questions": [],
-   "rules": []
+   "questions": [
+    {
+     "id": "strategy.money_cap",
+     "scope": "business",
+     "ask": "What is the most you will spend in total?",
+     "why": "It is the limit every channel sits inside.",
+     "who": [
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The figure you would be content to lose.",
+     "good": "GBP 300",
+     "weak": "Whatever works",
+     "waivable": false,
+     "limits": {
+      "min": 0
+     }
+    },
+    {
+     "id": "strategy.end_date",
+     "scope": "business",
+     "ask": "On what date does it stop unless you say otherwise?",
+     "why": "Spending without an end date does not stop itself.",
+     "who": [
+      "owner"
+     ],
+     "type": "date",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "A date.",
+     "good": "2027-02-28",
+     "weak": "When it stops working",
+     "waivable": false
+    },
+    {
+     "id": "strategy.capacity",
+     "scope": "business",
+     "ask": "How many new orders can you deliver each week?",
+     "why": "Selling past capacity loses the customers just won.",
+     "who": [
+      "owner"
+     ],
+     "type": "number",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "A typical week's jobs or orders and how full it is.",
+     "good": "3",
+     "weak": "As many as come",
+     "limits": {
+      "min": 0
+     }
+    },
+    {
+     "id": "strategy.never",
+     "scope": "business",
+     "ask": "What will you not do, whatever it would earn?",
+     "why": "It rules channels and tactics out before money is spent.",
+     "who": [
+      "owner"
+     ],
+     "type": "text",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "Anything you have turned down before.",
+     "good": "No cold calls, no discounts",
+     "weak": "Nothing"
+    },
+    {
+     "id": "strategy.max_per_order",
+     "scope": "buyer",
+     "ask": "What is the most worth paying to win one order?",
+     "why": "It stops a channel that sells at a loss.",
+     "who": [
+      "agent"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "buyer.worth"
+     ],
+     "paste": "Nothing to paste: worked out from what a customer earns.",
+     "good": "GBP 200",
+     "weak": "Depends",
+     "limits": {
+      "min": 0
+     }
+    },
+    {
+     "id": "strategy.channels",
+     "scope": "business",
+     "ask": "Which channels run side by side, with what share of the money and what stops each?",
+     "why": "A channel with no stop rule runs until the money is gone.",
+     "who": [
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "strategy.money_cap",
+      "buyer.segment"
+     ],
+     "paste": "Where earlier customers and money came from.",
+     "good": "Search ads, GBP 200, paid orders, stop at share spent and no order",
+     "weak": "Social, some budget",
+     "columns": [
+      {
+       "id": "channel",
+       "name": "Channel",
+       "type": "text"
+      },
+      {
+       "id": "cap",
+       "name": "Share of the cap",
+       "type": "money"
+      },
+      {
+       "id": "number",
+       "name": "Number watched",
+       "type": "text"
+      },
+      {
+       "id": "stop",
+       "name": "Change or stop rule",
+       "type": "text"
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "strategy.r1",
+     "kind": "present",
+     "q": "strategy.money_cap",
+     "waivable": false,
+     "say": "A total cap is present."
+    },
+    {
+     "id": "strategy.r2",
+     "kind": "present",
+     "q": "strategy.end_date",
+     "waivable": false,
+     "say": "An end date is present."
+    },
+    {
+     "id": "strategy.r3",
+     "kind": "at_least",
+     "q": "strategy.channels",
+     "n": 1,
+     "say": "At least one channel is chosen."
+    },
+    {
+     "id": "strategy.r4",
+     "kind": "filled",
+     "q": "strategy.channels",
+     "columns": [
+      "channel",
+      "cap",
+      "number",
+      "stop"
+     ],
+     "say": "Each channel has a cap, a number and a stop rule."
+    },
+    {
+     "id": "strategy.r5",
+     "kind": "sum_max",
+     "q": "strategy.channels",
+     "column": "cap",
+     "max_q": "strategy.money_cap",
+     "waivable": false,
+     "say": "The channel caps together are not over the total cap."
+    },
+    {
+     "id": "strategy.r6",
+     "kind": "present",
+     "q": "strategy.max_per_order",
+     "say": "The most paid to win one order is set."
+    }
+   ]
   },
   {
    "id": "tactics",
    "version": 1,
-   "purpose": "Write the ads, emails, pages and messages, each to the buyer, answering a question with a proven claim.",
+   "purpose": "Write the ads, emails, pages and messages, each to the buyer, answering one of their questions with something they can believe.",
    "needs": [
     "strategy"
    ],
    "skill": {
     "name": "copywriting",
-    "path": "recipes/copywriting/RECIPE.md",
+    "path": "recipes/copywriting/RECIPE.md#Steps",
     "with": [
-     "recipes/search-ads-that-bring-buyers/SKILL.md",
-     "recipes/email-from-sign-up-to-sale/SKILL.md",
-     "recipes/content-that-gets-found/SKILL.md"
+     "recipes/search-ads-that-bring-buyers/SKILL.md#Steps",
+     "recipes/email-from-sign-up-to-sale/SKILL.md#Steps",
+     "recipes/content-that-gets-found/SKILL.md#Steps"
     ]
    },
    "reopened_by": [
@@ -824,8 +1706,156 @@
     "what": "Positive replies and orders per piece",
     "rule": "No positive reply from 25 sent, or three messages: change the list or the message."
    },
-   "questions": [],
-   "rules": []
+   "questions": [
+    {
+     "id": "tactics.pieces",
+     "scope": "buyer",
+     "ask": "Which ads, emails, pages and messages will go out, and what exactly do they say?",
+     "why": "Each one has to answer a question the buyer is really asking.",
+     "who": [
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "journey.map",
+      "offer.claims",
+      "strategy.channels"
+     ],
+     "paste": "Messages and adverts you have sent before, with what came back.",
+     "good": "email: to office managers, 'Will they turn up?', claim: same day repair",
+     "weak": "A nice post about us",
+     "columns": [
+      {
+       "id": "name",
+       "name": "Name",
+       "type": "text"
+      },
+      {
+       "id": "kind",
+       "name": "Kind",
+       "type": "choice",
+       "choices": [
+        {
+         "id": "ad",
+         "name": "ad"
+        },
+        {
+         "id": "email",
+         "name": "email"
+        },
+        {
+         "id": "page",
+         "name": "page"
+        },
+        {
+         "id": "outreach",
+         "name": "outreach"
+        }
+       ]
+      },
+      {
+       "id": "channel",
+       "name": "Channel (row id)",
+       "type": "text",
+       "row_of": "strategy.channels"
+      },
+      {
+       "id": "buyer",
+       "name": "Buyer id",
+       "type": "text"
+      },
+      {
+       "id": "question",
+       "name": "Journey question it answers (row id)",
+       "type": "text",
+       "row_of": "journey.map"
+      },
+      {
+       "id": "claim",
+       "name": "Claim it uses (row id)",
+       "type": "text",
+       "row_of": "offer.claims"
+      },
+      {
+       "id": "text",
+       "name": "Text",
+       "type": "text"
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "id": "tactics.r1",
+     "kind": "at_least",
+     "q": "tactics.pieces",
+     "n": 1,
+     "say": "There is at least one ad, email, page or message."
+    },
+    {
+     "id": "tactics.r2",
+     "kind": "filled",
+     "q": "tactics.pieces",
+     "columns": [
+      "name",
+      "kind",
+      "channel",
+      "buyer",
+      "question",
+      "claim",
+      "text"
+     ],
+     "say": "Every piece names its buyer, question and claim and has its text."
+    },
+    {
+     "id": "tactics.r3",
+     "kind": "refers",
+     "q": "tactics.pieces",
+     "column": "buyer",
+     "to": {
+      "q": "@buyer"
+     },
+     "say": "Each piece is written to this buyer."
+    },
+    {
+     "id": "tactics.r4",
+     "kind": "refers",
+     "q": "tactics.pieces",
+     "column": "question",
+     "to": {
+      "q": "journey.map",
+      "column": "id"
+     },
+     "say": "Each piece answers a question on the journey map."
+    },
+    {
+     "id": "tactics.r5",
+     "kind": "refers",
+     "q": "tactics.pieces",
+     "column": "claim",
+     "to": {
+      "q": "offer.claims",
+      "column": "id"
+     },
+     "say": "Each piece uses a claim from the offer."
+    },
+    {
+     "id": "tactics.r6",
+     "kind": "refers",
+     "q": "tactics.pieces",
+     "column": "channel",
+     "to": {
+      "q": "strategy.channels",
+      "column": "id"
+     },
+     "say": "Each piece runs in a channel of the strategy."
+    }
+   ]
   },
   {
    "id": "scoreboard",
@@ -836,7 +1866,7 @@
    ],
    "skill": {
     "name": "kpi-dashboard-and-review",
-    "path": "recipes/kpi-dashboard-and-review/RECIPE.md",
+    "path": "recipes/kpi-dashboard-and-review/RECIPE.md#Steps",
     "with": [
      "playbooks/gtm/FORMS/WEEKLY_SCOREBOARD.md"
     ]
@@ -850,8 +1880,164 @@
     "what": "Money received",
     "rule": "Give the channel that brought money more of the cap and stop what spent its share and brought no order."
    },
-   "questions": [],
-   "rules": []
+   "questions": [
+    {
+     "id": "scoreboard.week",
+     "scope": "business",
+     "ask": "Which week do these numbers cover? Give its last day.",
+     "why": "Old numbers steer the wrong way.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "date",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "A date.",
+     "good": "2027-01-08",
+     "weak": "Recently"
+    },
+    {
+     "id": "scoreboard.rows",
+     "scope": "business",
+     "ask": "What did each channel show, start, sell, take and spend?",
+     "why": "It says what to stop and what to give more.",
+     "who": [
+      "agent"
+     ],
+     "type": "table",
+     "required": true,
+     "evidence": false,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [
+      "scoreboard.week"
+     ],
+     "paste": "Figures from the email tool, ad account, shop and bank.",
+     "good": "Search ads: 400 seen, 6 started, 1 paid, GBP 180 in, GBP 90 out",
+     "weak": "Going well",
+     "columns": [
+      {
+       "id": "channel",
+       "name": "Channel (row id)",
+       "type": "text",
+       "row_of": "strategy.channels"
+      },
+      {
+       "id": "seen",
+       "name": "Offers seen",
+       "type": "number"
+      },
+      {
+       "id": "started",
+       "name": "Conversations or checkouts",
+       "type": "number"
+      },
+      {
+       "id": "paid",
+       "name": "Paid orders",
+       "type": "number"
+      },
+      {
+       "id": "received",
+       "name": "Money received",
+       "type": "money"
+      },
+      {
+       "id": "spent",
+       "name": "Money spent",
+       "type": "money"
+      },
+      {
+       "id": "next",
+       "name": "Next week",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "id": "scoreboard.money_received",
+     "scope": "business",
+     "ask": "How much money actually arrived this week?",
+     "why": "Money received is the measure.",
+     "who": [
+      "agent",
+      "owner"
+     ],
+     "type": "money",
+     "required": true,
+     "evidence": true,
+     "confirm": [
+      "owner"
+     ],
+     "needs": [],
+     "paste": "The payment provider's or bank's statement for the week.",
+     "good": "GBP 180 on the payment statement",
+     "weak": "About two hundred promised",
+     "limits": {
+      "min": 0
+     }
+    }
+   ],
+   "rules": [
+    {
+     "id": "scoreboard.r1",
+     "kind": "not_older",
+     "q": "scoreboard.week",
+     "days": 10,
+     "say": "The numbers are no more than ten days old."
+    },
+    {
+     "id": "scoreboard.r2",
+     "kind": "filled",
+     "q": "scoreboard.rows",
+     "columns": [
+      "channel",
+      "seen",
+      "started",
+      "paid",
+      "received",
+      "spent",
+      "next"
+     ],
+     "say": "Every channel row has all five numbers and what happens next."
+    },
+    {
+     "id": "scoreboard.r3",
+     "kind": "refers",
+     "q": "scoreboard.rows",
+     "column": "channel",
+     "to": {
+      "q": "strategy.channels",
+      "column": "id"
+     },
+     "say": "Each row is a channel of the strategy."
+    },
+    {
+     "id": "scoreboard.r4",
+     "kind": "sum_max",
+     "q": "scoreboard.rows",
+     "column": "spent",
+     "max_q": "strategy.money_cap",
+     "waivable": false,
+     "say": "Money spent is not over the total cap."
+    },
+    {
+     "id": "scoreboard.r5",
+     "kind": "evidence",
+     "q": "scoreboard.money_received",
+     "n": 1,
+     "of": [
+      "payment_record"
+     ],
+     "say": "Money received comes from a payment record."
+    }
+   ]
   }
  ]
 }

@@ -92,7 +92,10 @@
    "x": {
     "value": [
      {
-      "leak": "yes"
+      "id": "r1",
+      "cells": {
+       "leak": "yes"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -118,7 +121,10 @@
    "x": {
     "value": [
      {
-      "leak": "no"
+      "id": "r1",
+      "cells": {
+       "leak": "no"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -159,10 +165,16 @@
    "x": {
     "value": [
      {
-      "c": "a"
+      "id": "r1",
+      "cells": {
+       "c": "a"
+      }
      },
      {
-      "c": "b"
+      "id": "r2",
+      "cells": {
+       "c": "b"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -187,7 +199,10 @@
    "x": {
     "value": [
      {
-      "c": "z"
+      "id": "r1",
+      "cells": {
+       "c": "z"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -331,15 +346,21 @@
    "x": {
     "value": [
      {
-      "cap": {
-       "amount": 200,
-       "currency": "GBP"
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 200,
+        "currency": "GBP"
+       }
       }
      },
      {
-      "cap": {
-       "amount": 100,
-       "currency": "GBP"
+      "id": "r2",
+      "cells": {
+       "cap": {
+        "amount": 100,
+        "currency": "GBP"
+       }
       }
      }
     ],
@@ -370,15 +391,21 @@
    "x": {
     "value": [
      {
-      "cap": {
-       "amount": 200,
-       "currency": "GBP"
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 200,
+        "currency": "GBP"
+       }
       }
      },
      {
-      "cap": {
-       "amount": 100.01,
-       "currency": "GBP"
+      "id": "r2",
+      "cells": {
+       "cap": {
+        "amount": 101,
+        "currency": "GBP"
+       }
       }
      }
     ],
@@ -421,9 +448,12 @@
    "x": {
     "value": [
      {
-      "cap": {
-       "amount": 1,
-       "currency": "EUR"
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 1,
+        "currency": "EUR"
+       }
       }
      }
     ],
@@ -439,7 +469,7 @@
     "evidence": []
    }
   },
-  "expected": "failed"
+  "expected": "not_run"
  },
  {
   "name": "sum_max with no limit yet",
@@ -454,9 +484,12 @@
    "x": {
     "value": [
      {
-      "cap": {
-       "amount": 1,
-       "currency": "GBP"
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 1,
+        "currency": "GBP"
+       }
       }
      }
     ],
@@ -481,8 +514,11 @@
    "x": {
     "value": [
      {
-      "p": "1",
-      "q": 0
+      "id": "r1",
+      "cells": {
+       "p": "1",
+       "q": 0
+      }
      }
     ],
     "date": "2027-01-02",
@@ -506,8 +542,11 @@
    "x": {
     "value": [
      {
-      "p": "1",
-      "q": ""
+      "id": "r1",
+      "cells": {
+       "p": "1",
+       "q": ""
+      }
      }
     ],
     "date": "2027-01-02",
@@ -549,7 +588,10 @@
    "x": {
     "value": [
      {
-      "d": "reason"
+      "id": "r1",
+      "cells": {
+       "d": "reason"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -574,10 +616,16 @@
    "x": {
     "value": [
      {
-      "s": "one"
+      "id": "r1",
+      "cells": {
+       "s": "one"
+      }
      },
      {
-      "s": "two"
+      "id": "r2",
+      "cells": {
+       "s": "two"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -602,10 +650,16 @@
    "x": {
     "value": [
      {
-      "s": "two"
+      "id": "r1",
+      "cells": {
+       "s": "two"
+      }
      },
      {
-      "s": "one"
+      "id": "r2",
+      "cells": {
+       "s": "one"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -645,7 +699,10 @@
    "x": {
     "value": [
      {
-      "c": "k"
+      "id": "r1",
+      "cells": {
+       "c": "k"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -654,7 +711,10 @@
    "y": {
     "value": [
      {
-      "d": "k"
+      "id": "r1",
+      "cells": {
+       "d": "k"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -679,7 +739,10 @@
    "x": {
     "value": [
      {
-      "c": "j"
+      "id": "r1",
+      "cells": {
+       "c": "j"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -688,7 +751,10 @@
    "y": {
     "value": [
      {
-      "d": "k"
+      "id": "r1",
+      "cells": {
+       "d": "k"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -727,7 +793,10 @@
    "x": {
     "value": [
      {
-      "c": "k"
+      "id": "r1",
+      "cells": {
+       "c": "k"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -756,7 +825,10 @@
    "x": {
     "value": [
      {
-      "c": "k"
+      "id": "r1",
+      "cells": {
+       "c": "k"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -787,12 +859,18 @@
    "x": {
     "value": [
      {
-      "s": "Buys",
-      "v": "weak"
+      "id": "r1",
+      "cells": {
+       "s": "Buys",
+       "v": "weak"
+      }
      },
      {
-      "s": "Uses",
-      "v": "satisfying"
+      "id": "r2",
+      "cells": {
+       "s": "Uses",
+       "v": "satisfying"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -801,7 +879,10 @@
    "y": {
     "value": [
      {
-      "s": "Buys"
+      "id": "r1",
+      "cells": {
+       "s": "Buys"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -832,8 +913,11 @@
    "x": {
     "value": [
      {
-      "s": "Buys",
-      "v": "none"
+      "id": "r1",
+      "cells": {
+       "s": "Buys",
+       "v": "none"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -842,7 +926,10 @@
    "y": {
     "value": [
      {
-      "s": "Uses"
+      "id": "r1",
+      "cells": {
+       "s": "Uses"
+      }
      }
     ],
     "date": "2027-01-02",
@@ -870,6 +957,22 @@
   },
   "today": "2027-01-10",
   "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "an unknown kind of rule",
+  "rule": {
+   "kind": "sounds_nice",
+   "q": "x"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": "yes",
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
   "expected": "not_run"
  }
 ]

@@ -3,10 +3,19 @@
  "title": "receipt",
  "type": "object",
  "properties": {
+  "format": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
   "run": {
    "type": "string"
   },
   "business": {
+   "type": "string"
+  },
+  "buyer": {
    "type": "string"
   },
   "track": {
@@ -172,7 +181,8 @@
       "enum": [
        "passed",
        "failed",
-       "not_run"
+       "not_run",
+       "waived"
       ]
      },
      "why": {
@@ -206,11 +216,27 @@
      "what": {
       "type": "string"
      },
+     "count": {
+      "type": "integer"
+     },
      "amount": {
       "type": [
        "object",
        "null"
-      ]
+      ],
+      "properties": {
+       "amount": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amount",
+       "currency"
+      ],
+      "additionalProperties": false
      },
      "record": {
       "type": "string"
@@ -219,7 +245,6 @@
     "required": [
      "kind",
      "what",
-     "amount",
      "record"
     ],
     "additionalProperties": false
@@ -230,17 +255,17 @@
    "enum": [
     "open",
     "passed",
+    "passed_with_waivers",
     "failed",
     "not_proven"
    ]
-  },
-  "seal": {
-   "type": "string"
   }
  },
  "required": [
+  "format",
   "run",
   "business",
+  "buyer",
   "track",
   "step",
   "agent",
@@ -253,8 +278,7 @@
   "result",
   "checks",
   "effects",
-  "verdict",
-  "seal"
+  "verdict"
  ],
  "additionalProperties": false
 }

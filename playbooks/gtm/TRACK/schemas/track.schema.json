@@ -3,11 +3,45 @@
  "title": "track",
  "type": "object",
  "properties": {
+  "motto": {
+   "type": "string"
+  },
+  "format": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
   "id": {
    "type": "string"
   },
-  "version": {
+  "track_version": {
    "type": "string"
+  },
+  "paths": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "limits": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
   },
   "events": {
    "type": "array",
@@ -25,6 +59,25 @@
    "type": "object",
    "additionalProperties": {
     "type": "string"
+   }
+  },
+  "states": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "additionalProperties": false
    }
   },
   "retired_ids": {
@@ -124,6 +177,13 @@
         "id": {
          "type": "string"
         },
+        "scope": {
+         "type": "string",
+         "enum": [
+          "buyer",
+          "business"
+         ]
+        },
         "ask": {
          "type": "string"
         },
@@ -194,7 +254,20 @@
         "choices": {
          "type": "array",
          "items": {
-          "type": "string"
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "name"
+          ],
+          "additionalProperties": false
          }
         },
         "columns": {
@@ -221,8 +294,24 @@
            "choices": {
             "type": "array",
             "items": {
-             "type": "string"
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "name": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "name"
+             ],
+             "additionalProperties": false
             }
+           },
+           "row_of": {
+            "type": "string"
            }
           },
           "required": [
@@ -233,20 +322,14 @@
           "additionalProperties": false
          }
         },
+        "waivable": {
+         "type": "boolean"
+        },
         "limits": {
          "type": "object",
          "properties": {
-          "max_chars": {
-           "type": "integer"
-          },
-          "max_items": {
-           "type": "integer"
-          },
           "min": {
-           "type": "number"
-          },
-          "max": {
-           "type": "number"
+           "type": "integer"
           }
          },
          "required": [],
@@ -255,6 +338,7 @@
        },
        "required": [
         "id",
+        "scope",
         "ask",
         "why",
         "who",
@@ -273,91 +357,519 @@
      "rules": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "say": {
-         "type": "string"
-        },
-        "q": {
-         "type": "string"
-        },
-        "column": {
-         "type": "string"
-        },
-        "columns": {
-         "type": "array",
-         "items": {
-          "type": "string"
-         }
-        },
-        "n": {
-         "type": "integer"
-        },
-        "values": {
-         "type": "array",
-         "items": {
-          "type": "string"
-         }
-        },
-        "days": {
-         "type": "integer"
-        },
-        "of": {
-         "type": "array",
-         "items": {
-          "type": "string"
-         }
-        },
-        "max": {
-         "type": "number"
-        },
-        "max_q": {
-         "type": "string"
-        },
-        "to": {
+       "anyOf": [
+        {
          "type": "object",
          "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "present"
+           ]
+          },
           "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "at_least"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "n": {
+           "type": "integer"
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "n"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "one_of"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "values": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "column": {
+           "type": "string"
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "values"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "not_older"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "days": {
+           "type": "integer"
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "days"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "evidence"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "n": {
+           "type": "integer"
+          },
+          "of": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "n",
+          "of"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "sum_max"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
            "type": "string"
           },
           "column": {
            "type": "string"
+          },
+          "max": {
+           "type": "integer"
+          },
+          "max_q": {
+           "type": "string"
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
           }
          },
          "required": [
-          "q"
+          "id",
+          "kind",
+          "q",
+          "say"
          ],
          "additionalProperties": false
         },
-        "paths": {
-         "type": "array",
-         "items": {
-          "type": "string"
-         }
-        },
-        "where": {
+        {
          "type": "object",
-         "additionalProperties": {
-          "type": "array",
-          "items": {
+         "properties": {
+          "id": {
            "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "filled"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "columns": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
           }
-         }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "columns"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "rows_are"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "column": {
+           "type": "string"
+          },
+          "values": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "column",
+          "values"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "refers"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "column": {
+           "type": "string"
+          },
+          "to": {
+           "type": "object",
+           "properties": {
+            "q": {
+             "type": "string"
+            },
+            "column": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "q"
+           ],
+           "additionalProperties": false
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "column",
+          "to"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "has_entry"
+           ]
+          },
+          "q": {
+           "type": "string"
+          },
+          "say": {
+           "type": "string"
+          },
+          "column": {
+           "type": "string"
+          },
+          "to": {
+           "type": "object",
+           "properties": {
+            "q": {
+             "type": "string"
+            },
+            "column": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "q"
+           ],
+           "additionalProperties": false
+          },
+          "where": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "paths": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "waivable": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "kind",
+          "q",
+          "say",
+          "column",
+          "to"
+         ],
+         "additionalProperties": false
         }
-       },
-       "required": [
-        "id",
-        "kind",
-        "q",
-        "say"
        ],
-       "additionalProperties": false
+       "because": "%s: not a known kind of rule with its own fields"
       }
      }
     },
@@ -377,11 +889,16 @@
   }
  },
  "required": [
+  "motto",
+  "format",
   "id",
-  "version",
+  "track_version",
+  "paths",
+  "limits",
   "events",
   "evidence_kinds",
   "rule_kinds",
+  "states",
   "retired_ids",
   "steps"
  ],

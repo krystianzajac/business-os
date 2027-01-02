@@ -1,0 +1,395 @@
+[
+ {
+  "name": "filled names the lines and what each lacks",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "f",
+   "kind": "filled",
+   "columns": [
+    "name",
+    "why"
+   ]
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {
+   "b": [
+    "why"
+   ]
+  }
+ },
+ {
+  "name": "blank names the lines that say something where nothing belongs",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "b",
+   "kind": "blank",
+   "columns": [
+    "text"
+   ]
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {
+   "b": [
+    "text"
+   ]
+  }
+ },
+ {
+  "name": "once keeps the first and names the repeat",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "o",
+   "kind": "once",
+   "column": "name"
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {
+   "b": [
+    "name"
+   ]
+  }
+ },
+ {
+  "name": "one_of names the lines with another value",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "v",
+   "kind": "one_of",
+   "column": "status",
+   "values": [
+    "sent"
+   ]
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {
+   "b": [
+    "status"
+   ]
+  }
+ },
+ {
+  "name": "refers names the lines that point at nothing",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "r",
+   "kind": "refers",
+   "column": "claim",
+   "to": {
+    "q": "c",
+    "column": "id"
+   }
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "c": {
+    "value": [
+     {
+      "id": "c1",
+      "cells": {
+       "id": "c1"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {
+   "b": [
+    "claim"
+   ]
+  }
+ },
+ {
+  "name": "same_by names those that differ from the first of their group",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "s",
+   "kind": "same_by",
+   "column": "open",
+   "by": "on"
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {
+   "b": [
+    "open"
+   ]
+  }
+ },
+ {
+  "name": "a rule about how many names no line",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "n",
+   "kind": "at_least",
+   "n": 3
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {}
+ },
+ {
+  "name": "a rule about order names no line",
+  "rule": {
+   "q": "t",
+   "say": "s",
+   "fault": "line",
+   "id": "i",
+   "kind": "in_order",
+   "column": "name"
+  },
+  "answers": {
+   "t": {
+    "value": [
+     {
+      "id": "a",
+      "cells": {
+       "name": "Ash",
+       "why": "x",
+       "status": "sent",
+       "on": "2027-01-02",
+       "open": 5,
+       "claim": "c1",
+       "text": ""
+      }
+     },
+     {
+      "id": "b",
+      "cells": {
+       "name": "Ash",
+       "status": "draft",
+       "on": "2027-01-02",
+       "open": 7,
+       "claim": "nothing",
+       "text": "t"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "lines": {}
+ }
+]

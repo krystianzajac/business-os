@@ -8,7 +8,10 @@ import datetime
 import io
 import hashlib
 import json
+import os
 import shlex
+import shlex
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +19,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACK = ROOT / "playbooks/gtm/TRACK"
@@ -38,13 +42,36 @@ class Case(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.tmp = Path(temporary.name).resolve()
         self.track = track.load_track()
+        # who types is kept on the computer: each test has its own, and nobody is named until it says so
+        local = mock.patch.dict(os.environ, {"TRACK_LOCAL": str(self.tmp / "typing.json")})
+        local.start()
+        self.addCleanup(local.stop)
+        # these tests may themselves be run by an agent: its markers are not part of any of them
+        for name in [k for k in os.environ if k == "CLAUDECODE" or k.startswith("CODEX_")]:
+            del os.environ[name]
+
+    def keyboard(self):
+        """From here on a person is typing at a terminal."""
+        terminal = mock.patch.object(track, "at_terminal", return_value=True)
+        terminal.start()
+        self.addCleanup(terminal.stop)
 
     def business(self, example="path-a"):
         folder = self.tmp / example
         shutil.copytree(TRACK / "examples" / example, folder)
         return folder / "answers.json"
 
+    def last_number(self):
+        """The number an owner reads in the line status prints for what waits."""
+        return str(max(p["id"] for p in json.loads((self.tmp / "answers.json").read_text(encoding="utf-8"))["proposals"]))
+
+    reads_first = True  # a test's owner has read what waits before confirming it
+
     def run_cli(self, *args, today="2027-01-02"):
+        if self.reads_first and args and args[0] == "confirm" and "--seen" not in args:
+            numbers = [p["id"] for p in json.loads(Path(args[2]).read_text(encoding="utf-8")).get("proposals", [])]
+            if numbers:
+                args += ("--seen", max(numbers))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = track.main([str(a) for a in args] + ["--today", today])
@@ -191,6 +218,10 @@ class Rules(Case):
                     wanted = vector.get("next_question", {}).get(row["step"])
                     if wanted:
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
+                for qid, ids in vector.get("order", {}).items():
+                    self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                if "proposals" in vector:
+                    self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", [])], vector["proposals"])
                 if "needs_open" in vector:
                     self.assertEqual({r["step"]: r["needs_open"] for r in rows if r["needs_open"]}, vector["needs_open"])
 
@@ -282,6 +313,29 @@ class Rules(Case):
         self.assertEqual(track.counted(self.track, records["records"]), records["counted"])
         self.assertEqual(track.record_rows(self.track, records["records"]), records["rows"])
 
+    def test_a_person_is_forgotten_and_the_sums_stay(self):
+        vector = load(TRACK / "vectors/records.json")["erased"]
+        schema = track.schema("record")
+        for side in ("before", "after"):
+            for record in vector[side]:
+                rules.shape(record, schema, side)
+            track.check_records(self.track, vector[side])
+            self.assertEqual(track.counted(self.track, vector[side]), vector["counted"], side)
+            self.assertEqual(track.by_stage(self.track, vector[side]), vector["by_stage"], side)
+        self.assertEqual(track.in_force(vector["after"]), vector["as_read"])
+        self.assertNotIn("Invented Person", json.dumps(vector["after"]))
+        gone = vector["after"][0]
+        half = dict(gone, versions=vector["before"][0]["versions"])
+        with self.assertRaisesRegex(rules.Refused, "every version or in none|differs from its newest"):
+            track.check_records(self.track, [half])
+        # what is incomplete is allowed only where erased says so
+        for broken in ({k: x for k, x in gone.items() if k != "erased"}, dict(vector["before"][1], erased=gone["erased"]),
+                       {k: x for k, x in vector["before"][1].items() if k != "who"}):
+            with self.assertRaises(rules.Refused):
+                rules.shape(broken, schema, "record")
+        answers = track.schema("answers")["$defs"]["record"]
+        self.assertEqual({k: x for k, x in schema.items() if k not in ("$schema", "title")}, answers)
+
     def test_the_fingerprints_match_the_files(self):
         hashes = load(TRACK / "vectors/hashes.json")
         now, remake = made_hashes(hashes), "Remake vectors/hashes.json: " + REMAKE
@@ -334,7 +388,7 @@ class Commands(Case):
                     (self.tmp / words[3]).write_text(words[1], encoding="utf-8")
                 else:
                     self.assertEqual(words[:2], ["python3", "-I"])
-                    words = [run if word == "RUN" else word for word in words[2:]]
+                    words = [run if word == "RUN" else self.last_number() if word == "N" else word for word in words[2:]]
                     done = subprocess.run([sys.executable, "-I", "-B", *words, "--today", DAY.isoformat()],
                                           cwd=self.tmp, capture_output=True, text=True)
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -429,8 +483,8 @@ class Commands(Case):
         self.ok("answer", self.json_file({"buyer.approach": {"value": value}}), file, "--by", "Sam Okafor")
         rows = next(iter(load(file)["audiences"].values()))["answers"]["buyer.approach"]["value"]
         self.assertEqual([r.get("status") for r in rows[:2]], [None, "confirmed"])
-        self.assertEqual(self.states(file)["buyer"], "ready_for_owner")
-        self.assertEqual(self.states(file)["journey"], "out_of_date")
+        # the list of whom to approach is progress: it changes with no new confirmation
+        self.assertEqual((self.states(file)["buyer"], self.states(file)["journey"]), ("confirmed", "confirmed"))
 
     def test_a_second_kind_of_buyer_has_its_own_steps_and_shares_the_business_answers(self):
         file = self.business()
@@ -832,7 +886,9 @@ class Settling(Acting):
                 old = self.start_on("2027-01-01")
                 self.clean_is("not_proven", name)
                 if name == "finished":
-                    # only the answers it was handed have moved on since; its effects are counted
+                    # only the answers it was handed have moved on since, as the owner saved them again; its effects are counted
+                    rows = self.same_output(self.file)["answers"]["tactics.pieces"]["value"]
+                    self.ok("answer", self.json_file({"tactics.pieces": {"value": rows}}), self.file, "--by", load(self.file)["owner"])
                     self.assertEqual(self.effects_only(old, self.effect())[1], {"inputs:unchanged"})
                 else:
                     self.settled(old, [])
@@ -1155,7 +1211,7 @@ class SkillFiles(Case):
                 elif words[0] == "echo":
                     (self.tmp / words[3]).write_text(words[1], encoding="utf-8")
                 else:
-                    code, text = self.command(*[run if word == "RUN" else word for word in words[2:]])
+                    code, text = self.command(*[run if word == "RUN" else self.last_number() if word == "N" else word for word in words[2:]])
                     self.assertEqual(code, 0, text)
                     if "start" in words:
                         run = text.split()[1]
@@ -1199,6 +1255,268 @@ class SkillFiles(Case):
                             runs.build_pack(tight, data, audience, step, DAY)
 
 
+class OneLine(Case):
+    """One incomplete channel, ad, journey stage or name is left out and named; the rest goes on."""
+
+    def change(self, file, qid, edit):
+        data = load(file)
+        box = data["answers"] if qid in data["answers"] else next(iter(data["audiences"].values()))["answers"]
+        value = [{"id": r["id"], "cells": dict(r["cells"])} for r in box[qid]["value"]]
+        edit(value)
+        self.ok("answer", self.json_file({qid: {"value": value}}), file, "--by", "Sam Okafor")
+
+    def test_one_channel_ad_stage_or_name_holds_itself_only(self):
+        for qid, drop, step in (("strategy.channels", "stop", "strategy"), ("tactics.pieces", "claim", "tactics"),
+                                ("journey.map", "feel", "journey"), ("buyer.approach", "known", "buyer")):
+            with self.subTest(qid):
+                shutil.rmtree(self.tmp / "path-a", True)
+                file = self.business()
+
+                def copy_without(rows):
+                    cells = {k: v for k, v in rows[-1]["cells"].items() if k != drop}
+                    for name in ("channel", "name", "stage"):
+                        if name in cells and qid != "journey.map":
+                            cells[name] = "the new one" if qid != "strategy.channels" else cells[name]
+                    if qid == "journey.map":
+                        rows[-1]["cells"].pop(drop)
+                    else:
+                        rows.append({"id": "extra", "cells": cells})
+
+                self.change(file, qid, copy_without)
+                out = self.ok("status", file)
+                self.assertIn("  %s: " % step, out)
+                self.assertIn("is left out.", out)
+                self.ok("confirm", step, file, "--by", "Sam Okafor")
+                for each in self.track["steps"]:
+                    if self.states(file)[each["id"]] != "confirmed":
+                        self.ok("confirm", each["id"], file, "--by", "Sam Okafor")
+                self.assertEqual(set(self.states(file).values()), {"confirmed"})
+
+    def test_the_lines_each_rule_names(self):
+        for vector in load(TRACK / "vectors/lines.json"):
+            with self.subTest(vector["name"]):
+                self.assertEqual(rules.faulty(vector["rule"], vector["answers"]), vector["lines"])
+
+
+class Records(Case):
+    """Records by command. Nobody edits the file."""
+
+    def sales(self):
+        file = self.tmp / "answers.json"
+        self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "A")
+        return file
+
+    def record(self, *args):
+        return self.ok("record", *args)
+
+    def held(self, file):
+        return next(iter(load(file)["audiences"].values()))["records"]
+
+    def test_add_change_withdraw_and_who_is_next(self):
+        file = self.sales()
+        self.assertIn("Contact next: nobody yet; add the first deal: python3 -I TRACK/track.py record add", self.ok("status", file))
+        out = self.record("add", file, "--who", "Acme", "--stage", "offered", "--amount", "GBP 1,200.50", "--next", "call", "--by", "helper")
+        self.assertIn("Added Acme: Offer sent, GBP 1,200.50.", out)
+        self.assertEqual(out.strip().splitlines()[-1], "Contact next: Acme, call (waiting for us since 2027-01-02).")
+        out = self.record("add", file, "--who", "Birch", "--stage", "asked", "--move", "them", "--on", "2027-01-09", "--by", "Sam")
+        self.assertIn("Contact next: Acme", out)
+        out = self.ok("record", "change", "acme", file, "--move", "them", "--why", "sent", "--by", "Sam", today="2027-01-03")
+        self.assertEqual(out.strip().splitlines()[-1], "Contact next: nobody is waiting for us; the next move is Birch's, due 2027-01-09.")
+        first, second = self.held(file)[0]["versions"]
+        self.assertEqual((first["by"], first["why"], first["value"]["next_move"], second["by"], second["why"], second["value"]["next_move"]),
+                         ("helper", "added", "us", "Sam", "sent", "them"))
+        self.assertEqual(self.held(file)[0]["since"], "2027-01-02")  # the stage did not change
+        self.record("change", "r1", file, "--stage", "paid", "--proof", "bank", "line 3", "2027-01-02", "--why", "arrived", "--by", "Sam")
+        paid = self.held(file)[0]
+        self.assertEqual((paid["next_step"], paid["next_step_by"], paid["proof"]["reference"]), ("", None, "line 3"))
+        self.assertEqual(json.loads(self.ok("status", file, "--json"))["counted"]["main"], {"GBP": 120050})
+        out = self.record("withdraw", "r1", file, "--why", "entered twice", "--by", "Sam")
+        self.assertIn("withdrawn. It counts nowhere", out)
+        status = json.loads(self.ok("status", file, "--json"))
+        self.assertEqual((status["counted"]["main"], status["by_stage"]["main"]["paid"], status["by_stage"]["main"]["no"]), ({}, {}, {}))
+        self.assertNotIn("Acme", self.record("list", file))
+        self.assertIn("(withdrawn)", self.record("list", file, "--all"))
+        self.assertEqual(len(self.held(file)[0]["versions"]), 4)
+
+    def test_only_the_owner_or_whoever_added_it_withdraws(self):
+        file = self.sales()
+        self.record("add", file, "--who", "Acme", "--stage", "asked", "--by", "Sam")
+        self.record("add", file, "--who", "Birch", "--stage", "asked", "--by", "helper")
+        self.record("change", "Acme", file, "--next", "call", "--why", "x", "--by", "helper")
+        self.refused("only Sam, or whoever added it", "record", "withdraw", "Acme", file, "--why", "x", "--by", "helper")
+        self.refused("only Sam, or whoever added it", "record", "withdraw", "Birch", file, "--why", "x", "--by", "other")
+        self.record("withdraw", "Birch", file, "--why", "x", "--by", "helper")
+        self.refused("is withdrawn and is not changed", "record", "change", "r2", file, "--next", "n", "--why", "x", "--by", "Sam")
+
+    def test_a_refusal_says_what_is_missing_and_shows_the_command(self):
+        file = self.sales()
+        self.record("add", file, "--who", "Acme", "--stage", "asked", "--by", "Sam")
+        was = file.read_bytes()
+        add = ("record", "add", file, "--who", "B", "--stage", "asked", "--by", "Sam")
+        for part, args in (("say who it is", ("record", "add", file, "--stage", "asked", "--by", "Sam")),
+                           ('as in "GBP 80000"', add + ("--amount", "80000")),
+                           ("--on is a day as YYYY-MM-DD", add + ("--on", "Friday")),
+                           ("--move is us or them", add + ("--move", "me")),
+                           ("Money received needs proof", ("record", "change", "Acme", file, "--stage", "paid", "--why", "x", "--by", "Sam")),
+                           ("say why", ("record", "withdraw", "Acme", file)),
+                           ("say what changes", ("record", "change", "Acme", file, "--stage", "asked", "--why", "x", "--by", "Sam")),
+                           ("no record is called Nobody", ("record", "change", "Nobody", file, "--why", "x", "--by", "Sam"))):
+            with self.subTest(part):
+                code, text = self.run_cli(*args)
+                self.assertEqual(code, 1, text)
+                self.assertIn(part, text)
+                self.assertIn("python3 -I TRACK/track.py record ", text)
+                self.assertEqual(file.read_bytes(), was)
+
+    def test_one_normal_day_in_selling_is_six_lines_and_no_confirmation(self):
+        file = self.business()
+        confirmed = self.states(file)
+        self.keyboard()
+        self.ok("me", "Sam Okafor", file)  # said once, not every day
+        day = [("add", "--who", "Ferry Lodge"),
+               ("change", "Ferry Lodge", "--stage", "talking"),
+               ("change", "Ferry Lodge", "--stage", "offered", "--amount", "GBP 1800"),
+               ("change", "Ferry Lodge", "--stage", "friendly_yes"),
+               ("change", "Ferry Lodge", "--proof", "bank", "line 7"),
+               ("change", "Ferry Lodge", "--amount", "GBP 180")]
+        for verb, *rest in day:
+            out = self.record(verb, *rest, "--file", file)
+            self.assertIn("Contact next:", out)
+        record = self.held(file)[-1]
+        self.assertEqual((record["stage"], record["amount"], record["proof"]["day"]), ("paid", 18000, "2027-01-02"))
+        self.assertEqual(self.states(file), confirmed)
+
+    def test_a_saved_name_is_not_taken_without_a_terminal_or_in_an_agents_session(self):
+        file = self.business()
+        self.ok("me", "Sam Okafor", file)
+        out = self.record("add", "--who", "Ferry Lodge", "--file", file)
+        self.assertIn("The saved name Sam Okafor was not taken: nobody is typing at a terminal.", out)
+        self.assertEqual(self.held(file)[-1]["versions"][0]["by"], "not named")
+        self.keyboard()
+        for marker in ("CLAUDECODE", "CODEX_SANDBOX"):
+            with self.subTest(marker), mock.patch.dict(os.environ, {marker: "1"}):
+                self.refused("was not taken: %s is set" % marker, "answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
+
+    def test_at_a_real_terminal_the_saved_name_is_taken(self):
+        file = self.business()
+        self.ok("me", "Sam Okafor", file)
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        done = subprocess.Popen([sys.executable, "-I", "-B", str(TRACK / "track.py"), "record", "add", "--who", "Ferry Lodge", "--file", str(file),
+                                 "--today", "2027-01-02"], stdin=slave, stdout=slave, stderr=slave, env=dict(os.environ))
+        os.close(slave)
+        # read as it writes: a terminal holds little
+        with contextlib.suppress(OSError):
+            while os.read(master, 4096):
+                pass
+        self.assertEqual(done.wait(timeout=60), 0)
+        self.assertEqual(self.held(file)[-1]["versions"][0]["by"], "Sam Okafor")
+
+    def test_the_owner_says_once_who_types(self):
+        file = self.business()
+        self.keyboard()
+        self.ok("me", "Sam Okafor", file)
+        self.record("add", "--who", "Ferry Lodge", "--file", file)
+        self.assertEqual(self.held(file)[-1]["versions"][0]["by"], "Sam Okafor")
+        out = self.ok("answer", self.json_file({"price.amount": {"value": {"amount": 19000, "currency": "GBP"}}}), file)
+        self.assertIn("Changed, and it counts from now:", out)
+        self.assertIn("Other wordings of the price aren't found.", out)
+        self.assertEqual(self.states(file)["price"], "confirmed")
+
+    def test_progress_by_somebody_not_named_is_kept_as_not_named(self):
+        file = self.business()
+        out = self.record("add", "--who", "Ferry Lodge", "--file", file)
+        self.assertIn("Kept as not named.", out)
+        self.assertEqual(self.held(file)[-1]["versions"][0]["by"], "not named")
+        self.refused("say who is doing this", "record", "withdraw", "Ferry Lodge", file, "--why", "x")
+
+    def test_a_decision_by_somebody_not_named_waits_for_the_owner(self):
+        file = self.business()
+        before = file.read_text(encoding="utf-8")
+        # the owner's alone: as a named agent, so somebody not named
+        self.refused("Say who you are", "answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
+        self.assertEqual(file.read_text(encoding="utf-8"), before)
+        out = self.ok("answer", self.json_file({"buyer.problem": {"value": "It jams every Monday"}}), file)
+        self.assertIn("waits for the owner", out)
+        self.assertIn("Waits for your yes or no", self.ok("status", file))
+        self.assertEqual(self.states(file)["buyer"], "confirmed")
+        self.assertEqual([(p["q"], p["value"], p["by"]) for p in load(file)["proposals"]], [("buyer.problem", "It jams every Monday", "not named")])
+
+    def test_rows_in_another_order_leave_a_confirmed_step_confirmed(self):
+        file = self.business()
+        owner = load(file)["owner"]
+        held = lambda: next(iter(load(file)["audiences"].values()))["answers"]["journey.map"]
+        before = held()
+        turned = [{"id": r["id"], "cells": r["cells"]} for r in reversed(before["value"])]
+        run = json.loads(self.ok("start", "journey", file, "--agent", "helper", "--model", "m", "--json"))["run"]
+        output = {"answers": {"journey.map": {"value": turned, "evidence": before["evidence"]}}, "effects": []}
+        self.ok("finish", run, self.json_file(output), file)
+        self.assertEqual(held(), before)
+        self.assertEqual(load(file).get("proposals", []), [])
+        self.assertEqual(self.states(file)["journey"], "confirmed")
+        # the owner's order counts, and stays confirmed
+        self.ok("answer", self.json_file({"journey.map": {"value": turned}}), file, "--by", owner)
+        after = held()
+        self.assertEqual([r["id"] for r in after["value"]], [r["id"] for r in turned])
+        self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
+        self.assertEqual(self.states(file)["journey"], "confirmed")
+
+    def test_a_price_sent_records_the_message_and_the_price_and_proposes_the_next_step(self):
+        file = self.business()
+        self.record("add", "--who", "Ferry Lodge", "--file", file)
+        out = self.record("change", "Ferry Lodge", "--stage", "offered", "--file", file)
+        record = self.held(file)[-1]
+        self.assertEqual((record["sent"]["message"], record["sent"]["quoted"]), ("m1", {"amount": 18000, "currency": "GBP"}))
+        self.assertEqual((record["amount"], record["next_move"], record["next_step_by"]), (18000, "them", "2027-01-05"))
+        self.assertTrue(record["next_step"])
+        self.assertIn("Sent: message m1, quoting the price GBP 180.00.", out)
+        self.assertIn("(the usual; --next changes it)", out)
+
+    def test_the_short_command_and_the_line_to_paste(self):
+        file = self.business()
+        short = lambda *a: self.ok(*track.short(list(a) + ["--file", str(file)], file.parent))
+        short("new", "Ferry Lodge")
+        short("talking", "Ferry Lodge")
+        self.assertEqual(self.held(file)[-1]["stage"], "talking")
+        self.assertEqual(track.short(["fix", "Ferry Lodge", "--amount", "GBP 1"], file.parent), ["record", "change", "Ferry Lodge", "--amount", "GBP 1"])
+        self.assertIn("Next line to paste: ", self.ok("status", file))
+        self.assertTrue(os.access(TRACK / "track", os.X_OK))
+
+    def test_the_command_a_refusal_shows_works(self):
+        file = self.sales()
+        _, text = self.run_cli("record", "add", file, "--who", "Acme Ltd", "--stage", "paid", "--amount", "GBP 5", "--by", "Sam")
+        shown = shlex.split(text[text.index("python3"):])
+        self.assertEqual(shown[:3], ["python3", "-I", "TRACK/track.py"])
+        self.ok(*shown[3:])
+        self.assertEqual(self.held(file)[0]["stage"], "paid")
+
+    def test_a_record_edited_by_hand_is_refused(self):
+        file = self.sales()
+        self.record("add", file, "--who", "Acme", "--stage", "asked", "--by", "Sam")
+        data = load(file)
+        next(iter(data["audiences"].values()))["records"][0]["stage"] = "paid"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.refused("differs from its newest version", "status", file)
+
+    def test_a_no_from_one_investor_is_told_and_holds_nobody(self):
+        shutil.copytree(TRACK / "examples/raise", self.tmp / "round")
+        file = self.tmp / "round/answers.json"
+        out = self.ok("record", "change", "Oren Pike", file, "--stage", "no", "--why", "they pass", "--by", "Robin Vale", today="2027-01-05")
+        self.assertNotIn("is due again", out)
+        self.assertEqual(set(self.states(file).values()), {"confirmed"})
+
+    def test_the_pack_holds_only_what_is_in_force(self):
+        file = self.tmp / "round"
+        shutil.copytree(TRACK / "examples/raise", file)
+        file = file / "answers.json"
+        self.ok("record", "change", "Oren Pike", file, "--who", "Oren Pike-Lane", "--why", "name", "--by", "Robin Vale")
+        self.ok("record", "withdraw", "Quill Street Fund", file, "--why", "mistake", "--by", "Robin Vale")
+        pack = json.loads(self.ok("pack", "round", file, "--json"))
+        self.assertEqual([r["who"] for r in pack["records"]], ["Tobias Fenn", "Ines Marr", "Cobb Lane Angels", "Oren Pike-Lane"])
+        self.assertFalse([r for r in pack["records"] if {"versions", "erased", "withdrawn"} & set(r)])
+        self.assertNotIn('"Oren Pike"', json.dumps(pack["records"]))
+
+
 class Upgrade(Case):
     """A file made by the growth track of GTM 6.0.0, kept as it was in tests/fixtures/track-6.0.0, is taken over."""
 
@@ -1217,8 +1535,9 @@ class Upgrade(Case):
                 self.assertEqual(old.read_bytes(), was)
                 self.assertEqual(out["dropped"], ["scoreboard.longest_wait", "scoreboard.money_received"])
                 self.assertTrue(out["needs_proof"])
-                first = out["open"][0]
-                self.assertEqual((first["step"], first["state"], first["next_question"]["id"]), ("journey", "out_of_date", "journey.map"))
+                # only money without proof holds anything; the words still missing on the journey map are told
+                self.assertEqual([(r["step"], r["state"]) for r in out["open"]], [("scoreboard", "out_of_date")])
+                self.assertIn("is left out. Each satisfying or weak answer has the words we give the buyer.", self.ok("status", new))
                 before, data = json.loads(was.decode()), load(new)
                 (name, box), = data["audiences"].items()
                 kept = before["audiences"][name]
@@ -1229,11 +1548,8 @@ class Upgrade(Case):
                 rows = [{"id": r["id"], "cells": dict(r["cells"], **({} if r["cells"]["answer"] == "none" else {"we_say": "Yes, we can."}))}
                         for r in box["answers"]["journey.map"]["value"]]
                 self.ok("answer", self.json_file({"journey.map": {"value": rows}}), new, "--by", data["owner"])
-                data = load(new)
-                for r in next(iter(data["audiences"].values()))["records"]:
-                    if r["stage"] == "paid":
-                        r["proof"] = {"seen_in": "bank", "reference": "line " + r["id"], "day": "2027-01-02"}
-                new.write_text(json.dumps(data), encoding="utf-8")
+                for rid in out["needs_proof"]:
+                    self.ok("record", "change", rid, new, "--proof", "bank", "line " + rid, "2027-01-02", "--why", "proof", "--by", data["owner"])
                 for step in self.track["steps"]:
                     self.ok("confirm", step["id"], new, "--by", data["owner"])
                 self.assertEqual(set(self.states(new).values()), {"confirmed"})
@@ -1243,6 +1559,89 @@ class Upgrade(Case):
                 for receipt in receipts:
                     code, text = self.run_cli("verify", receipt.stem, new)
                     self.assertIn("since run", text, code)
+
+    def test_what_an_agent_decided_and_nobody_confirmed_waits_after_the_upgrade(self):
+        held = load(TRACK / "vectors/upgrade.json")
+        for case in held["cases"]:
+            with self.subTest(case["name"]):
+                kept, waits = track.left_waiting(track.questions(self.track)[case["question"]], case["answer"], case["covered"], held["owner"])
+                self.assertEqual(kept and kept["value"], case["stays"])
+                self.assertEqual([[line, value, stale] for line, value, _, stale in waits], case["waits"])
+        for case in held["covered_by"]:
+            with self.subTest(case["name"]):
+                self.assertEqual(sorted(map(list, track.covered_by_owner(case["data"]))), case["covered"])
+
+    def test_an_old_file_with_unconfirmed_decisions_by_an_agent(self):
+        for version in ("6.0.0", "6.1.0"):
+            with self.subTest(version):
+                self.unconfirmed_decisions_wait(version)
+
+    def unconfirmed_decisions_wait(self, version):
+        folder = self.tmp / version
+        shutil.copytree(ROOT / "tests/fixtures" / ("track-" + version) / "path-a", folder)
+        old, new = folder / "answers.json", folder / "new.json"
+        data = load(old)
+        (name, box), = data["audiences"].items()
+        agent = {"status": "proposed", "confirmed_by": None, "given_by": {"role": "agent", "name": "helper"}}
+        price = box["answers"]["strategy.max_per_order"]
+        price.update(agent, value={"amount": 25000, "currency": "GBP"})
+        claims = box["answers"]["offer.claims"]
+        changed = dict(claims["value"][0], cells=dict(claims["value"][0]["cells"], claim="We repair within the hour"))
+        added = dict(changed, id="c9", cells=dict(changed["cells"], claim="We never miss"))
+        for line in (changed, added):
+            line.pop("status"), line.pop("confirmed_by")
+        claims.update(agent, value=[changed, added])
+        # an event of the earlier track called it out of date; it waits all the same
+        price["status"] = "out_of_date"
+        for step in ("offer", "strategy"):
+            box["confirmations"].pop(step)
+        old.write_text(json.dumps(data), encoding="utf-8")
+        out = self.ok("upgrade", old, new)
+        self.assertIn("now wait for your yes or no", out)
+        self.assertIn(", out of date)", out)
+        now = load(new)
+        answers = now["audiences"][name]["answers"]
+        self.assertNotIn("strategy.max_per_order", answers)
+        self.assertNotIn("offer.claims", answers)
+        self.assertEqual(sorted((p["q"], p["line"] or "") for p in now["proposals"]), [("offer.claims", "c1"), ("offer.claims", "c9"), ("strategy.max_per_order", "")])
+        for number in [p["id"] for p in now["proposals"]]:
+            self.ok("confirm", "p%d" % number, new, "--by", now["owner"])
+        answers = load(new)["audiences"][name]["answers"]
+        self.assertEqual(answers["strategy.max_per_order"]["value"]["amount"], 25000)
+        self.assertEqual([r["id"] for r in answers["offer.claims"]["value"]], ["c1", "c9"])
+
+    def test_one_audiences_confirmation_holds_nothing_of_anothers_identical_answer(self):
+        folder = self.tmp / "two"
+        shutil.copytree(ROOT / "tests/fixtures/track-6.1.0/path-a", folder)
+        old, new = folder / "answers.json", folder / "new.json"
+        data = load(old)
+        (name, box), = data["audiences"].items()
+        box["answers"]["strategy.max_per_order"].update(status="proposed", confirmed_by=None)
+        other = data["audiences"]["second"] = copy.deepcopy(box)
+        other["records"] = []
+        # both steps that hold this answer: a later step confirmed on it is a yes to it too
+        for step in ("strategy", "tactics"):
+            other["confirmations"].pop(step)
+        old.write_text(json.dumps(data), encoding="utf-8")
+        self.ok("upgrade", old, new)
+        now = load(new)
+        self.assertIn("strategy.max_per_order", now["audiences"][name]["answers"])
+        self.assertNotIn("strategy.max_per_order", now["audiences"]["second"]["answers"])
+        self.assertIn(("second", "strategy.max_per_order"), [(p["audience"], p["q"]) for p in now["proposals"]])
+
+    def test_somebody_not_named_is_never_the_owner(self):
+        self.refused("give the owner's own name", "init", self.tmp / "x.json", "--business", "X", "--owner", "Not Named", "--path", "A")
+        file = self.business()
+        file.write_text(file.read_text(encoding="utf-8").replace("Sam Okafor", "not named"), encoding="utf-8")
+        before = file.read_text(encoding="utf-8")
+        self.assertIn("Nobody counts as the owner", self.ok("status", file))
+        self.refused("only not named", "confirm", "buyer", file, "--by", "not named")
+        self.refused("Say who you are", "answer", self.json_file({"price.amount": {"value": {"amount": 1, "currency": "GBP"}}}), file)
+        self.refused("a person types this", "owner", "Sam Okafor", file)
+        self.assertEqual(file.read_text(encoding="utf-8"), before)
+        self.keyboard()
+        self.ok("owner", "Sam Okafor", file)
+        self.ok("confirm", "buyer", file, "--by", "Sam Okafor")
 
     def test_unclear_settled_and_open_runs_of_6_0_0_keep_counting(self):
         old, new = self.old()
@@ -1286,6 +1685,118 @@ class Upgrade(Case):
         old.write_bytes(good)
         self.refused("same folder", "upgrade", old, self.tmp / "elsewhere.json")
         self.refused("exists already", "upgrade", old, old)
+
+    def published(self, *command):
+        return subprocess.run(["git", "-C", str(ROOT)] + list(command), check=True, capture_output=True).stdout
+
+    def example_files(self):
+        """(version, example, bytes) of every published answers file: from the release tags, so that a new release cannot be
+        forgotten, and where there is no git history from the copies kept in tests/fixtures."""
+        if not (ROOT / ".git").exists():
+            return [(p.parent.parent.name, p.parent.name, p.read_bytes()) for p in sorted((ROOT / "tests/fixtures").glob("track-6.*/*/answers.json"))]
+        tags = [t for t in self.published("tag", "-l", "gtm-v6.*").decode().split() if re.fullmatch(r"gtm-v6\.[01]\.\d+", t)]
+        self.assertTrue({"gtm-v6.0.0", "gtm-v6.1.0"} <= set(tags), tags)
+        return [(tag, Path(name).parent.name, self.published("show", "%s:%s" % (tag, name))) for tag in tags
+                for name in self.published("ls-tree", "-r", "--name-only", tag, "playbooks/gtm/TRACK/examples").decode().split()
+                if name.endswith("/answers.json")]
+
+    def test_the_example_files_of_every_published_version_are_taken_over(self):
+        held = self.example_files()
+        self.assertGreaterEqual(len(held), 5)
+        for version, example, raw in held:
+            with self.subTest(version=version, example=example):
+                folder = self.tmp / version / example
+                folder.mkdir(parents=True)
+                (folder / "answers.json").write_bytes(raw)
+                self.ok("upgrade", folder / "answers.json", folder / "new.json")
+                self.ok("status", folder / "new.json")
+                self.nothing_is_lost(load(folder / "answers.json"), load(folder / "new.json"))
+
+    def nothing_is_lost(self, old, new):
+        made = track.load_track(new["track"]["id"])
+        self.assertEqual(sorted(old["audiences"]), sorted(new["audiences"]))
+        for before, after in [(old, new)] + [(old["audiences"][n], new["audiences"][n]) for n in old["audiences"]]:
+            def values(box):
+                return {q: track.content(track.questions(made).get(q, {"type": ""}), a["value"]) for q, a in box["answers"].items() if q not in track.DROPPED}
+
+            def signed(box):
+                return {step: (c["by"], c["date"]) for step, c in box["confirmations"].items()}
+
+            self.assertEqual(values(before), values(after))
+            self.assertEqual(signed(before), signed(after))
+            if "records" in before:
+                held = [{k: v for k, v in r.items() if k != "versions"} for r in after["records"]]
+                self.assertEqual(before["records"], held)
+                self.assertEqual(track.by_stage(made, before["records"]), track.by_stage(made, after["records"]))
+                self.assertEqual(track.counted(made, before["records"]), track.counted(made, after["records"]))
+
+    def test_money_received_without_an_amount_takes_the_quoted_price_and_says_so(self):
+        file = self.business()
+        out = self.ok("record", "add", file, "--who", "New Buyer Ltd", "--stage", "paid",
+                      "--proof", "bank", "statement line 9", "2027-01-02", "--by", load(file)["owner"])
+        self.assertIn("No amount given: taken the quoted price", out)
+
+    def test_a_value_handed_back_unchanged_is_nothing_new_unless_its_evidence_is(self):
+        held = load(TRACK / "vectors/states.json")["hand_back"]
+        qid = held["question"]
+        for vector in held["vectors"]:
+            with self.subTest(vector["name"]):
+                file = self.business()
+                data = load(file)
+                audience, own = next(iter(data["audiences"].items()))
+                answer = own["answers"][qid]
+                answer.update(vector["held"])
+                before = copy.deepcopy(answer)
+                item = dict(vector["handed"], value=answer["value"])
+                track.put(self.track, data, audience, qid, item, "agent", "example agent", DAY)
+                self.assertEqual(own["answers"][qid], before)
+                want = vector["proposal"]
+                made = data.get("proposals", [])
+                self.assertEqual([(p["field"], p["value"], p["guess"]) for p in made], [("@evidence", want["evidence"], want["guess"])] if want else [])
+                if want:
+                    new = track.change_in_words(self.track, data, made[0])[2]
+                    for source in want["lost"]:
+                        self.assertIn("lost: record: %s" % source, new)
+                    self.assertEqual("lost:" in new, bool(want["lost"]))
+                shutil.rmtree(file.parent)
+
+    def test_a_run_may_hand_back_a_value_in_force_and_the_owner_takes_new_evidence_or_not(self):
+        pack_line = load(TRACK / "vectors/states.json")["hand_back"]["pack"]
+        file = self.business()
+        owner = load(file)["owner"]
+        before = next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"]
+        other = [{"kind": "record", "source": "another place", "date": "2027-01-02", "quote": "", "checked_by": None}]
+
+        def run(evidence):
+            pack = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--json"))
+            self.assertIn(pack_line, pack["how"])
+            output = self.same_output(file)
+            output["answers"]["tactics.pieces"].pop("evidence")
+            if evidence:
+                output["answers"]["tactics.pieces"]["evidence"] = evidence
+            self.ok("finish", pack["run"], self.json_file(dict(output, effects=[])), file)
+            self.assertEqual(next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"], before)
+            return load(file)["proposals"]
+
+        self.assertEqual(run(None), [])
+        number = run(other)[0]["id"]
+        self.assertIn(", evidence: ", self.ok("status", file))
+        self.ok("reject", "p%d" % number, file, "--by", owner)
+        self.assertEqual(next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"], before)
+        self.ok("confirm", "p%d" % run(other)[0]["id"], file, "--by", owner)
+        after = next(iter(load(file)["audiences"].values()))["answers"]["tactics.pieces"]
+        self.assertEqual((after["evidence"], after["value"], after["status"], after["confirmed_by"]), (other, before["value"], before["status"], before["confirmed_by"]))
+
+    def test_a_longer_title_is_not_another_person_and_the_name_in_it_goes(self):
+        file = self.business()
+        owner = load(file)["owner"]
+        self.ok("record", "add", file, "--who", "Lena Ash", "--stage", "asked", "--by", owner)
+        rows = self.same_output(file)["answers"]["tactics.pieces"]["value"]
+        rows[0]["cells"]["name"] = "Follow-up to Lena Ash"
+        self.ok("answer", self.json_file({"tactics.pieces": {"value": rows}}), file, "--by", owner)
+        self.ok("record", "erase", "Lena Ash", file, "--by", owner)
+        self.assertNotIn("Lena Ash", file.read_text(encoding="utf-8"))
+        self.assertIn("Follow-up to forgotten person 1", file.read_text(encoding="utf-8"))
 
     def test_draft_only_leaves_the_business_keeping_its_own_records(self):
         file = self.business("path-c")

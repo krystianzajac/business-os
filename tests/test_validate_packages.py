@@ -292,7 +292,9 @@ class VerifyZipControls(base.Fixture):
         self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
         _, self.old = package_release.open_links(self.tmp, self.pkg, repo, COMMIT, package_release.recipe_files(self.tmp, ids))
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids, old=self.old)
-        self.expected = 173 + len(self.added)
+        # every file the manifest lists, the manifest itself and the release files
+        manifest = (self.tmp / self.pkg["path"] / self.pkg["manifest"]).read_text(encoding="utf-8")
+        self.expected = len([line for line in manifest.splitlines() if line.strip()]) + 1 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"

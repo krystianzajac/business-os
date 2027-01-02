@@ -77,6 +77,148 @@
    "unsettled": false
   },
   {
+   "name": "an open question that changes what others may be told: the run froze follow-ups only, and one passes",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "follow_up"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "follow_up",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "passed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
+   "name": "the same run sends to somebody new: it fails like any action its limits do not allow",
+   "track": "gtm-growth",
+   "step": "tactics",
+   "today": "2027-01-02",
+   "frozen": {
+    "may": [
+     "follow_up"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20,
+    "expires": "2027-04-02"
+   },
+   "sheet": {
+    "approved_by": "Sam Okafor",
+    "date": "2027-01-02",
+    "expires": "2027-04-02",
+    "skills": [
+     "copywriting"
+    ],
+    "may": [
+     "send",
+     "follow_up",
+     "spend",
+     "publish"
+    ],
+    "money_cap": {
+     "amount": 30000,
+     "currency": "GBP"
+    },
+    "per_day": 20
+   },
+   "end_date_now": null,
+   "earlier": [],
+   "effects": [
+    {
+     "kind": "send",
+     "what": "mail",
+     "record": "log",
+     "count": 1
+    }
+   ],
+   "checks": [
+    {
+     "rule": "output:shape",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:skill",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:in_time",
+     "outcome": "passed"
+    },
+    {
+     "rule": "effect:allowed",
+     "outcome": "failed"
+    },
+    {
+     "rule": "effect:per_day",
+     "outcome": "passed"
+    }
+   ],
+   "verdict": "failed",
+   "withdrawn": [],
+   "unsettled": false
+  },
+  {
    "name": "the daily maximum lowered during the run",
    "track": "gtm-growth",
    "step": "tactics",

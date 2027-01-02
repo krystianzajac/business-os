@@ -133,7 +133,7 @@ def asset_name(pkg: dict) -> str:
 
 def software_files(root: Path, pkg: dict) -> list[str]:
     base = root / pkg["path"]
-    return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file() and p.suffix in SOFTWARE_SUFFIXES)
+    return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file() and (p.suffix in SOFTWARE_SUFFIXES or not p.suffix and p.read_bytes()[:2] == b"#!"))
 
 
 def recipe_set(root: Path, declared: list[str]) -> tuple[list[str], list[str]]:

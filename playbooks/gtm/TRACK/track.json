@@ -1,9 +1,9 @@
 {
  "motto": "Time kills deals!",
- "format": 4,
+ "format": 5,
  "id": "gtm-growth",
  "name": "Selling",
- "track_version": "4.1.0",
+ "track_version": "5.0.0",
  "audience": {
   "id": "buyer",
   "one": "Buyer",
@@ -137,37 +137,67 @@
    "id": "asked",
    "name": "Asked",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "their reply",
+    "days": 3,
+    "move": "them"
+   }
   },
   {
    "id": "talking",
    "name": "Talking",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "send them the price",
+    "days": 2,
+    "move": "us"
+   }
   },
   {
    "id": "offered",
    "name": "Offer sent",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "their answer to the price",
+    "days": 3,
+    "move": "them"
+   },
+   "sends": {
+    "q": "tactics.pieces",
+    "kinds": [
+     "email",
+     "outreach"
+    ],
+    "quotes": "price.amount"
+   }
   },
   {
    "id": "friendly_yes",
    "name": "Friendly yes",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "send them the invoice",
+    "days": 1,
+    "move": "us"
+   }
   },
   {
    "id": "paid",
    "name": "Money received",
    "counts": true,
-   "open": false
+   "open": false,
+   "needs_proof": true
   },
   {
    "id": "no",
    "name": "No",
    "counts": false,
-   "open": false
+   "open": false,
+   "event": "refusal"
   }
  ],
  "retired_ids": [],
@@ -212,7 +242,8 @@
      "needs": [],
      "paste": "The last five customers with what each bought and why.",
      "good": "Office managers in firms of 10 to 50 with no IT person",
-     "weak": "Anyone who needs IT help"
+     "weak": "Anyone who needs IT help",
+     "fault": "step"
     },
     {
      "id": "buyer.problem",
@@ -232,7 +263,8 @@
      "needs": [],
      "paste": "A few real enquiries, emails or reviews, copied as written.",
      "good": "\"The printer was down all morning and nobody came\"",
-     "weak": "Suboptimal print infrastructure"
+     "weak": "Suboptimal print infrastructure",
+     "fault": "line"
     },
     {
      "id": "buyer.trigger",
@@ -251,7 +283,8 @@
      "needs": [],
      "paste": "The first message a customer sent, or what they said on the first call.",
      "good": "A second printer failure in a month",
-     "weak": "They want to improve"
+     "weak": "They want to improve",
+     "fault": "line"
     },
     {
      "id": "buyer.where",
@@ -270,7 +303,8 @@
      "needs": [],
      "paste": "Groups, directories, marketplaces and places your customers mention.",
      "good": "Local business park newsletter",
-     "weak": "Online"
+     "weak": "Online",
+     "fault": "line"
     },
     {
      "id": "buyer.asks_first",
@@ -289,7 +323,8 @@
      "needs": [],
      "paste": "What customers said when asked how they chose.",
      "good": "The firm's accountant",
-     "weak": "Various people"
+     "weak": "Various people",
+     "fault": "line"
     },
     {
      "id": "buyer.first_hear",
@@ -308,7 +343,8 @@
      "needs": [],
      "paste": "Answers customers gave to: where did you first hear of us?",
      "good": "A neighbouring firm on the same estate",
-     "weak": "Google"
+     "weak": "Google",
+     "fault": "line"
     },
     {
      "id": "buyer.why_not",
@@ -328,7 +364,8 @@
      "needs": [],
      "paste": "Lost quotes, refusals, complaints and bad reviews of the alternatives.",
      "good": "Fear of being tied to a long contract",
-     "weak": "Price"
+     "weak": "Price",
+     "fault": "line"
     },
     {
      "id": "buyer.why_us",
@@ -348,7 +385,8 @@
      "needs": [],
      "paste": "What customers said when they chose you, in their words.",
      "good": "\"You came the same day\"",
-     "weak": "Quality and service"
+     "weak": "Quality and service",
+     "fault": "line"
     },
     {
      "id": "buyer.instead",
@@ -368,7 +406,8 @@
      "needs": [],
      "paste": "What lost quotes chose, and how customers managed before.",
      "good": "Ring a friend who knows computers",
-     "weak": "Competitors"
+     "weak": "Competitors",
+     "fault": "line"
     },
     {
      "id": "buyer.deciders",
@@ -405,7 +444,9 @@
        "name": "What they need to say yes",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "buyer.turn_away",
@@ -424,7 +465,8 @@
      "needs": [],
      "paste": "Two or three jobs or orders that cost more than they earned.",
      "good": "One-off call-outs from homes: long drive, slow to pay",
-     "weak": "Difficult ones"
+     "weak": "Difficult ones",
+     "fault": "line"
     },
     {
      "id": "buyer.worth",
@@ -443,7 +485,8 @@
      "needs": [],
      "paste": "A year of invoices for two or three typical customers and rough costs.",
      "good": "GBP 900 a year",
-     "weak": "Quite a lot"
+     "weak": "Quite a lot",
+     "fault": "line"
     },
     {
      "id": "buyer.approach",
@@ -486,7 +529,9 @@
        "name": "How we know them",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "buyer.places",
@@ -522,7 +567,9 @@
        "name": "Why buyers are there",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "line",
+     "progress": true
     }
    ],
    "rules": [
@@ -535,7 +582,8 @@
       "A",
       "B"
      ],
-     "say": "The profile names ten to approach."
+     "say": "The profile names ten to approach.",
+     "fault": "line"
     },
     {
      "id": "buyer.r2",
@@ -550,7 +598,8 @@
       "A",
       "B"
      ],
-     "say": "Each one to approach has a name, why they fit and how we know them."
+     "say": "Each one to approach has a name, why they fit and how we know them.",
+     "fault": "line"
     },
     {
      "id": "buyer.r3",
@@ -560,7 +609,8 @@
      "paths": [
       "C"
      ],
-     "say": "Three places where buyers already are."
+     "say": "Three places where buyers already are.",
+     "fault": "line"
     },
     {
      "id": "buyer.r6",
@@ -571,7 +621,8 @@
       "A",
       "B"
      ],
-     "say": "Who decides is named."
+     "say": "Who decides is named.",
+     "fault": "line"
     },
     {
      "id": "buyer.r7",
@@ -585,7 +636,8 @@
       "A",
       "B"
      ],
-     "say": "Each person with a say has what they need to say yes."
+     "say": "Each person with a say has what they need to say yes.",
+     "fault": "line"
     },
     {
      "id": "buyer.r4",
@@ -598,7 +650,8 @@
      "paths": [
       "C"
      ],
-     "say": "Each place says why buyers are there."
+     "say": "Each place says why buyers are there.",
+     "fault": "line"
     }
    ]
   },
@@ -621,8 +674,7 @@
    },
    "reopened_by": [
     "refusal",
-    "complaint",
-    "ten_buyers"
+    "complaint"
    ],
    "number": {
     "what": "Share lost at the biggest leak",
@@ -647,7 +699,8 @@
      "needs": [],
      "paste": "Five customers, each with how they found you and what was said.",
      "good": "A neighbour on the estate said we come the same day",
-     "weak": "Word of mouth"
+     "weak": "Word of mouth",
+     "fault": "line"
     },
     {
      "id": "journey.map",
@@ -821,7 +874,8 @@
       {
        "id": "wait_minutes",
        "name": "How long they wait, in minutes",
-       "type": "number"
+       "type": "number",
+       "progress": true
       },
       {
        "id": "wait_for",
@@ -836,9 +890,11 @@
          "id": "themselves",
          "name": "themselves"
         }
-       ]
+       ],
+       "progress": true
       }
-     ]
+     ],
+     "fault": "step"
     },
     {
      "id": "journey.repairs",
@@ -935,7 +991,9 @@
        "name": "Check on",
        "type": "date"
       }
-     ]
+     ],
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "journey.walks",
@@ -985,7 +1043,8 @@
        "name": "What happened",
        "type": "text"
       }
-     ]
+     ],
+     "progress": true
     }
    ],
    "rules": [
@@ -1004,7 +1063,8 @@
       "comes_back",
       "recommends"
      ],
-     "say": "The map has every stage in order, beginning before the website."
+     "say": "The map has every stage in order, beginning before the website.",
+     "fault": "line"
     },
     {
      "id": "journey.r2",
@@ -1018,7 +1078,8 @@
       "answer",
       "validates"
      ],
-     "say": "Every stage has a feeling, a question, a verdict and what validates it."
+     "say": "Every stage has a feeling, a question, a verdict and what validates it.",
+     "fault": "line"
     },
     {
      "id": "journey.r9",
@@ -1033,7 +1094,8 @@
        "weak"
       ]
      },
-     "say": "Each satisfying or weak answer has the words we give the buyer."
+     "say": "Each satisfying or weak answer has the words we give the buyer.",
+     "fault": "line"
     },
     {
      "id": "journey.r10",
@@ -1047,7 +1109,8 @@
        "none"
       ]
      },
-     "say": "Where there is no answer, the words are left empty."
+     "say": "Where there is no answer, the words are left empty.",
+     "fault": "line"
     },
     {
      "id": "journey.r8",
@@ -1063,7 +1126,8 @@
       "q": "journey.repairs",
       "column": "stage"
      },
-     "say": "Each stage where nothing validates it yet has a repair or a reason."
+     "say": "Each stage where nothing validates it yet has a repair or a reason.",
+     "fault": "line"
     },
     {
      "id": "journey.r3",
@@ -1080,7 +1144,8 @@
       "q": "journey.repairs",
       "column": "stage"
      },
-     "say": "Each weak or missing answer has a repair or a reason."
+     "say": "Each weak or missing answer has a repair or a reason.",
+     "fault": "line"
     },
     {
      "id": "journey.r4",
@@ -1091,7 +1156,8 @@
       "decision",
       "what"
      ],
-     "say": "Each repair or reason says what it is."
+     "say": "Each repair or reason says what it is.",
+     "fault": "line"
     },
     {
      "id": "journey.r5",
@@ -1106,7 +1172,8 @@
        "repair"
       ]
      },
-     "say": "Each repair has an owner and a number."
+     "say": "Each repair has an owner and a number.",
+     "fault": "line"
     },
     {
      "id": "journey.r6",
@@ -1118,7 +1185,8 @@
        "yes"
       ]
      },
-     "say": "The biggest leak is marked."
+     "say": "The biggest leak is marked.",
+     "fault": "line"
     }
    ]
   },
@@ -1162,7 +1230,8 @@
      "needs": [],
      "paste": "A quote, invoice or price list you already send.",
      "good": "A fixed monthly visit and same-day printer repair",
-     "weak": "IT solutions"
+     "weak": "IT solutions",
+     "fault": "step"
     },
     {
      "id": "offer.used_by",
@@ -1181,7 +1250,8 @@
      "needs": [],
      "paste": "Names, what each said in their own words, and whether you may quote them.",
      "good": "Priya, a friend, used it in March: yes, quote me",
-     "weak": "Lots of people liked it"
+     "weak": "Lots of people liked it",
+     "fault": "line"
     },
     {
      "id": "offer.risk",
@@ -1202,7 +1272,8 @@
      ],
      "paste": "Your refund, cancellation and guarantee terms as you state them today.",
      "good": "Cancel with 30 days' notice",
-     "weak": "We are reliable"
+     "weak": "We are reliable",
+     "fault": "line"
     },
     {
      "id": "offer.message",
@@ -1223,7 +1294,8 @@
      ],
      "paste": "Phrases customers used when praising or complaining.",
      "good": "Printer down? Someone is there today",
-     "weak": "Excellence in every interaction"
+     "weak": "Excellence in every interaction",
+     "fault": "line"
     },
     {
      "id": "offer.next_step",
@@ -1242,7 +1314,8 @@
      "needs": [],
      "paste": "How customers order or book today.",
      "good": "Book a first visit",
-     "weak": "Get in touch or browse or subscribe"
+     "weak": "Get in touch or browse or subscribe",
+     "fault": "line"
     },
     {
      "id": "offer.proof",
@@ -1295,7 +1368,8 @@
        "name": "Date",
        "type": "date"
       }
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "offer.score",
@@ -1349,7 +1423,8 @@
        "type": "text",
        "row_of": "offer.proof"
       }
-     ]
+     ],
+     "fault": "step"
     },
     {
      "id": "offer.ladder",
@@ -1405,14 +1480,27 @@
      "kind": "at_least",
      "q": "offer.proof",
      "n": 1,
-     "say": "There is at least one proof."
+     "say": "There is at least one proof.",
+     "fault": "line"
     },
     {
      "id": "offer.r2",
      "kind": "at_least",
      "q": "offer.claims",
      "n": 1,
-     "say": "There is at least one claim to use on pages, ads and messages."
+     "say": "There is at least one claim to use on pages, ads and messages.",
+     "fault": "step"
+    },
+    {
+     "id": "offer.r3",
+     "kind": "filled",
+     "q": "offer.claims",
+     "columns": [
+      "claim",
+      "proof"
+     ],
+     "say": "Each claim names its proof.",
+     "fault": "line"
     }
    ]
   },
@@ -1458,7 +1546,8 @@
      "needs": [],
      "paste": "Your price list or the last three quotes.",
      "good": "GBP 180 a month",
-     "weak": "It depends"
+     "weak": "It depends",
+     "fault": "step"
     },
     {
      "id": "price.pay",
@@ -1495,7 +1584,8 @@
        "id": "deposit",
        "name": "deposit"
       }
-     ]
+     ],
+     "fault": "step"
     },
     {
      "id": "price.terms",
@@ -1514,7 +1604,8 @@
      "needs": [],
      "paste": "Your terms as written or as you say them.",
      "good": "30 days' notice, unused months refunded",
-     "weak": "Usual terms"
+     "weak": "Usual terms",
+     "fault": "step"
     },
     {
      "id": "price.cost",
@@ -1533,7 +1624,8 @@
      "needs": [],
      "paste": "Materials, hours and fees for one typical order.",
      "good": "GBP 70 a month",
-     "weak": "Not much"
+     "weak": "Not much",
+     "fault": "line"
     },
     {
      "id": "price.compare",
@@ -1552,7 +1644,8 @@
      "needs": [],
      "paste": "Rival quotes or price pages a customer showed you.",
      "good": "Rival monthly visit GBP 210, seen 2 January",
-     "weak": "Others are dearer"
+     "weak": "Others are dearer",
+     "fault": "line"
     }
    ],
    "rules": [
@@ -1560,13 +1653,15 @@
      "id": "price.r1",
      "kind": "present",
      "q": "price.amount",
-     "say": "A price is present."
+     "say": "A price is present.",
+     "fault": "step"
     },
     {
      "id": "price.r2",
      "kind": "present",
      "q": "price.pay",
-     "say": "A way to pay is present."
+     "say": "A way to pay is present.",
+     "fault": "step"
     }
    ]
   },
@@ -1586,9 +1681,7 @@
      "playbooks/gtm/FORMS/GTM_STRATEGY_QUESTIONS.md#Questions"
     ]
    },
-   "reopened_by": [
-    "sheet_expires_7d"
-   ],
+   "reopened_by": [],
    "number": {
     "what": "Cost of each paid order by channel",
     "rule": "A channel that spent its share and brought no order stops."
@@ -1612,7 +1705,8 @@
      "paste": "The figure you would be content to lose.",
      "good": "GBP 300",
      "weak": "Whatever works",
-     "waivable": false
+     "waivable": false,
+     "fault": "step"
     },
     {
      "id": "strategy.end_date",
@@ -1632,7 +1726,8 @@
      "paste": "A date.",
      "good": "2027-02-28",
      "weak": "When it stops working",
-     "waivable": false
+     "waivable": false,
+     "fault": "step"
     },
     {
      "id": "strategy.capacity",
@@ -1654,7 +1749,8 @@
      "weak": "As many as come",
      "limits": {
       "min": 0
-     }
+     },
+     "fault": "line"
     },
     {
      "id": "strategy.never",
@@ -1673,7 +1769,8 @@
      "needs": [],
      "paste": "Anything you have turned down before.",
      "good": "No cold calls, no discounts",
-     "weak": "Nothing"
+     "weak": "Nothing",
+     "fault": "step"
     },
     {
      "id": "strategy.clocks",
@@ -1728,7 +1825,8 @@
        "name": "Minutes, where it is a time",
        "type": "number"
       }
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "strategy.max_per_order",
@@ -1749,7 +1847,8 @@
      ],
      "paste": "Nothing to paste: worked out from what a customer earns.",
      "good": "GBP 200",
-     "weak": "Depends"
+     "weak": "Depends",
+     "fault": "step"
     },
     {
      "id": "strategy.channels",
@@ -1793,7 +1892,8 @@
        "name": "Change or stop rule",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "step"
     }
    ],
    "rules": [
@@ -1802,21 +1902,24 @@
      "kind": "present",
      "q": "strategy.money_cap",
      "waivable": false,
-     "say": "A total cap is present."
+     "say": "A total cap is present.",
+     "fault": "step"
     },
     {
      "id": "strategy.r2",
      "kind": "present",
      "q": "strategy.end_date",
      "waivable": false,
-     "say": "An end date is present."
+     "say": "An end date is present.",
+     "fault": "step"
     },
     {
      "id": "strategy.r3",
      "kind": "at_least",
      "q": "strategy.channels",
      "n": 1,
-     "say": "At least one channel is chosen."
+     "say": "At least one channel is chosen.",
+     "fault": "step"
     },
     {
      "id": "strategy.r4",
@@ -1828,7 +1931,8 @@
       "number",
       "stop"
      ],
-     "say": "Each channel has a cap, a number and a stop rule."
+     "say": "Each channel has a cap, a number and a stop rule.",
+     "fault": "line"
     },
     {
      "id": "strategy.r5",
@@ -1837,7 +1941,8 @@
      "column": "cap",
      "max_q": "strategy.money_cap",
      "waivable": false,
-     "say": "The channel caps together are not over the total cap."
+     "say": "The channel caps together are not over the total cap.",
+     "fault": "step"
     },
     {
      "id": "strategy.r7",
@@ -1850,7 +1955,8 @@
       "way_to_pay",
       "next_step"
      ],
-     "say": "Each clock is set: first answer, offer, way to pay, next step."
+     "say": "Each clock is set: first answer, offer, way to pay, next step.",
+     "fault": "line"
     },
     {
      "id": "strategy.r8",
@@ -1859,13 +1965,15 @@
      "columns": [
       "within"
      ],
-     "say": "Each clock says within what."
+     "say": "Each clock says within what.",
+     "fault": "line"
     },
     {
      "id": "strategy.r6",
      "kind": "present",
      "q": "strategy.max_per_order",
-     "say": "The most paid to win one order is set."
+     "say": "The most paid to win one order is set.",
+     "fault": "step"
     }
    ]
   },
@@ -1979,9 +2087,11 @@
       {
        "id": "next_step",
        "name": "Next step it asks for, and by when",
-       "type": "text"
+       "type": "text",
+       "progress": true
       }
-     ]
+     ],
+     "fault": "step"
     }
    ],
    "rules": [
@@ -1990,7 +2100,8 @@
      "kind": "at_least",
      "q": "tactics.pieces",
      "n": 1,
-     "say": "There is at least one ad, email, page or message."
+     "say": "There is at least one ad, email, page or message.",
+     "fault": "step"
     },
     {
      "id": "tactics.r2",
@@ -2006,7 +2117,8 @@
       "text",
       "next_step"
      ],
-     "say": "Every piece names its buyer, question and claim and has its text."
+     "say": "Every piece names its buyer, question and claim and has its text.",
+     "fault": "line"
     },
     {
      "id": "tactics.r3",
@@ -2016,7 +2128,8 @@
      "to": {
       "q": "@audience"
      },
-     "say": "Each piece is written to this buyer."
+     "say": "Each piece is written to this buyer.",
+     "fault": "line"
     },
     {
      "id": "tactics.r4",
@@ -2027,7 +2140,9 @@
       "q": "journey.map",
       "column": "id"
      },
-     "say": "Each piece answers a question on the journey map."
+     "say": "Each piece answers a question on the journey map.",
+     "fault": "line",
+     "reads": "all"
     },
     {
      "id": "tactics.r5",
@@ -2038,7 +2153,8 @@
       "q": "offer.claims",
       "column": "id"
      },
-     "say": "Each piece uses a claim from the offer."
+     "say": "Each piece uses a claim from the offer.",
+     "fault": "line"
     },
     {
      "id": "tactics.r6",
@@ -2049,7 +2165,8 @@
       "q": "strategy.channels",
       "column": "id"
      },
-     "say": "Each piece runs in a channel of the strategy."
+     "say": "Each piece runs in a channel of the strategy.",
+     "fault": "line"
     }
    ]
   },
@@ -2098,7 +2215,9 @@
      "needs": [],
      "paste": "A date.",
      "good": "2027-01-08",
-     "weak": "Recently"
+     "weak": "Recently",
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "scoreboard.rows",
@@ -2157,7 +2276,9 @@
        "name": "Next week",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "line",
+     "progress": true
     }
    ],
    "rules": [
@@ -2175,7 +2296,8 @@
        "yes"
       ]
      },
-     "say": "Every open deal has a next step and a date."
+     "say": "Every open deal has a next step and a date.",
+     "fault": "line"
     },
     {
      "id": "scoreboard.r9",
@@ -2192,14 +2314,16 @@
        "yes"
       ]
      },
-     "say": "Money received says where it was seen, with the reference and the day."
+     "say": "Money received says where it was seen, with the reference and the day.",
+     "fault": "step"
     },
     {
      "id": "scoreboard.r1",
      "kind": "not_older",
      "q": "scoreboard.week",
      "days": 10,
-     "say": "The numbers are no more than ten days old."
+     "say": "The numbers are no more than ten days old.",
+     "fault": "line"
     },
     {
      "id": "scoreboard.r2",
@@ -2214,7 +2338,8 @@
       "spent",
       "next"
      ],
-     "say": "Every channel row has all five numbers and what happens next."
+     "say": "Every channel row has all five numbers and what happens next.",
+     "fault": "line"
     },
     {
      "id": "scoreboard.r3",
@@ -2225,7 +2350,8 @@
       "q": "strategy.channels",
       "column": "id"
      },
-     "say": "Each row is a channel of the strategy."
+     "say": "Each row is a channel of the strategy.",
+     "fault": "line"
     },
     {
      "id": "scoreboard.r4",
@@ -2234,9 +2360,13 @@
      "column": "spent",
      "max_q": "strategy.money_cap",
      "waivable": false,
-     "say": "Money spent is not over the total cap."
+     "say": "Money spent is not over the total cap.",
+     "fault": "step",
+     "reads": "all"
     }
    ]
   }
- ]
+ ],
+ "one": "deal",
+ "many": "deals"
 }

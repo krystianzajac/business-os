@@ -1,90 +1,1003 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "record",
- "type": "object",
- "properties": {
-  "id": {
-   "type": "string"
-  },
-  "who": {
-   "type": "string",
-   "maxLength": 1000
-  },
-  "amount": {
-   "type": [
-    "integer",
-    "null"
-   ]
-  },
-  "currency": {
-   "type": [
-    "string",
-    "null"
-   ]
-  },
-  "stage": {
-   "type": "string"
-  },
-  "since": {
-   "type": "string"
-  },
-  "next_move": {
-   "type": "string",
-   "enum": [
-    "us",
-    "them"
-   ]
-  },
-  "next_step": {
-   "type": "string",
-   "maxLength": 1000
-  },
-  "next_step_by": {
-   "type": [
-    "string",
-    "null"
-   ]
-  },
-  "proof": {
+ "anyOf": [
+  {
    "type": "object",
    "properties": {
-    "seen_in": {
+    "id": {
+     "type": "string"
+    },
+    "who": {
      "type": "string",
-     "enum": [
-      "bank",
-      "payment_provider",
-      "accounts"
+     "maxLength": 1000
+    },
+    "amount": {
+     "type": [
+      "integer",
+      "null"
      ]
     },
-    "reference": {
-     "type": "string",
-     "maxLength": 200
+    "currency": {
+     "type": [
+      "string",
+      "null"
+     ]
     },
-    "day": {
+    "stage": {
      "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "next_move": {
+     "type": "string",
+     "enum": [
+      "us",
+      "them"
+     ]
+    },
+    "next_step": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "next_step_by": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "proof": {
+     "type": "object",
+     "properties": {
+      "seen_in": {
+       "type": "string",
+       "enum": [
+        "bank",
+        "payment_provider",
+        "accounts",
+        "document"
+       ]
+      },
+      "reference": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seen_in",
+      "reference",
+      "day"
+     ],
+     "additionalProperties": false
+    },
+    "row": {
+     "type": "string"
+    },
+    "withdrawn": {
+     "type": "boolean"
+    },
+    "versions": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 100,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "at": {
+          "type": "string"
+         },
+         "why": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "value": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "who": {
+            "type": "string",
+            "maxLength": 1000
+           },
+           "amount": {
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "currency": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "stage": {
+            "type": "string"
+           },
+           "since": {
+            "type": "string"
+           },
+           "next_move": {
+            "type": "string",
+            "enum": [
+             "us",
+             "them"
+            ]
+           },
+           "next_step": {
+            "type": "string",
+            "maxLength": 1000
+           },
+           "next_step_by": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "proof": {
+            "type": "object",
+            "properties": {
+             "seen_in": {
+              "type": "string",
+              "enum": [
+               "bank",
+               "payment_provider",
+               "accounts",
+               "document"
+              ]
+             },
+             "reference": {
+              "type": "string",
+              "maxLength": 200
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "seen_in",
+             "reference",
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "row": {
+            "type": "string"
+           },
+           "withdrawn": {
+            "type": "boolean"
+           },
+           "sent": {
+            "type": "object",
+            "properties": {
+             "message": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 200
+             },
+             "quoted": {
+              "type": [
+               "object",
+               "null"
+              ],
+              "properties": {
+               "amount": {
+                "type": "integer"
+               },
+               "currency": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "amount",
+               "currency"
+              ],
+              "additionalProperties": false
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "message",
+             "quoted",
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "says": {
+            "type": "object",
+            "properties": {
+             "stage": {
+              "type": "string"
+             },
+             "by": {
+              "type": "string",
+              "maxLength": 1000
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "stage",
+             "by",
+             "day"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "id",
+           "who",
+           "amount",
+           "currency",
+           "stage",
+           "since",
+           "next_move",
+           "next_step",
+           "next_step_by"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "by",
+         "at",
+         "why",
+         "value"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "at": {
+          "type": "string"
+         },
+         "value": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "amount": {
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "currency": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "stage": {
+            "type": "string"
+           },
+           "since": {
+            "type": "string"
+           },
+           "next_move": {
+            "type": "string",
+            "enum": [
+             "us",
+             "them"
+            ]
+           },
+           "next_step_by": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "row": {
+            "type": "string"
+           },
+           "withdrawn": {
+            "type": "boolean"
+           },
+           "proof": {
+            "type": "object",
+            "properties": {
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "sent": {
+            "type": "object",
+            "properties": {
+             "message": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 200
+             },
+             "quoted": {
+              "type": [
+               "object",
+               "null"
+              ],
+              "properties": {
+               "amount": {
+                "type": "integer"
+               },
+               "currency": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "amount",
+               "currency"
+              ],
+              "additionalProperties": false
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "message",
+             "quoted",
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "says": {
+            "type": "object",
+            "properties": {
+             "stage": {
+              "type": "string"
+             },
+             "by": {
+              "type": "string",
+              "maxLength": 1000
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "stage",
+             "by",
+             "day"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "id",
+           "amount",
+           "currency",
+           "stage",
+           "since",
+           "next_move",
+           "next_step_by"
+          ],
+          "additionalProperties": false
+         },
+         "erased": {
+          "type": "object",
+          "properties": {
+           "by": {
+            "type": "string",
+            "maxLength": 1000
+           },
+           "at": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "by",
+           "at"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "by",
+         "at",
+         "value",
+         "erased"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    },
+    "sent": {
+     "type": "object",
+     "properties": {
+      "message": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 200
+      },
+      "quoted": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "amount": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "amount",
+        "currency"
+       ],
+       "additionalProperties": false
+      },
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "message",
+      "quoted",
+      "day"
+     ],
+     "additionalProperties": false
+    },
+    "says": {
+     "type": "object",
+     "properties": {
+      "stage": {
+       "type": "string"
+      },
+      "by": {
+       "type": "string",
+       "maxLength": 1000
+      },
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "stage",
+      "by",
+      "day"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
-    "seen_in",
-    "reference",
-    "day"
+    "id",
+    "who",
+    "amount",
+    "currency",
+    "stage",
+    "since",
+    "next_move",
+    "next_step",
+    "next_step_by"
    ],
    "additionalProperties": false
   },
-  "row": {
-   "type": "string"
+  {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "amount": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "currency": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "stage": {
+     "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "next_move": {
+     "type": "string",
+     "enum": [
+      "us",
+      "them"
+     ]
+    },
+    "next_step_by": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "row": {
+     "type": "string"
+    },
+    "withdrawn": {
+     "type": "boolean"
+    },
+    "proof": {
+     "type": "object",
+     "properties": {
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "day"
+     ],
+     "additionalProperties": false
+    },
+    "versions": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 100,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "at": {
+          "type": "string"
+         },
+         "why": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "value": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "who": {
+            "type": "string",
+            "maxLength": 1000
+           },
+           "amount": {
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "currency": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "stage": {
+            "type": "string"
+           },
+           "since": {
+            "type": "string"
+           },
+           "next_move": {
+            "type": "string",
+            "enum": [
+             "us",
+             "them"
+            ]
+           },
+           "next_step": {
+            "type": "string",
+            "maxLength": 1000
+           },
+           "next_step_by": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "proof": {
+            "type": "object",
+            "properties": {
+             "seen_in": {
+              "type": "string",
+              "enum": [
+               "bank",
+               "payment_provider",
+               "accounts",
+               "document"
+              ]
+             },
+             "reference": {
+              "type": "string",
+              "maxLength": 200
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "seen_in",
+             "reference",
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "row": {
+            "type": "string"
+           },
+           "withdrawn": {
+            "type": "boolean"
+           },
+           "sent": {
+            "type": "object",
+            "properties": {
+             "message": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 200
+             },
+             "quoted": {
+              "type": [
+               "object",
+               "null"
+              ],
+              "properties": {
+               "amount": {
+                "type": "integer"
+               },
+               "currency": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "amount",
+               "currency"
+              ],
+              "additionalProperties": false
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "message",
+             "quoted",
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "says": {
+            "type": "object",
+            "properties": {
+             "stage": {
+              "type": "string"
+             },
+             "by": {
+              "type": "string",
+              "maxLength": 1000
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "stage",
+             "by",
+             "day"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "id",
+           "who",
+           "amount",
+           "currency",
+           "stage",
+           "since",
+           "next_move",
+           "next_step",
+           "next_step_by"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "by",
+         "at",
+         "why",
+         "value"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "by": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "at": {
+          "type": "string"
+         },
+         "value": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "amount": {
+            "type": [
+             "integer",
+             "null"
+            ]
+           },
+           "currency": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "stage": {
+            "type": "string"
+           },
+           "since": {
+            "type": "string"
+           },
+           "next_move": {
+            "type": "string",
+            "enum": [
+             "us",
+             "them"
+            ]
+           },
+           "next_step_by": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "row": {
+            "type": "string"
+           },
+           "withdrawn": {
+            "type": "boolean"
+           },
+           "proof": {
+            "type": "object",
+            "properties": {
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "sent": {
+            "type": "object",
+            "properties": {
+             "message": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 200
+             },
+             "quoted": {
+              "type": [
+               "object",
+               "null"
+              ],
+              "properties": {
+               "amount": {
+                "type": "integer"
+               },
+               "currency": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "amount",
+               "currency"
+              ],
+              "additionalProperties": false
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "message",
+             "quoted",
+             "day"
+            ],
+            "additionalProperties": false
+           },
+           "says": {
+            "type": "object",
+            "properties": {
+             "stage": {
+              "type": "string"
+             },
+             "by": {
+              "type": "string",
+              "maxLength": 1000
+             },
+             "day": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "stage",
+             "by",
+             "day"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "id",
+           "amount",
+           "currency",
+           "stage",
+           "since",
+           "next_move",
+           "next_step_by"
+          ],
+          "additionalProperties": false
+         },
+         "erased": {
+          "type": "object",
+          "properties": {
+           "by": {
+            "type": "string",
+            "maxLength": 1000
+           },
+           "at": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "by",
+           "at"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "by",
+         "at",
+         "value",
+         "erased"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    },
+    "erased": {
+     "type": "object",
+     "properties": {
+      "by": {
+       "type": "string",
+       "maxLength": 1000
+      },
+      "at": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "by",
+      "at"
+     ],
+     "additionalProperties": false
+    },
+    "sent": {
+     "type": "object",
+     "properties": {
+      "message": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 200
+      },
+      "quoted": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "amount": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "amount",
+        "currency"
+       ],
+       "additionalProperties": false
+      },
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "message",
+      "quoted",
+      "day"
+     ],
+     "additionalProperties": false
+    },
+    "says": {
+     "type": "object",
+     "properties": {
+      "stage": {
+       "type": "string"
+      },
+      "by": {
+       "type": "string",
+       "maxLength": 1000
+      },
+      "day": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "stage",
+      "by",
+      "day"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "id",
+    "amount",
+    "currency",
+    "stage",
+    "since",
+    "next_move",
+    "next_step_by",
+    "erased"
+   ],
+   "additionalProperties": false
   }
- },
- "required": [
-  "id",
-  "who",
-  "amount",
-  "currency",
-  "stage",
-  "since",
-  "next_move",
-  "next_step",
-  "next_step_by"
- ],
- "additionalProperties": false
+ ]
 }

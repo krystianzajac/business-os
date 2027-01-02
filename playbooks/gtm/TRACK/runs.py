@@ -207,7 +207,7 @@ def build_pack(track, data, audience, step, today):
     if refused:
         # the owner said no: not to be proposed again
         pack["declined"] = refused
-    waiting = [{k: p[k] for k in ("id", "q", "line", "field", "value", "by", "when")} for p in t.waiting_for_owner(data, audience)
+    waiting = [{k: p[k] for k in ("id", "q", "line", "field", "value", "by", "when", "out_of_date") if k in p} for p in t.waiting_for_owner(data, audience)
                if known[p["q"]]["step"] == step["id"]]
     if waiting:
         # not in force: nothing counts or goes out on these

@@ -292,6 +292,8 @@ class Rules(Case):
                     said = [x["say"] for x in track.notices(made, data, [buyer], day)]
                     for words in vector["notices"]:
                         self.assertIn(words, said)
+                if "out_of_date" in vector:
+                    self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", []) if p.get("out_of_date")], vector["out_of_date"])
                 if "proposals" in vector:
                     self.assertEqual([[p["q"], p["line"], p["field"]] for p in data.get("proposals", [])], vector["proposals"])
                 if "needs_open" in vector:

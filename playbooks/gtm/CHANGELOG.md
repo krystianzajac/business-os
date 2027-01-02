@@ -13,6 +13,7 @@ Nothing changes for the playbook's rules, and an answers file of 6.2.0 opens as 
 - Your yes to a waiting line, or to its step, lasts. It asks again only when the same value changes again; a line 6.2.0 marked asks again at any later replaced value.
 - A yes to a proposal releases a waiting line only when it changes what carries the old value.
 - Somebody added before their kind of person was approved now counts once you approve that kind.
+- Only `reject` says no to a proposal. An unchanged save leaves it waiting; one written over is shown as out of date.
 - A business-wide answer changed from one audience holds only the lines that carry the old value, in every audience.
 - A line somebody writes in loses its "confirmed"; the approval of its kind of person stays.
 - You are told when channel caps are over the total only with a line that is left out.

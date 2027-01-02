@@ -645,12 +645,12 @@ class OneFault(Case):
         self.assertIn("Said no, do not propose again:", out)
         self.assertIn("GBP 900,000.00 (from not named; no by %s: too high)" % OWNER, out)
 
-    def test_the_owner_types_the_value_in_force_again_and_that_is_a_no(self):
+    def test_the_owner_saves_the_value_in_force_unchanged_and_the_proposal_waits(self):
         file = self.business("raise")
         self.agent(file, "round.target", self.gbp(900000))
         self.answer(file, "round.target", self.gbp(420000))
-        self.assertEqual(self.waiting(file), [])
-        self.assertIn("Said no, do not propose again:", self.ok("status", file))
+        self.assertEqual(self.waiting(file), [("round.target", None, None)])
+        self.assertNotIn("Said no, do not propose again:", self.ok("status", file))
 
     def test_confirm_takes_only_what_was_shown(self):
         self.reads_first = False
@@ -757,7 +757,8 @@ class OneFault(Case):
         rows = self.table(file, "story.facts")
         changed = [dict(rows[0], cells=dict(rows[0]["cells"], value="a bigger figure"))] + rows[1:]
         self.agent(file, "story.facts", changed)
-        self.assertIn("Turned down: ", self.answer(file, "story.facts", rows))
+        self.assertNotIn("Turned down: ", self.answer(file, "story.facts", rows))
+        self.ok("reject", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
         self.agent(file, "investors.if_no", "Ask two more.")
         self.agent(file, "investors.if_no", "Close smaller.", "another")
         out = self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
@@ -949,16 +950,12 @@ class OneFault(Case):
             del data["declined"][-1]["guess"]
             file.write_text(json.dumps(data), encoding="utf-8")
 
-        def typed_again():
-            self.agent(file, "round.target", self.gbp(900000))
-            self.answer(file, "round.target", self.held(file, "round.target")["value"])
-
         def competing():
             self.agent(file, "investors.if_no", "Ask two more.")
             self.agent(file, "investors.if_no", "Close smaller.", "another")
             self.ok("confirm", first(), file, "--by", OWNER)
 
-        for kind in (value, line, field, evidence, typed_again, competing):
+        for kind in (value, line, field, evidence, competing):
             with self.subTest(kind.__name__):
                 shutil.rmtree(file.parent)
                 shutil.copytree(pristine, file.parent)

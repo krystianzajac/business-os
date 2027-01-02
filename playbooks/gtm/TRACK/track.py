@@ -527,7 +527,7 @@ def view(data, audience, track=None, proposed=False):
     same objects, not copies. With proposed, a copy that shows what waits for the owner as if taken."""
     pending = sorted({p["q"] for p in waiting_for_owner(data, audience)})
     if proposed and pending:
-        data = preview(data, track)
+        data = preview(dict(data, proposals=[p for p in data["proposals"] if not p.get("out_of_date")]), track)
     own = data["audiences"][audience]
     merged = {k: dict(data.get(k, {}), **own.get(k, {})) for k in ("answers", "confirmations", "confirmed_once", "reopened", "waived")}
     merged["answers"]["@audience"] = {"value": audience}
@@ -1137,7 +1137,6 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
     if name == NOT_NAMED and role == "agent" and "agent" not in q["who"]:
         raise Refused(say_who(data, q))
     check_answer(track, data, q, new)
-    typed = value
     if q["type"] == "table":
         value = new["value"] = arranged(track, qid, value)
     if kind:
@@ -1149,29 +1148,30 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         return p["audience"] == where and p["q"] == qid
 
     if role == "owner":
-        # the value in force, typed again while something else waits for it, is a no to what waits. Another order is not that
-        again = old and value_hash(old) == value_hash(dict(new, value=typed))
+        # saving a form is not a no to anything: only reject says no
         keep(q, box, old, new, today)
-        if again:
-            for p in [p for p in waiting if same_place(p)]:
-                decline(data, p, name, "what is there was kept", today)
-                waiting.remove(p)
-            return
-        # what the owner changed, or what is now in force as proposed, waits no longer
         now = {r["id"]: r["cells"] for r in value} if q["type"] == "table" else {}
         was = {i: r["cells"] for i, r in before.items()}
 
-        def settled(p):
-            if p["line"] is None:
-                return not old or content(q, old["value"]) != content(q, value) or p["value"] == value
+        def judged(p):
+            """Whether the owner's words already hold what is proposed, and whether what it was proposed on changed."""
             line, field = p["line"], p["field"]
+            if line is None:
+                return p["value"] == value, not old or content(q, old["value"]) != content(q, value)
             if field == EVIDENCE:
-                return was.get(line) != now.get(line)
+                return False, was.get(line) != now.get(line)
             if field is None:
-                return was.get(line) != now.get(line) or now.get(line) == p["value"]
-            return was.get(line, {}).get(field) != now.get(line, {}).get(field) or now.get(line, {}).get(field) == p["value"]
+                return now.get(line) == p["value"], was.get(line) != now.get(line)
+            # a change to a cell of a line that has since gone has nothing left to change
+            gone = line in was and line not in now
+            return gone or now.get(line, {}).get(field) == p["value"], was.get(line, {}).get(field) != now.get(line, {}).get(field)
 
-        waiting[:] = [p for p in waiting if not (same_place(p) and settled(p))]
+        for p in [p for p in waiting if same_place(p)]:
+            done, changed = judged(p)
+            if done or changed and p["field"] == EVIDENCE:
+                waiting.remove(p)
+            elif changed:
+                p["out_of_date"] = True
         return
     if q.get("progress") and not kind:
         keep(q, box, old, new, today)
@@ -1384,7 +1384,7 @@ def approved_part(q, row):
 def do_answer(track, data, audience, given, name, role, today):
     """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish.
     What the owner changes in their own name counts at once where the rules pass; returns what changed and what it affects."""
-    before, held = snapshot(data, audience), list(data.get("declined", []))
+    before = snapshot(data, audience)
     for qid, item in given.items():
         item = dict(item)
         item["evidence"] = item.get("evidence") or [{"kind": role + "_words", "source": item.get("source") or "said by " + name,
@@ -1396,7 +1396,7 @@ def do_answer(track, data, audience, given, name, role, today):
         after, known = view(data, audience)["answers"], questions(track)
         new = [words for qid in given if qid in before for words in filled(known[qid], before[qid]["value"], after[qid]["value"])]
         said = ["Added: %s." % "; ".join(new)] if new else []
-    return said + turned_down(track, data, held)
+    return said
 
 
 def snapshot(data, audience):
@@ -1670,6 +1670,9 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
         if not is_owner(data, name):
             raise Refused("only %s confirms a step" % data["owner"])
     items = named(track, data, audience, what, seen)
+    if not one:
+        # what has since been written over is taken only by its own number
+        items = [p for p in items if not p.get("out_of_date")]
     if one:
         qid, row_id = items[0]["q"], items[0]["line"] or ""
     else:

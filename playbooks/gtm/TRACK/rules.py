@@ -326,7 +326,7 @@ def round_line(block, answers, records):
         allowed = signed <= most["value"]["amount"] and documents["value"] in block["documents"]["allow_over"]
     return {"target": money(goal), "signed": money(signed), "received": money(at(block["received"])), "open": money(max(0, goal - signed)),
             "yes_in_words": money(at(block["words"])), "oversubscribed_by": money(over), "oversubscription_allowed": allowed,
-            "not_on_the_list": [{"id": row["id"], "who": row.get("who", "")} for row in held if row.get("row") not in listed and row.get("stage") not in block["gone"]],
+            "not_on_the_list": [{"id": row["id"], "who": row.get("who", "")} for row in held if row.get("row") not in listed and row.get("stage") not in block["gone"] and row.get("who") != "erased"],
             "other_currencies": sorted({row["amount"]["currency"] for row in held if filled(row, "amount")} - {currency})}
 
 

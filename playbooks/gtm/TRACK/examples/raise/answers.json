@@ -258,7 +258,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-2158e65d",
+   "source": "run 20270102T110055Z-3238993a",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -296,7 +296,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-2158e65d",
+   "source": "run 20270102T110055Z-3238993a",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -375,7 +375,7 @@
      "added": {
       "by": "example agent",
       "role": "agent",
-      "approved": true
+      "approved": false
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -398,7 +398,7 @@
      "added": {
       "by": "example agent",
       "role": "agent",
-      "approved": true
+      "approved": false
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -421,7 +421,7 @@
      "added": {
       "by": "example agent",
       "role": "agent",
-      "approved": true
+      "approved": false
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -444,7 +444,7 @@
      "added": {
       "by": "example agent",
       "role": "agent",
-      "approved": true
+      "approved": false
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -464,7 +464,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-5108119b",
+   "source": "run 20270102T110055Z-df93a886",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -575,7 +575,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-2077c20e",
+   "source": "run 20270102T110055Z-7a63c2b6",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -635,7 +635,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-01444130",
+   "source": "run 20270102T110055Z-14d981e5",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -721,7 +721,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-ac886747",
+   "source": "run 20270102T110055Z-a2646152",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -771,7 +771,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T070850Z-ae1284e2",
+   "source": "run 20270102T110055Z-8e852298",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -921,7 +921,6 @@
      "next_step_by": "2027-02-12"
     },
     {
-     "row": "i1",
      "id": "d2",
      "who": "Ines Marr",
      "amount": 8000000,
@@ -930,10 +929,10 @@
      "since": "2027-01-04",
      "next_move": "us",
      "next_step": "send her the consent and signature pages",
-     "next_step_by": "2027-01-05"
+     "next_step_by": "2027-01-05",
+     "row": "i1"
     },
     {
-     "row": "i2",
      "id": "d3",
      "who": "Cobb Lane Angels",
      "amount": 15000000,
@@ -942,10 +941,10 @@
      "since": "2027-01-04",
      "next_move": "them",
      "next_step": "their members' meeting",
-     "next_step_by": "2027-01-08"
+     "next_step_by": "2027-01-08",
+     "row": "i2"
     },
     {
-     "row": "i3",
      "id": "d4",
      "who": "Oren Pike",
      "amount": 5000000,
@@ -954,10 +953,10 @@
      "since": "2027-01-04",
      "next_move": "them",
      "next_step": "his answer",
-     "next_step_by": "2027-01-08"
+     "next_step_by": "2027-01-08",
+     "row": "i3"
     },
     {
-     "row": "i4",
      "id": "d5",
      "who": "Quill Street Fund",
      "amount": null,
@@ -966,7 +965,8 @@
      "since": "2027-01-04",
      "next_move": "us",
      "next_step": "ask Cobb Lane for an introduction",
-     "next_step_by": "2027-01-06"
+     "next_step_by": "2027-01-06",
+     "row": "i4"
     }
    ],
    "answers": {},

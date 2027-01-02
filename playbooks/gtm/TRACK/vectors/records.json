@@ -458,5 +458,416 @@
     "says": null
    }
   ]
+ },
+ "forgotten": {
+  "how": "On the Raise example, after each named person is erased: commands one after another, by OWNER or an agent. refused is a word of the refusal; otherwise the record's stage and amount afterwards.",
+  "erase": [
+   "Tobias Fenn",
+   "Oren Pike"
+  ],
+  "cases": [
+   {
+    "name": "an agent does not touch the deal",
+    "record": "d1",
+    "args": [
+     "--stage",
+     "received",
+     "--by",
+     "helper"
+    ],
+    "refused": "only",
+    "stage": "signed",
+    "amount": 6000000
+   },
+   {
+    "name": "nothing is written about the person again",
+    "record": "d1",
+    "args": [
+     "--next",
+     "ring them",
+     "--by",
+     "OWNER"
+    ],
+    "refused": "only its stage, amount and day",
+    "stage": "signed",
+    "amount": 6000000
+   },
+   {
+    "name": "no proof in words",
+    "record": "d1",
+    "args": [
+     "--proof",
+     "bank",
+     "line 1",
+     "--by",
+     "OWNER"
+    ],
+    "refused": "with more than its day",
+    "stage": "signed",
+    "amount": 6000000
+   },
+   {
+    "name": "signed becomes received on the owner's word",
+    "record": "d1",
+    "args": [
+     "--stage",
+     "received",
+     "--by",
+     "OWNER"
+    ],
+    "stage": "received",
+    "amount": 6000000
+   },
+   {
+    "name": "the owner changes the amount",
+    "record": "d1",
+    "args": [
+     "--amount",
+     "GBP 55000",
+     "--by",
+     "OWNER"
+    ],
+    "stage": "received",
+    "amount": 5500000
+   },
+   {
+    "name": "the owner corrects the proof day",
+    "record": "d1",
+    "args": [
+     "--proof",
+     "2027-01-06",
+     "--by",
+     "OWNER"
+    ],
+    "stage": "received",
+    "amount": 5500000,
+    "proof": {
+     "day": "2027-01-06"
+    }
+   }
+  ]
+ },
+ "lines": {
+  "how": "On the Raise example after Ines Marr is erased: a list handed back whole with one change. line is the line changed, cells what is put in it, evidence a quote put on it, drop leaves it out. by is OWNER or an agent. refused is a word of the refusal; otherwise kept says whether the line is there afterwards, as it was.",
+  "erase": "Ines Marr",
+  "cases": [
+   {
+    "name": "an agent puts the name and a note on her message as evidence",
+    "question": "ask.messages",
+    "line": "m1",
+    "evidence": "Ines Marr has cancer",
+    "by": "helper",
+    "refused": "forgotten person"
+   },
+   {
+    "name": "an agent rewrites her message",
+    "question": "ask.messages",
+    "line": "m1",
+    "cells": {
+     "message": "Ines, are you well?"
+    },
+    "by": "helper",
+    "refused": "forgotten person"
+   },
+   {
+    "name": "an agent leaves her message out, which it was never shown",
+    "question": "ask.messages",
+    "line": "m1",
+    "drop": true,
+    "by": "helper",
+    "kept": true
+   },
+   {
+    "name": "an agent rewrites her question",
+    "question": "waiting.questions",
+    "line": "w2",
+    "cells": {
+     "question": "How is your health?"
+    },
+    "by": "helper",
+    "refused": "forgotten person"
+   },
+   {
+    "name": "the owner writes no words on her line",
+    "question": "investors.list",
+    "line": "i1",
+    "cells": {
+     "name": "Ines Marr"
+    },
+    "by": "OWNER",
+    "refused": "forgotten person"
+   },
+   {
+    "name": "the owner changes her expected amount",
+    "question": "investors.list",
+    "line": "i1",
+    "cells": {
+     "amount": {
+      "amount": 7000000,
+      "currency": "GBP"
+     }
+    },
+    "by": "OWNER"
+   },
+   {
+    "name": "the owner takes her line out",
+    "question": "ask.messages",
+    "line": "m1",
+    "drop": true,
+    "by": "OWNER",
+    "kept": false
+   }
+  ]
+ },
+ "links": {
+  "how": "On the Raise example after Ines Marr is erased: record commands, by OWNER or an agent.",
+  "cases": [
+   {
+    "name": "no new record on her line",
+    "args": [
+     "add",
+     "--who",
+     "Ines Marr",
+     "--stage",
+     "asked",
+     "--row",
+     "i1",
+     "--amount",
+     "GBP 5",
+     "--by",
+     "helper"
+    ],
+    "refused": "forgotten person"
+   },
+   {
+    "name": "no record moved to her line",
+    "args": [
+     "change",
+     "d3",
+     "--row",
+     "i1",
+     "--by",
+     "helper"
+    ],
+    "refused": "forgotten person"
+   },
+   {
+    "name": "nor by the owner",
+    "args": [
+     "change",
+     "d3",
+     "--row",
+     "i1",
+     "--by",
+     "OWNER"
+    ],
+    "refused": "forgotten person"
+   },
+   {
+    "name": "her old message goes out to nobody",
+    "args": [
+     "change",
+     "d4",
+     "--sent",
+     "m1",
+     "--by",
+     "helper"
+    ],
+    "refused": "no message m1"
+   }
+  ]
+ },
+ "fresh": {
+  "how": "On the Raise example after Ines Marr is erased (her message m1 still a draft): a run, or an agent, is not shown her lines and gives a new one of its own the id of one. The new line gets a free id, the reply says which, and hers stays.",
+  "erase": "Ines Marr",
+  "cases": [
+   {
+    "name": "a run's new message under her message's id",
+    "step": "ask",
+    "question": "ask.messages",
+    "line": "m1",
+    "like": "m2",
+    "cells": {
+     "who": "i4",
+     "message": "Quill Street, GBP 360,000 of the round is still open. Will you meet us next week? Could you tell me by Friday?",
+     "question": "Will you meet us next week?",
+     "status": "draft"
+    },
+    "drop": [
+     "sent_on"
+    ],
+    "want": "m4"
+   },
+   {
+    "name": "a run's new investor under her line's id",
+    "step": "investors",
+    "question": "investors.list",
+    "line": "i1",
+    "like": "i4",
+    "cells": {
+     "name": "Harbour Fund"
+    },
+    "drop": [],
+    "want": "i5"
+   }
+  ],
+  "answer": {
+   "how": "On the same file: an agent's own answer, two lists at once. Its new investor is numbered like her line and its message, numbered like her message, points to it. lists gives each list's new line: the id it came with, the line it is like, its cells, and the id it gets; points is what the message's who reads afterwards.",
+   "lists": {
+    "investors.list": {
+     "line": "i1",
+     "like": "i4",
+     "cells": {
+      "name": "Harbour Fund"
+     },
+     "drop": [],
+     "want": "i5"
+    },
+    "ask.messages": {
+     "line": "m1",
+     "like": "m2",
+     "cells": {
+      "who": "i1",
+      "message": "Harbour Fund, GBP 360,000 of the round is still open. Will you meet us next week? Could you tell me by Friday?",
+      "question": "Will you meet us next week?",
+      "status": "draft"
+     },
+     "drop": [
+      "sent_on"
+     ],
+     "want": "m4"
+    }
+   },
+   "points": "i5"
+  }
+ },
+ "kept_of_a_person": {
+  "how": "On the sales example path-a. A channel's stop rule and a piece both carry words about Lena Ash; the stop rule is then rewritten, so the piece waits and its mark keeps the old words. Erasing her takes them from the mark.",
+  "erase": "Lena Ash",
+  "words": "Lena Ash is seriously ill",
+  "after": "seriously ill",
+  "new": "No reply from 25: new list",
+  "channel": "h1",
+  "mark": "tactics.pieces#m1"
+ },
+ "every_list": {
+  "how": "For every table question of every track named: the list holds the lines held, the file names the lines in named elsewhere (here in a confirmation), and somebody, owner or agent, adds a line under the id given. It gets the id want: a line whose id is not in the list is new, and a new line never takes an id that anything in the file names. A second audience has the same list and names nothing: on a list that belongs to an audience the line there keeps the id given; on a business-wide list it gets want too.",
+  "tracks": [
+   "gtm-growth",
+   "raise"
+  ],
+  "held": [
+   "x1"
+  ],
+  "named": [
+   "x2"
+  ],
+  "given": "x2",
+  "want": "x3"
+ },
+ "second_audience": {
+  "how": "On gtm-growth: audience main holds, and its confirmations name, the lines under named_in_main; audience second is empty. Owner or agent hands in lists, in either order. In second every line keeps its id and pointer; in main, with its lists emptied, they get want_in_main.",
+  "named_in_main": [
+   "offer.proof#p1",
+   "offer.claims#c1"
+  ],
+  "lists": {
+   "offer.proof": [
+    {
+     "id": "p1",
+     "cells": {}
+    }
+   ],
+   "offer.claims": [
+    {
+     "id": "c1",
+     "cells": {
+      "proof": "p1"
+     }
+    }
+   ]
+  },
+  "want_in_main": {
+   "offer.proof": [
+    {
+     "id": "p2",
+     "cells": {}
+    }
+   ],
+   "offer.claims": [
+    {
+     "id": "c2",
+     "cells": {
+      "proof": "p2"
+     }
+    }
+   ]
+  }
+ },
+ "same_letter": {
+  "how": "On gtm-growth: other is a line of another list and stays there. The list question is empty and nothing names its lines: the line handed in keeps its id.",
+  "other": {
+   "journey.walks": [
+    {
+     "id": "w1",
+     "cells": {}
+    }
+   ]
+  },
+  "question": "scoreboard.rows",
+  "lines": [
+   {
+    "id": "w1",
+    "cells": {}
+   }
+  ],
+  "want": [
+   "w1"
+  ]
+ },
+ "handed_in_again": {
+  "how": "On gtm-growth: the file's confirmations name the line in named, which is gone. lines is handed in twice, unchanged, each time written to the list under the ids got. Both times they get want.",
+  "named": [
+   "offer.proof#p1",
+   "offer.claims#c1"
+  ],
+  "lines": {
+   "offer.proof": [
+    {
+     "id": "p1",
+     "cells": {
+      "name": "A"
+     }
+    }
+   ],
+   "offer.claims": [
+    {
+     "id": "c1",
+     "cells": {
+      "claim": "B",
+      "proof": "p1"
+     }
+    }
+   ]
+  },
+  "want": {
+   "offer.proof": [
+    {
+     "id": "p2",
+     "cells": {
+      "name": "A"
+     }
+    }
+   ],
+   "offer.claims": [
+    {
+     "id": "c2",
+     "cells": {
+      "claim": "B",
+      "proof": "p2"
+     }
+    }
+   ]
+  }
  }
 }

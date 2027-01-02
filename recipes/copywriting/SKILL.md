@@ -35,7 +35,7 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 ## Cut
 
 1. **Delete every word that adds nothing.** "Very", "really", "just", "in order to", "I wanted to reach out", "please do not hesitate".
-2. **Delete every sentence the reader would not miss.** Background they know, throat-clearing, restating.
+2. **Delete every sentence the reader would not miss.** Background they know, throat-clearing, restating. State each fact once on a page.
 3. **Move asides out of the way.** A side point goes at the end, or nowhere.
 4. **Soften what is harsh, never what is true.** Remove sharpness that does not help; keep every fact, risk and bad news plainly stated.
 5. **No long dashes.** Use a full stop, a comma, a colon or brackets, and "to" for a range ("9 to 5"). Never an em dash or an en dash.
@@ -57,7 +57,7 @@ Use only the facts you were given or can show. Add no promises, outcomes, number
 - **Email:** subject line says what is inside and why it matters to the reader. First line carries the point. One ask, near the top, repeated at the end only if the email is long. Under 150 words when you can.
 - **Proposal:** open with the reader's problem and the outcome, then the plan, the price and the next step. Put assumptions and exclusions in plain sight.
 - **Announcement:** what changed, who it affects, what they need to do (or that they need do nothing), and by when.
-- **Landing page:** the headline says what it is and for whom; the line under it says why it matters; one button; proof that is real (numbers, customers named with permission). It sounds sure of itself, because everything on it is true.
+- **Landing page:** the headline says what it is and for whom; the line under it says why it matters; one button; proof that is real (numbers, customers named with permission). Terms and refunds go in the footer, the questions page and the checkout, not beside the main button. It sounds sure of itself, because everything on it is true.
 - **Sales message:** about them, not us. One relevant reason to talk, one easy next step. Never pretend to a relationship that does not exist.
 - **Support reply:** answer first, then the steps, then what happens next. Own the problem in plain words; apologise once, specifically.
 

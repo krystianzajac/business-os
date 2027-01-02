@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T070849Z-d9fb0fe0",
+ "run": "20270102T110952Z-1492c327",
  "business": "Pawprint Liners (invented)",
  "audience": "dog-owners",
  "track": {
@@ -18,12 +18,12 @@
  "skill": {
   "name": "customer-journey-map",
   "version": "v0.1.0-rc.1",
-  "sha256": "fcfc3438d8f68803b0602940dd8b324f16dce61d0209f6187d12fecf12e0ba1d"
+  "sha256": "9a571ed09ced41199a74816ebf39839291837df2c49650c9f318966b2f5cfc4b"
  },
  "files": [
   {
    "path": "repo:recipes/customer-journey-map/SKILL.md",
-   "sha256": "b1484eae086432100e54539cb023fd6b0dd4f5df74ff3311e76b3fb5fa0cdb9c"
+   "sha256": "8676e8ed8a0dda37914ada615334a3b7cb9423c3cc3cfb3a8c72a0007b1fe5fa"
   },
   {
    "path": "repo:playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",
@@ -34,37 +34,37 @@
   {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "a2ed0422ac0e5b543316ae145699e23563e04767a53d73678b14f6a15bb2cc45"
+   "sha256": "c3320ef458eb9966e46310eb8fd719714cc09227c6c0f0251a65e54799c9f19e"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "8dd85d6ce472714aa251650ab3f93691b27c962da173d790f3758e7278cd8d6d"
+   "sha256": "5d0918e9557909b99eda430daa9268e94adaf395cf2c72eeada53f1aa0a6d71c"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "64263bdcf602ed71bcd471920ab3020080f49b88666426c2e2927348d89f5e2d"
+   "sha256": "e9a279eeaa39aad4a685b253a58338b2beb83dc6fbf12afb28caf5f8b21db443"
   },
   {
    "id": "buyer.places",
    "version": 1,
-   "sha256": "f1935dde1aa4c7470a8ef2cd0599e811bd89550041f293f0055bcecc06ef4f07"
+   "sha256": "bca061f37f60f86aef6c908ee4f831ddb8d80dff0f0ddb09e6c15a674672a99e"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "1854c360934db25705fffa385a54ca9aaabaf7f5b04f17e4898941889f8a0048"
+   "sha256": "484ca022ddfeb595fe37b20a58b45d6d29a3e8537564da0b37001b48285a5c82"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "269b9e57a965db467603e2960cec62d8340d87d3a3948e9e68ddb043ed66043c"
+   "sha256": "713cba7fd3a64d9a66bffbb74f768e17fccaf363404de6a8cd55776be3373a70"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "200d6a724f4e5380841425933848a6bf5dd5483643a8dde08f65494c6967280b"
+   "sha256": "b90492ac01b0518d38916c3c89fba7b4949c7a9152306c4d579ee3ce443e765e"
   },
   {
    "id": "buyer.turn_away",
@@ -74,17 +74,17 @@
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "293b33c399aa9e3beff50fcad5005b7a5b2b1d7ca0059ba198a79bc906d63a02"
+   "sha256": "b14479610149b122ea705b896dac7979d691627eba0d3649cfab8c7857b54701"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "ff1563ed9c0c2594eec45503024adec349a8d46bc86b43c690b3a6c035c0fb81"
+   "sha256": "0d213de30a27131c494f650b0b18b66d801e4d39f4fe56bfc541c5149866b767"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "fa3058c7e75f22745269b167461b6cbd9c86fcec1a39264a5187696d2b3873cc"
+   "sha256": "7fd67498989ac4ab6d72017001307fcc0c84943b6638d29b4f82e4994e3440ba"
   },
   {
    "id": "buyer.worth",
@@ -102,10 +102,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T07:08:49Z",
- "end": "2027-01-02T07:08:49Z",
+ "start": "2027-01-02T11:09:52Z",
+ "end": "2027-01-02T11:09:52Z",
  "result": {
-  "path": "receipts/20270102T070849Z-d9fb0fe0.output.json",
+  "path": "receipts/20270102T110952Z-1492c327.output.json",
   "sha256": "bbfb94369a44643754bbb954930fc859ab6d6bf014e3c1158dd5303eb35ea79e"
  },
  "checks": [

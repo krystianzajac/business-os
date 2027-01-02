@@ -112,9 +112,9 @@ def limits_of(data, audience, step):
 
 def held_back(data, audience, step, today):
     """The rule that holds this step's sending: one marked "holds" that fails and that the owner has not waived."""
-    seen = t.view(data, audience)
+    seen = t.view(data, audience, t.load_track(data["track"]["id"]))
     for rule in step["rules"]:
-        if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed":
+        if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed" and not t.passes_without_forgotten(rule, seen, seen["answers"], today):
             waiver = seen["waived"].get(rule["id"])
             if not (waiver and t.still_covered(seen, waiver)):
                 return rule
@@ -170,12 +170,15 @@ def build_pack(track, data, audience, step, today):
     seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
     limits = limits_of(data, audience, step)
     usable, aside = t.sort_out(track, t.view(data, audience, track), today)
+    # a forgotten person's lines and deals are handed to nobody
+    gone = t.forgotten(track, data)[1]
     held = open_questions(track, data, audience, step, today)
     if held and "may" in limits:
         limits["may"] = [kind for kind in limits["may"] if kind == "follow_up"]
 
-    def plain(value):
-        return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
+    def plain(qid, value):
+        return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value
+                if not isinstance(r, dict) or (qid, r["id"]) not in gone] if isinstance(value, list) else value
 
     pack = {"format": 5, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
             "business": data["business"], "audience": audience, "path": seen["path"], "today": today.isoformat(),
@@ -183,10 +186,10 @@ def build_pack(track, data, audience, step, today):
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
                           for q in step["questions"] if t.applies(q, seen["path"])],
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
-            "records": [{k: v for k, v in r.items() if k != "erased"} for r in (t.business_records(data) if t.of_business(step)
-                                                                  else t.in_force(data["audiences"][audience]["records"]))],
+            "records": [r for r in (t.business_records(data) if t.of_business(step)
+                                                                  else t.in_force(data["audiences"][audience]["records"])) if "erased" not in r],
             # the step's own lines are all here, to be put right; lines of earlier steps that are at fault are left out
-            "answers": {q: plain((a if known[q]["step"] == step["id"] else usable[q])["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
+            "answers": {q: plain(q, (a if known[q]["step"] == step["id"] else usable[q])["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
             "set_aside": [x for x in aside if x["step"] in steps],
             "limits": limits, "authority": authority(data, audience, step, today) + (
                 " Only follow-ups to people already approached, until the question from %s is answered." % " and ".join(held)
@@ -201,7 +204,7 @@ def build_pack(track, data, audience, step, today):
                    "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."
                    + ("" if draft_only(data, audience, step, today) else " Always give effects: an empty list if nothing was sent, published or spent.")}
     # the last 30 days, 20 at most, newest first; the file keeps all
-    lately = [d for d in reversed(data.get("declined", [])) if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]
+    lately = [d for d in reversed(t.refusals(data)) if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]
               and (today - t.as_date(d["when"], d["q"])).days <= 30]
     refused = [dict({k: d[k] for k in ("q", "line", "field", "value", "reason")}, **({"guess": d["guess"]} if d.get("guess") and d["field"] == t.EVIDENCE else {})) for d in sorted(lately, key=lambda d: d["when"], reverse=True)[:20]]
     if refused:
@@ -331,6 +334,8 @@ def try_output(track, data, receipt, step, output, today):
     if not attempt("output:shape", whole):
         return merged, effects, checks
     mine = {q["id"]: q for q in step["questions"]}
+    handed_in = {qid: item for qid, item in output.get("answers", {}).items() if qid in mine and "agent" in mine[qid]["who"] and "value" in item}
+    renamed = t.renumber(track, merged, receipt["audience"], handed_in, receipt.get("agent", {}).get("who"))
     for qid, item in sorted(output.get("answers", {}).items()):
         def one():
             if qid not in mine:
@@ -338,8 +343,11 @@ def try_output(track, data, receipt, step, output, today):
             if "agent" not in mine[qid]["who"]:
                 raise Refused("%s is for the %s; an agent cannot answer it" % (qid, " or ".join(mine[qid]["who"])))
             held = (merged if mine[qid]["scope"] == "business" else merged["audiences"][receipt["audience"]])["answers"].get(qid)
-            # an unchanged value needs nothing said for it: it is the answer in force
-            if not item.get("evidence") and not item.get("guess") and not (held and t.same_value(mine[qid], held["value"], item.get("value"))):
+            # an unchanged value needs nothing said for it: it is the answer in force, with the lines the run was not shown
+            handed = item.get("value")
+            if held and mine[qid]["type"] == "table" and isinstance(handed, list) and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in handed):
+                handed = t.hold_forgotten(track, merged, mine[qid], {r["id"]: r for r in held["value"]}, handed, "agent")
+            if not item.get("evidence") and not item.get("guess") and not (held and t.same_value(mine[qid], held["value"], handed)):
                 raise Refused("%s: give evidence, or a guess with its test and date" % qid)
             item.setdefault("source", "run " + receipt["run"])
             trial = json.loads(json.dumps(merged))
@@ -347,7 +355,8 @@ def try_output(track, data, receipt, step, output, today):
             t.check_answers(track, trial)
             merged.clear()
             merged.update(trial)
-        attempt("output:" + qid, one)
+        if attempt("output:" + qid, one) and qid in renamed:
+            checks[-1]["why"] = "fits. " + ". ".join(renamed[qid])
     return merged, effects, checks
 
 
@@ -533,12 +542,16 @@ def cmd_finish(args):
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
-        after, known = t.view(merged, audience, track, proposed=step["id"]), t.questions(track)
+        after, known = t.view(merged, audience, track, proposed=step["id"], by=receipt["agent"]["who"]), t.questions(track)
         rules = {r["id"]: r for r in step["rules"]}
         for check in t.check_step(track, after, step["id"], today):
             qid = check["rule"].partition(":")[2] or rules[check["rule"]]["q"]
             if check["outcome"] == "failed" and qid not in after["answers"] and "agent" not in known[qid]["who"]:
                 check = dict(check, outcome="not_run", why="waits for the %s: %s" % (known[qid]["who"][0], known[qid]["ask"]))
+            # nor does a place two others propose for: the owner takes one first
+            pairs = [pair for pair in after["rivals"] if pair[0]["q"] == qid]
+            if check["outcome"] == "failed" and pairs:
+                check = dict(check, outcome="not_run", why=t.two_for_one(pairs, data["owner"]))
             # a question that came up never fails the run: what was sent stays recorded and counts
             if rules.get(check["rule"], {}).get("holds") and check["outcome"] == "failed":
                 check = dict(check, outcome="notice")

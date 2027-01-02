@@ -1,13 +1,17 @@
 ---
 name: customer-journey-map
-description: Map the buyer's journey from life before us to recommendation, in their own first-person words, with each answer judged and validated, walked from a friend's tip, a post and a search, ending in the filled journey form, one page and three repairs.
+description: Map the buyer's journey from life before us to recommendation, in their own words, with each answer judged and validated, walked from a friend's tip, a post and a search, ending in the journey form, one page and three repairs.
 ---
 
 # Customer journey map
 
 Time kills deals!
 
+Status: draft-only.
+
 **First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
+
+When the owner has said yes in their own words, fill in the [start sheet](../../playbooks/gtm/FORMS/START_SHEET.md) from those words the same day and ask one single question that holds everything missing, with a proposed answer for each ("You said £300 and by the 20th. I'd add: ads on one platform, at most £20 a day. Yes to the wording, publishing, sending and spending?"): one yes and it starts.
 
 More of the people who hear of us buy, come back and recommend, starting with the step that loses the most money or trust.
 

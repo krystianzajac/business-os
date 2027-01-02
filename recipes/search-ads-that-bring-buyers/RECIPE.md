@@ -33,7 +33,7 @@ From `ideal-customer-profile`: *Worth*, *Problem in their words*, *Trigger*, *Tu
 3. [agent] **Prove tracking.** Count one real action, a sale or a qualified enquiry, tested end to end. Feed offline sales back. No ad runs to an enquiry route not answered within the hour in working time.
 4. [agent] **Build.** Search network only. One campaign per budget and area, one ad group per need, exact and phrase match. Add broad match only when sales are tracked. Exclude jobs, free, course, what *Turn away* names and what you do not sell, with each plural and variant: [excluded words do not match close variants](https://support.google.com/google-ads/answer/2453972).
 5. [agent] **Write ads** with [copywriting](../copywriting/RECIPE.md): the searched words, the offer, one proof, the action. Switch automatically written ad text off.
-6. [agent] **Match the page** to the ad: same words, same offer, one next step (`offer-and-landing-page`).
+6. [agent] **Match the page** to the ad. Check it before paid traffic (`offer-and-landing-page`).
 7. [agent] **Size the test** at three to five times the ceiling, over at most four weeks. Daily budget = sum / days; [a single day can cost twice that](https://support.google.com/google-ads/answer/10486637).
 8. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Budget, claims and launch are covered by it; ask only if they aren't.
 9. [agent] **Create it paused.** A verifier reads back and records every setting; then switch on.

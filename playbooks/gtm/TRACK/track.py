@@ -204,6 +204,204 @@ def value_of(record):
     return {k: v for k, v in record.items() if k not in ("versions", "erased")}
 
 
+def person_columns(track):
+    """The lists and columns that say who a line is about."""
+    fields = [(track["round"]["list"], "name")] if "round" in track else []
+    fields += [(track["questions_to_us"]["q"], "who")] if "questions_to_us" in track else []
+    return fields + [(s["sends"]["q"], s["sends"]["for"]) for s in track["stages"] if "for" in s.get("sends", {})]
+
+
+def forgotten(track, data):
+    """The one place that knows who has been forgotten: (their lines' ids on the round's list, their lines on every list
+    that says who a line is about, as {(question, line)}). Whatever writes or hands out a line asks here."""
+    people = {r["row"] for own in data["audiences"].values() for r in own["records"] if "erased" in r and "row" in r}
+    held = [(qid, column, row) for qid, column in person_columns(track) for box in [data] + list(data["audiences"].values())
+            for row in box["answers"].get(qid, {}).get("value", [])]
+    the_list = track.get("round", {}).get("list")
+    people |= {row["id"] for qid, _, row in held if qid == the_list and about_forgotten(row["cells"].get("name"), ())}
+    return people, {(qid, row["id"]) for qid, column, row in held
+                    if about_forgotten(row["cells"].get(column), people) or qid == the_list and row["id"] in people}
+
+
+def about_forgotten(cell, people):
+    """Whether a cell that says who a line is about says somebody forgotten."""
+    return str(cell) in people or re.fullmatch(r"forgotten person \d+", str(cell)) is not None
+
+
+def hold_forgotten(track, data, q, before, rows, role):
+    """The lines of a list as they may be written. Nothing is written about a forgotten person again: the owner changes
+    the amounts, choices and dates on their line, or takes the line out. Anybody else's list is not shown the line, so one
+    that comes back without it keeps it."""
+    columns = {column for qid, column in person_columns(track) if qid == q["id"]}
+    if not columns:
+        return rows
+    people, lines = forgotten(track, data)
+    words = columns | {c["id"] for c in q["columns"] if c["type"] == "text"}
+    for row in rows:
+        prior, cells = before.get(row["id"]), row.get("cells") if isinstance(row.get("cells"), dict) else {}
+        theirs = (q["id"], row["id"]) in lines
+        if prior and theirs:
+            changed = {c for c in set(cells) | set(prior["cells"]) if cells.get(c) != prior["cells"].get(c)}
+            refused = (changed and role != "owner") or changed & words or says_more(prior.get("evidence"), None, row.get("evidence"), None)
+        else:
+            refused = (not prior or prior["cells"] != cells) and (any(about_forgotten(cells.get(c), people) for c in columns)
+                                                                   or q["id"] == track.get("round", {}).get("list") and row["id"] in people)
+        if refused:
+            raise Refused("%s: line %s is about a forgotten person: nothing is written about them again%s"
+                          % (q["id"], row["id"], ", and only %s changes their amounts and dates" % data["owner"] if role != "owner" else ""))
+    given = {row["id"] for row in rows}
+    return rows + ([] if role == "owner" else [row for i, row in before.items() if (q["id"], i) in lines and i not in given])
+
+
+def named_ids(track, data, audience, q):
+    """The line ids of this list that the list, or anything that points to it, still names: its lines, its marks and
+    confirmations, what waits or was said no to, the columns that name its lines and, for the round's list, the records.
+    Another list's line under the same letter is not the same number. A list that belongs to an audience has its own
+    numbers per audience; a business-wide list is read everywhere."""
+    qid, business, known = q["id"], q["scope"] == "business", questions(track)
+    boxes = [data] + list(data["audiences"].values()) if business else [data["audiences"][audience]]
+    waits = [p for key in ("proposals", "declined") for p in data.get(key, []) if business or p["audience"] in (None, audience)]
+    ids = {p.get(key) for p in waits if p["q"] == qid for key in ("line", "asked_as")}
+
+    def marks(value):
+        if isinstance(value, dict):
+            value = [*value, *value.values()]
+        if isinstance(value, list):
+            for item in value:
+                marks(item)
+        elif isinstance(value, str) and value.startswith(qid + "#"):
+            ids.add(value.split("#")[1])
+
+    for box in boxes:
+        marks({k: v for k, v in box.items() if k not in ("audiences", "proposals", "declined")})
+        ids |= {r["id"] for r in box.get("answers", {}).get(qid, {}).get("value", [])}
+        if qid == track.get("round", {}).get("list"):
+            ids |= {v.get("row") for r in box.get("records", []) for v in [r] + [old["value"] for old in r.get("versions", [])]}
+    for target, source, column in pointing_columns(track):
+        if target != qid:
+            continue
+        for box in boxes + ([] if business or known[source]["scope"] != "business" else [data]):
+            ids |= {r["cells"].get(column) for r in box.get("answers", {}).get(source, {}).get("value", [])}
+        for p in waits:
+            if p["q"] == source:
+                value = p["value"].get("cells", p["value"]) if isinstance(p["value"], dict) else {p.get("field"): p["value"]}
+                ids.add(value.get(column))
+    return {i for i in ids if isinstance(i, str)}
+
+
+def next_number(ids, stem, also=()):
+    """One above the highest number of this kind among them."""
+    return 1 + max((int(i[len(stem):]) for i in [*ids, *also] if i.startswith(stem) and i[len(stem):].isdigit()), default=0)
+
+
+def pointing_columns(track):
+    """(list pointed to, list that points, column), for every kind of column that names a line by its id."""
+    every = [(c["row_of"], q["id"], c["id"]) for q in questions(track).values() for c in q.get("columns", []) if "row_of" in c]
+    every += [(r["to"]["q"], r["q"], r["column"]) for s in track["steps"] for r in s["rules"] if r["kind"] == "refers" and r["to"].get("column") == "id"]
+    the_list = track.get("round", {}).get("list")
+    every += [(the_list, s["sends"]["q"], s["sends"]["for"]) for s in track["stages"] if the_list and "for" in s.get("sends", {})]
+    return list(dict.fromkeys(every))
+
+
+def fresh_ids(track, data, audience, q, rows, name, owner=False, renamed=()):
+    """A line whose id is not in the list now is a new line, whoever writes it, and a new line never takes an id that
+    anything still names (see named_ids): a record, a message, a mark or the history may point to the line that had it. A
+    line handed in again while it waits for the owner is that line, and so is one handed in again under the id it could not
+    have, with the same words. Whoever is not shown a forgotten person's lines and
+    uses the id of one gets another too; renamed are the ids of the round's list that this hand-in gives up, so that a
+    pointer to one is to the new line. Returns the rows, and what to say about it."""
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("cells"), dict) for r in rows):
+        return rows, []
+    columns = {column for qid, column in person_columns(track) if qid == q["id"]}
+    people, lines = forgotten(track, data)
+    business = q["scope"] == "business"
+    now = keeper(data, audience, business)["answers"].get(q["id"], {}).get("value", [])
+    held = {r["id"] for r in now}
+    hidden = {line for qid, line in lines if qid == q["id"]} | (people if q["id"] == track.get("round", {}).get("list") else set())
+    waiting = [p for p in data.get("proposals", []) if p["audience"] == (None if business else audience) and p["q"] == q["id"]
+               and p["line"] is not None and p["field"] is None and p["value"] is not None]
+    written = named_ids(track, data, audience, q)
+    points = [(column, target) for target, source, column in pointing_columns(track) if source == q["id"]]
+    claimed = {r["id"] for r in rows}
+    out, said = [], []
+
+    def same_words(line, cells):
+        """But for a pointer to a line that is not there, which was given another id with it."""
+        there = {column: {r["id"] for r in keeper(data, audience, questions(track)[to]["scope"] == "business")["answers"].get(to, {}).get("value", [])}
+                 for column, to in points}
+        return all(line.get(c) == cells.get(c) or c in there and cells.get(c) not in there[c] for c in {*line, *cells})
+
+    for row in rows:
+        named, new = row["id"], row["id"] not in held
+        mine = next((p for p in waiting if new and (p["value"] == row["cells"] or p["by"] == name and named in (p["line"], p.get("asked_as")))), None)
+        if mine:
+            taken, row = False, dict(row, id=mine["line"])
+        else:
+            taken = named in hidden and not owner or new and named in written
+        if taken and not any(about_forgotten(row["cells"].get(c), people - set(renamed)) for c in columns):
+            stem = named.rstrip("0123456789")
+            again = next((r["id"] for r in now if new and r["id"] not in claimed and r["id"].rstrip("0123456789") == stem
+                          and same_words(r["cells"], row["cells"])), None)
+            claimed.add(again)
+            number = next_number(written, stem, [r["id"] for r in rows] + [r["id"] for r in out])
+            row = dict(row, id=again or "%s%d" % (stem, number))
+        if row["id"] != named:
+            said.append((named, row["id"], "%s: %s was taken, so your new line is %s" % (q["id"], named, row["id"])))
+        out.append(row)
+    return out, said
+
+
+def renumber(track, data, audience, given, name, owner=False):
+    """fresh_ids over everything handed in together: first every new id, then in one pass whatever pointed to an old one
+    from the other lists, in any order of the lists. Changes the items; returns what to say, by question."""
+    known, said, moved = questions(track), {}, {}
+    the_list = track.get("round", {}).get("list")
+    # the round's list first: whether another line is about a forgotten person depends on what it gives up
+    lists = sorted((qid for qid, item in given.items() if qid in known and isinstance(item.get("value"), list)), key=lambda q: (q != the_list, q))
+    as_given = {qid: given[qid]["value"] for qid in lists}
+    for qid in lists:
+        given[qid]["value"], changed = fresh_ids(track, data, audience, known[qid], as_given[qid], name, owner, moved.get(the_list, ()))
+        if changed:
+            said[qid] = [words for _, _, words in changed]
+            moved[qid] = {old: new for old, new, _ in changed}
+    for target, source, column in pointing_columns(track):
+        if source not in lists or target not in moved:
+            continue
+        held = keeper(data, audience, known[source]["scope"] == "business")["answers"].get(source, {}).get("value", [])
+        for n, (row, came) in enumerate(zip(given[source]["value"], as_given[source])):
+            # a line handed back as it is held points where it pointed
+            if known[source]["type"] != "table" or not isinstance(came, dict) or not isinstance(came.get("cells"), dict):
+                continue
+            to = came["cells"].get(column)
+            if isinstance(to, str) and to in moved[target] and not any(r["id"] == came.get("id") and r["cells"] == came["cells"] for r in held):
+                given[source]["value"][n] = dict(row, cells=dict(row["cells"], **{column: moved[target][to]}))
+    return said
+
+
+def clear_forgotten(track, data):
+    """What still waits, was turned down or is marked on a forgotten person's lines goes. Returns the proposals dropped."""
+    people, lines = forgotten(track, data)
+    columns = person_columns(track)
+
+    def theirs(p):
+        value = p["value"]
+        cells = value.get("cells", value) if isinstance(value, dict) else {p.get("field"): value}
+        return (p["q"], p["line"]) in lines or any(qid == p["q"] and column in cells and about_forgotten(cells[column], people)
+                                                   for qid, column in columns)
+
+    gone = [p["id"] for p in data.get("proposals", []) if theirs(p)]
+    for key in ("proposals", "declined"):
+        if key in data:
+            data[key] = [p for p in data[key] if not theirs(p)]
+    for box in [data] + list(data["audiences"].values()):
+        for record in box["confirmations"].values():
+            for key in [key for key in record.get("stale", {}) if tuple(key.split("#", 1)) in lines]:
+                del record["stale"][key]
+            if not record.get("stale", True):
+                del record["stale"]
+    return gone
+
+
 def in_force(records):
     """The records as they count, and the only way they are read. A withdrawn one is left out. One whose person has been
     forgotten keeps its stage, amount and dates, and reads "erased" where a name or free text stood."""
@@ -346,6 +544,24 @@ def place_of(p):
     return p["audience"], p["q"], p["line"], p["field"]
 
 
+def competes(p, other):
+    """Whether two proposals cannot both be meant: one place, or a whole line against one of its cells."""
+    if (p["audience"], p["q"], p["line"]) != (other["audience"], other["q"], other["line"]):
+        return False
+    fields = (p["field"], other["field"])
+    return p["field"] == other["field"] or p["line"] is not None and None in fields and EVIDENCE not in fields
+
+
+def competing(items):
+    """The pairs among these that compete, the lower number first."""
+    return [(p, other) for n, p in enumerate(items) for other in items[n + 1:] if competes(p, other)]
+
+
+def two_for_one(pairs, owner):
+    return "two are proposed for one place, %s: %s takes one first" % (
+        " and ".join("p%d" % n for n in sorted({p["id"] for pair in pairs for p in pair})), owner)
+
+
 def content(q, value):
     """A value without what is written about it. A table's rows are told apart by id, whatever order they are in."""
     return sorted(((r["id"], r["cells"]) for r in value), key=lambda row: row[0]) if q["type"] == "table" and isinstance(value, list) else value
@@ -413,13 +629,6 @@ def decline(data, p, by, reason, today):
     entry = {"audience": p["audience"], "q": p["q"], "line": p["line"], "field": p["field"], "value": p["value"], "from": p["by"],
              "by": by, "reason": reason, "when": today.isoformat(), "guess": p.get("guess")}
     data["declined"] = [d for d in data.get("declined", []) if place_of(d) != place_of(entry) or d["value"] != entry["value"]] + [entry]
-
-
-def turned_down(track, data, held):
-    """A line for each proposal turned down since held was taken."""
-    new = [d for d in data.get("declined", []) if not any(d is h for h in held)]
-    return ["Turned down: %s: %s (from %s; %s)." % (change_in_words(track, data, d)[0], change_in_words(track, data, d)[2], d["from"], d["reason"] or "no")
-            for d in new]
 
 
 def do_reject(track, data, audience, what, name, today, reason=None, seen=None):
@@ -501,14 +710,24 @@ def waiting_lines(track, data, items, file):
         if not p.get("out_of_date"):
             key = questions(track)[p["q"]]["step"], p["audience"]
             steps[key] = max(p["id"], steps.get(key, 0))
+    pairs = competing([p for p in items if not p.get("out_of_date")])
+    for pair in pairs:
+        # no yes to the whole step while two in it compete
+        steps.pop((questions(track)[pair[0]["q"]]["step"], pair[0]["audience"]), None)
+    out += ["  p%d and p%d are for one place: take one of them first." % (p["id"], other["id"]) for p, other in pairs]
     out += ["  All of %s as shown: %s" % (step, typed(data, audience, file, "confirm %s --seen %d" % (step, last))) for (step, audience), last in steps.items()]
     return out
+
+
+def refusals(data):
+    """What the owner said no to. An earlier version also wrote here what lost to another proposal, which is no such no."""
+    return [d for d in data.get("declined", []) if d["reason"] != "the other one was taken"]
 
 
 def declined_lines(track, data, today, days=7):
     """What the owner said no to lately, so that it is not proposed again."""
     out = []
-    for d in data.get("declined", []):
+    for d in refusals(data):
         if (today - as_date(d["when"], d["q"])).days <= days:
             what, old, new = change_in_words(track, data, d)
             if old != new:
@@ -523,21 +742,28 @@ def preview(data, track=None):
     return held
 
 
-def view(data, audience, track=None, proposed=False):
+def view(data, audience, track=None, proposed=False, by=None):
     """One audience's picture: the business's answers and the audience's own, as they are in force. The answers are the
     same objects, not copies. With proposed, the name of a step: a copy that shows what waits for the owner in that step
-    as if taken, since a yes to it takes that and nothing of an earlier step."""
+    as if taken, since a yes to it takes that and nothing of an earlier step. Where two compete, neither is shown. With by,
+    a run's own proposals go before anybody else's for the same place."""
     pending = sorted({p["q"] for p in waiting_for_owner(data, audience)})
+    rivals = competing([p for p in waiting_for_owner(data, audience) if not p.get("out_of_date")])
     if proposed and pending:
         known = questions(track)
-        data = preview(dict(data, proposals=[p for p in data["proposals"] if not p.get("out_of_date") and known[p["q"]]["step"] == proposed]), track)
+        taken = [p for p in waiting_for_owner(data, audience) if not p.get("out_of_date") and known[p["q"]]["step"] == proposed]
+        own = [p for p in taken if p["by"] == by]
+        taken = [p for p in taken if p["by"] == by or not any(competes(p, mine) for mine in own)]
+        out = [p for pair in competing(taken) for p in pair]
+        data = preview(dict(data, proposals=[p for p in taken if p not in out]), track)
     own = data["audiences"][audience]
     merged = {k: dict(data.get(k, {}), **own.get(k, {})) for k in ("answers", "confirmations", "confirmed_once", "reopened", "waived")}
     merged["answers"]["@audience"] = {"value": audience}
     if track:
         merged["answers"]["@records"] = {"value": record_rows(track, own["records"]), "evidence": []}
         merged["answers"]["@business_records"] = {"value": record_rows(track, business_records(data)), "evidence": []}
-    return dict(merged, pending=pending, path=own["path"], owner=data["owner"], created=data["created"], audience=audience)
+        merged["forgotten"] = forgotten(track, data)[1]
+    return dict(merged, rivals=rivals, pending=pending, path=own["path"], owner=data["owner"], created=data["created"], audience=audience)
 
 
 def standing(data, audience, track, step):
@@ -791,6 +1017,7 @@ def as_read(track, data):
     unconfirm_written(track, data)
     mark_unsigned(track, data)
     drop_marks(track, data)
+    clear_forgotten(track, data)
 
 
 def drop_marks(track, data):
@@ -809,18 +1036,38 @@ def drop_marks(track, data):
                 del record["stale"]
 
 
-def still_holds(track, qid, mark, cells):
+def in_force_now(answers, places):
+    """What is held now at the place a mark waited on: a value its own place holds again is not a replaced one. A mark
+    that waited on two places does not say which a value came from, so none counts as back."""
+    if len(places) != 1:
+        return []
+    held = []
+    for place in places:
+        qid, _, rest = place.partition("#")
+        line, _, column = rest.partition("#")
+        value = answers.get(qid, {}).get("value")
+        if not line:
+            held.append(value)
+        else:
+            held += [r["cells"].get(column) for r in value or [] if r["id"] == line]
+    return held
+
+
+def still_holds(track, qid, mark, cells, now):
     """The cells of a line that still hold what its mark says was replaced, found as they were when it was marked; a
     cell that names another line holds it while it still points there."""
     links = {r["column"] for s in track["steps"] for r in s["rules"] if r["kind"] == "refers" and r["q"] == qid}
     links &= set(mark.get("carried_in", []))
-    return sorted(c for c, cell in cells.items() if any(says(cell, v) or c in links and cell == v for v in mark["replaced"]))
+    replaced = [v for v in mark["replaced"] if v not in now]
+    return sorted(c for c, cell in cells.items() if any(says(cell, v) or c in links and cell == v for v in replaced))
 
 
 def cells_taken(track, data, where, qid, old):
     """A line that was written, by the owner or by a yes, is released by what it now says, whichever cells were touched:
     its mark stays while a cell holds what was replaced, and where the mark does not say what that was (6.2.0)."""
     known, key = questions(track), "%s#%s" % (qid, old["id"])
+    # cells that only name another line by its id hold none of what was replaced there: new words for the line answer them
+    links = {r["column"] for s in track["steps"] for r in s["rules"] if r["kind"] == "refers" and r["q"] == qid and r["to"].get("column") == "id"}
     words = decision_hashes(known[qid], [old]).get(key)
     for name in data["audiences"] if where is None else [where]:
         seen = view(data, name, track)
@@ -829,7 +1076,12 @@ def cells_taken(track, data, where, qid, old):
             mark, now = record.get("stale", {}).get(key), mark_now(track, seen["answers"], key)
             if not mark or not now or mark["was"] not in (sha(canonical(old["cells"])), words):
                 continue
-            left = still_holds(track, qid, mark, row["cells"]) if mark.get("replaced") else []
+            left = still_holds(track, qid, mark, row["cells"], in_force_now(seen["answers"], mark.get("waited_on", []))) if mark.get("replaced") else []
+            reworded = any(c["type"] == "text" and c["id"] not in links and old["cells"].get(c["id"]) != row["cells"].get(c["id"])
+                           for c in known[qid]["columns"])
+            # a line left holding only another line's id is answered by new words
+            if left and reworded and set(left) <= links:
+                continue
             if left or not mark.get("replaced"):
                 mark["was"] = now[1]
                 if left:
@@ -875,7 +1127,8 @@ def sort_out(track, seen, today, counted=None):
     def leave(q, bad, step, rule, say):
         a = answers[q["id"]]
         for row in a["value"]:
-            if row["id"] in bad:
+            # a forgotten person's line is left out like any other at fault, and named to nobody
+            if row["id"] in bad and (q["id"], row["id"]) not in seen.get("forgotten", ()):
                 named = next((str(row["cells"][c["id"]]) for c in q["columns"] if c["type"] in ("text", "choice") and row["cells"].get(c["id"])), row["id"])
                 aside.append({"step": step["id"], "rule": rule, "q": q["id"], "line": row["id"], "name": named, "say": say,
                               "needs": [c["name"] for c in q["columns"] if c["id"] in bad[row["id"]]]})
@@ -963,6 +1216,16 @@ def notice_text(item):
     return "  %s: %s is left out. %s%s" % (item["step"], item["name"], item["say"], " (needs: %s)" % ", ".join(item["needs"]) if item["needs"] else "")
 
 
+def passes_without_forgotten(rule, seen, answers, today):
+    """Nobody can put a forgotten person's line right, so a rule that only it fails does not fail."""
+    theirs = seen.get("forgotten")
+    if not theirs:
+        return False
+    others = {qid: dict(a, value=[r for r in a["value"] if (qid, r["id"]) not in theirs]) if any(q == qid for q, _ in theirs) else a
+              for qid, a in answers.items()}
+    return decide(rule, others, today)[0] == "passed"
+
+
 def check_step(track, seen, name, today, yes=False):
     """Every rule of a step and each required question, as [{rule, outcome, why}]."""
     step, answers, path = step_of(track, name), seen["answers"], seen["path"]
@@ -991,6 +1254,8 @@ def check_step(track, seen, name, today, yes=False):
             if not known:
                 outcome, reason = "not_run", "unknown kind of rule: %s" % rule["kind"]
             if outcome == "not_run" and rule.get("holds") and known:
+                outcome, reason = "passed", None
+            if outcome == "failed" and known and passes_without_forgotten(rule, seen, read, today):
                 outcome, reason = "passed", None
             if outcome != "passed" and rule.get("fault") == "line" and known:
                 outcome = "notice"
@@ -1050,6 +1315,7 @@ def step_state(track, seen, step, today, done, draft=None):
     question = (ready or missing or [None])[0]
     open_needs = [n for n in step["needs"] if n not in done]
     changed = record and moved(track, seen, step, record["used"])
+    rivals = [pair for pair in seen["rivals"] if pair[0]["q"] in {q["id"] for q in mine}]
     waits = [q["id"] for q in mine if q["id"] in seen["pending"]] if record else []
     if name in seen["reopened"]:
         state, why = "out_of_date", "reopened by " + ", ".join(sorted(seen["reopened"][name]))
@@ -1061,12 +1327,16 @@ def step_state(track, seen, step, today, done, draft=None):
         state, why = "blocked", "%s is not confirmed" % open_needs[0]
     elif record:
         state, why = "confirmed", "confirmed by " + record["by"]
+    elif rivals:
+        state, why = "in_work", two_for_one(rivals, seen["owner"])
     elif not held and not waived:
         state, why = "empty", "no answers yet"
     elif wrong:
         state, why = "in_work", wrong[0]["why"]
     else:
         state, why = "ready_for_owner", "every check passes; %s confirms" % seen["owner"]
+    if rivals and (record or open_needs):
+        why += "; " + two_for_one(rivals, seen["owner"])
     if waits:
         why += "; a change to %s waits for %s, and what was confirmed goes on" % (", ".join(waits), seen["owner"])
     if waived:
@@ -1093,6 +1363,9 @@ def step_state(track, seen, step, today, done, draft=None):
         waiting_for = "owner"
     elif state in ("confirmed", "blocked"):
         since, waiting_for = None, None
+    if rivals and not record and state == "in_work":
+        # nothing to ask anybody: the owner takes one
+        ask, waiting_for = None, "owner"
     return {"step": name, "state": state, "why": why, "since": since, "waiting_for": waiting_for, "waived": waived, "next_question": ask,
             "needs_open": open_needs, "waits_for_owner": waits}
 
@@ -1161,7 +1434,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
                 # a line whose status came over without confirmed_by has this to show for it; a change is said again
                 row["wrote"] = kept["wrote"]
             rows.append(row)
-        value = rows
+        value = rows = hold_forgotten(track, data, q, before, rows, role)
         if role != "owner" and old:
             # the order in force is the owner's: anybody else's rows are taken in it, new lines at the end
             place = {i: n for n, i in enumerate(before)}
@@ -1434,8 +1707,9 @@ def do_answer(track, data, audience, given, name, role, today):
     """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish.
     What the owner changes in their own name counts at once where the rules pass; returns what changed and what it affects."""
     before, dropped = snapshot(data, audience), []
+    given = {qid: dict(item) for qid, item in given.items()}
+    renamed = [words for lines in renumber(track, data, audience, given, name, role == "owner").values() for words in lines]
     for qid, item in given.items():
-        item = dict(item)
         item["evidence"] = item.get("evidence") or [{"kind": role + "_words", "source": item.get("source") or "said by " + name,
                                                      "date": today.isoformat(), "checked_by": None,
                                                      "quote": item["value"] if isinstance(item["value"], str) else ""}]
@@ -1445,7 +1719,7 @@ def do_answer(track, data, audience, given, name, role, today):
         after, known = view(data, audience)["answers"], questions(track)
         new = [words for qid in given if qid in before for words in filled(known[qid], before[qid]["value"], after[qid]["value"])]
         said = ["Added: %s." % "; ".join(new)] if new else []
-    return said + dropped_line(dropped)
+    return said + ["%s." % line for line in renamed] + dropped_line(dropped)
 
 
 def snapshot(data, audience):
@@ -1560,8 +1834,9 @@ def changes(known, qid, old, new):
     return out
 
 
-def carriers(track, step, seen, qid, line, old, values):
-    """The lines and answers of a step that contain what was replaced, and whether that can be told at all."""
+def carriers(track, step, seen, qid, line, old, values, gone=()):
+    """The lines and answers of a step that contain what was replaced, and whether that can be told at all. A forgotten
+    person's line takes no new words, so it waits for none."""
     links = [r for r in step["rules"] if r["kind"] == "refers" and r["to"]["q"] == qid]
     found, alone = [], []
     for q in step["questions"]:
@@ -1572,7 +1847,7 @@ def carriers(track, step, seen, qid, line, old, values):
             if any(says(a["value"], v) for v in values):
                 alone.append(q["id"])
             continue
-        for row in a["value"]:
+        for row in [row for row in a["value"] if (q["id"], row["id"]) not in gone]:
             columns = {r["column"] for r in links if line is not None and r["q"] == q["id"]
                        and row["cells"].get(r["column"]) == (line if r["to"].get("column") == "id" else old.get(r["to"].get("column")))}
             columns |= {c for c, cell in row["cells"].items() if any(says(cell, v) for v in values)}
@@ -1611,11 +1886,12 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
         # what was replaced, as it was: a later writing of the line is read for it
         if "#" in key and (not prior or "replaced" in prior):
             held_before = (prior or {}).get("replaced", [])
-            marks[key]["replaced"] = held_before + [v for v in replaced if v not in held_before]
+            back = in_force_now(seen["answers"], marks[key].get("waited_on", []))
+            marks[key]["replaced"] = [v for v in held_before + [v for v in replaced if v not in held_before] if v not in back]
 
     for qid in moved_to:
         for line, old, values, _, places in changes(known, qid, before[qid]["value"], seen["answers"][qid]["value"]):
-            found, alone, can_tell = carriers(track, step, seen, qid, line, old, values)
+            found, alone, can_tell = carriers(track, step, seen, qid, line, old, values, forgotten(track, data)[1])
             was = ", ".join(shown(v) for v in values) or "a line"
             carries, changed_again = "It still carries what was replaced (%s)." % was, "What it waited on changed again (%s)." % was
             # what waited on this place before asks again, even where it no longer carries the value just replaced
@@ -1717,27 +1993,47 @@ def ripple(track, data, audience, before, name, today):
     return said
 
 
+def held_at(data, p):
+    """What is in force at the place a proposal is for."""
+    a = (data if p["audience"] is None else data["audiences"][p["audience"]])["answers"].get(p["q"])
+    if not a:
+        return None
+    if p["line"] is None:
+        return a["evidence" if p["field"] == EVIDENCE else "value"]
+    row = next((r for r in a["value"] if r["id"] == p["line"]), None)
+    if not row:
+        return None
+    if p["field"] == EVIDENCE:
+        return row.get("evidence")
+    return row["cells"] if p["field"] is None else row["cells"].get(p["field"])
+
+
 def after_yes(track, data, items, held, today):
-    """What a yes leaves of proposals made on the other footing: on a line, one for the whole line after a yes to a cell,
-    or the other way round. It is out of date and takes its own number. Returns those with nothing left to be about."""
+    """What a yes leaves of what it did not take. Another for the same place is out of date and takes its own number: no
+    is only what the owner says. On a line, one for the whole line after a yes to a cell, or the other way round, likewise.
+    What is already so goes. Returns those with nothing left to be about."""
     dropped = []
     for p in list(data["proposals"]):
-        if p["line"] is None or p["field"] == EVIDENCE:
-            continue
-        took = [t for t in items if (t["audience"], t["q"], t["line"]) == (p["audience"], p["q"], p["line"])
-                and t["field"] != EVIDENCE and (t["field"] is None) != (p["field"] is None)]
+        took = [t for t in items if competes(p, t)]
         if not took:
             continue
-        box = data if p["audience"] is None else data["audiences"][p["audience"]]
-        now = next((r["cells"] for r in box["answers"][p["q"]]["value"] if r["id"] == p["line"]), None)
-        if p["field"] is not None and now is None:
-            dropped.append(p["id"])
-        if p["field"] is not None and (now is None or now.get(p["field"]) == p["value"]):
+        now = held_at(data, p)
+        if p["field"] not in (None, EVIDENCE) and p["line"] is not None:
+            box = data if p["audience"] is None else data["audiences"][p["audience"]]
+            line = next((r["cells"] for r in box["answers"][p["q"]]["value"] if r["id"] == p["line"]), None)
+            if line is None:
+                dropped.append(p["id"])
+                data["proposals"].remove(p)
+                continue
+        if now == p["value"]:
             data["proposals"].remove(p)
             continue
-        before = next((r["cells"] for r in held[p["audience"], p["q"]]["value"] if r["id"] == p["line"]), None)
-        if p["field"] is None or before.get(p["field"]) != now.get(p["field"]):
-            p["out_of_date"] = True
+        # a cell that the whole line taken did not touch still stands on what it stood on
+        if p["field"] not in (None, EVIDENCE) and all(t["field"] is None for t in took):
+            before = next((r["cells"] for r in held[p["audience"], p["q"]]["value"] if r["id"] == p["line"]), {})
+            if before.get(p["field"]) == now:
+                continue
+        p["out_of_date"] = True
     return dropped
 
 
@@ -1758,17 +2054,9 @@ def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None
         qid, row_id = items[0]["q"], items[0]["line"] or ""
     else:
         qid, _, row_id = what.partition("#")
-        places = {}
-        for p in items:
-            places.setdefault(place_of(p), []).append("p%d" % p["id"])
-        twice = next((held for held in places.values() if len(held) > 1), None)
-        # a change to a line and to one of its cells cannot both be meant
-        for p in items:
-            if p["line"] is not None and p["field"] is None:
-                twice = twice or next((["p%d" % p["id"], "p%d" % other["id"]] for other in items if other["field"] not in (None, EVIDENCE)
-                                       and (other["q"], other["line"]) == (p["q"], p["line"])), None)
+        twice = competing(items)
         if twice:
-            raise Refused("two things are proposed for one place: confirm the one you mean, %s" % " or ".join(twice))
+            raise Refused("two things are proposed for one place: confirm the one you mean, p%d or p%d" % (twice[0][0]["id"], twice[0][1]["id"]))
     for p in items:
         if not is_owner(data, name) and ("agent" not in known[p["q"]]["confirm"] or name == p["by"]):
             raise Refused("%s: only %s confirms this" % (p["q"], data["owner"]))
@@ -1780,10 +2068,6 @@ def do_confirm(track, data, audience, what, name, today, seen=None, dropped=None
     data["proposals"] = [p for p in data.get("proposals", []) if not any(p is taken for taken in items)]
     for (where, q), old in held.items():
         drop_outdated(data, known[q], where, old, (data if where is None else data["audiences"][where])["answers"].get(q))
-    if one:
-        for p in [p for p in data["proposals"] if place_of(p) == place_of(items[0])]:
-            decline(data, p, name, "the other one was taken", today)
-            data["proposals"].remove(p)
     gone = after_yes(track, data, items, held, today)
     if dropped is not None:
         dropped += gone
@@ -2007,7 +2291,8 @@ def questions_to_us(track, data):
     answer = block and data["answers"].get(block["q"])
     if not answer:
         return []
-    found = matching([cells(r) for r in answer["value"]], {"where": block["open"]})
+    gone = forgotten(track, data)[1]
+    found = matching([cells(r) for r in answer["value"] if (block["q"], r["id"]) not in gone], {"where": block["open"]})
     return sorted(({"since": r.get("asked_on"), "who": r.get("who", ""), "question": r.get("question", ""),
                     "holds": bool(matching([r], {"where": block["holds"]}))} for r in found), key=lambda a: a["since"] or "")
 
@@ -2038,14 +2323,14 @@ def written_by_others(track, data, names, today, days=7):
 def changed_by_agents(track, data, names, today, days=7):
     """An amount on a list of people that somebody other than the owner moved by more than a tenth in the last days,
     measured from what it was before they began."""
-    out = []
+    out, gone = [], forgotten(track, data)[1]
     for name in names:
         for qid, q in questions(track).items():
             a = (data if q["scope"] == "business" else data["audiences"][name])["answers"].get(qid)
             if not q.get("approved_kind") or not a:
                 continue
             money = [c["id"] for c in q["columns"] if c["type"] == "money"]
-            for row in a["value"]:
+            for row in [row for row in a["value"] if (qid, row["id"]) not in gone]:
                 for column in money:
                     moves = []
                     for change in row.get("past", []):
@@ -2068,7 +2353,7 @@ def since_last(track, data, names, today, days=7):
     out = []
     gone = {s["id"] for s in track["stages"] if s.get("event") == "investor_out"}
     for name in names:
-        out += ["%s said no on %s." % (r["who"], r["since"]) for r in in_force(data["audiences"][name]["records"]) if r["stage"] in gone and lately(r["since"])]
+        out += ["%s said no on %s." % ("Record %s, of a forgotten person," % r["id"] if "erased" in r else r["who"], r["since"]) for r in in_force(data["audiences"][name]["records"]) if r["stage"] in gone and lately(r["since"])]
     for qid, q in questions(track).items():
         answer = data["answers"].get(qid)
         if "tell" in q and answer and answer.get("moved") and lately(answer["date"]):
@@ -2209,8 +2494,8 @@ def cmd_answer(args):
             # why a saved name was not taken comes first: it is what to put right
             raise Refused("%s %s" % (why, error)) if why else error
         if reserved(by):
-            said = [why] if why else ['Say who you are once: python3 -I TRACK/track.py me "Name"']
-            said.append("Nobody is named, so a change to a decision waits for the owner.")
+            said = ([why] if why else ['Say who you are once: python3 -I TRACK/track.py me "Name"']) + [
+                "Nobody is named, so a change to a decision waits for the owner."] + said
     return {"answered": sorted(given), "affects": said}, "\n".join(["Recorded %d answer(s) from %s." % (len(given), by)] + said)
 
 
@@ -2227,21 +2512,50 @@ def read_first(track, data, audience, args, verb):
     return offered(named(track, data, audience, args.what, args.seen))
 
 
+def kept_words(track, data, audience, key, mark):
+    """A line a yes kept as it stood, in the owner's words. An old value is named only against a cell seen to hold it."""
+    qid, line = key.split("#", 1)
+    links = {r["column"] for s in track["steps"] for r in s["rules"] if r["kind"] == "refers" and r["q"] == qid and r["to"].get("column") == "id"}
+    cells = next(r["cells"] for r in view(data, audience)["answers"][qid]["value"] if r["id"] == line)
+    held = []
+    for c in questions(track)[qid]["columns"]:
+        if c["id"] in mark.get("carried_in", []) and c["id"] not in links:
+            seen = [v for v in mark.get("replaced", []) if says(cells.get(c["id"]), v)]
+            if seen:
+                held.append('%s in "%s"' % (" and ".join(shown(v) for v in seen), c["name"].lower()))
+    return "%s, %s" % (line, "still " + " and ".join(held) if held else "built on what was replaced")
+
+
+def confirm_said(track, data, audience, what, name, today, seen=None, dropped=None):
+    """do_confirm, and what the owner is to be told about what it left: the waiting lines a yes for a step kept, and what
+    it put out of date."""
+    business = any(s["id"] == what and of_business(s) for s in track["steps"])
+    stale = lambda: keeper(data, audience, business)["confirmations"].get(what, {}).get("stale", {})
+    waiting = {key for key, mark in stale().items() if "#" in key and not mark.get("kept_by")}
+    dated = {p["id"] for p in data.get("proposals", []) if p.get("out_of_date")}
+    do_confirm(track, data, audience, what, name, today, seen, dropped)
+    kept = [kept_words(track, data, audience, key, mark) for key, mark in sorted(stale().items()) if key in waiting and mark.get("kept_by")]
+    said = ["Kept as they stand: %s." % "; ".join(kept)] if kept else []
+    return said + [out_of_date_line(p["id"]) for p in data.get("proposals", []) if p.get("out_of_date") and p["id"] not in dated]
+
+
+def out_of_date_line(number):
+    return "p%d is out of date. confirm p%d takes it, reject p%d clears it." % ((number,) * 3)
+
+
 def cmd_confirm(args):
     with changing(args.file) as (track, data):
         audience = pick(data, args.audience)
         items = read_first(track, data, audience, args, "confirm")
         taken = ["  %s: %s -> %s (%s)" % (change_in_words(track, data, p) + (p["by"],)) for p in items]
-        held = list(data.get("declined", []))
         dropped = []
-        do_confirm(track, data, audience, args.what, args.by, day(args, data), args.seen, dropped)
+        said = confirm_said(track, data, audience, args.what, args.by, day(args, data), args.seen, dropped)
         left = named(track, data, audience, args.what) if not re.fullmatch(r"p\d+", args.what) else []
         later = [p for p in left if not p.get("out_of_date")]
-        lines = ["%s confirmed %s." % (args.by, args.what)] + taken + turned_down(track, data, held)
+        lines = ["%s confirmed %s." % (args.by, args.what)] + taken
         if later:
             lines += ["Still waiting, added since you looked:"] + waiting_lines(track, data, later, args.file)
-        lines += ["p%d is out of date. confirm p%d takes it, reject p%d clears it." % ((p["id"],) * 3)
-                  for p in left if p.get("out_of_date")]
+        lines += said + [line for line in (out_of_date_line(p["id"]) for p in left if p.get("out_of_date")) if line not in said]
         lines += dropped_line(dropped)
     return {"confirmed": [args.what], "by": args.by}, "\n".join(lines)
 

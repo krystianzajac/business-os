@@ -28,13 +28,18 @@ From `ideal-customer-profile`: *Who*, *Problem in their words*, *Why us*, *Why n
 
 ## Steps
 
-1. [agent] **Write the offer:** for whom, which problem, what beats their other options (doing nothing too), what they get, price, what removes the risk in *Why not*. Show answer, price and payment unasked; the next step works at night too.
+1. [agent] **Write the offer:** for whom, which problem, what beats their other options (doing nothing too), what they get, price, what removes the risk in *Why not*. Show answer, price and payment unasked, the same price and terms on every page; the next step works at night too.
 2. [agent] **One lead message** in their words, at most three reasons, each with proof.
 3. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md): headline (what, for whom) keeping the promise that brought them; why; button; problem; how; proof; price; open questions; button. Each section answers one question. Careful purchases get full facts.
-4. [agent] **One action.** Mark the plan to take. Show a limit or end date beside the button. Check on a phone; run [AI ready website](../ai-ready-website/RECIPE.md).
+4. [agent] **One action.** Mark the plan to take. Let them make it theirs (choose, name, set up) before they pay. Show a true limit or end date beside the button, if there is one, and a count only when few are left. Run [AI ready website](../ai-ready-website/RECIPE.md).
 5. [agent] **Check the owner's start sheet** for offer, price, guarantee, claims and contact; ask only beyond it. Ask three buyers: what is this, for whom, what next?
-6. [agent] **Publish and test** one change, biggest first: offer, headline, proof, form, button. Under 100 sales a version is a lean; with few visitors, compare whole weeks.
+6. [agent] **Publish,** do the check below before paying for visitors, then **test** one change, biggest first: offer, headline, proof, form, button. Under 100 sales a version is a lean; with few visitors, compare whole weeks.
+7. [agent] **Keep buyers coming.** Give every paying customer a personal link to share, recorded apart from where they first came from, which stays.
 
+
+## Check before paid traffic
+
+Before paid visitors arrive, run the [10 to 15 minute check](SKILL.md#check-before-paid-traffic) on the live page.
 
 ## Early proof
 
@@ -67,13 +72,15 @@ Test log: date | change | visitors | buyers | profit a visitor | keep or undo
 
 ## The one number
 
-Buyers (B2B: qualified enquiries) per 100 visitors; for price changes, gross profit per visitor. Keep a change that raises it without more refunds, complaints or unfit enquiries. Three changes with no movement: stop and go back to the profile and map.
+Buyers (B2B: qualified enquiries) per 100 visitors; for price changes, gross profit per visitor. Money paid is what counts: show unpaid orders separately. Keep a change that raises it without more refunds, complaints or unfit enquiries. Three changes with no movement: stop and go back to the profile and map.
 
 ## Worked example
 
 **B2B.** Oakhurst checks fire doors. "Complete compliance solutions" becomes "Fire door checks for managers of blocks of flats. Report within five working days", with a sample report and "Book a check".
 
 **D2C.** Marrow and Pine: a grid of slippers becomes one page, "Wool slippers that grip on wooden stairs", price, free returns for 30 days, "Buy now".
+
+**Check.** An Oakhurst advert promises "report within five working days", but the page never says it. That is fix one, with the new headline written out. The spending waits for it.
 
 ## Human touchpoints
 
@@ -93,7 +100,7 @@ Margins, prices under discussion, customer quotes and permissions.
 
 ## Acceptance evidence
 
-Every claim on the page points to proof, one action is offered, the checks pass on a phone, and the log shows each change with its numbers.
+Each claim on the page points to whatever proof the owner has chosen (which proof that is, is the owner's decision), one action is offered, the check before paid traffic is done, as the skill sets out, and the log shows each change with its numbers.
 
 ## Evidence level
 

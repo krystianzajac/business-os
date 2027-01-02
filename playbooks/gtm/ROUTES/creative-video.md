@@ -9,7 +9,9 @@ Brief, rights, product references, approved script, channel and audience.
 Brief and feasibility -> specialist work -> self-check -> risk/compliance where relevant -> independent DA and verification as required -> approval or standing authority -> executor preflight -> commit -> read-back -> monitor -> close/learn. Internal-only tasks do not require external release.
 
 ## Specific execution
-Create actual asset; verify each frame or representative frames plus key transitions, crop, captions, labels, source assets and product accuracy. For manuals, qualified review of safety steps. Ensure rights and synthetic media disclosure where applicable; no fabricated evidence.
+Create actual asset; verify crop, captions, labels, source assets and product accuracy. In filmed video, verify each frame or representative frames plus key transitions. For manuals, qualified review of safety steps. Ensure rights and synthetic media disclosure where applicable; no fabricated evidence.
+
+- **Generated pictures and video.** Before sending a prompt, compare it line by line with the reference pictures. Look at a clip of up to about 30 seconds frame by frame, and a longer one at every cut and every hand or product movement. Crop hands, props, text and edges at full size. Where generated movement keeps failing, use a still picture with motion. Check the final export once more.
 
 Before this route acts, run the preflight check `video` in [OPERATIONS/ROUTE_ADDITIONS.md](../OPERATIONS/ROUTE_ADDITIONS.md).
 

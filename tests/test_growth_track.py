@@ -1706,7 +1706,7 @@ class Upgrade(Case):
         """(version, example, bytes) of every published answers file: from the release tags, so that a new release cannot be
         forgotten, and where there is no git history from the copies kept in tests/fixtures."""
         if not (ROOT / ".git").exists():
-            return [(p.parent.parent.name, p.parent.name, p.read_bytes()) for p in sorted((ROOT / "tests/fixtures").glob("track-6.*/*/answers.json"))]
+            return [(p.parent.parent.name, p.parent.name, p.read_bytes()) for p in sorted((ROOT / "tests/fixtures").glob("track-6.[01].*/*/answers.json"))]
         tags = [t for t in self.published("tag", "-l", "gtm-v6.*").decode().split() if re.fullmatch(r"gtm-v6\.[01]\.\d+", t)]
         self.assertTrue({"gtm-v6.0.0", "gtm-v6.1.0"} <= set(tags), tags)
         return [(tag, Path(name).parent.name, self.published("show", "%s:%s" % (tag, name))) for tag in tags
@@ -1724,6 +1724,21 @@ class Upgrade(Case):
                 self.ok("upgrade", folder / "answers.json", folder / "new.json")
                 self.ok("status", folder / "new.json")
                 self.nothing_is_lost(load(folder / "answers.json"), load(folder / "new.json"))
+
+    def test_the_6_2_0_examples_open_as_they_are_and_nothing_is_lost(self):
+        held = sorted((ROOT / "tests/fixtures/track-6.2.0").glob("*/answers.json"))
+        self.assertEqual([p.parent.name for p in held], ["path-a", "path-c", "raise"])
+        for published in held:
+            with self.subTest(published.parent.name):
+                folder = self.tmp / "6.2.0" / published.parent.name
+                shutil.copytree(published.parent, folder)
+                file, was = folder / "answers.json", load(published)
+                self.ok("status", file)
+                with track.changing(file):
+                    pass
+                self.assertEqual(load(file), was)
+                if published.parent.name != "raise":
+                    self.refused("needs no upgrade", "upgrade", file, folder / "new.json")
 
     def nothing_is_lost(self, old, new):
         made = track.load_track(new["track"]["id"])

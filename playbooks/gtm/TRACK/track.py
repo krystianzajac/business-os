@@ -2143,6 +2143,8 @@ def cmd_upgrade(args):
     if os.path.realpath(new.parent) != os.path.realpath(old.parent):
         raise Refused("write the new file in the same folder as the old one: the receipts stay there")
     data = read_json(old, track["limits"]["file"] + 1, "the answers file")
+    if isinstance(data, dict) and (data.get("format"), data.get("track")) == (5, {"id": track["id"], "version": track["track_version"]}):
+        raise Refused("%s needs no upgrade: use it as it is" % old.name)
     if not isinstance(data, dict) or (data.get("format"), data.get("track")) not in OLD_TRACKS:
         raise Refused("%s is not an answers file of the 6.0.0 or 6.1.0 growth track" % old)
     if reserved(data.get("owner")):

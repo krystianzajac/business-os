@@ -14,7 +14,7 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 | Product management playbook | 1.2.0 | `product-management-v1.2.0` | 1.1.0 |
 | Hardware and firmware playbook | 0.3.0 | `hardware-firmware-v0.3.0` | 0.2.0 |
 
-## GTM 6.4.1 (prepared, not yet published)
+## GTM 6.4.1 (released 2 January 2027)
 
 **A person you have erased is gone however their name was written.** A name that matches nothing is no longer reported as forgotten.
 

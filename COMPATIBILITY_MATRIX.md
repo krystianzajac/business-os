@@ -330,7 +330,7 @@ Live transport, authentication between playbooks, shared budget enforcement and 
 
 ## GTM v6.4.1
 
-Prepared, not yet published. It changes no contract-facing rule of the common architecture; the growth track's files stay in format 5.
+Released 2 January 2027. It changes no contract-facing rule of the common architecture; the growth track's files stay in format 5.
 
 ## GTM v6.4.0
 

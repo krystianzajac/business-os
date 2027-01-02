@@ -1345,13 +1345,23 @@ def confirm_step(track, data, audience, what, name, today):
     return ids
 
 
-def takes(track, data, audience, record, step, qids):
-    """The confirmation now stands on these answers as they are; everything else in it is as it was."""
-    for key in list(record["used"]):
-        if key.partition("#")[0] in qids:
-            del record["used"][key]
-    used = used_by(track, view(data, audience, track), step)
-    record["used"].update({key: h for key, h in used.items() if key.partition("#")[0] in qids})
+def takes(track, data, audience, record, step, qids, before, written=False):
+    """A change carries over only what had the owner's yes right before it, and of a table only the lines it touched.
+    With written, it is the owner's own writing in this step's answers: what they touched has their yes. Anything else
+    the confirmation did not hold goes on waiting."""
+    known, used = questions(track), used_by(track, view(data, audience, track), step)
+    answers, held = view(data, audience, track)["answers"], record["used"]
+    for qid in qids:
+        if known[qid].get("progress"):
+            continue
+        was = decision_hashes(known[qid], before[qid]["value"]) if qid in before else {}
+        now = decision_hashes(known[qid], answers[qid]["value"])
+        for key in set(was) | set(now):
+            if held.get(key) == was.get(key) or written and was.get(key) != now.get(key):
+                if key in used:
+                    held[key] = used[key]
+                else:
+                    held.pop(key, None)
 
 
 def box_of(data, audience, q):
@@ -1471,7 +1481,7 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
                     marks[key] = {"was": line_words(q, row), "why": why % was, "waited_on": waited + ([] if on in waited else [on])}
             asks = asks or bool(own) and not can_tell
     if not asks:
-        takes(track, data, audience, record, step, moved_to)
+        takes(track, data, audience, record, step, moved_to, before)
         for key in marks:
             record["used"].pop(key, None)
         if marks:
@@ -1484,7 +1494,7 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
 
 def elsewhere(track, data, audience, before, business, today):
     """A business-wide answer changed from one audience reaches the others the same way: only what carries the old value
-    waits there. A step that was already waiting on that answer goes on waiting. Returns words for the owner."""
+    waits there. Returns words for the owner."""
     known, said = questions(track), []
     for other in sorted(set(data["audiences"]) - {audience}):
         box = data["audiences"][other]
@@ -1492,15 +1502,12 @@ def elsewhere(track, data, audience, before, business, today):
             record = box["confirmations"].get(step["id"])
             if of_business(step) or not record:
                 continue
-            # what this audience's confirmation held as it was before the change
-            held = [q for q in business if known[q]["step"] in chain(track, step["id"])
-                    and (q not in before or all(record["used"].get(key) == h for key, h in decision_hashes(known[q], before[q]["value"]).items()))]
-            own = [q for q in held if known[q]["step"] == step["id"]]
+            own = [q for q in business if known[q]["step"] == step["id"]]
             if own:
                 if all(c["outcome"] in FINE for c in check_step(track, view(data, other, track), step["id"], today)):
-                    takes(track, data, other, record, step, own)
+                    takes(track, data, other, record, step, own, before, written=True)
                 continue
-            earlier = [q for q in held if q in before]
+            earlier = [q for q in business if q in before and known[q]["step"] in chain(track, step["id"])]
             if earlier:
                 said += ["%s: %s" % (other, words) for words in narrow(track, data, other, step, record, earlier, before, today)]
     return said
@@ -1526,7 +1533,7 @@ def ripple(track, data, audience, before, name, today):
             if failed:
                 missing.append("%s waits: %s" % (step["id"], failed[0]["why"]))
             else:
-                takes(track, data, audience, record, step, own)
+                takes(track, data, audience, record, step, own, before, written=True)
                 for qid in own:
                     a = box_of(data, audience, known[qid])["answers"][qid]
                     held = {r["id"]: r.get("cells") for r in before[qid]["value"]} if qid in before and known[qid]["type"] == "table" else {}

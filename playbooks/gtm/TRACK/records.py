@@ -570,7 +570,7 @@ def standing_on(track, data):
             record = seen["confirmations"].get(step["id"])
             if record:
                 out[name, "step", step["id"]] = t.used_by(track, seen, step)
-                out.update({(name, "stale", step["id"], key): t.line_hash(seen, key) for key in record.get("stale", {})})
+                out.update({(name, "stale", step["id"], key): t.line_hash(track, seen, key) for key in record.get("stale", {})})
         for rule, waiver in seen["waived"].items():
             out[name, "waiver", rule] = t.hashes(seen, waiver["covered"])
     return out
@@ -588,8 +588,8 @@ def carry_over(track, data, before):
                 used.update({k: now[k] for k in list(used) if k in now and used[k] == was.get(k)})
             elif key[1] == "stale":
                 mark = seen["confirmations"][key[2]]["stale"][key[3]]
-                if mark["was"] == was and after.get(key):
-                    mark["was"] = after[key]
+                if was and mark["was"] in was and after.get(key):
+                    mark["was"] = after[key][was.index(mark["was"])]
             else:
                 covered = seen["waived"][key[2]]["covered"]
                 covered.update({k: after[key][k] for k in list(covered) if covered[k] == was.get(k)})

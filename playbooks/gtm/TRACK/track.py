@@ -709,6 +709,49 @@ def hashes(seen, ids):
 FINE = ("passed", "waived", "notice")
 
 
+def line_words(q, row):
+    """The fingerprint of a line's own words: its cells apart from those that are progress."""
+    return decision_hashes(q, [row])["%s#%s" % (q["id"], row["id"])]
+
+
+def marked(q, row, mark):
+    """Whether a mark is still about this line: its words are what they were. A 6.2.0 mark holds the whole line."""
+    return mark["was"] in (line_words(q, row), sha(canonical(row["cells"])))
+
+
+def drop_marks(track, data):
+    """A mark goes when its line's own words change or the line is gone, and only then."""
+    known = questions(track)
+    for audience in data["audiences"]:
+        answers = view(data, audience, track)["answers"]
+        for record in view(data, audience, track)["confirmations"].values():
+            for key in list(record.get("stale", {})):
+                qid, _, line = key.partition("#")
+                row = next((r for r in answers.get(qid, {}).get("value", []) if r["id"] == line), None)
+                if not row or not marked(known[qid], row, record["stale"][key]):
+                    del record["stale"][key]
+            if not record.get("stale", True):
+                del record["stale"]
+
+
+def owner_keeps(track, data, audience, qid, line, stamp):
+    """The owner's yes to a line that waits because an earlier value changed, exactly as it stands. In another audience it
+    counts only where what the line waited on there is the business's, and so was the same value."""
+    known = questions(track)
+    q, key = known[qid], "%s#%s" % (qid, line)
+    step = step_of(track, q["step"])
+    for name in data["audiences"]:
+        record = keeper(data, name, of_business(step))["confirmations"].get(step["id"], {})
+        mark = record.get("stale", {}).get(key)
+        row = next((r for r in view(data, name, track)["answers"].get(qid, {}).get("value", []) if r["id"] == line), None)
+        if not mark or not row or "kept_by" in mark or not marked(q, row, mark):
+            continue
+        waited = mark.get("waited_on", [])
+        if name == audience or waited and all(known[w["question"]]["scope"] == "business" for w in waited):
+            mark["kept_by"] = dict(stamp)
+            record["used"][key] = line_words(q, row)
+
+
 def sort_out(track, seen, today):
     """A fault holds only the thing it is in. The answers with every line at fault left out, and what was left out.
     A rule or question says which it is with "fault": a "line" rule holds nothing but the lines it names, a "step"
@@ -730,7 +773,7 @@ def sort_out(track, seen, today):
         for key, mark in sorted(marks.items()):
             qid, _, line = key.partition("#")
             row = next((r for r in answers.get(qid, {}).get("value", []) if r["id"] == line), None)
-            if row and sha(canonical(row["cells"])) == mark["was"]:
+            if row and "kept_by" not in mark and marked(known[qid], row, mark):
                 leave(known[qid], {line: []}, step, "stale:" + qid, mark["why"])
         # somebody an agent added is contacted only inside the kinds of people the owner has confirmed
         for q in step["questions"]:
@@ -1241,8 +1284,11 @@ def confirm_step(track, data, audience, what, name, today):
     known, step = questions(track), step_of(track, what)
     box = keeper(data, audience, of_business(step))
     seen = view(data, audience, track)
-    seen["confirmations"].get(what, {}).pop("stale", None)
     held = {"name": name, "date": today.isoformat()}
+    # the step's confirmation is a yes to each line as it stands, and is kept on the line's mark
+    marks = box["confirmations"].get(what, {}).get("stale", {})
+    for mark in marks.values():
+        mark.setdefault("kept_by", dict(held))
     ids = [q["id"] for q in step["questions"] if q["id"] in seen["answers"] and applies(q, seen["path"])]
     for qid in ids:
         a = box_of(data, audience, known[qid])["answers"][qid]
@@ -1252,6 +1298,8 @@ def confirm_step(track, data, audience, what, name, today):
             row.pop("wrote", None)
     box["reopened"].pop(what, None)
     box["confirmations"][what] = {"by": name, "date": today.isoformat(), "used": used_by(track, view(data, audience, track), step)}
+    if marks:
+        box["confirmations"][what]["stale"] = marks
     box.setdefault("confirmed_once", {}).setdefault(what, today.isoformat())
     return ids
 
@@ -1269,10 +1317,11 @@ def box_of(data, audience, q):
     return keeper(data, audience, q["scope"] == "business")
 
 
-def line_hash(seen, key):
+def line_hash(track, seen, key):
+    """A line both ways a mark may hold it: whole, as 6.2.0 wrote it, and by its own words."""
     qid, _, line = key.partition("#")
     row = next((r for r in seen["answers"].get(qid, {}).get("value", []) if r["id"] == line), None)
-    return sha(canonical(row["cells"])) if row else None
+    return (sha(canonical(row["cells"])), line_words(questions(track)[qid], row)) if row else None
 
 
 def figures(value):
@@ -1362,16 +1411,23 @@ def narrow(track, data, audience, step, record, moved_to, before, today):
     known, seen = questions(track), view(data, audience, track)
     own = [q for q in step["questions"] if q["id"] in seen["answers"] and not q.get("progress")]
     marks, carried, asks = {}, [], False
+    held = record.get("stale", {})
     for qid in moved_to:
         for line, old, values, _ in changes(known, qid, before[qid]["value"], seen["answers"][qid]["value"]):
             found, can_tell = carriers(track, step, seen, qid, line, old, values)
             was = ", ".join(shown(v) for v in values) or "a line"
-            for q, row in found:
+            on = {"question": qid, "line": line}
+            # a line that waited on this before asks again, even where it no longer carries the value just replaced
+            again = [(q, row) for q in own if q["type"] == "table" for row in seen["answers"][q["id"]]["value"]
+                     if on in held.get("%s#%s" % (q["id"], row["id"]), {}).get("waited_on", []) and (q, row) not in found]
+            for q, row in found + again:
                 name = next((str(row["cells"][c["id"]]) for c in q["columns"] if c["type"] in ("text", "choice") and row["cells"].get(c["id"])), row["id"])
                 carried.append((name, bool(q.get("progress"))))
                 if not q.get("progress"):
-                    marks["%s#%s" % (q["id"], row["id"])] = {"was": sha(canonical(row["cells"])),
-                                                             "why": "It still carries what was replaced (%s)." % was}
+                    key = "%s#%s" % (q["id"], row["id"])
+                    waited = (marks.get(key) or held.get(key) or {}).get("waited_on", [])
+                    why = "What it waited on changed again (%s)." if (q, row) in again else "It still carries what was replaced (%s)."
+                    marks[key] = {"was": line_words(q, row), "why": why % was, "waited_on": waited + ([] if on in waited else [on])}
             asks = asks or bool(own) and not can_tell
     if not asks:
         takes(track, data, audience, record, step, moved_to)
@@ -1504,6 +1560,8 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
             target.update(status="confirmed", confirmed_by=stamp)
             target.pop("wrote", None)
         if is_owner(data, name):
+            if row_id and not (one and items[0]["field"] == EVIDENCE):
+                owner_keeps(track, data, audience, qid, row_id, stamp)
             ripple(track, data, audience, before, name, today)
         return [what]
     step = step_of(track, what)
@@ -1619,6 +1677,7 @@ def locked(file):
 
 
 def save(track, file, data):
+    drop_marks(track, data)
     check_answers(track, data)
     write(inside(Path(file).parent, file), data, track["limits"]["file"])
 

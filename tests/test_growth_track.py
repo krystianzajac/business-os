@@ -221,6 +221,8 @@ class Rules(Case):
                     data["audiences"][buyer]["records"] = a["records"]
                 else:
                     track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
+                # as every write of the file does
+                track.drop_marks(self.track, data)
             with self.subTest(vector["name"]):
                 rows = track.status(made, data, buyer, day)
                 if "after" in vector:

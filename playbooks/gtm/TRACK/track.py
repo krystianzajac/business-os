@@ -1173,7 +1173,8 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
                 withdraw(row["id"], field)
                 continue
             if field in decided_columns:
-                propose(row["id"], field, row["cells"].get(field))
+                # evidence for the new value goes with it; what the line held already was for the old one
+                propose(row["id"], field, row["cells"].get(field), row if says_more(prior.get("evidence"), None, row.get("evidence"), None) else None)
             else:
                 cells.pop(field, None)
                 if field in row["cells"]:
@@ -1717,8 +1718,8 @@ def locked(file):
 
 
 def save(track, file, data):
-    drop_marks(track, data)
     check_answers(track, data)
+    drop_marks(track, data)
     write(inside(Path(file).parent, file), data, track["limits"]["file"])
 
 

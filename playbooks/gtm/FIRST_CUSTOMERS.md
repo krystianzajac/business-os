@@ -8,7 +8,7 @@ For a business earning little or nothing from marketing and sales. You need this
 2. **Person, 30 minutes.** The agent sends the filled start sheet as one `FOR YOU:` message. Answer its open lines and approve.
 3. **Agent.** Test the tools, check the first batch, send it today.
 
-Run it on the [growth track](TRACK/README.md): no receipt, unproven.
+[Track](TRACK/README.md): no receipt, unproven.
 
 ## The start sheet
 

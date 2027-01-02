@@ -832,11 +832,13 @@ def marks_follow(track, data, items, held):
 
 
 def owner_keeps(track, data, audience, key, stamp):
-    """The owner's yes to what waits because an earlier value changed, exactly as it stands. In another audience it
-    counts only where everything it waited on there is the business's, and so was the same value."""
+    """The owner's yes to what waits because an earlier value changed, exactly as it stands. An audience's own answer is
+    kept for that audience only. A business-wide one is kept in another audience too, where everything it waited on
+    there is the business's, and so was the same value."""
     known = questions(track)
-    step = step_of(track, known[key.partition("#")[0]]["step"])
-    for name in data["audiences"]:
+    q = known[key.partition("#")[0]]
+    step = step_of(track, q["step"])
+    for name in data["audiences"] if q["scope"] == "business" else [audience]:
         record = keeper(data, name, of_business(step))["confirmations"].get(step["id"], {})
         mark = record.get("stale", {}).get(key)
         if not mark or mark.get("kept_by"):

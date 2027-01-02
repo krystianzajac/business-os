@@ -8,6 +8,7 @@ import shlex
 import shutil
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -587,6 +588,659 @@ class OneFault(Case):
                 record = next(r for r in self.rows_of(file) if r["id"] == case["record"])
                 self.assertEqual((record["stage"], record.get("says", {}).get("stage")), (case["stage"], case["says"]))
 
+    def test_the_owner_still_moves_the_deal_of_a_forgotten_person_and_nobody_else_does(self):
+        file = self.business("raise")
+        held = load(TRACK / "vectors/records.json")["forgotten"]
+        signed = self.figures(file)["signed"]
+        for who in held["erase"]:
+            self.ok("record", "erase", who, file, "--by", OWNER)
+        for case in held["cases"]:
+            with self.subTest(case["name"]):
+                args = ["record", "change", case["record"], file] + [OWNER if x == "OWNER" else x for x in case["args"]]
+                if "refused" in case:
+                    self.refused(case["refused"], *args)
+                else:
+                    self.ok(*args)
+                record = next(r for r in self.rows_of(file) if r["id"] == case["record"])
+                self.assertEqual((record["stage"], record["amount"], "who" in record), (case["stage"], case["amount"], False))
+                if "proof" in case:
+                    self.assertEqual(record["proof"], case["proof"])
+        self.assertEqual((self.figures(file)["signed"], self.figures(file)["received"]), (signed - 5000, 55000))
+        self.assertNotIn("Tobias Fenn", file.read_text(encoding="utf-8"))
+        self.refused("only %s withdraws" % OWNER, "record", "withdraw", "d1", file, "--why", "x", "--by", "helper")
+        self.ok("record", "withdraw", "d1", file, "--why", "never came", "--by", OWNER)
+        self.assertEqual(self.figures(file)["signed"], signed - 60000)
+        self.assertNotIn("never came", file.read_text(encoding="utf-8"))
+
+    def test_erasing_drops_what_waited_about_the_person_and_an_agent_proposes_nothing_new(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.hard")
+        rows[0]["cells"]["answer"] = "Oren Pike asked the same and was content."
+        self.agent(file, "story.hard", rows)
+        rows = self.table(file, "investors.list")
+        rows[2]["cells"]["kind"] = "inside"  # on their line, without their name in it
+        self.agent(file, "investors.list", rows)
+        numbers = self.numbers(file)
+        self.assertEqual(len(numbers), 2)
+        out = self.ok("record", "erase", "Oren Pike", file, "--by", OWNER)
+        self.assertIn("Dropped, as they were about this person: p%d, p%d." % tuple(numbers), out)
+        self.assertEqual(load(file)["proposals"], [])
+        rows = self.table(file, "investors.list")
+        rows[2]["cells"]["why"] = "Try once more."
+        with self.assertRaisesRegex(track.Refused, "forgotten person"):
+            self.agent(file, "investors.list", rows)
+        self.agent(file, "investors.list", self.table(file, "investors.list")[:2] + self.table(file, "investors.list")[3:])
+        self.assertEqual([r["id"] for r in self.table(file, "investors.list")], ["i1", "i2", "i3", "i4"])
+
+    def forget_ines(self):
+        shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+        file = self.business("raise")
+        rows = self.table(file, "ask.messages")
+        rows[0]["cells"]["status"] = "draft"
+        del rows[0]["cells"]["sent_on"]
+        self.answer(file, "ask.messages", rows)
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        return file
+
+    def test_the_vectors_for_writing_a_forgotten_persons_lines(self):
+        for case in load(TRACK / "vectors/records.json")["lines"]["cases"]:
+            with self.subTest(case["name"]):
+                file = self.forget_ines()
+                before = {r["id"]: r for r in self.table(file, case["question"])}
+                rows = [r for r in self.table(file, case["question"]) if not (case.get("drop") and r["id"] == case["line"])]
+                for row in rows:
+                    if row["id"] == case["line"]:
+                        row["cells"].update(case.get("cells", {}))
+                        if "evidence" in case:
+                            row["evidence"] = [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": case["evidence"], "checked_by": None}]
+                text = file.read_text(encoding="utf-8")
+                if "refused" in case:
+                    with self.assertRaisesRegex(track.Refused, case["refused"]):
+                        self.write(file, case, rows)
+                    self.assertEqual(file.read_text(encoding="utf-8"), text)
+                    continue
+                self.write(file, case, rows)
+                after = {r["id"]: r for r in self.table(file, case["question"])}
+                if "kept" in case:
+                    self.assertEqual(after.get(case["line"]), before[case["line"]] if case["kept"] else None)
+                else:
+                    self.assertEqual(after[case["line"]]["cells"], dict(before[case["line"]]["cells"], **case["cells"]))
+                self.assertEqual([p for p in load(file)["proposals"] if p["line"] is not None], [])
+
+    def write(self, file, case, rows):
+        shutil.copy(file, file.with_suffix(".kept"))
+        if case["by"] == "OWNER":
+            code, said = self.run_cli("answer", self.json_file({case["question"]: {"value": rows}}), file, "--by", OWNER)
+            if code:
+                raise track.Refused(said)
+        else:
+            self.agent(file, case["question"], rows)
+
+    def test_the_vectors_for_linking_to_a_forgotten_persons_line(self):
+        file = self.forget_ines()
+        text = file.read_text(encoding="utf-8")
+        for case in load(TRACK / "vectors/records.json")["links"]["cases"]:
+            with self.subTest(case["name"]):
+                args = [OWNER if x == "OWNER" else x for x in case["args"]]
+                self.refused(case["refused"], "record", *args, "--file", file)
+                self.assertEqual(file.read_text(encoding="utf-8"), text)
+        # the same name entered anew with no link is somebody new, on a line of their own
+        self.ok("record", "add", "--who", "Ines Marr", "--stage", "asked", "--amount", "GBP 5", "--by", OWNER, "--file", file)
+        self.assertEqual(self.rows_of(file)[-1]["row"], "i5")
+        self.assertIn("Ines Marr", json.dumps(self.pack(file, "investors")["answers"]))
+
+    def nothing_of_ines(self, file):
+        """Nothing handed out holds a line or a deal of hers."""
+        for step in self.track["steps"]:
+            pack = self.pack(file, step["id"])
+            for qid, line in (("investors.list", "i1"), ("ask.messages", "m1"), ("waiting.questions", "w2")):
+                self.assertNotIn(line, [r["id"] for r in pack["answers"].get(qid, [])], step["id"])
+            self.assertNotIn("d2", [r["id"] for r in pack["records"]])
+            self.assertNotIn("Ines,", json.dumps(pack))
+        said = self.ok("status", file) + self.ok("status", file, "--json")
+        self.assertNotIn("Ines,", said)
+
+    def test_nothing_of_a_forgotten_person_is_handed_out(self):
+        file = self.forget_ines()
+        rows = self.table(file, "waiting.questions")
+        rows[1]["cells"]["status"] = "waiting"
+        self.answer(file, "waiting.questions", rows)
+        self.assertEqual(track.questions_to_us(self.track, load(file)), [])
+        # a question and a draft nobody can put right hold nothing and are not asked after
+        self.answer(file, "round.target", self.gbp(430000))
+        self.assertNotIn("Left out or short", self.ok("status", file))
+        self.assertEqual(set(self.states(file).values()), {"confirmed"}, self.ok("status", file))
+        self.nothing_of_ines(file)
+        self.assertNotIn("Draft only:", self.pack(file, "ask")["authority"])
+
+    def test_a_run_hands_back_the_list_it_was_shown_without_the_forgotten_line(self):
+        file = self.forget_ines()
+        run = json.loads(self.ok("start", "ask", file, "--agent", "helper", "--model", "m", "--json"))
+        before = self.table(file, "ask.messages")
+        output = {"answers": {"ask.messages": {"value": run["answers"]["ask.messages"]}}, "effects": []}
+        self.run_cli("finish", run["run"], self.json_file(output, "out.json"), file)
+        receipt = load(file.parent / "receipts" / (run["run"] + ".json"))
+        self.assertEqual([c for c in receipt["checks"] if c["rule"] == "output:ask.messages" and c["outcome"] != "passed"], [])
+        self.assertEqual(self.table(file, "ask.messages"), before)
+
+    def test_a_new_line_under_a_forgotten_lines_id_gets_another_and_the_run_is_told(self):
+        for case in load(TRACK / "vectors/records.json")["fresh"]["cases"]:
+            with self.subTest(case["name"]):
+                file = self.forget_ines()
+                hers = next(r for r in self.table(file, case["question"]) if r["id"] == case["line"])
+                run = json.loads(self.ok("start", case["step"], file, "--agent", "helper", "--model", "m", "--json"))
+                rows = run["answers"][case["question"]]
+                self.assertNotIn(case["line"], [r["id"] for r in rows])
+                cells = dict(next(r["cells"] for r in rows if r["id"] == case["like"]), **case["cells"])
+                for column in case["drop"]:
+                    del cells[column]
+                item = {"value": rows + [{"id": case["line"], "cells": cells}], "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": "", "checked_by": None}]}
+                _, said = self.run_cli("finish", run["run"], self.json_file({"answers": {case["question"]: item}, "effects": []}, "out.json"), file)
+                self.assertIn("%s was taken, so your new line is %s" % (case["line"], case["want"]), said)
+                after = {r["id"]: r["cells"] for r in self.table(file, case["question"])}
+                self.assertEqual((after[case["line"]], after[case["want"]]), (hers["cells"], cells))
+
+    def test_an_agents_own_answer_is_renumbered_and_what_points_to_the_new_line_follows(self):
+        case = load(TRACK / "vectors/records.json")["fresh"]["answer"]
+        file = self.forget_ines()
+        given, hers = {}, {}
+        for qid, new in case["lists"].items():
+            rows = [r for r in self.table(file, qid) if r["id"] != new["line"]]
+            hers[qid] = next(r["cells"] for r in self.table(file, qid) if r["id"] == new["line"])
+            cells = dict(next(r["cells"] for r in rows if r["id"] == new["like"]), **new["cells"])
+            for column in new["drop"]:
+                del cells[column]
+            given[qid] = {"value": rows + [{"id": new["line"], "cells": cells}]}
+        # the message is handed in first: the order of the hand-in makes no difference
+        said = self.ok("answer", self.json_file(dict(reversed(list(given.items())))), file, "--by", "not named")
+        for qid, new in case["lists"].items():
+            self.assertIn("%s: %s was taken, so your new line is %s." % (qid, new["line"], new["want"]), said)
+            after = {r["id"]: r["cells"] for r in self.table(file, qid)}
+            self.assertEqual(after[new["line"]], hers[qid])
+            self.assertIn(new["want"], after)
+        self.assertEqual(next(r["cells"] for r in self.table(file, "ask.messages") if r["id"] == case["lists"]["ask.messages"]["want"])["who"], case["points"])
+
+    def test_a_number_that_anything_still_names_is_not_given_again(self):
+        file = self.forget_ines()
+        left = [r for r in self.table(file, "investors.list") if r["id"] not in ("i1", "i3")]
+        self.answer(file, "investors.list", left)
+        cells = dict(left[0]["cells"], name="Vera Holt")
+        self.ok("answer", self.json_file({"investors.list": {"value": left + [{"id": "i1", "cells": cells}]}}), file, "--by", "not named")
+        # i3 is free on the list, and his message and record still name it
+        self.assertEqual([r["cells"]["name"] for r in self.table(file, "investors.list") if r["id"] in ("i1", "i3")], [])
+        self.assertEqual([r["cells"]["name"] for r in self.table(file, "investors.list") if r["id"] == "i5"], ["Vera Holt"])
+
+    def test_the_owner_too_gets_another_id_than_one_somebody_elses_record_names(self):
+        file = self.business("raise")
+        left = [r for r in self.table(file, "investors.list") if r["id"] != "i3"]
+        self.answer(file, "investors.list", left)
+        said = self.answer(file, "investors.list", left + [{"id": "i3", "cells": dict(left[0]["cells"], name="Wim Dane")}])
+        self.assertIn("i3 was taken, so your new line is i5", said)
+        # the same person written again after their line was removed is a new line too
+        left = self.table(file, "investors.list")
+        said = self.answer(file, "investors.list", left + [{"id": "i3", "cells": dict(left[0]["cells"], name="Oren Pike")}])
+        self.assertIn("i3 was taken, so your new line is i6", said)
+        # a line only changed keeps its id
+        left = self.table(file, "investors.list")
+        left[0]["cells"]["why"] = "said so again"
+        self.assertNotIn("was taken", self.answer(file, "investors.list", left))
+
+    def test_a_record_of_another_audience_keeps_its_number(self):
+        file = self.business("raise")
+        self.ok("audience", "angels", file)
+        left = self.table(file, "investors.list")
+        def write(*more):
+            return self.ok("answer", self.json_file({"investors.list": {"value": left + list(more)}}), file, "--by", OWNER, "--audience", "main")
+        write({"id": "i5", "cells": dict(left[0]["cells"], name="Zed Marsh")})
+        self.ok("record", "add", file, "--who", "Zed Marsh", "--row", "i5", "--audience", "angels", "--by", OWNER)
+        write()
+        said = write({"id": "i5", "cells": dict(left[0]["cells"], name="Vera Holt")})
+        self.assertIn("i5 was taken, so your new line is i6", said)
+
+    def test_a_second_audience_starts_its_own_numbers_and_pointers_follow_in_any_order(self):
+        made, vector = track.load_track("gtm-growth"), load(TRACK / "vectors/records.json")["second_audience"]
+        named = {"confirmations": {"offer": {"used": dict.fromkeys(vector["named_in_main"], "")}}}
+        for role, order in [(r, o) for r in ("owner", "agent") for o in (1, -1)]:
+            held = {qid: {"value": rows} for qid, rows in vector["lists"].items()}
+            audiences = {"main": dict(named, answers=held, records=[]), "second": {"answers": {}, "records": []}}
+            data = {"answers": {}, "audiences": audiences, "proposals": []}
+            given = {qid: {"value": rows} for qid, rows in list(vector["lists"].items())[::order]}
+            self.assertEqual(track.renumber(made, data, "second", given, role, role == "owner"), {})
+            self.assertEqual({qid: item["value"] for qid, item in given.items()}, vector["lists"])
+            # in the audience that named them, with its lists emptied, both lines move and the row_of pointer follows
+            audiences["main"]["answers"] = {}
+            track.renumber(made, data, "main", given, role, role == "owner")
+            self.assertEqual({qid: item["value"] for qid, item in given.items()}, vector["want_in_main"])
+
+    def test_another_lists_line_under_the_same_letter_is_another_number(self):
+        made, v = track.load_track("gtm-growth"), load(TRACK / "vectors/records.json")["same_letter"]
+        main = {"answers": {qid: {"value": rows} for qid, rows in v["other"].items()}, "records": [{"id": "w1"}]}
+        given = {v["question"]: {"value": v["lines"]}}
+        track.renumber(made, {"answers": {}, "audiences": {"main": main}}, "main", given, "helper")
+        self.assertEqual([r["id"] for r in given[v["question"]]["value"]], v["want"])
+
+    def test_the_same_new_line_handed_in_again_is_that_line(self):
+        made, v = track.load_track("gtm-growth"), load(TRACK / "vectors/records.json")["handed_in_again"]
+        main = {"answers": {}, "records": [], "confirmations": {"offer": {"used": dict.fromkeys(v["named"], "")}}}
+        for order in (1, -1):
+            for _ in range(2):
+                given = {qid: {"value": rows} for qid, rows in list(v["lines"].items())[::order]}
+                track.renumber(made, {"answers": {}, "audiences": {"main": main}}, "main", given, "helper")
+                self.assertEqual({qid: item["value"] for qid, item in given.items()}, v["want"])
+                main["answers"] = {qid: {"value": rows} for qid, rows in v["want"].items()}
+
+    def test_a_draft_alone_keeps_its_number(self):
+        file = self.business("raise")
+        left = self.table(file, "investors.list")
+        self.answer(file, "investors.list", left + [{"id": "i9", "cells": dict(left[0]["cells"], name="Zed Marsh")}])
+        draft = {"id": "m9", "cells": {"who": "i9", "message": "Zed, will you meet?", "status": "draft"}}
+        self.answer(file, "ask.messages", self.table(file, "ask.messages") + [draft])
+        self.answer(file, "investors.list", left)
+        said = self.answer(file, "investors.list", left + [{"id": "i9", "cells": dict(left[0]["cells"], name="Pia Lunn")}])
+        self.assertIn("i9 was taken, so your new line is i10", said)
+        asked = {m["id"]: m["cells"].get("who") for m in self.pack(file, "ask")["answers"]["ask.messages"]}
+        self.assertNotIn("i10", asked.values())
+
+    def test_the_vector_for_a_number_that_was_used_walks_every_list_of_every_track(self):
+        vector = load(TRACK / "vectors/records.json")["every_list"]
+        for name in vector["tracks"]:
+            made = track.load_track(name)
+            for qid, q in track.questions(made).items():
+                if q["type"] != "table":
+                    continue
+                with self.subTest(track=name, question=qid):
+                    lines = [{"id": i, "cells": {}} for i in vector["held"]]
+                    mark = {"confirmations": {"a step": {"used": {"%s#%s" % (qid, i): "" for i in vector["named"]}}}}
+                    audience = {"answers": {qid: {"value": lines}}, "records": [], "proposals": []}
+                    data = {"answers": {qid: {"value": lines}}, "audiences": {"main": dict(audience, **mark)}}
+                    data["audiences"]["second"] = {"answers": {qid: {"value": lines}}, "records": []}
+                    for role in ("owner", "agent"):
+                        for audience in ("main", "second"):
+                            given = {qid: {"value": lines + [{"id": vector["given"], "cells": {}}]}}
+                            track.renumber(made, data, audience, given, role, role == "owner")
+                            want = vector["want"] if audience == "main" or q["scope"] == "business" else vector["given"]
+                            self.assertEqual([r["id"] for r in given[qid]["value"]], vector["held"] + [want])
+
+    def test_forgotten_means_the_words_go_too_and_the_numbers_stay(self):
+        file = self.business("raise")
+        before = next(r["cells"] for r in self.table(file, "investors.list") if r["id"] == "i2")
+        said = self.ok("record", "erase", "Cobb Lane Angels", file, "--by", OWNER)
+        rows = {(qid, r["id"]): r for qid in ("investors.list", "ask.messages") for r in load(file)["answers"][qid]["value"]}
+        self.assertEqual(rows["investors.list", "i2"]["cells"], dict({k: v for k, v in before.items() if k != "why"}, name="forgotten person 1"))
+        self.assertEqual([c for c in ("message", "question") if c in rows["ask.messages", "m2"]["cells"]], [])
+        self.assertIn("message", rows["ask.messages", "m1"]["cells"])
+        # a part of the name elsewhere is the owner's to judge
+        self.assertIn("Please read these yourself: investors.if_no, d5.", said)
+        self.ok("status", file)
+
+    def finish(self, file, run, answers, effects=()):
+        out = {"answers": {qid: {"value": rows, "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": "", "checked_by": None}]} for qid, rows in answers.items()},
+               "effects": list(effects)}
+        said = self.run_cli("finish", run["run"], self.json_file(out, "out.json"), file)[1]
+        return said, load(file.parent / "receipts" / (run["run"] + ".json"))
+
+    def started(self, file, step):
+        return json.loads(self.ok("start", step, file, "--agent", "helper", "--model", "m", "--json"))
+
+    def with_draft(self):
+        file = self.business("raise")
+        draft = {"id": "m4", "cells": {"who": "i4", "message": "Will you meet us?", "question": "Will you meet us?", "status": "draft"}}
+        self.answer(file, "ask.messages", self.table(file, "ask.messages") + [draft])
+        return file
+
+    def test_a_finish_writes_only_what_the_run_changed_where_the_file_still_holds_what_it_was_given(self):
+        def cells(file, qid, line, **change):
+            rows = self.table(file, qid)
+            next(r for r in rows if r["id"] == line)["cells"].update(change)
+            self.answer(file, qid, rows)
+
+        def removed(qid, line):
+            return lambda file: self.answer(file, qid, [r for r in self.table(file, qid) if r["id"] != line])
+
+        erased = lambda who: lambda file: self.ok("record", "erase", who, file, "--by", OWNER)
+        sent = lambda file: cells(file, "ask.messages", "m4", status="sent", sent_on="2027-01-05", reply_by="2027-01-08")
+        # what the owner does while the run is open x the kind of line; the run hands back what it was given
+        table = [("message marked sent", "ask", "ask.messages", sent),
+                 ("draft removed", "ask", "ask.messages", removed("ask.messages", "m4")),
+                 ("investor removed", "investors", "investors.list", removed("investors.list", "i4")),
+                 ("investor changed", "investors", "investors.list", lambda file: cells(file, "investors.list", "i4", why="rang today")),
+                 ("investor erased", "investors", "investors.list", erased("Ines Marr")),
+                 ("their message erased", "ask", "ask.messages", erased("Ines Marr")),
+                 ("a text answer changed", "investors", "investors.if_no", lambda file: self.answer(file, "investors.if_no", "Close smaller."))]
+        for label, step, qid, action in table:
+            for altered in (False, True):
+                with self.subTest(label, altered=altered):
+                    shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+                    file = self.with_draft()
+                    run = self.started(file, step)
+                    action(file)
+                    held = load(file)["answers"][qid]["value"]
+                    handed = run["answers"][qid]
+                    if altered and qid == "investors.if_no":
+                        handed = "Ask two more."
+                    elif altered:
+                        handed = [{"id": r["id"], "cells": dict(r["cells"], **({"message": "New words."} if qid == "ask.messages" else {"why": "new words"}))} for r in handed]
+                    waits = lambda: [p for p in load(file)["proposals"] if p["q"] == qid]
+                    said, receipt = self.finish(file, run, {qid: handed}, [])
+                    now = load(file)["answers"][qid]["value"]
+                    if qid == "investors.if_no":
+                        self.assertEqual(now, held)
+                    else:
+                        now, before = {r["id"]: r["cells"] for r in now}, {r["id"]: r["cells"] for r in held}
+                        self.assertEqual(sorted(now), sorted(before))
+                        for line in ("m4" if qid == "ask.messages" else "i4",):
+                            if line in before and label in ("message marked sent", "investor changed"):
+                                self.assertEqual(now[line], before[line])
+                    self.assertFalse([p for p in waits() if p["line"] not in {r["id"] for r in held if isinstance(r, dict)} and p["line"] is not None])
+                    self.assertNotIn("given", receipt)
+                    if "erased" in label:
+                        for text in (file.read_text(encoding="utf-8"), json.dumps(receipt), (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8")):
+                            self.assertNotIn("Ines", text)
+
+    def test_a_line_the_owner_added_meanwhile_stays_beside_the_runs_own_under_the_same_id(self):
+        file = self.business("raise")
+        run = self.started(file, "ask")
+        line = lambda words: {"id": "m4", "cells": {"who": "i4", "message": words, "status": "draft"}}
+        self.answer(file, "ask.messages", self.table(file, "ask.messages") + [line("From the owner.")])
+        self.finish(file, run, {"ask.messages": run["answers"]["ask.messages"] + [line("From the run.")]})
+        self.assertEqual([(r["id"], r["cells"]["message"]) for r in self.table(file, "ask.messages")[3:]], [("m4", "From the owner."), ("m5", "From the run.")])
+
+    def test_a_run_of_an_earlier_version_writes_nothing_over_what_the_file_holds(self):
+        file = self.with_draft()
+        run = self.started(file, "ask")
+        path = file.parent / "receipts" / (run["run"] + ".json")
+        receipt = load(path)
+        del receipt["given"]
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.answer(file, "ask.messages", self.table(file, "ask.messages")[:-1])
+        before = load(file)
+        said, receipt = self.finish(file, run, {"ask.messages": run["answers"]["ask.messages"]}, [])
+        self.assertEqual(load(file)["answers"], before["answers"])
+        self.assertEqual(load(file)["proposals"], before["proposals"])
+        self.assertIn("changed or removed since this run started", said)
+
+    def test_the_vectors_for_what_a_finish_writes(self):
+        for case in load(TRACK / "vectors/records.json")["finish"]["cases"]:
+            with self.subTest(case["name"]):
+                data = {"answers": {case["question"]: {"value": case["held"]}}, "audiences": {"main": {"answers": {}, "records": []}}}
+                salt, q = case["salt"], track.questions(self.track)[case["question"]]
+                receipt = {"audience": "main", "answers": [], "given": {"salt": salt, "answers": {case["question"]: runs.fingerprint(salt, q, case["given"])}}}
+                handed = {case["question"]: {"value": case["handed_back"]}}
+                left = runs.since_start(self.track, data, receipt, {}, handed)
+                self.assertEqual((handed.get(case["question"], {}).get("value"), left.get(case["question"])), (case["written"], case["left_out"]))
+
+    def test_a_run_open_while_somebody_is_forgotten_leaves_none_of_their_words_anywhere(self):
+        said_of = lambda quote: [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": quote, "checked_by": None}]
+        for bad in (False, True):  # a run that proves nothing, and one that fails
+            with self.subTest(bad=bad):
+                shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+                file = self.business("raise")
+                run = self.started(file, "ask")
+                self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+                rows = run["answers"]["ask.messages"]
+                rows[-1]["cells"]["message"] = "Ines said so"
+                rows[0] = dict(rows[0], evidence=said_of("Ines Marr told me"))
+                out = {"answers": {"ask.messages": {"value": rows, "evidence": said_of("Ines Marr told me"), "source": "Ines Marr"},
+                                   "investors.if_no": {"value": "Ask Ines.", "guess": {"test": "ring Ines", "by": "2027-02-01"}}},
+                       "notes": "Ines",
+                       "effects": [{"kind": "send", "what": "to Ines Marr", "record": "mail to ines", "count": -1 if bad else 2, "amount": None}]}
+                if bad:
+                    del out["notes"]
+                path = self.json_file(out, "out.json")
+                said = self.run_cli("finish", run["run"], path, file)[1]
+                receipt = load(file.parent / "receipts" / (run["run"] + ".json"))
+                self.assertIn("start the step again", said)
+                self.assertEqual(receipt["verdict"], "failed" if bad else "not_proven")
+                for text in (file.read_text(encoding="utf-8"), json.dumps(receipt), (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8"), said):
+                    self.assertNotRegex(text, r"(?i)\bines\b")
+                self.assertEqual([(e.get("kind"), e.get("count")) for e in receipt["effects"]], [(None, None) if bad else ("send", 2)])
+                self.assertNotEqual(self.states(file)["ask"], "in_progress")
+                self.assertNotIn("other effects", self.run_cli("finish", run["run"], path, file)[1])
+
+    def open_then_forgotten(self):
+        shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+        file = self.business("raise")
+        run = self.started(file, "ask")
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        return file, run, file.parent / "receipts" / (run["run"] + ".json")
+
+    def test_nothing_of_a_report_that_did_not_pass_is_kept_and_the_owner_can_settle_it(self):
+        whole = {"kind": "send", "what": "to Ines Marr", "record": "mail to Ines", "count": 1, "amount": None}
+        reports = {"no " + key: [{k: v for k, v in whole.items() if k != key}] for key in ("record", "what", "count", "kind")}
+        reports.update({"a string holding a whole effect": [json.dumps(whole)], "a count too big": [dict(whole, count=2 ** 53 + 1)],
+                        "a negative number": [dict(whole, count=-3)], "a fraction": [dict(whole, count=1.5)], "a list": [["Ines", whole]],
+                        "null": [None], "a nested object": [dict(whole, count={"of": "Ines"})], "a sum too big": [dict(whole, amount={"amount": 2 ** 53 + 1, "currency": "GBP"})],
+                        "effects is an object": {"Ines": whole}, "effects is one effect": whole, "effects is words": "told Ines", "effects is null": None})
+        for label, effects in reports.items():
+            with self.subTest(label):
+                file, run, path = self.open_then_forgotten()
+                out = self.json_file({"answers": {}, "effects": effects}, "out.json")
+                said = self.run_cli("finish", run["run"], out, file)[1]
+                self.assertIn("could not be read, please say what happened", said)
+                receipt = load(path)  # reopened
+                self.assertEqual((receipt["effects"], receipt["verdict"] == "open", runs.unsettled(receipt, DAY)), ([{"unreadable": True}], False, True))
+                for text in (path.read_text(encoding="utf-8"), (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8")):
+                    self.assertNotIn("Ines", text)
+                self.assertNotIn("other effects", self.run_cli("finish", run["run"], out, file)[1])
+                self.ok("settle", run["run"], self.json_file([whole], "effects.json"), file, "--by", OWNER)
+                self.assertEqual([(e["kind"], e["count"]) for e in load(path)["settled"]["effects"]], [("send", 1)])
+
+    def test_nothing_is_written_where_the_receipt_could_not_be(self):
+        file, run, path = self.open_then_forgotten()
+        before = file.read_bytes(), path.read_bytes()
+        with mock.patch.object(runs, "sealed", side_effect=runs.Refused("receipt: no")):
+            self.refused("receipt: no", "finish", run["run"], self.json_file({"answers": {}, "effects": []}, "out.json"), file)
+        self.assertEqual((file.read_bytes(), path.read_bytes()), before)
+        self.assertFalse((path.parent / (run["run"] + ".output.json")).exists())
+
+    def test_however_an_erased_run_is_closed_no_words_are_kept(self):
+        effect = {"kind": "send", "what": "to Ines Marr", "record": "mail to Ines", "count": 3, "amount": None}
+        spend = {"kind": "spend", "what": "lunch with Ines Marr", "record": "card slip Ines", "amount": {"amount": 4200, "currency": "GBP"}}
+        for ended in (False, True):
+            with self.subTest(ended=ended):
+                file, run, path = self.open_then_forgotten()
+                if ended:
+                    self.ok("end", run["run"], file, "--reason", "Ines Marr rang and it stopped")
+                    self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                self.ok("settle", run["run"], self.json_file([effect, spend], "effects.json"), file, "--by", OWNER)
+                self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+                self.assertEqual([(e["kind"], e.get("count"), e.get("amount")) for e in load(path)["settled"]["effects"]],
+                                 [("send", 3, None), ("spend", None, {"amount": 4200, "currency": "GBP"})])
+
+    def test_a_run_closed_and_still_waiting_for_the_owner_when_somebody_is_forgotten_keeps_no_words_either(self):
+        shutil.rmtree(self.tmp / "raise", ignore_errors=True)
+        file = self.business("raise")
+        run = self.started(file, "ask")
+        path = file.parent / "receipts" / (run["run"] + ".json")
+        self.ok("end", run["run"], file, "--reason", "Ines Marr rang and it stopped")
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+        self.ok("settle", run["run"], self.json_file([{"kind": "send", "what": "to Ines", "record": "Ines thread", "count": 1}], "effects.json"), file, "--by", OWNER)
+        self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
+
+    def test_a_forgotten_persons_question_is_marked_answered_without_words(self):
+        file = self.business("raise")
+        self.ok("question", "add", file, "--who", "Dana Quorn", "--asks", "Dana Quorn asks when", "--changes", "no", "--by", OWNER)
+        self.ok("record", "erase", "Dana Quorn", file, "--by", OWNER)
+        said = self.ok("question", "answer", file, "--who", "forgotten person 1", "--answer", "Told Dana on Friday", "--by", OWNER)
+        self.assertIn("is not kept", said)
+        self.assertNotIn("Dana", file.read_text(encoding="utf-8"))
+        cells = next(r["cells"] for r in load(file)["answers"]["waiting.questions"]["value"] if r["cells"]["who"].startswith("forgotten"))
+        self.assertEqual((cells["status"], "answer" in cells), ("answered", False))
+
+    def test_evidence_for_a_change_the_owner_overtook_is_not_kept(self):
+        file = self.with_draft()
+        run = self.started(file, "ask")
+        rows = self.table(file, "ask.messages")
+        rows[-1]["cells"]["message"] = "Changed by the owner."
+        self.answer(file, "ask.messages", rows)
+        handed = [dict(r, cells=dict(r["cells"])) for r in run["answers"]["ask.messages"]]
+        handed[-1]["cells"]["message"] = "Changed by the run."
+        out = {"answers": {"ask.messages": {"value": handed, "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-05", "quote": "OVERTAKEN", "checked_by": None}]}}, "effects": []}
+        self.run_cli("finish", run["run"], self.json_file(out, "out.json"), file)
+        receipt = load(file.parent / "receipts" / (run["run"] + ".json"))
+        self.assertNotIn("OVERTAKEN", file.read_text(encoding="utf-8") + (file.parent / receipt["result"]["path"]).read_text(encoding="utf-8"))
+
+    def test_finishing_one_draft_keeps_what_is_held_about_every_other_line(self):
+        file = self.with_draft()
+        data = load(file)
+        box = data["answers"] if "ask.messages" in data["answers"] else data["audiences"]["main"]["answers"]
+        proof = [{"kind": "record", "source": "sent folder", "date": "2027-01-04", "quote": "kept", "checked_by": None}]
+        for row in box["ask.messages"]["value"]:
+            row["evidence"] = proof
+        file.write_text(json.dumps(data), encoding="utf-8")
+        run = self.started(file, "ask")
+        rows = self.table(file, "ask.messages")
+        rows[0]["cells"]["status"] = "answered"
+        rows[0]["evidence"] = proof
+        self.answer(file, "ask.messages", rows)  # the owner's line, changed meanwhile, with what it rests on
+        before = {r["id"]: r for r in load(file)["answers"]["ask.messages"]["value"]}
+        self.assertEqual([before[i].get("evidence") for i in ("m1", "m2", "m3")], [proof] * 3)
+        handed = [dict(r, cells=dict(r["cells"])) for r in run["answers"]["ask.messages"]]
+        handed[-1]["cells"]["message"] = "A better one."
+        self.finish(file, run, {"ask.messages": handed})
+        after = {r["id"]: r for r in load(file)["answers"]["ask.messages"]["value"]}
+        self.assertEqual([after[i] for i in ("m1", "m2", "m3")], [before[i] for i in ("m1", "m2", "m3")])
+        self.assertNotIn("evidence", after["m4"])  # its words changed, and nothing came for the new ones
+
+    def test_an_empty_list_for_a_question_that_is_a_list_of_words_is_taken_like_any_answer(self):
+        made = track.load_track()
+        for step in made["steps"]:
+            for q in (q for q in step["questions"] if q["type"] == "list" and "agent" in q["who"]):
+                for value in ([], ["One"]):
+                    with self.subTest(q["id"], value=value):
+                        shutil.rmtree(self.tmp / "path-a", ignore_errors=True)
+                        file = self.business("path-a")
+                        run = self.started(file, step["id"])
+                        said, receipt = self.finish(file, run, {q["id"]: value})
+                        self.assertIn(receipt["verdict"], ("passed", "failed", "not_proven", "passed_with_waivers"))
+
+    def test_a_yes_to_two_things_is_judged_on_what_is_there_after_both(self):
+        file = self.business("path-a")
+        data = load(file)
+        audience = next(iter(data["audiences"]))
+        made = track.load_track()
+        proposal = lambda n, q, line, value: {"id": n, "audience": audience if next(x for s in made["steps"] for x in s["questions"] if x["id"] == q)["scope"] != "business" else None,
+                                              "q": q, "line": line, "field": None, "value": value, "by": "helper", "role": "agent", "when": "2027-01-02",
+                                              "evidence": [], "guess": None, "source": "inbox"}
+        claim = proposal(2, "offer.claims", "c2", {"claim": "We answer in a day", "proof": "p1"})
+        for items, what in (([proposal(1, "offer.proof", "p1", None), claim], "offer"), ([proposal(1, "offer.proof", "p1", None)], "p1")):
+            with self.subTest(what=what):
+                held = copy.deepcopy(data)
+                held["proposals"] = items
+                with self.assertRaisesRegex(track.Refused, "there would be no such line"):
+                    track.do_confirm(made, held, audience, what, held["owner"], DAY, seen=9)
+
+    def test_a_yes_to_a_pointer_to_a_line_that_is_gone_is_refused(self):
+        file = self.business("path-a")
+        data = load(file)
+        buyer = next(iter(data["audiences"].values()))["answers"]["tactics.pieces"]
+        rows = [{"id": r["id"], "cells": r["cells"]} for r in buyer["value"]]
+        rows[0] = {"id": rows[0]["id"], "cells": dict(rows[0]["cells"], channel="h77")}
+        given = {"tactics.pieces": {"value": rows, "evidence": buyer["evidence"]}}
+        self.ok("answer", self.json_file(given), file, "--by", "not named")
+        number = load(file)["proposals"][0]["id"]
+        self.refused("there would be no such line", "confirm", "p%d" % number, file, "--by", load(file)["owner"])
+        self.refused("there would be no such line", "confirm", "tactics", file, "--by", load(file)["owner"])
+
+    def test_erasing_somebody_whose_message_waits_on_a_mark_keeps_the_other_marks(self):
+        # a mark is only on what an owner decides: here is a track whose messages are decisions
+        made = copy.deepcopy(self.track)
+        next(q for step in made["steps"] for q in step["questions"] if q["id"] == "ask.messages")["progress"] = False
+        file = self.business("raise")
+        data = load(file)
+        seen = track.view(data, "main", made)
+        box = data if "ask" in data["confirmations"] else data["audiences"]["main"]
+        box["confirmations"]["ask"]["stale"] = {key: {"was": track.mark_now(made, seen["answers"], key)[1], "why": "x", "kept_by": None}
+                                                for key in ("ask.messages#m1", "ask.messages#m2")}
+        file.write_text(json.dumps(data), encoding="utf-8")
+        with mock.patch.object(track, "load_track", return_value=made):
+            self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        data = load(file)
+        box = data if "ask" in data["confirmations"] else data["audiences"]["main"]
+        self.assertEqual(list(box["confirmations"]["ask"]["stale"]), ["ask.messages#m2"])
+
+    def test_the_words_an_older_version_left_go_when_the_file_is_saved(self):
+        shutil.copytree(Path(__file__).parent / "fixtures/forgotten-6.2.0", self.tmp / "raise")
+        file = self.tmp / "raise/answers.json"
+        states = self.states(file)
+        self.assertNotIn("Ines, GBP", json.dumps(self.pack(file, "ask")))
+        self.answer(file, "investors.if_over", "In the order they sign.")
+        saved = file.read_text(encoding="utf-8")
+        self.assertNotIn("Ines, GBP", saved)
+        self.assertNotIn("keep her share", saved)
+        # clearing them is no change for the owner to confirm again
+        self.assertEqual({k: v for k, v in self.states(file).items() if k != "investors"}, {k: v for k, v in states.items() if k != "investors"})
+
+    def test_the_number_of_a_message_a_deal_still_names_is_not_given_again(self):
+        file = self.with_draft()
+        self.ok("sheet", file, "--by", OWNER, "--expires", "2027-03-31", "--skill", "copywriting", "--may", "send", "--may", "answer", "--per-day", "10")
+        self.ok("record", "change", "d5", file, "--stage", "asked", "--by", OWNER)
+        self.assertEqual(next(r for r in load(file)["audiences"]["main"]["records"] if r["id"] == "d5")["sent"]["message"], "m4")
+        self.ok("record", "change", "d5", file, "--stage", "talking", "--by", OWNER)
+        rows = self.table(file, "ask.messages")[:-1]
+        self.answer(file, "ask.messages", rows)
+        said = self.answer(file, "ask.messages", rows + [{"id": "m4", "cells": {"who": "i4", "message": "Another one.", "status": "draft"}}])
+        self.assertIn("m4 was taken, so your new line is m5", said)
+
+    def test_a_forgotten_persons_number_is_not_given_to_the_next_one(self):
+        file = self.business("raise")
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        data = load(file)
+        data["audiences"]["main"]["records"][0]["next_step"] = "ask forgotten person 3"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.ok("record", "erase", "Oren Pike", file, "--by", OWNER)
+        self.assertIn("forgotten person 4", file.read_text(encoding="utf-8"))
+
+    def test_another_guess_for_what_has_nothing_behind_it_waits_on_when_one_is_taken(self):
+        # only a file written by hand or by an old version holds an answer with neither evidence nor guess
+        guess = lambda n: {"test": "Test %d." % n, "by": "2027-03-0%d" % n}
+        proposal = lambda n: {"id": n, "audience": None, "q": "investors.if_no", "line": None, "field": track.EVIDENCE, "value": [], "guess": guess(n),
+                              "by": "helper %d" % n, "role": "agent", "when": "2027-01-02", "evidence": [], "source": "inbox"}
+        data = load(self.business("raise"))
+        data["answers"]["investors.if_no"].update(evidence=[], guess=None)
+        data["proposals"] = [proposal(1), proposal(2)]
+        track.do_confirm(self.track, data, "main", "p1", OWNER, DAY)
+        self.assertEqual([(p["id"], p.get("out_of_date")) for p in data["proposals"]], [(2, True)])
+
+    def test_a_file_6_2_0_erased_somebody_in_is_read_the_same_way(self):
+        shutil.copytree(Path(__file__).parent / "fixtures/forgotten-6.2.0", self.tmp / "raise")
+        file = self.tmp / "raise/answers.json"
+        # 6.2.0 left what waited on her line where it was
+        data = load(file)
+        data["numbered"] = data.get("numbered", 0) + 1
+        data["proposals"].append({"id": data["numbered"], "audience": None, "q": "investors.list", "line": "i1", "field": "kind", "value": "inside",
+                                  "by": "helper", "role": "agent", "when": "2027-01-02", "evidence": [], "guess": None, "source": "said by helper"})
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.assertNotIn("confirm p%d" % data["numbered"], self.ok("status", file))
+        self.refused("p%d" % data["numbered"], "confirm", "p%d" % data["numbered"], file, "--by", OWNER)
+        self.nothing_of_ines(file)
+        with self.assertRaisesRegex(track.Refused, "forgotten person"):
+            self.agent(file, "ask.messages", [dict(r, cells=dict(r["cells"], message="x")) for r in self.table(file, "ask.messages")])
+        self.ok("record", "change", "d2", file, "--stage", "signed", "--by", OWNER)
+
+    def test_a_file_upgraded_from_6_1_0_takes_an_erasure_like_any_other(self):
+        shutil.copytree(Path(__file__).parent / "fixtures/track-6.1.0/raise", self.tmp / "raise")
+        old, file = self.tmp / "raise/answers.json", self.tmp / "raise/new.json"
+        self.ok("upgrade", old, file)
+        self.ok("record", "erase", "Ines Marr", file, "--by", OWNER)
+        self.nothing_of_ines(file)
+        self.ok("record", "change", "d2", file, "--stage", "signed", "--by", OWNER)
+
+    def test_a_yes_to_a_business_step_says_what_it_kept_and_names_only_what_a_cell_holds(self):
+        for targets, words in ((["430000"], "Kept as they stand: f1, still GBP 420,000.00 in \"what it says\"."),
+                               (["430000", "440000"], 'Kept as they stand: f1, still GBP 420,000.00 in "what it says".')):
+            with self.subTest(targets):
+                file = self.business("raise")
+                rows = self.table(file, "story.facts")
+                rows[0]["cells"]["value"] = "GBP 420,000"
+                self.answer(file, "story.facts", rows)
+                self.ok("confirm", "story", file, "--by", OWNER)
+                for target in targets:
+                    self.answer(file, "round.target", self.gbp(int(target)))
+                self.assertIn(words, self.ok("confirm", "story", file, "--by", OWNER))
+                shutil.rmtree(file.parent)
+
     def test_a_named_document_counts_and_is_not_proof_of_payment(self):
         file = self.business("raise")
         before = self.figures(file)["signed"]
@@ -696,7 +1350,10 @@ class OneFault(Case):
         self.refused("confirm the one you mean, p%d or p%d" % (first, second), "confirm", "investors", file, "--by", OWNER)
         self.assertEqual(self.held(file, "investors.if_no")["value"], before)
         self.ok("confirm", "p%d" % second, file, "--by", OWNER)
-        self.assertEqual((self.held(file, "investors.if_no")["value"], self.waiting(file)), ("Ask three more.", []))
+        self.assertEqual(self.held(file, "investors.if_no")["value"], "Ask three more.")
+        # the other one was not said no to: it waits, out of date, for its own number
+        self.assertEqual([(p["id"], p.get("out_of_date")) for p in load(file)["proposals"]], [(first, True)])
+        self.assertEqual(load(file).get("declined", []), [])
 
     def test_erase_takes_the_name_out_of_what_was_turned_down_too(self):
         file = self.business("raise")
@@ -761,8 +1418,30 @@ class OneFault(Case):
         self.ok("reject", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
         self.agent(file, "investors.if_no", "Ask two more.")
         self.agent(file, "investors.if_no", "Close smaller.", "another")
-        out = self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
-        self.assertIn("Close smaller. (from another; the other one was taken)", out)
+        first, second = self.numbers(file)
+        out = self.ok("confirm", "p%d" % first, file, "--by", OWNER)
+        self.assertIn("p%d is out of date. confirm p%d takes it, reject p%d clears it." % (second, second, second), out)
+        self.assertNotIn("Turned down: ", out)
+
+    def test_what_an_earlier_version_wrote_as_the_other_one_is_no_refusal(self):
+        file = self.business("raise")
+        data = load(file)
+        entry = {"audience": None, "q": "investors.if_no", "line": None, "field": None, "from": "helper", "by": OWNER, "when": "2027-01-02"}
+        data["declined"] = [dict(entry, value="Lost to another.", reason="the other one was taken"), dict(entry, value="Said no.", reason="")]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual([d["value"] for d in self.pack(file, "investors")["declined"]], ["Said no."])
+        self.assertNotIn("Lost to another.", self.ok("status", file))
+        self.assertEqual(len(load(file)["declined"]), 2)
+
+    def test_a_run_is_judged_on_its_own_proposal(self):
+        file = self.business("raise")
+        self.agent(file, "investors.if_no", "Ask two more.", "another")
+        run = json.loads(self.ok("start", "investors", file, "--agent", "helper", "--model", "m", "--json"))
+        self.agent(file, "investors.if_no", "Close smaller.", "a third")
+        data, step = load(file), track.step_of(self.track, "investors")
+        seen = lambda by: track.view(data, "main", self.track, proposed="investors", by=by)["answers"]["investors.if_no"]["value"]
+        before = self.held(file, "investors.if_no")["value"]
+        self.assertEqual((seen("another"), seen("a third"), seen(None)), ("Ask two more.", "Close smaller.", before))
 
     def test_a_yes_to_more_than_one_proposal_says_what_is_out_of_date_and_does_not_count_it(self):
         file = self.business("raise")
@@ -983,6 +1662,7 @@ class OneFault(Case):
             self.agent(file, "investors.if_no", "Ask two more.")
             self.agent(file, "investors.if_no", "Close smaller.", "another")
             self.ok("confirm", first(), file, "--by", OWNER)
+            self.ok("reject", "p%d" % self.numbers(file)[-1], file, "--by", OWNER)
 
         for kind in (value, line, field, evidence, competing):
             with self.subTest(kind.__name__):

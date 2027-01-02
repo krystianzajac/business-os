@@ -221,7 +221,9 @@ class Rules(Case):
                     with self.assertRaisesRegex(track.Refused, a["refused"]):
                         track.do_confirm(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "confirm":
-                    track.do_confirm(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
+                    said = track.confirm_said(engine, data, buyer, a["what"], a["by"], day, a.get("seen"))
+                    if "says" in a:
+                        self.assertEqual(said, a["says"], "%s %d" % (vector["name"], vector["do"].index(a)))
                 elif a["do"] == "event":
                     track.do_event(engine, data, [buyer], a["name"], day)
                 elif a["do"] == "old_mark":
@@ -244,6 +246,9 @@ class Rules(Case):
                 elif a["do"] == "state":
                     states = {r["step"]: r["state"] for r in track.status(made, data, a["audience"], day)}
                     self.assertEqual(states[a["step"]], a["want"], vector["name"])
+                    if "why" in a:
+                        why = next(r["why"] for r in track.status(made, data, a["audience"], day) if r["step"] == a["step"])
+                        self.assertIn(a["why"], why, vector["name"])
                 elif a["do"] == "records":
                     data["audiences"][buyer]["records"] = a["records"]
                 else:
@@ -1773,6 +1778,44 @@ class Upgrade(Case):
         return [(tag, Path(name).parent.name, self.published("show", "%s:%s" % (tag, name))) for tag in tags
                 for name in self.published("ls-tree", "-r", "--name-only", tag, "playbooks/gtm/TRACK/examples").decode().split()
                 if name.endswith("/answers.json")]
+
+    def test_a_person_with_two_deals_is_forgotten_in_both_and_both_are_still_the_owners(self):
+        file = self.business()
+        owner = load(file)["owner"]
+        for stage in ("talking", "talking"):
+            self.ok("record", "add", "--who", "Lena Ash", "--stage", stage, "--amount", "GBP 100", "--by", owner, "--file", file)
+        numbers = [r["id"] for r in next(iter(load(file)["audiences"].values()))["records"] if r.get("who") == "Lena Ash"]
+        self.assertEqual(len(numbers), 2)
+        self.ok("record", "erase", "Lena Ash", file, "--by", owner)
+        for number in numbers:
+            self.ok("record", "change", number, file, "--amount", "GBP 90", "--by", owner)
+        held = [r for r in next(iter(load(file)["audiences"].values()))["records"] if r["id"] in numbers]
+        self.assertEqual([(r["amount"], "who" in r) for r in held], [(9000, False), (9000, False)])
+        self.assertNotIn("Lena Ash", file.read_text(encoding="utf-8"))
+
+    def test_erasing_takes_what_a_mark_kept_of_the_persons_words(self):
+        case = load(TRACK / "vectors/records.json")["kept_of_a_person"]
+        file = self.business()
+        owner = load(file)["owner"]
+        buyer = lambda: next(iter(load(file)["audiences"].values()))
+
+        def write(qid, line, column, words):
+            data = load(file)
+            box = data if qid in data["answers"] else buyer()
+            rows = [{"id": r["id"], "cells": dict(r["cells"])} for r in box["answers"][qid]["value"]]
+            next(r for r in rows if r["id"] == line)["cells"][column] = words
+            self.ok("answer", self.json_file({qid: {"value": rows}}), file, "--by", owner)
+
+        write("strategy.channels", case["channel"], "stop", case["words"])
+        write("tactics.pieces", "m1", "text", case["words"])
+        write("strategy.channels", case["channel"], "stop", case["new"])
+        mark = lambda: buyer()["confirmations"]["tactics"]["stale"][case["mark"]]
+        self.assertIn(case["words"], mark()["replaced"])
+        self.ok("record", "erase", case["erase"], file, "--by", owner)
+        self.assertNotIn("replaced", mark())
+        self.assertNotIn(case["after"], json.dumps(mark()))
+        write("tactics.pieces", "m1", "text", "Same day repairs. Shall I book a first visit?")
+        self.assertIsNone(mark()["kept_by"])  # it waits for the owner's yes, as a mark that kept nothing does
 
     def test_the_example_files_of_every_published_version_are_taken_over(self):
         held = self.example_files()

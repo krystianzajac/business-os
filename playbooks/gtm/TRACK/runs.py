@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 from pathlib import Path
 
 import track as t
@@ -112,9 +113,9 @@ def limits_of(data, audience, step):
 
 def held_back(data, audience, step, today):
     """The rule that holds this step's sending: one marked "holds" that fails and that the owner has not waived."""
-    seen = t.view(data, audience)
+    seen = t.view(data, audience, t.load_track(data["track"]["id"]))
     for rule in step["rules"]:
-        if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed":
+        if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed" and not t.passes_without_forgotten(rule, seen, seen["answers"], today):
             waiver = seen["waived"].get(rule["id"])
             if not (waiver and t.still_covered(seen, waiver)):
                 return rule
@@ -170,12 +171,15 @@ def build_pack(track, data, audience, step, today):
     seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
     limits = limits_of(data, audience, step)
     usable, aside = t.sort_out(track, t.view(data, audience, track), today)
+    # a forgotten person's lines and deals are handed to nobody
+    gone = t.forgotten(track, data)[1]
     held = open_questions(track, data, audience, step, today)
     if held and "may" in limits:
         limits["may"] = [kind for kind in limits["may"] if kind == "follow_up"]
 
-    def plain(value):
-        return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
+    def plain(qid, value):
+        return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value
+                if not isinstance(r, dict) or (qid, r["id"]) not in gone] if isinstance(value, list) else value
 
     pack = {"format": 5, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
             "business": data["business"], "audience": audience, "path": seen["path"], "today": today.isoformat(),
@@ -183,10 +187,10 @@ def build_pack(track, data, audience, step, today):
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
                           for q in step["questions"] if t.applies(q, seen["path"])],
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
-            "records": [{k: v for k, v in r.items() if k != "erased"} for r in (t.business_records(data) if t.of_business(step)
-                                                                  else t.in_force(data["audiences"][audience]["records"]))],
+            "records": [r for r in (t.business_records(data) if t.of_business(step)
+                                                                  else t.in_force(data["audiences"][audience]["records"])) if "erased" not in r],
             # the step's own lines are all here, to be put right; lines of earlier steps that are at fault are left out
-            "answers": {q: plain((a if known[q]["step"] == step["id"] else usable[q])["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
+            "answers": {q: plain(q, (a if known[q]["step"] == step["id"] else usable[q])["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
             "set_aside": [x for x in aside if x["step"] in steps],
             "limits": limits, "authority": authority(data, audience, step, today) + (
                 " Only follow-ups to people already approached, until the question from %s is answered." % " and ".join(held)
@@ -201,7 +205,7 @@ def build_pack(track, data, audience, step, today):
                    "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."
                    + ("" if draft_only(data, audience, step, today) else " Always give effects: an empty list if nothing was sent, published or spent.")}
     # the last 30 days, 20 at most, newest first; the file keeps all
-    lately = [d for d in reversed(data.get("declined", [])) if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]
+    lately = [d for d in reversed(t.refusals(data)) if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]
               and (today - t.as_date(d["when"], d["q"])).days <= 30]
     refused = [dict({k: d[k] for k in ("q", "line", "field", "value", "reason")}, **({"guess": d["guess"]} if d.get("guess") and d["field"] == t.EVIDENCE else {})) for d in sorted(lately, key=lambda d: d["when"], reverse=True)[:20]]
     if refused:
@@ -253,9 +257,22 @@ def load_receipt(file, run, limit):
 
 
 def save_receipt(path, receipt):
+    """The one way a receipt is written, by whichever command."""
+    sealed(receipt)
+    t.write(path, receipt)
+
+
+def sealed(receipt):
+    """The receipt as it may be written, refused here if it may not be: to be asked before anything else is written. Of a run that was not closed for good when somebody was
+    forgotten, no words are kept: not what it said it did, nor why it ended, nor what the owner said happened."""
+    if receipt.get("erased_meanwhile"):
+        receipt["effects"] = wordless(receipt["run"], receipt.get("effects", []))
+        if "settled" in receipt:
+            receipt["settled"] = dict(receipt["settled"], effects=wordless(receipt["run"], receipt["settled"]["effects"]))
+        receipt["checks"] = [dict(c, why="the reason is not kept: somebody was forgotten") if c["rule"] == "run:ended" else c
+                             for c in receipt.get("checks", [])]
     portable(receipt, "receipt")
     shape(receipt, t.schema("receipt"), "receipt")
-    t.write(path, receipt)
 
 
 def now():
@@ -296,14 +313,131 @@ def cmd_start(args):
             files.append({"path": "business:" + real.relative_to(folder).as_posix(), "sha256": file_hash(real)})
         seen = t.view(data, audience)
         run = now().replace(":", "").replace("-", "") + "-" + secrets.token_hex(4)
+        salt = secrets.token_hex(16)
         receipt = {"format": 5, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
+                   "given": {"salt": salt, "answers": {q: fingerprint(salt, t.questions(track)[q], v) for q, v in pack["answers"].items()}},
                    "limits": pack["limits"], "may_act": draft_only(data, audience, step, today) is None, "day": today.isoformat(), "start": now(), "end": None, "result": None, "checks": [], "effects": [], "verdict": "open"}
         receipt_path(args.file, run).parent.mkdir(exist_ok=True)
         save_receipt(receipt_path(args.file, run), receipt)
     return dict(pack, run=run), "RUN %s\n%s" % (run, json.dumps(pack, indent=1, ensure_ascii=False))
+
+
+def mark_of(salt, value):
+    """A fingerprint that says whether something is the same, and nothing about it: a name cannot be guessed back from it."""
+    return t.sha(t.canonical([salt, value]))
+
+
+def fingerprint(salt, q, value):
+    """What a run was handed, as fingerprints only: of each line of a table, or of the whole of anything else."""
+    if q["type"] == "table" and isinstance(value, list):
+        return {r["id"]: mark_of(salt, r["cells"]) for r in value if isinstance(r, dict) and "cells" in r}
+    return mark_of(salt, value)
+
+
+def forget_in_open_runs(track, data, folder):
+    """After a person is forgotten, a run that is still open keeps nothing of what it was given, and none of its answers
+    will be taken: its words can no longer be recognised, so none of them can be trusted to be free of them."""
+    for path in sorted(Path(folder).glob("receipts/*.json")):
+        if path.name.endswith(".output.json"):
+            continue
+        try:
+            receipt = t.read_json(path, track["limits"]["file"], "the receipt")
+            shape(receipt, t.schema("receipt"), "receipt")
+        except (Refused, ValueError):
+            continue  # no run can be finished from it either
+        # a run that can still be written to: open, or closed and waiting for the owner to say what happened
+        waits = receipt["verdict"] != "open" and "settled" not in receipt and unsettled(receipt, datetime.date.max)
+        if receipt["verdict"] != "open" and not waits or receipt.get("business") != data["business"]:
+            continue
+        receipt.pop("given", None)
+        receipt["erased_meanwhile"] = True
+        save_receipt(path, receipt)
+
+
+# what an erased run's receipt holds for an effect that did not pass its check: nothing of the report, and never a valid effect
+UNREADABLE = {"unreadable": True}
+
+
+def wordless(run, effects):
+    """Where somebody has been forgotten meanwhile: of an effect that passes its check as it came, the kind, the number and
+    the sum are kept, and no words, as the record's reference too may name them. Of any other, nothing is kept."""
+    return [dict({k: e[k] for k in ("kind", "count", "amount") if k in e}, what="words not kept: somebody was forgotten",
+                 record="run %s, effect %d" % (run, n)) if not fault(e) else dict(UNREADABLE) for n, e in enumerate(effects, 1)]
+
+
+def nameless(receipt, output):
+    """The output of a run that was open when somebody was forgotten: its effects without words, and nothing else."""
+    if isinstance(output, dict) and "effects" not in output:
+        return {}
+    items = output["effects"] if isinstance(output, dict) else None
+    return {"effects": wordless(receipt["run"], items) if isinstance(items, list) else [dict(UNREADABLE)]}
+
+
+def since_start(track, data, receipt, mine, handed_in):
+    """A run writes only what it changed itself, and only where the file still holds what the run was given: what the
+    owner has since changed, removed, erased or marked sent stays as it is now. handed_in is changed to that; returns,
+    by question, the lines (or the answer) left out."""
+    known, audience, left = t.questions(track), receipt["audience"], {}
+    given, salt = (receipt.get("given") or {}).get("answers"), (receipt.get("given") or {}).get("salt")
+    forgotten = t.forgotten(track, data)[1]
+
+    def now(qid):
+        return t.keeper(data, audience, known[qid]["scope"] == "business")["answers"].get(qid)
+
+    # lines a run could see then and that are not there for it now
+    gone = {qid: set(lines) - {r["id"] for r in (now(qid) or {}).get("value", []) if (qid, r["id"]) not in forgotten}
+            for qid, lines in (given or {}).items() if qid in known and isinstance(lines, dict)}
+    for qid, item in list(handed_in.items()):
+        held, value, q = now(qid), item["value"], known[qid]
+        if given is None:
+            # a run started by an earlier version kept nothing to compare with: where the file holds something, it stays
+            if held and not t.same_value(q, held["value"], value):
+                del handed_in[qid]
+                left[qid] = []
+            continue
+        if q["type"] != "table" or not isinstance(value, list) \
+                or not all(isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("cells"), dict) for r in value):
+            same = (mark_of(salt, held["value"]) if held else None) == given.get(qid)
+            if not same and not (held and t.same_value(q, held["value"], value)):
+                del handed_in[qid]
+                # named only where the run changed it: what it hands back as it got it is no loss
+                left[qid] = None if fingerprint(salt, q, value) == given.get(qid) else []
+            continue
+        had, rows, out = given.get(qid, {}), {r["id"]: r for r in held["value"]} if held else {}, []
+        for row in value:
+            line, said = row["id"], mark_of(salt, row["cells"])
+            current = rows.get(line)
+            untouched = current is not None and mark_of(salt, current["cells"]) == had.get(line)
+            points = any(row["cells"].get(column) in gone.get(target, ()) for target, source, column in t.pointing_columns(track) if source == qid)
+            if line not in had:
+                if current is not None and current["cells"] == row["cells"]:
+                    continue  # it is there already, and is added below
+                if points:
+                    left.setdefault(qid, []).append(line)
+                else:
+                    out.append(row)
+            elif untouched and (said == had[line] or not points):
+                out.append(row)
+            else:
+                # changed or gone since: the owner's stands; what the run did to it is named
+                if current is not None:
+                    out.append({"id": line, "cells": current["cells"]})
+                if said != had[line] and (current is None or said != mark_of(salt, current["cells"])):
+                    left.setdefault(qid, []).append(line)
+        # a line of the run's own under the id of one it never saw does not stand in that one's place
+        back = {r["id"] for r in value if r["id"] in had}
+        for line, current in rows.items():
+            # a line the run never had stays, and so does one it left out that has changed since
+            if line not in back and (qid, line) not in forgotten and (line not in had or mark_of(salt, current["cells"]) != had[line]):
+                out.append({"id": line, "cells": current["cells"]})
+        if left.get(qid) and held and t.same_value(q, held["value"], out):
+            del handed_in[qid]  # nothing of the run's change goes in, so neither does what it gave as evidence for it
+            continue
+        item["value"] = out
+    return left
 
 
 def try_output(track, data, receipt, step, output, today):
@@ -330,7 +464,21 @@ def try_output(track, data, receipt, step, output, today):
     effects = reported(output, may_act(receipt))
     if not attempt("output:shape", whole):
         return merged, effects, checks
+    if receipt.get("erased_meanwhile"):
+        checks.append({"rule": "inputs:forgotten", "outcome": "not_run",
+                       "why": "somebody was forgotten since this run started, so none of its answers are kept: start the step again"})
     mine = {q["id"]: q for q in step["questions"]}
+    handed_in = {qid: item for qid, item in output.get("answers", {}).items() if qid in mine and "agent" in mine[qid]["who"] and "value" in item}
+    left = since_start(track, data, receipt, mine, handed_in)
+    renamed = t.renumber(track, merged, receipt["audience"], handed_in, receipt.get("agent", {}).get("who"), given=(receipt.get("given") or {}).get("answers"))
+    # what is kept of the output holds nothing that was left out
+    for qid in [qid for qid in output.get("answers", {}) if qid in left and qid not in handed_in]:
+        del output["answers"][qid]
+    for qid, item in handed_in.items():
+        output["answers"][qid] = item
+    for qid, lines in sorted((qid, lines) for qid, lines in left.items() if lines is not None):
+        why = "changed or removed since this run started, so it stays as it is now" + (": " + ", ".join(lines) if lines else "")
+        checks.append({"rule": "output:" + qid, "outcome": "not_run", "why": why})
     for qid, item in sorted(output.get("answers", {}).items()):
         def one():
             if qid not in mine:
@@ -338,8 +486,11 @@ def try_output(track, data, receipt, step, output, today):
             if "agent" not in mine[qid]["who"]:
                 raise Refused("%s is for the %s; an agent cannot answer it" % (qid, " or ".join(mine[qid]["who"])))
             held = (merged if mine[qid]["scope"] == "business" else merged["audiences"][receipt["audience"]])["answers"].get(qid)
-            # an unchanged value needs nothing said for it: it is the answer in force
-            if not item.get("evidence") and not item.get("guess") and not (held and t.same_value(mine[qid], held["value"], item.get("value"))):
+            # an unchanged value needs nothing said for it: it is the answer in force, with the lines the run was not shown
+            handed = item.get("value")
+            if held and mine[qid]["type"] == "table" and isinstance(handed, list) and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in handed):
+                handed = t.hold_forgotten(track, merged, mine[qid], {r["id"]: r for r in held["value"]}, handed, "agent")
+            if not item.get("evidence") and not item.get("guess") and not (held and t.same_value(mine[qid], held["value"], handed)):
                 raise Refused("%s: give evidence, or a guess with its test and date" % qid)
             item.setdefault("source", "run " + receipt["run"])
             trial = json.loads(json.dumps(merged))
@@ -347,7 +498,8 @@ def try_output(track, data, receipt, step, output, today):
             t.check_answers(track, trial)
             merged.clear()
             merged.update(trial)
-        attempt("output:" + qid, one)
+        if attempt("output:" + qid, one) and qid in renamed:
+            checks[-1]["why"] = "fits. " + ". ".join(renamed[qid])
     return merged, effects, checks
 
 
@@ -521,24 +673,38 @@ def cmd_finish(args):
         if receipt["verdict"] != "open":
             # the first report counts; a second one changes nothing, and other effects in it are worth a look
             record = receipt.get("settled", receipt)["effects"] if receipt["result"] is None else receipt["effects"]
-            second = reported(t.read_json(args.output, track["limits"]["result"], "the result", Sent), may_act(receipt))
+            second = t.read_json(args.output, track["limits"]["result"], "the result", Sent)
+            second = reported(nameless(receipt, second) if receipt.get("erased_meanwhile") else second, may_act(receipt))
             raise Refused("run %s is closed as %s; start a new run%s" % (args.run_id, receipt["verdict"].replace("_", " "),
                           ". This report says other effects than the record: have somebody look" if values(second) != values(record) else ""))
         step, audience, today = t.step_of(track, receipt["step"]["id"]), t.pick(data, receipt["audience"]), t.day(args, data)
         output = t.read_json(args.output, track["limits"]["result"], "the result", Sent)
         raw = Path(args.output).read_bytes()
+        forgot = receipt.get("erased_meanwhile")
+        if forgot:
+            # its answers are not taken; what it says it did is checked as it came and kept without words
+            listed = isinstance(output, dict) and isinstance(output.get("effects", []), list)
+            output = {k: v for k, v in output.items() if k == "effects"} if listed else nameless(receipt, output)
+            raw = (json.dumps(nameless(receipt, output), ensure_ascii=False, indent=1) + "\n").encode()
+        reported_output = json.loads(json.dumps(output))
         seen = t.view(data, audience)
         same = (receipt["track"]["sha256"] == file_hash(t.track_path(track["id"])) and receipt["skill"]["sha256"] == skill_bundle(track, step)["sha256"]
                 and not changed_files(args.file, receipt["files"])
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
+        if not forgot and (any(c["rule"].startswith("output:") and c["outcome"] == "not_run" for c in checks) or not same and output != reported_output):
+            raw = (json.dumps(output, ensure_ascii=False, indent=1) + "\n").encode()
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
-        after, known = t.view(merged, audience, track, proposed=step["id"]), t.questions(track)
+        after, known = t.view(merged, audience, track, proposed=step["id"], by=receipt["agent"]["who"]), t.questions(track)
         rules = {r["id"]: r for r in step["rules"]}
         for check in t.check_step(track, after, step["id"], today):
             qid = check["rule"].partition(":")[2] or rules[check["rule"]]["q"]
             if check["outcome"] == "failed" and qid not in after["answers"] and "agent" not in known[qid]["who"]:
                 check = dict(check, outcome="not_run", why="waits for the %s: %s" % (known[qid]["who"][0], known[qid]["ask"]))
+            # nor does a place two others propose for: the owner takes one first
+            pairs = [pair for pair in after["rivals"] if pair[0]["q"] == qid]
+            if check["outcome"] == "failed" and pairs:
+                check = dict(check, outcome="not_run", why=t.two_for_one(pairs, data["owner"]))
             # a question that came up never fails the run: what was sent stays recorded and counts
             if rules.get(check["rule"], {}).get("holds") and check["outcome"] == "failed":
                 check = dict(check, outcome="notice")
@@ -557,12 +723,18 @@ def cmd_finish(args):
         outcomes = {c["outcome"] for c in checks}
         verdict = "failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed_with_waivers" if "waived" in outcomes else "passed"
         copy = receipt_path(args.file, args.run_id, ".output.json")
-        copy.write_bytes(raw)
+        receipt.pop("given", None)  # it was for this comparison only
         receipt.update(end=now(), result={"path": "receipts/" + copy.name, "sha256": sha(raw)}, checks=checks, effects=effects, verdict=verdict)
+        sealed(receipt)  # nothing is written where the receipt could not be
+        copy.write_bytes(raw)
         if verdict != "failed":
             t.save(track, args.file, merged)
         save_receipt(path, receipt)
     text = "%s\nRun %s: %s." % (t.table(checks), args.run_id, verdict.replace("_", " "))
+    if receipt.get("erased_meanwhile"):
+        text += " Nothing of its answers was taken over, because somebody was forgotten in the meantime: start the step again."
+        if UNREADABLE in receipt["effects"]:
+            text += " This report could not be read, please say what happened: python3 -I TRACK/track.py settle %s effects.json %s --by \"your name\"" % (args.run_id, shlex.quote(args.file))
     return receipt, text, 0 if verdict.startswith("passed") else 1
 
 
@@ -575,6 +747,7 @@ def cmd_end(args):
             raise Refused("run %s is closed as %s; there is nothing to end" % (args.run_id, receipt["verdict"].replace("_", " ")))
         if not args.reason.strip():
             raise Refused("--reason says why the run is over")
+        receipt.pop("given", None)
         receipt.update(end=now(), day=t.day(args, data).isoformat(), verdict="not_proven",
                        checks=[{"rule": "run:ended", "outcome": "not_run", "why": args.reason}])
         waits = may_act(receipt)
@@ -611,6 +784,7 @@ def cmd_settle(args):
         if no_result:
             receipt["day"] = today.isoformat()  # the owner's list counts on the day it is given
         if still_open:
+            receipt.pop("given", None)
             receipt.update(end=now(), verdict="not_proven",
                            checks=[{"rule": "run:finished", "outcome": "not_run", "why": "never finished; the owner said what happened"}])
         save_receipt(path, receipt)

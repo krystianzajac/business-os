@@ -134,7 +134,7 @@
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/receipt.schema.json",
-   "sha256": "b238c808a9c84834a51376a50e489e3d03e013e55afb82014815a32d0896a509"
+   "sha256": "e3367cc376068ecfd25ee91c539bcdb4dfddab126f2b11f18dc161c23bdeaafe"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/record.schema.json",
@@ -150,7 +150,7 @@
   },
   {
    "path": "playbooks/gtm/TRACK/skills/sales.json",
-   "sha256": "ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1"
+   "sha256": "920c2081880393df7eaff1b0300aeed8bbf0b00a71e4629b092140e08eba9fdf"
   },
   {
    "path": "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",
@@ -178,7 +178,7 @@
   },
   {
    "path": "recipes/content-that-gets-found/SKILL.md",
-   "sha256": "f7b2546a7f759ab2d727ae224523c1be7a5fde4601169423f584125a899ebc6f"
+   "sha256": "9089dbf1ba8f725e957baaa560904fcafe13998a19d7c33c525178499a7f1b9e"
   },
   {
    "path": "recipes/copywriting/RECIPE.md",
@@ -186,15 +186,15 @@
   },
   {
    "path": "recipes/customer-journey-map/SKILL.md",
-   "sha256": "b1484eae086432100e54539cb023fd6b0dd4f5df74ff3311e76b3fb5fa0cdb9c"
+   "sha256": "8676e8ed8a0dda37914ada615334a3b7cb9423c3cc3cfb3a8c72a0007b1fe5fa"
   },
   {
    "path": "recipes/email-from-sign-up-to-sale/SKILL.md",
-   "sha256": "8d344b16dd0b84ade946dd3c90ea4f877b37646861bc6d9c72612dddb0de37da"
+   "sha256": "7d1ce76152a5d1d9ed4807cf68f4c830f49d52d838fa1f2a91607c445df95076"
   },
   {
    "path": "recipes/ideal-customer-profile/SKILL.md",
-   "sha256": "c3076172f85b280779dddb9d75eed10644d5e8e198543e8265cabced2bb935e6"
+   "sha256": "04c3340e203ddef055be9d84415ea864b76da8d94707f20ca23c93f27ae6b16b"
   },
   {
    "path": "recipes/keep-every-promise/RECIPE.md",
@@ -210,7 +210,7 @@
   },
   {
    "path": "recipes/offer-and-landing-page/SKILL.md",
-   "sha256": "93dc5deaea1d1b30ea9c0b8985bf1de76141dee3741d4712a5a03924d2cb1b41"
+   "sha256": "81b3037e15263de3d507e3752f3021cb04a98d37f0903555212dc4a2d0743dba"
   },
   {
    "path": "recipes/screen-and-enrich-contact-list/RECIPE.md",
@@ -218,29 +218,29 @@
   },
   {
    "path": "recipes/search-ads-that-bring-buyers/SKILL.md",
-   "sha256": "6611a19f4aa1994f08552377623c81efd3ab83b8cf83c587b88355443c0805db"
+   "sha256": "73eda13989c79146a26209b4c7ab19390b97f6d156d2e85c27929c87983a0182"
   }
  ],
  "skill_bundles": [
   {
    "track": "gtm-growth",
    "step": "buyer",
-   "sha256": "1d2299b6ac9ab5bd3e4f213f6d160a69347ca693b7ddf65c71fee5be4415ec10"
+   "sha256": "439e1736f4fcc21f969bc91822a0fff143d975c05b8a5c0aa34033a92eb1590a"
   },
   {
    "track": "gtm-growth",
    "step": "journey",
-   "sha256": "fcfc3438d8f68803b0602940dd8b324f16dce61d0209f6187d12fecf12e0ba1d"
+   "sha256": "9a571ed09ced41199a74816ebf39839291837df2c49650c9f318966b2f5cfc4b"
   },
   {
    "track": "gtm-growth",
    "step": "offer",
-   "sha256": "9fe0de4db6f2fb023a5f70a4fdccea32741f506c77877bf660703ddd85fb4032"
+   "sha256": "cc958790a90426ea655b5ed15a10c57b9b7b165957588adceb52d0b19de88dcc"
   },
   {
    "track": "gtm-growth",
    "step": "price",
-   "sha256": "3d43f6dcc41faa063a357dc73a4323264b51c3d434ae75142bca84ec636db429"
+   "sha256": "7e175c58b3ac570aedf871fa73b9cc4f842d8421842c423010cf93a6ba217bb8"
   },
   {
    "track": "gtm-growth",
@@ -250,7 +250,7 @@
   {
    "track": "gtm-growth",
    "step": "tactics",
-   "sha256": "83777004121c1006fdc5ac27498470ab42582d18ac63b6398100e9fb45b32a0d"
+   "sha256": "6a6a81da8fb34f655216e4e3bf941b10434a2bf597a545d94bd07e09a9b9d558"
   },
   {
    "track": "gtm-growth",

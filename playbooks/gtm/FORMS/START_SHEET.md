@@ -22,6 +22,8 @@ The one approval for [FIRST_CUSTOMERS.md](../FIRST_CUSTOMERS.md). Copy into your
 | Yes to sending and spending | Yes or no |
 | Approved | Name, date, expires (90 days to start) |
 
+The owner never fills in this form: when the owner has said yes in their own words, the agent fills it in from those words the same day and asks one single question with everything missing and a proposed answer for each, naming what the yes covers (wording, publishing, sending and spending).
+
 ## Filled example, path A (invented)
 
 | Line | Filled |

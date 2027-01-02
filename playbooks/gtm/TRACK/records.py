@@ -203,9 +203,7 @@ def join_list(args, track, data, audience, sends, value, today):
     if same:
         value["row"] = same[0] if len(same) == 1 else value.get("row")
         return []
-    number = 1
-    while "i%d" % number in {r["id"] for r in rows}:
-        number += 1
+    number = t.next_number(t.named_ids(track, data, audience, t.questions(track)[qid]), "i")
     cells = dict(sends.get("new_line", {}), name=value["who"])
     if value["amount"] is not None:
         cells["amount"] = {"amount": value["amount"], "currency": value["currency"]}
@@ -221,7 +219,9 @@ def sent(args, track, data, audience, stage, value, today):
     if "for" in sends and not value.get("row"):
         listed = join_list(args, track, data, audience, sends, value, today)
     answer = t.view(data, audience)["answers"].get(sends["q"])
-    rows = answer["value"] if answer else []
+    # nothing goes out to somebody forgotten, whatever was drafted for them
+    gone = t.forgotten(track, data)[1]
+    rows = [r for r in answer["value"] if (sends["q"], r["id"]) not in gone] if answer else []
     # a message may name them by their line in the list or, written before they were on it, by name
     theirs = {value.get("row"), value["who"].casefold()} - {None}
     fit = [r for r in rows if ("kinds" not in sends or r["cells"].get("kind") in sends["kinds"])
@@ -312,6 +312,11 @@ def one_line_each(args, track, data, value, this=None):
                     r["who"].casefold() == value["who"].casefold() or value.get("row") and r.get("row") == value["row"]):
                 raise Refused('%s is already record %s; change that one: python3 -I TRACK/track.py record change %s %s --amount "GBP 80000"'
                               % (value["who"], r["id"], r["id"], shlex.quote(args.file)))
+
+
+def not_forgotten(track, data, row):
+    if row in t.forgotten(track, data)[0]:
+        raise Refused("line %s is of a forgotten person and takes no record; give --who and no --row, and they are on the list as somebody new" % row)
 
 
 def on_the_list(track, data, audience, value):
@@ -435,6 +440,7 @@ def cmd_add(args):
         if value["stage"] is None:
             raise Refused("say the stage: %s" % command(args, stage=track["stages"][0]["id"]))
         on_the_list(track, data, audience, value)
+        not_forgotten(track, data, value.get("row"))
         one_line_each(args, track, data, value)
         told = follow(args, track, data, audience, None, value, today)
         told += amounted(args, track, data, audience, value)
@@ -449,17 +455,64 @@ def cmd_add(args):
     return result
 
 
+def change_forgotten(args, track, data, audience, record, today):
+    """A forgotten person's deal has to stay true: the owner changes its stage, amount and day, and nothing is written about
+    the person again. Where a stage asks for proof, the owner's word stands with its day."""
+    if not t.is_owner(data, args.by):
+        raise Refused("record %s is of a forgotten person: only %s changes it. Ask %s." % (record["id"], data["owner"], data["owner"]))
+    said = [option for option, given in (("--who", args.who), ("--next", args.next), ("--move", args.move), ("--row", args.row),
+                                         ("--on", args.on), ("--sent", args.sent)) if given is not None]
+    if args.proof and len(args.proof) != 1:
+        said.append("--proof with more than its day")
+    if said:
+        raise Refused("record %s is of a forgotten person: only its stage, amount and day change, not %s" % (record["id"], ", ".join(said)))
+    stages = {s["id"]: s for s in track["stages"]}
+    old = t.value_of(record)
+    new = dict(old)
+    if args.stage is not None and args.stage != old["stage"]:
+        if args.stage not in stages:
+            raise Refused("the stage is one of %s" % ", ".join(stages))
+        new.update(stage=args.stage, since=today.isoformat(), next_move="them", next_step_by=None)
+        new.pop("says", None)
+        new.pop("proof", None)
+    if args.amount is not None:
+        new["amount"], new["currency"] = money(args, args.amount)
+    if args.since is not None:
+        new["since"] = date(args, "since", args.since)
+    if stages[new["stage"]].get("needs_proof"):
+        day = date(args, "proof", args.proof[0]) if args.proof else new.get("proof", {}).get("day", new["since"])
+        new["proof"] = {"day": day}
+    elif args.proof:
+        raise Refused("proof belongs to money received, not to %s" % stages[new["stage"]]["name"].lower())
+    if stages[new["stage"]]["counts"] and new["amount"] is None:
+        raise Refused("say how much: %s" % command(args, amount="GBP 80000"))
+    if new == old:
+        raise Refused("say what changes: the stage, the amount or the day")
+    before, stamp = record["versions"], record["erased"]
+    record.clear()
+    record.update(new, erased=stamp, versions=before + [{"by": args.by, "at": t.moment(), "value": new, "erased": stamp}])
+    moved = new["stage"] != old["stage"]
+    line = "Record %s, of a forgotten person: %s%s." % (record["id"], "%s -> %s" % (stages[old["stage"]]["name"], stages[new["stage"]]["name"]) if moved else stages[new["stage"]]["name"],
+                                                        ", " + t.money_text({"amount": new["amount"], "currency": new["currency"]}) if new["amount"] is not None else "")
+    return new, [line] + (raised(track, data, audience, new["stage"], today) if moved else [])
+
+
 def cmd_change(args):
     with t.changing(args.file) as (track, data):
         require(args, data)
         audience, record = find(args, data)
         today = t.day(args, data)
-        if "erased" in record or record.get("withdrawn"):
-            raise Refused("record %s is %s and is not changed; add a new one: %s" % (record["id"], "of a forgotten person" if "erased" in record else "withdrawn",
+        if "erased" in record and not record.get("withdrawn"):
+            new, lines = change_forgotten(args, track, data, audience, record, today)
+            return finished(args, track, data, today, new, lines)
+        if record.get("withdrawn"):
+            raise Refused("record %s is %s and is not changed; add a new one: %s" % (record["id"], "withdrawn",
                           'python3 -I TRACK/track.py record add %s --who "name" --stage %s --by %s' % (shlex.quote(args.file), record["stage"], shlex.quote(args.by))))
         old = t.value_of(record)
         says = claim(args, track, data, old)
         new = filled_in(args, track, old, today)
+        if args.row is not None and args.row != old.get("row"):
+            not_forgotten(track, data, args.row)
         if args.who is not None or args.row is not None:
             one_line_each(args, track, data, new, record["id"])
         told = follow(args, track, data, audience, old, new, today)
@@ -487,8 +540,10 @@ def cmd_withdraw(args):
     with t.changing(args.file) as (track, data):
         require(args, data)
         _, record = find(args, data)
-        if record.get("withdrawn") or "erased" in record:
-            raise Refused("record %s is %s already; this shows it: python3 -I TRACK/track.py record list %s --all" % (record["id"], "withdrawn" if record.get("withdrawn") else "forgotten", shlex.quote(args.file)))
+        if record.get("withdrawn"):
+            raise Refused("record %s is withdrawn already; this shows it: python3 -I TRACK/track.py record list %s --all" % (record["id"], shlex.quote(args.file)))
+        if "erased" in record and not t.is_owner(data, args.by):
+            raise Refused("record %s is of a forgotten person: only %s withdraws it. Ask %s." % (record["id"], data["owner"], data["owner"]))
         old = t.value_of(record)
         before = record.get("versions") or [{"by": data["owner"], "at": t.moment(), "why": "as found", "value": old}]
         if counts(track, old) and not t.is_owner(data, args.by):
@@ -496,9 +551,14 @@ def cmd_withdraw(args):
         if not t.is_owner(data, args.by) and args.by != before[0]["by"]:
             raise Refused("only %s, or whoever added it, withdraws a record. Ask %s." % (data["owner"], data["owner"]))
         new = dict(old, withdrawn=True)
-        record.update(new, versions=before + [version(args, args.why, new)])
+        said = version(args, args.why, new)
+        if "erased" in record:
+            # nothing is written about a forgotten person, the reason included
+            del said["why"]
+            said["erased"] = record["erased"]
+        record.update(new, versions=before + [said])
         today = t.day(args, data)
-        result = finished(args, track, data, today, new, ["%s: withdrawn. It counts nowhere; record list --all still shows it." % new["who"]])
+        result = finished(args, track, data, today, new, ["%s: withdrawn. It counts nowhere; record list --all still shows it." % new.get("who", "Record %s, of a forgotten person" % new["id"])])
     return result
 
 
@@ -546,9 +606,7 @@ def scrub(value, pattern, word, ids, places, path="", exact=False):
 
 def names_held(track, data):
     """What the fields that hold a person's name hold. A title or a message is not one of them."""
-    fields = [(track["round"]["list"], "name")] if "round" in track else []
-    fields += [(track["questions_to_us"]["q"], "who")] if "questions_to_us" in track else []
-    fields += [(s["sends"]["q"], s["sends"]["for"]) for s in track["stages"] if "for" in s.get("sends", {})]
+    fields = t.person_columns(track)
     names = [r["who"] for own in data["audiences"].values() for r in own["records"] if "erased" not in r]
     for qid, column in fields:
         lines = []
@@ -562,6 +620,74 @@ def names_held(track, data):
                 lines.append(p["value"])
         names += [cells[column] for cells in lines if isinstance(cells.get(column), str)]
     return names
+
+
+def forget_replaced(track, data, word):
+    """What a mark keeps of a replaced value goes where it came from a forgotten person's line, or named them: it could
+    hold what was written about them. The line then waits as it does where what was replaced was never kept."""
+    people, lines = t.forgotten(track, data)
+    lists = {qid for qid, _ in t.person_columns(track)}
+    for box in [data] + list(data["audiences"].values()):
+        held = {(qid, r["id"]) for qid in lists for r in box["answers"].get(qid, {}).get("value", [])}
+        for record in box["confirmations"].values():
+            for mark in record.get("stale", {}).values():
+                places = [tuple(place.split("#")[:2]) for place in mark.get("waited_on", []) if "#" in place]
+                theirs = any(qid in lists and ((qid, line) in lines or line in people or held and (qid, line) not in held) for qid, line in places)
+                if "replaced" in mark and (theirs or word in json.dumps(mark["replaced"])):
+                    del mark["replaced"]
+                    mark["why"] = mark["why"].partition(" (")[0] + "."
+
+
+def clear_old_words(track, data):
+    """A file an earlier version erased somebody in still holds the words: they go on reading, and that is no change."""
+    if not t.forgotten(track, data)[1]:
+        return
+    trial = json.loads(json.dumps(data))
+    clear_words(track, trial)
+    if trial != data:
+        before = standing_on(track, data)
+        clear_words(track, data)
+        carry_over(track, data, before)
+
+
+def clear_words(track, data):
+    """Forgotten means the words go too: the free text on a forgotten person's own lines, and on messages to them, is
+    cleared, with what was quoted there. Numbers, dates and choices stay."""
+    lines = t.forgotten(track, data)[1]
+    links = {(r["q"], r["column"]) for s in track["steps"] for r in s["rules"] if r["kind"] == "refers"}
+    links |= set(t.person_columns(track))
+    for qid, q in t.questions(track).items():
+        words = [c["id"] for c in q.get("columns", []) if c["type"] == "text" and "row_of" not in c and (qid, c["id"]) not in links]
+        for box in [data] + list(data["audiences"].values()):
+            for row in box["answers"].get(qid, {}).get("value", []) if words else []:
+                if (qid, row["id"]) in lines:
+                    for column in words:
+                        row["cells"].pop(column, None)
+                    if "past" in row:
+                        row["past"] = [h for h in row["past"] if h["field"] not in words]
+                    for item in row.get("evidence", []):
+                        item["quote"] = ""
+
+
+def to_read(data, who):
+    """Where a part of the name is still written: nobody but the owner can tell whether it means this person."""
+    parts = [part for part in who.split() if len(part) > 2]
+    if not parts:
+        return []
+    found = []
+    scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, re.compile(r"(?<!\w)(?:%s)(?!\w)" % "|".join(map(re.escape, parts))), "", (), found)
+    places = []
+    for path, _ in found:
+        answer = re.search(r"answers\.(.+?)\.(value|evidence|guess|source)(?:\.([^.]+))?(\.|$)", path)
+        record = re.search(r"records\.([^.]+)", path)
+        if record:
+            path = record[1]
+        elif answer:
+            line = answer[3] if answer[2] == "value" and answer[4] else None
+            path = answer[1] + ("#" + line if line else "")
+        if ".versions." not in path and path not in places:
+            places.append(path)
+    return places
 
 
 def standing_on(track, data):
@@ -590,8 +716,8 @@ def carry_over(track, data, before):
                 used, now = seen["confirmations"][key[2]]["used"], after.get(key, {})
                 used.update({k: now[k] for k in list(used) if k in now and used[k] == was.get(k)})
             elif key[1] == "stale":
-                mark = seen["confirmations"][key[2]]["stale"][key[3]]
-                if was and mark["was"] in was and after.get(key):
+                mark = seen["confirmations"][key[2]].get("stale", {}).get(key[3])
+                if mark and was and mark["was"] in was and after.get(key):
                     mark["was"] = after[key][was.index(mark["was"])]
             else:
                 covered = seen["waived"][key[2]]["covered"]
@@ -600,6 +726,7 @@ def carry_over(track, data, before):
 
 def cmd_erase(args):
     """A person is forgotten: the sums stay, the name and the free text about them go."""
+    import runs
     with t.changing(args.file) as (track, data):
         name, why = (args.by, None) if args.by else t.typing(args.file)
         who = args.who.strip()
@@ -616,7 +743,9 @@ def cmd_erase(args):
         # several words in any spelling
         spellings = sorted({n for n in names if n.casefold() == who.casefold()}) or [who]
         pattern = re.compile(whole % "|".join(re.escape(n) for n in spellings), re.IGNORECASE if len(who.split()) > 1 else 0)
-        number = 1 + len(set(re.findall(r"forgotten person (\d+)", json.dumps(data))))
+        # never a number again: above the highest in the file, and above the erasures its records remember
+        erasures = {r["erased"]["at"] for own in data["audiences"].values() for r in own["records"] if "erased" in r}
+        number = 1 + max([len(erasures)] + [int(n) for n in re.findall(r"forgotten person (\d+)", json.dumps(data))])
         word = "forgotten person %d" % number
         places, ids = [], stored_ids(track, data)
         scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, places)
@@ -629,6 +758,8 @@ def cmd_erase(args):
             raise Refused("%s is one word, so look first. These places change:\n%s\nThen: python3 -I TRACK/track.py record erase %s %s%s --yes" % (
                 who, "\n".join(lines), shlex.quote(who), shlex.quote(args.file), " --by " + shlex.quote(args.by) if args.by else ""))
         before = standing_on(track, data)
+        gone = [p["id"] for p in data.get("proposals", []) if pattern.search(json.dumps(p["value"], ensure_ascii=False))]
+        data["proposals"] = [p for p in data.get("proposals", []) if p["id"] not in gone]
         stamp = {"by": name, "at": t.moment()}
         records = 0
         for own in data["audiences"].values():
@@ -647,13 +778,22 @@ def cmd_erase(args):
                     v["erased"] = stamp
                 r.update(erased=stamp, versions=versions)
         data.update(scrub({k: v for k, v in data.items() if k not in NOT_SCRUBBED}, pattern, word, ids, []))
+        gone = sorted(gone + t.clear_forgotten(track, data))
+        forget_replaced(track, data, word)
+        clear_words(track, data)
         carry_over(track, data, before)
         folder = Path(args.file).resolve().parent
+        runs.forget_in_open_runs(track, data, folder)
         still = sorted(p.relative_to(folder).as_posix() for p in list(folder.glob("*.json")) + list(folder.glob("receipts/*.json"))
                        if p != Path(args.file).resolve() and pattern.search(p.read_text(encoding="utf-8", errors="replace")))
-        lines = ["%s is forgotten: %d record(s), and the name everywhere else in the file. The sums stay." % (who, records)]
+        lines = ["%s is forgotten: %d record(s), the words on their own lines, and the name everywhere else in the file. The sums stay." % (who, records)]
+        read = to_read(data, who)
+        if read:
+            lines.append("Please read these yourself: %s." % ", ".join(read))
         if still:
             lines.append("These files still name them and are not changed; you can delete them: %s." % ", ".join(still))
+        if gone:
+            lines.append("Dropped, as they were about this person: %s." % ", ".join("p%d" % number for number in gone))
         lines.append("Text that calls them something else is not found.")
     return {"records": records, "files": still}, "\n".join(lines)
 
@@ -691,9 +831,7 @@ def questions_command(args):
         if args.verb == "add":
             if not (args.asks or "").strip() or args.changes not in ("yes", "no"):
                 raise Refused('say what they ask, and whether the answer changes what others may be told: %s--asks "their question" --changes no' % again)
-            number = 1
-            while "q%d" % number in {r["id"] for r in rows}:
-                number += 1
+            number = t.next_number(t.named_ids(track, data, audience, t.questions(track)[qid]), "q")
             rows.append({"id": "q%d" % number, "cells": {"asked_on": today.isoformat(), "who": args.who, "question": args.asks, "status": "waiting", "changes": args.changes}})
             lines = ["Question from %s written down." % args.who] + (["New approaches wait until it is answered."] if args.changes == "yes" else [])
         else:
@@ -702,8 +840,11 @@ def questions_command(args):
                 raise Refused("no question from %s is waiting; status lists them: python3 -I TRACK/track.py status %s" % (args.who, shlex.quote(args.file)))
             if not (args.answer or "").strip():
                 raise Refused('say what we answered: %s--answer "our answer"' % again)
-            waiting[0]["cells"].update(status="answered", answer=args.answer, answered_on=today.isoformat())
-            lines = ["%s: answered %s" % (waiting[0]["cells"]["who"], waiting[0]["cells"]["question"])]
+            cells, theirs = waiting[0]["cells"], (qid, waiting[0]["id"]) in t.forgotten(track, data)[1]
+            # of a forgotten person's question it is noted that it was answered, and no words
+            cells.update(status="answered", answered_on=today.isoformat(), **({} if theirs else {"answer": args.answer}))
+            lines = ["%s: answered%s" % (cells["who"], ". No words are written about them, so your answer is not kept" if theirs
+                                         else " " + cells.get("question", waiting[0]["id"]))]
         lines += write_table(track, data, audience, qid, rows, by, today)
         if why:
             lines.append("Kept as not named. " + why)

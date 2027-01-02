@@ -1,8 +1,8 @@
 {
  "format": 5,
- "run": "20270102T070848Z-4adfa560",
- "business": "Redfern Print Care (invented)",
- "audience": "office-managers",
+ "run": "20270102T140159Z-e02567ba",
+ "business": "Pawprint Liners (invented)",
+ "audience": "dog-owners",
  "track": {
   "version": "5.0.0",
   "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
@@ -18,109 +18,99 @@
  "skill": {
   "name": "offer-and-landing-page",
   "version": "v0.1.0-rc.1",
-  "sha256": "9fe0de4db6f2fb023a5f70a4fdccea32741f506c77877bf660703ddd85fb4032"
+  "sha256": "cc958790a90426ea655b5ed15a10c57b9b7b165957588adceb52d0b19de88dcc"
  },
  "files": [
   {
    "path": "repo:recipes/offer-and-landing-page/SKILL.md",
-   "sha256": "93dc5deaea1d1b30ea9c0b8985bf1de76141dee3741d4712a5a03924d2cb1b41"
+   "sha256": "81b3037e15263de3d507e3752f3021cb04a98d37f0903555212dc4a2d0743dba"
   }
  ],
  "answers": [
   {
-   "id": "buyer.approach",
-   "version": 1,
-   "sha256": "95a7497064c4f62e9cfc1ea3bb9335d50e7ca06eae26e89d3471326399dc5811"
-  },
-  {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "8d88d35417827056d445f35c6febc72132af901b8ed591327e9089dade7fe08c"
-  },
-  {
-   "id": "buyer.deciders",
-   "version": 1,
-   "sha256": "34607a0e9e9729afb792398b56d61d7b6acf1fe260af3fe5e0c392bc56b4dce7"
+   "sha256": "8c906f13fc7ce4490cd8ef7ed205457d59d79c9a88e42c742a07d5acc8adb196"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "4928554bb3fd5d08d12b28b34c7de1afb3fe5a9791e3fbc0e5ee1de88aec2a0d"
+   "sha256": "48e2b13c5744d62ffff7b6489864bd0684bf02e80241fb9376b553318583205c"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "5c2e3365e4c2a2aa58db7a939a8e05f158b394f3c5e8734063e93cee0432b9ba"
+   "sha256": "9a6d6a243155c74bde2f1833048f62bb29f8e9b34ad5851d032a64d941bbc0a8"
+  },
+  {
+   "id": "buyer.places",
+   "version": 1,
+   "sha256": "9cc315e2a8d3fcc887a2ce1a01f7962f01c4d5a7ebd2e895174a0a3acf900f20"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "a0bb8affac83151d3cd90ac992be1c5408207e1749d059c1b90e75b8c54b7f3e"
+   "sha256": "8722e5a2e0d78eb83c7cecc0a4bd46ab2353daf00178878149ff69b11e80a5aa"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "96d0e0fe944573534d100b85f07d8a6e18df01cbd3aeadcb74355355bd00c5de"
+   "sha256": "2112fcb1a3ea376c93d7b26b7d1b5e97569a0d399cac23b75ca60cfe8c437a21"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "4f1a7931711470017225cd7dbfd218c8b0aaba29153882c08390526dcdb63f2d"
+   "sha256": "3f175f5cd1f437cb21a84891177457ebd102ba6557f6c8a39c991d2e9ac16681"
   },
   {
    "id": "buyer.turn_away",
    "version": 1,
-   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
+   "sha256": "62da7e8157a58d1a7f083a0051a1e3147e6790e5f6fed28e2f793f06ce80dd7d"
   },
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "9768f6d3d23e910a4e6669769013671943d04310dbe2c6b29082ffa90685cfe9"
+   "sha256": "b7826ec3daa11b778bb97e0c3a9f1a0b1e611d63c2833639d484a832c9faa2d4"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "29c33d7362f4283bd59cc07f4f6e8e4be74d4509c18e1bf0359152453b7523d5"
+   "sha256": "22566e07ef78d9755b0c3594d435a7f20cd3d62e6063d7ba7e8b9b0ffafda477"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "fc9f15ed0ac7d7074c67041be7dfc5331a3ab62562732bb6b9d808f2382e8daf"
+   "sha256": "8942f6ae79220ebbd9259e72a1ead4cbe56f910157a6a1e922c0492ffbe38b2d"
   },
   {
    "id": "buyer.worth",
    "version": 1,
-   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
+   "sha256": "6b350ea6c6fb05ebf4c48715b3999a22a7ce826eea3325e21546ffa69250eb56"
   },
   {
    "id": "journey.first_heard",
    "version": 1,
-   "sha256": "d88154e1d2c5bfd0a9ae78120fa5dc60ba8c26820a5d1618286675221423fdc7"
+   "sha256": "1735c56728e7747f894298902622f287bb3c8b3ce7aa75936ec7179109b062c1"
   },
   {
    "id": "journey.map",
    "version": 8,
-   "sha256": "4d4e92212036260b91c5bc1c4ca9694f2d786d27d52820ed79771d9d431824d3"
+   "sha256": "ec43e03a63eef588918356a917deee53e37132b34b8515919172ea60247a46e7"
   },
   {
    "id": "journey.repairs",
    "version": 1,
-   "sha256": "2f1850382a03c086dd24de212c7b7a4f31e384cba165a771741c1b8f5bfd4540"
-  },
-  {
-   "id": "journey.walks",
-   "version": 1,
-   "sha256": "81a8f39d3ee9cee1fcbaa1eb5d703ba3de6811c30c55d8ec0aa8261385e4d82c"
+   "sha256": "29a562a0dd7a8703469f1208d64b7f0d33fa1c908c986db77971b0f3ab4c26b2"
   },
   {
    "id": "offer.used_by",
    "version": 1,
-   "sha256": "308b87fec90a262eadddd18e40397b1fec81422178f4d30663c1c3c942a87430"
+   "sha256": "5724e70e204aae55bac510a688daf69c4d93ae0702c494fe7e535c4fc3d16bc4"
   },
   {
    "id": "offer.what",
    "version": 1,
-   "sha256": "aa2b1f4ade94593c5035d37f9001d45195a706d0f361116fbfb44af8cd3d4ecc"
+   "sha256": "83b0ddebcd8d94c3377179d8b3301ce36aadd5c62aee7db277a2e083d4d48f1d"
   }
  ],
  "limits": {
@@ -128,11 +118,11 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T07:08:48Z",
- "end": "2027-01-02T07:08:48Z",
+ "start": "2027-01-02T14:01:59Z",
+ "end": "2027-01-02T14:01:59Z",
  "result": {
-  "path": "receipts/20270102T070848Z-4adfa560.output.json",
-  "sha256": "65ba136aec8b0aa988755c16f705fe31708dd680c9bbd980fc173d86c30a0c32"
+  "path": "receipts/20270102T140159Z-e02567ba.output.json",
+  "sha256": "cf58a9fb782a4d1d8147a2095a1760fb1e2eda0e31381308592a6a701d7aabbc"
  },
  "checks": [
   {

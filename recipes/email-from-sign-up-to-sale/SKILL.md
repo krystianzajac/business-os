@@ -7,7 +7,11 @@ description: Take people from sign-up to purchase by email, with the sign-up pro
 
 Time kills deals!
 
+Status: draft-only.
+
 **First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
+
+When the owner has said yes in their own words, fill in the [start sheet](../../playbooks/gtm/FORMS/START_SHEET.md) from those words the same day and ask one single question that holds everything missing, with a proposed answer for each ("You said £300 and by the 20th. I'd add: ads on one platform, at most £20 a day. Yes to the wording, publishing, sending and spending?"): one yes and it starts.
 
 More of the people who sign up buy.
 

@@ -4,6 +4,25 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v6.4.0 | 2 January 2027
+##### If you are on 6.3.0
+Approvals are unchanged. The paid campaign and creative video routes have new steps. An answers file of 6.3.0 opens as it is.
+
+##### What is different
+- The offer and landing page recipe has a check before paid traffic.
+- The profile, journey map, landing page, search ads, email and content skills: when you have said yes in your own words, the agent fills in the start sheet and asks one question.
+- Offer: the same price and terms on every page, and a personal referral link for each paying customer.
+- Only money paid counts as a sale; unpaid orders are shown apart.
+- A forgotten person's deal: the owner can still change its stage, amount and day, or withdraw it. The words on their lines, and on messages to them, are cleared.
+- What an earlier version left written or waiting about a forgotten person is cleared when the file is read.
+- A run writes only what it changed itself, and only where you have not changed it since it started. If somebody is forgotten while it is open, it writes no answers and keeps of its effects only the kind, number and sum.
+- Two agents propose something different for the same place: you see both and choose, and the other one is not treated as your no.
+- A new person never gets the number, messages or deal of somebody removed earlier. A second audience keeps its own numbers.
+- Smaller repairs to the growth track and video review.
+
+##### Scripts and example files that changed
+`TRACK/` changed: the scripts, vectors, examples and readme. The release note lists the scripts and vectors with their checksums.
+
 #### v6.3.0 | 2 January 2027
 ##### If you are on 6.2.0
 Nothing changes for the playbook's rules, and an answers file of 6.2.0 opens as it is.

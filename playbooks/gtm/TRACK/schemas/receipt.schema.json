@@ -106,6 +106,25 @@
     "additionalProperties": false
    }
   },
+  "erased_meanwhile": {
+   "type": "boolean"
+  },
+  "given": {
+   "type": "object",
+   "properties": {
+    "salt": {
+     "type": "string"
+    },
+    "answers": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "salt",
+    "answers"
+   ],
+   "additionalProperties": false
+  },
   "answers": {
    "type": "array",
    "items": {
@@ -191,7 +210,8 @@
    }
   },
   "effects": {
-   "type": "array"
+   "type": "array",
+   "$comment": "Of a run with erased_meanwhile, an effect that did not pass its check is exactly {\"unreadable\": true}: it never passes, and the owner settles the run."
   },
   "unsettled": {
    "type": "boolean"

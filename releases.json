@@ -61,15 +61,15 @@
     {
       "id": "gtm",
       "name": "Universal GTM Playbook",
-      "version": "6.1.0",
+      "version": "6.2.0",
       "path": "playbooks/gtm",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "14536a2b62576fe6e166aaed821c2cf405bebb04375593ad6759a273f767b73b",
-      "file_count": 173,
+      "manifest_sha256": "c3c1cb01d69eb432f5312015f1babfd9c58d00542cbcb648afc4fa7f05830323",
+      "file_count": 178,
       "status": "release prepared",
       "published": false,
-      "tag": "gtm-v6.1.0",
-      "archive_root": "Universal_GTM_Playbook_v6.1.0",
+      "tag": "gtm-v6.2.0",
+      "archive_root": "Universal_GTM_Playbook_v6.2.0",
       "offline_tests": [
         [
           "VALIDATION/reference_checks.py"
@@ -79,16 +79,16 @@
         ]
       ],
       "last_published": {
-        "version": "6.0.0",
-        "tag": "gtm-v6.0.0",
+        "version": "6.1.0",
+        "tag": "gtm-v6.1.0",
         "release_date": "2027-01-02",
-        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.0.0",
+        "release_url": "https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.1.0",
         "asset": {
-          "name": "Universal-GTM-Playbook-v6.0.0.zip",
-          "sha256": "80649591e24cae2b44dce1e87a8889bec4a8be37d9259cd8c7432c830b23451d"
+          "name": "Universal-GTM-Playbook-v6.1.0.zip",
+          "sha256": "d3d2c1372568a7d88fa3dac51054ec010fd762bde4cad6a67811b1b044846cdf"
         },
-        "manifest_sha256": "cbee452021b1f826f067d833db415bd9d1c2322d1f980f83045b60060f92ba44",
-        "file_count": 153
+        "manifest_sha256": "14536a2b62576fe6e166aaed821c2cf405bebb04375593ad6759a273f767b73b",
+        "file_count": 173
       }
     },
     {

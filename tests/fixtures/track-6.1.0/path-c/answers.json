@@ -1,0 +1,1637 @@
+{
+ "created": "2027-01-02",
+ "format": 4,
+ "track": {
+  "id": "gtm-growth",
+  "version": "4.1.0"
+ },
+ "business": "Pawprint Liners (invented)",
+ "owner": "Jo Reid",
+ "zone": "Europe/London",
+ "sheet": {
+  "approved_by": "Jo Reid",
+  "date": "2027-01-02",
+  "expires": "2027-04-02",
+  "skills": [
+   "ideal-customer-profile",
+   "customer-journey-map",
+   "offer-and-landing-page",
+   "brief-and-scope",
+   "copywriting",
+   "kpi-dashboard-and-review"
+  ],
+  "may": [
+   "send",
+   "publish"
+  ],
+  "money_cap": {
+   "amount": 30000,
+   "currency": "GBP"
+  },
+  "per_day": 20
+ },
+ "answers": {
+  "strategy.money_cap": {
+   "version": 1,
+   "value": {
+    "amount": 25000,
+    "currency": "GBP"
+   },
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Jo Reid",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "owner",
+    "name": "Jo Reid"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "strategy.end_date": {
+   "version": 1,
+   "value": "2027-02-28",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "checked_by": null,
+     "quote": "2027-02-28"
+    }
+   ],
+   "guess": null,
+   "source": "said by Jo Reid",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "owner",
+    "name": "Jo Reid"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "strategy.capacity": {
+   "version": 1,
+   "value": 60,
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Jo Reid",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "owner",
+    "name": "Jo Reid"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "strategy.never": {
+   "version": 1,
+   "value": "No cold messages",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "checked_by": null,
+     "quote": "No cold messages"
+    }
+   ],
+   "guess": null,
+   "source": "said by Jo Reid",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "owner",
+    "name": "Jo Reid"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "strategy.clocks": {
+   "version": 1,
+   "value": [
+    {
+     "id": "k1",
+     "cells": {
+      "clock": "first_answer",
+      "within": "one hour in working time",
+      "minutes": 60
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    {
+     "id": "k2",
+     "cells": {
+      "clock": "offer",
+      "within": "the same day"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    {
+     "id": "k3",
+     "cells": {
+      "clock": "way_to_pay",
+      "within": "in the same message"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    {
+     "id": "k4",
+     "cells": {
+      "clock": "next_step",
+      "within": "a name and a date on every open deal"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Jo Reid",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "owner",
+    "name": "Jo Reid"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "strategy.channels": {
+   "version": 1,
+   "value": [
+    {
+     "id": "h1",
+     "cells": {
+      "channel": "Search ads",
+      "cap": {
+       "amount": 20000,
+       "currency": "GBP"
+      },
+      "number": "Paid orders",
+      "stop": "Share spent, no order: stop"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    {
+     "id": "h2",
+     "cells": {
+      "channel": "Marketplace",
+      "cap": {
+       "amount": 5000,
+       "currency": "GBP"
+      },
+      "number": "Paid orders",
+      "stop": "Share spent, no order: stop"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "owner_words",
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "checked_by": null,
+     "quote": ""
+    }
+   ],
+   "guess": null,
+   "source": "said by Jo Reid",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "owner",
+    "name": "Jo Reid"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "scoreboard.rows": {
+   "version": 1,
+   "value": [
+    {
+     "id": "w1",
+     "cells": {
+      "channel": "h1",
+      "seen": 400,
+      "started": 6,
+      "paid": 2,
+      "received": {
+       "amount": 7800,
+       "currency": "GBP"
+      },
+      "spent": {
+       "amount": 2000,
+       "currency": "GBP"
+      },
+      "next": "Keep"
+     },
+     "status": "confirmed",
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    }
+   ],
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented inbox, job log and payment statement",
+     "date": "2027-01-02",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T055140Z-ff8e96bc",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  },
+  "scoreboard.week": {
+   "version": 1,
+   "value": "2027-01-02",
+   "status": "confirmed",
+   "evidence": [
+    {
+     "kind": "record",
+     "source": "invented inbox, job log and payment statement",
+     "date": "2027-01-02",
+     "quote": "",
+     "checked_by": null
+    }
+   ],
+   "guess": null,
+   "source": "run 20270102T055140Z-ff8e96bc",
+   "date": "2027-01-02",
+   "given_by": {
+    "role": "agent",
+    "name": "example agent"
+   },
+   "confirmed_by": {
+    "name": "Jo Reid",
+    "date": "2027-01-02"
+   }
+  }
+ },
+ "confirmations": {
+  "scoreboard": {
+   "by": "Jo Reid",
+   "date": "2027-01-02",
+   "used": {
+    "scoreboard.rows": "6585af517d6363f02bb3f65cd5d48cb04454860363337cd353b9f297f8b2aa79",
+    "scoreboard.week": "4cb7f522c9ca5fb2d557edd6aafe1249e6f172ba5408c626ff527534e4267520",
+    "strategy.capacity": "39fa9ec190eee7b6f4dff1100d6343e10918d044c75eac8f9e9a2596173f80c9",
+    "strategy.channels": "2a97aefa492c0964014493bc9d97ca3d2339b72c3227d9b149543893eed2a847",
+    "strategy.clocks": "1e66ef6ffab6705159639434539faffe802a98070feaa7d2d567e011bc3ddf19",
+    "strategy.end_date": "7231f4d4a14ee5ad7d3c4526cd74ffcabcb8cd36dd21e24fd2094f2821889286",
+    "strategy.money_cap": "b46666037a86f15e81667039376783a00523162998ed04f73a9449cfaaf97e69",
+    "strategy.never": "cb73b45461865f465700f29d5c123f400046dc4ea95a9feebf3003f882f11d7b"
+   }
+  }
+ },
+ "confirmed_once": {
+  "scoreboard": "2027-01-02"
+ },
+ "reopened": {},
+ "waived": {},
+ "audiences": {
+  "dog-owners": {
+   "path": "C",
+   "records": [
+    {
+     "id": "o1",
+     "who": "Order 1",
+     "amount": 3900,
+     "currency": "GBP",
+     "stage": "paid",
+     "since": "2027-01-02",
+     "next_move": "us",
+     "next_step": "",
+     "next_step_by": null,
+     "proof": {
+      "seen_in": "payment_provider",
+      "reference": "statement line o1",
+      "day": "2027-01-02"
+     }
+    }
+   ],
+   "answers": {
+    "buyer.turn_away": {
+     "version": 1,
+     "value": "Custom shapes for vans: too much cutting",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "Custom shapes for vans: too much cutting"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.worth": {
+     "version": 1,
+     "value": {
+      "amount": 3000,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "journey.first_heard": {
+     "version": 1,
+     "value": [
+      "A friend in the walking group"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.what": {
+     "version": 1,
+     "value": "A washable boot liner cut to the car",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "A washable boot liner cut to the car"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.used_by": {
+     "version": 1,
+     "value": [
+      "Two friends in the walking group, who may be quoted"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.amount": {
+     "version": 1,
+     "value": {
+      "amount": 3900,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.pay": {
+     "version": 1,
+     "value": "checkout",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "checkout"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.terms": {
+     "version": 1,
+     "value": "30-day refund",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": "30-day refund"
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.cost": {
+     "version": 1,
+     "value": {
+      "amount": 1400,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "owner_words",
+       "source": "said by Jo Reid",
+       "date": "2027-01-02",
+       "checked_by": null,
+       "quote": ""
+      }
+     ],
+     "guess": null,
+     "source": "said by Jo Reid",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "owner",
+      "name": "Jo Reid"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.asks_first": {
+     "version": 1,
+     "value": [
+      "Other dog owners"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.first_hear": {
+     "version": 1,
+     "value": [
+      "A dog walking group"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.instead": {
+     "version": 1,
+     "value": [
+      "An old blanket"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.places": {
+     "version": 1,
+     "value": [
+      {
+       "id": "t1",
+       "cells": {
+        "place": "Two local dog walking groups",
+        "why": "Owners meet there"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "t2",
+       "cells": {
+        "place": "A marketplace category",
+        "why": "Buyers compare liners there"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "t3",
+       "cells": {
+        "place": "Search for dog boot liner",
+        "why": "Ready to buy"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      }
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.problem": {
+     "version": 1,
+     "value": "\"The boot stinks of wet dog\"",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.segment": {
+     "version": 1,
+     "value": "Dog owners with an estate or hatchback",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.trigger": {
+     "version": 1,
+     "value": "A muddy winter walk",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.where": {
+     "version": 1,
+     "value": [
+      "Dog walking groups",
+      "Search"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.why_not": {
+     "version": 1,
+     "value": "It may not fit my car",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "buyer.why_us": {
+     "version": 1,
+     "value": "\"It fits my boot exactly\"",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-14d68e17",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "journey.map": {
+     "version": 1,
+     "value": [
+      {
+       "id": "s1",
+       "cells": {
+        "stage": "life_before",
+        "where": "At their desk",
+        "do": "Put up with jams and a slow repair firm",
+        "feel": "Resigned",
+        "ask": "Is there anything better than a blanket?",
+        "answer": "none",
+        "validates": "nothing_yet",
+        "validates_what": "",
+        "loss": "",
+        "leak": "no"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s2",
+       "cells": {
+        "stage": "first_hears",
+        "where": "A neighbour or the van",
+        "do": "Note the name",
+        "feel": "Curious",
+        "ask": "Will it fit my car?",
+        "answer": "weak",
+        "validates": "liking",
+        "validates_what": "A neighbour's word",
+        "loss": "Doubt left standing",
+        "leak": "yes",
+        "we_say": "It fits most cars."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s3",
+       "cells": {
+        "stage": "checks_us",
+        "where": "Neighbours and our page",
+        "do": "Read the page",
+        "feel": "Wary",
+        "ask": "Does it wash?",
+        "answer": "weak",
+        "validates": "social_proof",
+        "validates_what": "A past customer",
+        "loss": "Quotes lost",
+        "leak": "no",
+        "we_say": "Yes, on a cool wash."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s4",
+       "cells": {
+        "stage": "decides",
+        "where": "Their office",
+        "do": "Compare with the current firm",
+        "feel": "Worried about a contract",
+        "ask": "Can I send it back?",
+        "answer": "satisfying",
+        "validates": "commitment",
+        "validates_what": "30 days' notice in writing",
+        "loss": "",
+        "leak": "no",
+        "we_say": "Yes, within 30 days."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s5",
+       "cells": {
+        "stage": "buys",
+        "where": "Email",
+        "do": "Pay the invoice",
+        "feel": "Relieved",
+        "ask": "How do I pay?",
+        "answer": "satisfying",
+        "validates": "authority",
+        "validates_what": "A known payment provider",
+        "loss": "",
+        "leak": "no",
+        "we_say": "By card or phone, at the checkout."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s6",
+       "cells": {
+        "stage": "uses",
+        "where": "Their office",
+        "do": "Phone when it fails",
+        "feel": "Hopeful",
+        "ask": "Does it stay put?",
+        "answer": "satisfying",
+        "validates": "commitment",
+        "validates_what": "A text with the time",
+        "loss": "",
+        "leak": "no",
+        "we_say": "Yes, it clips to the headrests."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s7",
+       "cells": {
+        "stage": "comes_back",
+        "where": "Monthly invoice",
+        "do": "Keep or cancel",
+        "feel": "Content",
+        "ask": "Is it still good?",
+        "answer": "satisfying",
+        "validates": "reciprocity",
+        "validates_what": "The visit log",
+        "loss": "",
+        "leak": "no",
+        "we_say": "Yes, the straps are replaced free for a year."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "s8",
+       "cells": {
+        "stage": "recommends",
+        "where": "Talking next door",
+        "do": "Give our name",
+        "feel": "Glad to help",
+        "ask": "Who made it?",
+        "answer": "satisfying",
+        "validates": "unity",
+        "validates_what": "Sam's card",
+        "loss": "",
+        "leak": "no",
+        "we_say": "We did, in our own workshop."
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      }
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-360ad8b2",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "journey.repairs": {
+     "version": 1,
+     "value": [
+      {
+       "id": "r1",
+       "cells": {
+        "stage": "life_before",
+        "decision": "reason",
+        "what": "They are reached in the walking groups"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "r2",
+       "cells": {
+        "stage": "first_hears",
+        "decision": "repair",
+        "what": "List the car models on the page",
+        "owner": "Jo",
+        "number": "Orders per 100 visits",
+        "check_on": "2027-01-16"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      },
+      {
+       "id": "r3",
+       "cells": {
+        "stage": "checks_us",
+        "decision": "repair",
+        "what": "Show the wash test",
+        "owner": "Jo",
+        "number": "Orders per 100 visits",
+        "check_on": "2027-01-16"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      }
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-360ad8b2",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.claims": {
+     "version": 1,
+     "value": [
+      {
+       "id": "c1",
+       "cells": {
+        "claim": "Machine washable at 30 degrees",
+        "proof": "p1"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      }
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-f58db843",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.message": {
+     "version": 1,
+     "value": "Muddy dog, clean boot",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-f58db843",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.next_step": {
+     "version": 1,
+     "value": "Buy now",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-f58db843",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.proof": {
+     "version": 1,
+     "value": [
+      {
+       "id": "p1",
+       "cells": {
+        "name": "Wash test",
+        "kind": "test_result",
+        "who": "Supplier and our own wash",
+        "words": "Washes at 30 degrees",
+        "date": "2027-01-02"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      }
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-f58db843",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "offer.risk": {
+     "version": 1,
+     "value": "30-day refund",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055139Z-f58db843",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "price.compare": {
+     "version": 1,
+     "value": [
+      "Universal liner, GBP 25, seen 2 January"
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055140Z-4fee8205",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "strategy.max_per_order": {
+     "version": 1,
+     "value": {
+      "amount": 1200,
+      "currency": "GBP"
+     },
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055140Z-b2a0b091",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    },
+    "tactics.pieces": {
+     "version": 1,
+     "value": [
+      {
+       "id": "m1",
+       "cells": {
+        "name": "Boot liner ad",
+        "kind": "ad",
+        "channel": "h1",
+        "buyer": "dog-owners",
+        "question": "s2",
+        "claim": "c1",
+        "text": "Dog boot liner cut to your car. Washes at 30 degrees.",
+        "next_step": "Buy now"
+       },
+       "status": "confirmed",
+       "confirmed_by": {
+        "name": "Jo Reid",
+        "date": "2027-01-02"
+       }
+      }
+     ],
+     "status": "confirmed",
+     "evidence": [
+      {
+       "kind": "record",
+       "source": "invented inbox, job log and payment statement",
+       "date": "2027-01-02",
+       "quote": "",
+       "checked_by": null
+      }
+     ],
+     "guess": null,
+     "source": "run 20270102T055140Z-263d1655",
+     "date": "2027-01-02",
+     "given_by": {
+      "role": "agent",
+      "name": "example agent"
+     },
+     "confirmed_by": {
+      "name": "Jo Reid",
+      "date": "2027-01-02"
+     }
+    }
+   },
+   "confirmations": {
+    "buyer": {
+     "by": "Jo Reid",
+     "date": "2027-01-02",
+     "used": {
+      "buyer.asks_first": "2c5b3b9d06cb52e96253460c58f6e5d5e37fcaef36ed6fb14f8b61ef9665de55",
+      "buyer.first_hear": "1974d38ecde499dc6d00b2cea22c102a831e4a85f5871f033abff1bbf9b5b624",
+      "buyer.instead": "9db7f79e4042a3875f93d25b700ad904a5a982dc956d208a944cf1a8a2ca8cb8",
+      "buyer.places": "80dbb5ebf2db3fbce789f83699531f56da7ae1f73802bcb5f2f17a86c770b04e",
+      "buyer.problem": "1d78d7937c523268e52df33cc8169c167af3d849b8e26ad7ce8dbb574bdca249",
+      "buyer.segment": "7cd3d9015b2e1374f745427b01e3491173499f9517e5474493e50efa90846377",
+      "buyer.trigger": "74a91fc0da51b4e3a4d9d337f65462636e2c1db675477c7962fe086122289baa",
+      "buyer.turn_away": "71362cb5b4b3421d2cd841330d51f50049048774cc7f348ab4ca68b56a02f1b2",
+      "buyer.where": "800c0db53949c1892b136baa2a2ed0fce7980092a0c8a5f316b8409d0f177292",
+      "buyer.why_not": "825c7b03d9d5763b729782972c8ad4749156faae58ed446914dc0d86c8bcc2f0",
+      "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
+      "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435"
+     }
+    },
+    "journey": {
+     "by": "Jo Reid",
+     "date": "2027-01-02",
+     "used": {
+      "buyer.asks_first": "2c5b3b9d06cb52e96253460c58f6e5d5e37fcaef36ed6fb14f8b61ef9665de55",
+      "buyer.first_hear": "1974d38ecde499dc6d00b2cea22c102a831e4a85f5871f033abff1bbf9b5b624",
+      "buyer.instead": "9db7f79e4042a3875f93d25b700ad904a5a982dc956d208a944cf1a8a2ca8cb8",
+      "buyer.places": "80dbb5ebf2db3fbce789f83699531f56da7ae1f73802bcb5f2f17a86c770b04e",
+      "buyer.problem": "1d78d7937c523268e52df33cc8169c167af3d849b8e26ad7ce8dbb574bdca249",
+      "buyer.segment": "7cd3d9015b2e1374f745427b01e3491173499f9517e5474493e50efa90846377",
+      "buyer.trigger": "74a91fc0da51b4e3a4d9d337f65462636e2c1db675477c7962fe086122289baa",
+      "buyer.turn_away": "71362cb5b4b3421d2cd841330d51f50049048774cc7f348ab4ca68b56a02f1b2",
+      "buyer.where": "800c0db53949c1892b136baa2a2ed0fce7980092a0c8a5f316b8409d0f177292",
+      "buyer.why_not": "825c7b03d9d5763b729782972c8ad4749156faae58ed446914dc0d86c8bcc2f0",
+      "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
+      "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
+      "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
+      "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164"
+     }
+    },
+    "offer": {
+     "by": "Jo Reid",
+     "date": "2027-01-02",
+     "used": {
+      "buyer.asks_first": "2c5b3b9d06cb52e96253460c58f6e5d5e37fcaef36ed6fb14f8b61ef9665de55",
+      "buyer.first_hear": "1974d38ecde499dc6d00b2cea22c102a831e4a85f5871f033abff1bbf9b5b624",
+      "buyer.instead": "9db7f79e4042a3875f93d25b700ad904a5a982dc956d208a944cf1a8a2ca8cb8",
+      "buyer.places": "80dbb5ebf2db3fbce789f83699531f56da7ae1f73802bcb5f2f17a86c770b04e",
+      "buyer.problem": "1d78d7937c523268e52df33cc8169c167af3d849b8e26ad7ce8dbb574bdca249",
+      "buyer.segment": "7cd3d9015b2e1374f745427b01e3491173499f9517e5474493e50efa90846377",
+      "buyer.trigger": "74a91fc0da51b4e3a4d9d337f65462636e2c1db675477c7962fe086122289baa",
+      "buyer.turn_away": "71362cb5b4b3421d2cd841330d51f50049048774cc7f348ab4ca68b56a02f1b2",
+      "buyer.where": "800c0db53949c1892b136baa2a2ed0fce7980092a0c8a5f316b8409d0f177292",
+      "buyer.why_not": "825c7b03d9d5763b729782972c8ad4749156faae58ed446914dc0d86c8bcc2f0",
+      "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
+      "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
+      "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
+      "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
+      "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
+      "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
+      "offer.next_step": "f9fc22ad07987b725eea3737be44086e4771e62ff448b3139d2d2155ab701c21",
+      "offer.proof": "ff7a5557237c258d0508d216061d97cea6d7cacb83d9017f4403a4d4f451cb68",
+      "offer.risk": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69",
+      "offer.used_by": "33dbb74286d23e2e5ba2bd51049157788ef4f498e9329db3fc83b9fb5139046d",
+      "offer.what": "cb26024427e64b08dd07deb59d2669e2da3a686e42019312444269ba89ab545e"
+     }
+    },
+    "price": {
+     "by": "Jo Reid",
+     "date": "2027-01-02",
+     "used": {
+      "buyer.asks_first": "2c5b3b9d06cb52e96253460c58f6e5d5e37fcaef36ed6fb14f8b61ef9665de55",
+      "buyer.first_hear": "1974d38ecde499dc6d00b2cea22c102a831e4a85f5871f033abff1bbf9b5b624",
+      "buyer.instead": "9db7f79e4042a3875f93d25b700ad904a5a982dc956d208a944cf1a8a2ca8cb8",
+      "buyer.places": "80dbb5ebf2db3fbce789f83699531f56da7ae1f73802bcb5f2f17a86c770b04e",
+      "buyer.problem": "1d78d7937c523268e52df33cc8169c167af3d849b8e26ad7ce8dbb574bdca249",
+      "buyer.segment": "7cd3d9015b2e1374f745427b01e3491173499f9517e5474493e50efa90846377",
+      "buyer.trigger": "74a91fc0da51b4e3a4d9d337f65462636e2c1db675477c7962fe086122289baa",
+      "buyer.turn_away": "71362cb5b4b3421d2cd841330d51f50049048774cc7f348ab4ca68b56a02f1b2",
+      "buyer.where": "800c0db53949c1892b136baa2a2ed0fce7980092a0c8a5f316b8409d0f177292",
+      "buyer.why_not": "825c7b03d9d5763b729782972c8ad4749156faae58ed446914dc0d86c8bcc2f0",
+      "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
+      "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
+      "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
+      "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
+      "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
+      "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
+      "offer.next_step": "f9fc22ad07987b725eea3737be44086e4771e62ff448b3139d2d2155ab701c21",
+      "offer.proof": "ff7a5557237c258d0508d216061d97cea6d7cacb83d9017f4403a4d4f451cb68",
+      "offer.risk": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69",
+      "offer.used_by": "33dbb74286d23e2e5ba2bd51049157788ef4f498e9329db3fc83b9fb5139046d",
+      "offer.what": "cb26024427e64b08dd07deb59d2669e2da3a686e42019312444269ba89ab545e",
+      "price.amount": "7598200ef191af266806c9a417313937d47cbdf5b4f469591027638e3dd42ae5",
+      "price.compare": "a95dbff31d37ab07f86f92265598f093bf861e193e46595a33ef1813209f8f15",
+      "price.cost": "6e2e3c77c246843fafabff83bf3f3a23413911e5ba1b0fe3d3b745da2dc77baa",
+      "price.pay": "6b259833abafc69bdfec47b8cc4639cfdb71a421e4cc8ade2d1788dcc2e3628c",
+      "price.terms": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69"
+     }
+    },
+    "strategy": {
+     "by": "Jo Reid",
+     "date": "2027-01-02",
+     "used": {
+      "buyer.asks_first": "2c5b3b9d06cb52e96253460c58f6e5d5e37fcaef36ed6fb14f8b61ef9665de55",
+      "buyer.first_hear": "1974d38ecde499dc6d00b2cea22c102a831e4a85f5871f033abff1bbf9b5b624",
+      "buyer.instead": "9db7f79e4042a3875f93d25b700ad904a5a982dc956d208a944cf1a8a2ca8cb8",
+      "buyer.places": "80dbb5ebf2db3fbce789f83699531f56da7ae1f73802bcb5f2f17a86c770b04e",
+      "buyer.problem": "1d78d7937c523268e52df33cc8169c167af3d849b8e26ad7ce8dbb574bdca249",
+      "buyer.segment": "7cd3d9015b2e1374f745427b01e3491173499f9517e5474493e50efa90846377",
+      "buyer.trigger": "74a91fc0da51b4e3a4d9d337f65462636e2c1db675477c7962fe086122289baa",
+      "buyer.turn_away": "71362cb5b4b3421d2cd841330d51f50049048774cc7f348ab4ca68b56a02f1b2",
+      "buyer.where": "800c0db53949c1892b136baa2a2ed0fce7980092a0c8a5f316b8409d0f177292",
+      "buyer.why_not": "825c7b03d9d5763b729782972c8ad4749156faae58ed446914dc0d86c8bcc2f0",
+      "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
+      "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
+      "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
+      "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
+      "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
+      "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
+      "offer.next_step": "f9fc22ad07987b725eea3737be44086e4771e62ff448b3139d2d2155ab701c21",
+      "offer.proof": "ff7a5557237c258d0508d216061d97cea6d7cacb83d9017f4403a4d4f451cb68",
+      "offer.risk": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69",
+      "offer.used_by": "33dbb74286d23e2e5ba2bd51049157788ef4f498e9329db3fc83b9fb5139046d",
+      "offer.what": "cb26024427e64b08dd07deb59d2669e2da3a686e42019312444269ba89ab545e",
+      "price.amount": "7598200ef191af266806c9a417313937d47cbdf5b4f469591027638e3dd42ae5",
+      "price.compare": "a95dbff31d37ab07f86f92265598f093bf861e193e46595a33ef1813209f8f15",
+      "price.cost": "6e2e3c77c246843fafabff83bf3f3a23413911e5ba1b0fe3d3b745da2dc77baa",
+      "price.pay": "6b259833abafc69bdfec47b8cc4639cfdb71a421e4cc8ade2d1788dcc2e3628c",
+      "price.terms": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69",
+      "strategy.capacity": "39fa9ec190eee7b6f4dff1100d6343e10918d044c75eac8f9e9a2596173f80c9",
+      "strategy.channels": "2a97aefa492c0964014493bc9d97ca3d2339b72c3227d9b149543893eed2a847",
+      "strategy.clocks": "1e66ef6ffab6705159639434539faffe802a98070feaa7d2d567e011bc3ddf19",
+      "strategy.end_date": "7231f4d4a14ee5ad7d3c4526cd74ffcabcb8cd36dd21e24fd2094f2821889286",
+      "strategy.max_per_order": "81aeeabbf7f7a8208dc9d8c6db887e4cdfcb3a56cf9ae8b2e2f84a102732f098",
+      "strategy.money_cap": "b46666037a86f15e81667039376783a00523162998ed04f73a9449cfaaf97e69",
+      "strategy.never": "cb73b45461865f465700f29d5c123f400046dc4ea95a9feebf3003f882f11d7b"
+     }
+    },
+    "tactics": {
+     "by": "Jo Reid",
+     "date": "2027-01-02",
+     "used": {
+      "buyer.asks_first": "2c5b3b9d06cb52e96253460c58f6e5d5e37fcaef36ed6fb14f8b61ef9665de55",
+      "buyer.first_hear": "1974d38ecde499dc6d00b2cea22c102a831e4a85f5871f033abff1bbf9b5b624",
+      "buyer.instead": "9db7f79e4042a3875f93d25b700ad904a5a982dc956d208a944cf1a8a2ca8cb8",
+      "buyer.places": "80dbb5ebf2db3fbce789f83699531f56da7ae1f73802bcb5f2f17a86c770b04e",
+      "buyer.problem": "1d78d7937c523268e52df33cc8169c167af3d849b8e26ad7ce8dbb574bdca249",
+      "buyer.segment": "7cd3d9015b2e1374f745427b01e3491173499f9517e5474493e50efa90846377",
+      "buyer.trigger": "74a91fc0da51b4e3a4d9d337f65462636e2c1db675477c7962fe086122289baa",
+      "buyer.turn_away": "71362cb5b4b3421d2cd841330d51f50049048774cc7f348ab4ca68b56a02f1b2",
+      "buyer.where": "800c0db53949c1892b136baa2a2ed0fce7980092a0c8a5f316b8409d0f177292",
+      "buyer.why_not": "825c7b03d9d5763b729782972c8ad4749156faae58ed446914dc0d86c8bcc2f0",
+      "buyer.why_us": "1204cc6177dea27c333ba9aed48615d5f20123aea73bd89676122a0f0eada6ce",
+      "buyer.worth": "005994826a5807cde074dbf8504f7c679b38c7cbb84f971870193ad08733a435",
+      "journey.first_heard": "ff4a3031e601a1eb6bc7fab749fa5538d22a549f0ac31b6fc21f505877c7135f",
+      "journey.map": "249013e9b64069f390541bd100f3fa37b28922fe62276aff0ed557701d622bb7",
+      "journey.repairs": "713052d2005a3f04e6c0dea4a451535d9c1c6767dfd897c43053af7c816d6164",
+      "offer.claims": "a60f316f7c79eb5adbcd91bfa602b0b021d04cf91759f1163261858e7d1d4d58",
+      "offer.message": "308013e69d4321a98befe3220ac93dde2febb201896b575df6e1dc1ac458ba64",
+      "offer.next_step": "f9fc22ad07987b725eea3737be44086e4771e62ff448b3139d2d2155ab701c21",
+      "offer.proof": "ff7a5557237c258d0508d216061d97cea6d7cacb83d9017f4403a4d4f451cb68",
+      "offer.risk": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69",
+      "offer.used_by": "33dbb74286d23e2e5ba2bd51049157788ef4f498e9329db3fc83b9fb5139046d",
+      "offer.what": "cb26024427e64b08dd07deb59d2669e2da3a686e42019312444269ba89ab545e",
+      "price.amount": "7598200ef191af266806c9a417313937d47cbdf5b4f469591027638e3dd42ae5",
+      "price.compare": "a95dbff31d37ab07f86f92265598f093bf861e193e46595a33ef1813209f8f15",
+      "price.cost": "6e2e3c77c246843fafabff83bf3f3a23413911e5ba1b0fe3d3b745da2dc77baa",
+      "price.pay": "6b259833abafc69bdfec47b8cc4639cfdb71a421e4cc8ade2d1788dcc2e3628c",
+      "price.terms": "6e78e977efa460dd4cced10f12913656d7512c80e4cfaf7f60911dcfb00c8e69",
+      "strategy.capacity": "39fa9ec190eee7b6f4dff1100d6343e10918d044c75eac8f9e9a2596173f80c9",
+      "strategy.channels": "2a97aefa492c0964014493bc9d97ca3d2339b72c3227d9b149543893eed2a847",
+      "strategy.clocks": "1e66ef6ffab6705159639434539faffe802a98070feaa7d2d567e011bc3ddf19",
+      "strategy.end_date": "7231f4d4a14ee5ad7d3c4526cd74ffcabcb8cd36dd21e24fd2094f2821889286",
+      "strategy.max_per_order": "81aeeabbf7f7a8208dc9d8c6db887e4cdfcb3a56cf9ae8b2e2f84a102732f098",
+      "strategy.money_cap": "b46666037a86f15e81667039376783a00523162998ed04f73a9449cfaaf97e69",
+      "strategy.never": "cb73b45461865f465700f29d5c123f400046dc4ea95a9feebf3003f882f11d7b",
+      "tactics.pieces": "87eaaf830029020d9a8a87f3c9814e30cb03b2f5f003fa976b5edd508628efbd"
+     }
+    }
+   },
+   "confirmed_once": {
+    "buyer": "2027-01-02",
+    "journey": "2027-01-02",
+    "offer": "2027-01-02",
+    "price": "2027-01-02",
+    "strategy": "2027-01-02",
+    "tactics": "2027-01-02"
+   },
+   "reopened": {},
+   "waived": {}
+  }
+ }
+}

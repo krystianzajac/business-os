@@ -1,9 +1,9 @@
 {
  "created": "2027-01-04",
- "format": 4,
+ "format": 5,
  "track": {
   "id": "raise",
-  "version": "2.1.0"
+  "version": "3.0.0"
  },
  "business": "Hartwell Bicycle Lockers (invented)",
  "owner": "Robin Vale",
@@ -22,6 +22,7 @@
   "money_cap": null,
   "per_day": 10
  },
+ "proposals": [],
  "answers": {
   "round.target": {
    "version": 1,
@@ -183,7 +184,7 @@
    }
   },
   "story.facts": {
-   "version": 1,
+   "version": 4,
    "value": [
     {
      "id": "f1",
@@ -257,7 +258,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-e05c4f64",
+   "source": "run 20270102T070850Z-2158e65d",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -295,7 +296,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-e05c4f64",
+   "source": "run 20270102T070850Z-2158e65d",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -371,6 +372,11 @@
       "basis": "their_words",
       "why": "said on 2 January she wants to keep her share"
      },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
+     },
      "status": "confirmed",
      "confirmed_by": {
       "name": "Robin Vale",
@@ -388,6 +394,11 @@
       },
       "basis": "our_guess",
       "why": "their usual size for a round like this"
+     },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -407,6 +418,11 @@
       "basis": "their_words",
       "why": "asked for the figures and named a sum"
      },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
+     },
      "status": "confirmed",
      "confirmed_by": {
       "name": "Robin Vale",
@@ -424,6 +440,11 @@
       },
       "basis": "our_guess",
       "why": "their published smallest and largest amounts"
+     },
+     "added": {
+      "by": "example agent",
+      "role": "agent",
+      "approved": true
      },
      "status": "confirmed",
      "confirmed_by": {
@@ -443,7 +464,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-e806d231",
+   "source": "run 20270102T070850Z-5108119b",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -554,7 +575,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-700ab0db",
+   "source": "run 20270102T070850Z-2077c20e",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -614,7 +635,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-c227905c",
+   "source": "run 20270102T070850Z-01444130",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -700,7 +721,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-def72607",
+   "source": "run 20270102T070850Z-ac886747",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -750,7 +771,7 @@
     }
    ],
    "guess": null,
-   "source": "run 20270102T055140Z-225625c2",
+   "source": "run 20270102T070850Z-ae1284e2",
    "date": "2027-01-04",
    "given_by": {
     "role": "agent",
@@ -783,9 +804,11 @@
     "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
     "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
-    "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
-    "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
-    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145"
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
    }
   },
   "investors": {
@@ -794,34 +817,34 @@
    "used": {
     "investors.if_no": "d9b17c21e92ecc748454ced2c11df53a379e4249b0797b1dd0b7b1857a5c2535",
     "investors.if_over": "6c02428c0ea33617f59173cbdf99e802057eb5d1a52d0c307a299a799411ba77",
-    "investors.list": "859b8d1cca43f76a7226cc9c420a48051405976f0fa528e823a33a7733f9b5bd",
     "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
     "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
     "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
     "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
-    "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
-    "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
-    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145"
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
    }
   },
   "chain": {
    "by": "Robin Vale",
    "date": "2027-01-04",
    "used": {
-    "chain.date": "18baa960df5a875e437cbfe6097f985c6114267e0edc4ed0f344b3c04de6f7c6",
-    "chain.links": "254fb8a3a0edc86aced9e47022025f38669c3a1eb152490d2ed412d1d5f2980a",
     "investors.if_no": "d9b17c21e92ecc748454ced2c11df53a379e4249b0797b1dd0b7b1857a5c2535",
     "investors.if_over": "6c02428c0ea33617f59173cbdf99e802057eb5d1a52d0c307a299a799411ba77",
-    "investors.list": "859b8d1cca43f76a7226cc9c420a48051405976f0fa528e823a33a7733f9b5bd",
     "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
     "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
     "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
     "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
-    "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
-    "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
-    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145"
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
    }
   },
   "waiting": {
@@ -833,30 +856,29 @@
     "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
     "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
-    "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
-    "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
-    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145",
-    "waiting.questions": "c9fa4898a6a9843fee9490e10684965530a76c0485bc28846c555528e1cf6ae6"
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
    }
   },
   "ask": {
    "by": "Robin Vale",
    "date": "2027-01-04",
    "used": {
-    "ask.messages": "e68f0bf093200feae346ba402f451c6a9fd0f4d1392743f09baf432c77760ab5",
-    "chain.date": "18baa960df5a875e437cbfe6097f985c6114267e0edc4ed0f344b3c04de6f7c6",
-    "chain.links": "254fb8a3a0edc86aced9e47022025f38669c3a1eb152490d2ed412d1d5f2980a",
     "investors.if_no": "d9b17c21e92ecc748454ced2c11df53a379e4249b0797b1dd0b7b1857a5c2535",
     "investors.if_over": "6c02428c0ea33617f59173cbdf99e802057eb5d1a52d0c307a299a799411ba77",
-    "investors.list": "859b8d1cca43f76a7226cc9c420a48051405976f0fa528e823a33a7733f9b5bd",
     "round.documents": "fdb55d70d97e098ddab6bc5b22cb095deb573d0e04b9816fe8e9ecf2e7ae8b4b",
     "round.maximum": "cbe9a704f3bfdecc0695f7c6957666b73c7ec823c26dd8ab398bb1315f0de295",
     "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
     "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
-    "story.as_of": "f2cf3ab571293e4bcb71cffad54dba7b315f5ef88f1c833eeeb37bc090c8a861",
-    "story.facts": "b96764e8dbc0a896199b7c72d2d62fc35fe1f976ea5484fe24080a8099653621",
-    "story.hard": "41ef07512a00f082547ec670c2933de9602584f35b05559dce43cbf7c763f145"
+    "story.facts#f1": "a30a17cc830e40ee57ea95870e8937297242a8fc2cc18000a2d64bc727a77560",
+    "story.facts#f2": "836d92a99ef06dd329b673cde4bc23b97f2af3fe868f969913a5ae8584fb8997",
+    "story.facts#f3": "12ba586a0506bcce2e0322517c1f6713fd2369dcbb7f3d3f227092bd58e3a354",
+    "story.facts#f4": "276b4791207ba648f803c14a3f31d955e682e557b1ce78062475abce558c5e03",
+    "story.hard#q1": "f733e3f3807b874021ef29fc8421f1fff9757db0651ebe37f6c2d9ed894726d9"
    }
   },
   "scoreboard": {
@@ -868,8 +890,7 @@
     "round.minimum": "790bdd2f0e245dafb19e1849dddb6bc2a721b0bc22d614e808421636edb55cdd",
     "round.target": "e92a737e03240b18fd9b507cd2ab45bdeccc1b228bd5601e6c078d6e97b4799c",
     "round.valuation": "887b47ef2f4c408e67ed8e2a9daf88f8c04f9c86c1c08bfbc68a56d4286c8be4",
-    "scoreboard.day7": "ea24f3276395ee4817c8be0c35f6369fbac53e28a7974c642fa4a4ec84eae76f",
-    "scoreboard.waits_for": "84f9d46275db1f3d1ebf86e2494cadef0b5b3cbc8d58c225bb5855bc5209a19a"
+    "scoreboard.day7": "ea24f3276395ee4817c8be0c35f6369fbac53e28a7974c642fa4a4ec84eae76f"
    }
   }
  },
@@ -954,5 +975,6 @@
    "reopened": {},
    "waived": {}
   }
- }
+ },
+ "numbered": 5
 }

@@ -1,9 +1,11 @@
 {
  "motto": "Time kills deals!",
- "format": 4,
+ "format": 5,
+ "one": "investor",
+ "many": "investors",
  "id": "raise",
  "name": "Raising",
- "track_version": "2.1.0",
+ "track_version": "3.0.0",
  "audience": {
   "id": "round",
   "one": "Round",
@@ -96,43 +98,79 @@
    "id": "listed",
    "name": "On the list",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "ask them",
+    "days": 2,
+    "move": "us"
+   }
   },
   {
    "id": "asked",
    "name": "Asked",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "their reply",
+    "days": 5,
+    "move": "them"
+   },
+   "sends": {
+    "q": "ask.messages",
+    "for": "who",
+    "quotes": "open",
+    "new_line": {
+     "kind": "new",
+     "basis": "our_guess"
+    }
+   }
   },
   {
    "id": "talking",
    "name": "In talks",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "send what they asked for",
+    "days": 2,
+    "move": "us"
+   }
   },
   {
    "id": "friendly_yes",
    "name": "Yes in words",
    "counts": false,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "send them the papers to sign",
+    "days": 2,
+    "move": "us"
+   }
   },
   {
    "id": "signed",
    "name": "Signed",
    "counts": true,
-   "open": true
+   "open": true,
+   "next": {
+    "do": "their money arriving",
+    "days": 7,
+    "move": "them"
+   }
   },
   {
    "id": "received",
    "name": "Money received",
    "counts": true,
-   "open": false
+   "open": false,
+   "needs_proof": true
   },
   {
    "id": "no",
    "name": "No",
    "counts": false,
-   "open": false
+   "open": false,
+   "event": "investor_out"
   }
  ],
  "retired_ids": [],
@@ -211,7 +249,8 @@
      "needs": [],
      "paste": "Your plan or board note.",
      "good": "GBP 420,000",
-     "weak": "About half a million"
+     "weak": "About half a million",
+     "fault": "step"
     },
     {
      "id": "round.maximum",
@@ -230,7 +269,8 @@
      "needs": [],
      "paste": "The limit in your documents or from your board.",
      "good": "GBP 500,000",
-     "weak": "As much as we can"
+     "weak": "As much as we can",
+     "fault": "step"
     },
     {
      "id": "round.minimum",
@@ -249,7 +289,8 @@
      "needs": [],
      "paste": "The costs the money has to cover.",
      "good": "GBP 250,000",
-     "weak": "Anything helps"
+     "weak": "Anything helps",
+     "fault": "step"
     },
     {
      "id": "round.valuation",
@@ -268,7 +309,8 @@
      "needs": [],
      "paste": "The term sheet or your own note.",
      "good": "GBP 2.1 million before the new money",
-     "weak": "Open to offers"
+     "weak": "Open to offers",
+     "fault": "step"
     },
     {
      "id": "round.documents",
@@ -301,7 +343,8 @@
        "id": "not_checked",
        "name": "not checked yet"
       }
-     ]
+     ],
+     "fault": "line"
     }
    ],
    "rules": [
@@ -310,14 +353,16 @@
      "kind": "sum_min",
      "q": "round.maximum",
      "say": "The maximum is not under the target.",
-     "min_q": "round.target"
+     "min_q": "round.target",
+     "fault": "step"
     },
     {
      "id": "round.r2",
      "kind": "sum_min",
      "q": "round.target",
      "say": "The target is not under the minimum.",
-     "min_q": "round.minimum"
+     "min_q": "round.minimum",
+     "fault": "step"
     },
     {
      "id": "round.r4",
@@ -327,7 +372,8 @@
      "values": [
       "up_to_maximum",
       "target_only"
-     ]
+     ],
+     "fault": "line"
     }
    ]
   },
@@ -372,7 +418,9 @@
      "needs": [],
      "paste": "Today's date, once you have checked.",
      "good": "2027-01-02",
-     "weak": "Last quarter"
+     "weak": "Last quarter",
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "story.facts",
@@ -441,7 +489,8 @@
        "name": "As of",
        "type": "date"
       }
-     ]
+     ],
+     "fault": "step"
     },
     {
      "id": "story.hard",
@@ -473,7 +522,8 @@
        "name": "Answer",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "line"
     }
    ],
    "rules": [
@@ -482,14 +532,16 @@
      "kind": "not_older",
      "q": "story.as_of",
      "say": "The figures were checked in the last 30 days.",
-     "days": 30
+     "days": 30,
+     "fault": "line"
     },
     {
      "id": "story.r2",
      "kind": "at_least",
      "q": "story.facts",
      "say": "The sheet has at least one figure.",
-     "n": 1
+     "n": 1,
+     "fault": "step"
     },
     {
      "id": "story.r3",
@@ -502,14 +554,16 @@
       "kind",
       "source",
       "date"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "story.r4",
      "kind": "at_least",
      "q": "story.hard",
      "say": "The hard question is written down.",
-     "n": 1
+     "n": 1,
+     "fault": "line"
     },
     {
      "id": "story.r5",
@@ -519,7 +573,8 @@
      "columns": [
       "question",
       "answer"
-     ]
+     ],
+     "fault": "line"
     }
    ]
   },
@@ -538,9 +593,7 @@
     "with": [],
     "no_web": "You may have only this pack, with no web and no way into the business's own tools. You cannot look anybody up. Where you cannot look it up, give a dated guess, marked as a guess, with how to test it and by when, and name what the owner could paste in: the shareholder list, past investors, the introductions offered and what each person said about an amount."
    },
-   "reopened_by": [
-    "investor_out"
-   ],
+   "reopened_by": [],
    "number": {
     "what": "Amount on the list against the target",
     "rule": "If the list no longer reaches the target, add names before chasing the same ones harder."
@@ -615,7 +668,10 @@
        "name": "What that rests on",
        "type": "text"
       }
-     ]
+     ],
+     "fault": "step",
+     "progress": true,
+     "approved_kind": "kind"
     },
     {
      "id": "investors.if_no",
@@ -637,7 +693,8 @@
      ],
      "paste": "Your list, without its largest line.",
      "good": "Two of the warm names at GBP 50,000 each and one more introduction",
-     "weak": "We will find someone"
+     "weak": "We will find someone",
+     "fault": "line"
     },
     {
      "id": "investors.if_over",
@@ -658,7 +715,8 @@
      ],
      "paste": "What your documents allow and what you have already told people.",
      "good": "Signed in the order they sign, shareholders first",
-     "weak": "We will see"
+     "weak": "We will see",
+     "fault": "line"
     }
    ],
    "rules": [
@@ -667,7 +725,8 @@
      "kind": "at_least",
      "q": "investors.list",
      "say": "Somebody is on the list.",
-     "n": 1
+     "n": 1,
+     "fault": "step"
     },
     {
      "id": "investors.r2",
@@ -679,14 +738,16 @@
       "kind",
       "amount",
       "basis"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "investors.r3",
      "kind": "once",
      "q": "investors.list",
      "say": "Each person is listed once.",
-     "column": "name"
+     "column": "name",
+     "fault": "line"
     },
     {
      "id": "investors.r4",
@@ -698,7 +759,8 @@
       "inside",
       "warm",
       "new"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "investors.r5",
@@ -727,7 +789,8 @@
        "row"
       ]
      },
-     "notice": "The list is short by"
+     "notice": "The list is short by",
+     "fault": "line"
     }
    ]
   },
@@ -746,7 +809,6 @@
     "with": []
    },
    "reopened_by": [
-    "link_moved",
     "terms_changed"
    ],
    "number": {
@@ -771,7 +833,9 @@
      "needs": [],
      "paste": "Your plan.",
      "good": "2027-02-12",
-     "weak": "Spring"
+     "weak": "Spring",
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "chain.links",
@@ -838,7 +902,10 @@
         }
        ]
       }
-     ]
+     ],
+     "fault": "step",
+     "progress": true,
+     "tell": "The steps to closing changed"
     }
    ],
    "rules": [
@@ -846,14 +913,16 @@
      "id": "chain.r1",
      "kind": "present",
      "q": "chain.date",
-     "say": "The first closing has a day."
+     "say": "The first closing has a day.",
+     "fault": "line"
     },
     {
      "id": "chain.r2",
      "kind": "at_least",
      "q": "chain.links",
      "say": "At least one link is named.",
-     "n": 1
+     "n": 1,
+     "fault": "step"
     },
     {
      "id": "chain.r3",
@@ -865,7 +934,8 @@
       "holder",
       "by",
       "state"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "chain.r4",
@@ -877,7 +947,8 @@
       "waits": [
        "yes"
       ]
-     }
+     },
+     "fault": "line"
     }
    ]
   },
@@ -982,7 +1053,9 @@
         }
        ]
       }
-     ]
+     ],
+     "fault": "line",
+     "progress": true
     }
    ],
    "rules": [
@@ -994,14 +1067,16 @@
      "column": "status",
      "values": [
       "answered"
-     ]
+     ],
+     "fault": "step"
     },
     {
      "id": "waiting.r2",
      "kind": "in_order",
      "q": "waiting.questions",
      "say": "The oldest question is at the top.",
-     "column": "asked_on"
+     "column": "asked_on",
+     "fault": "line"
     },
     {
      "id": "waiting.r3",
@@ -1014,7 +1089,8 @@
       "question",
       "status",
       "changes"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "waiting.r4",
@@ -1029,7 +1105,8 @@
       "status": [
        "answered"
       ]
-     }
+     },
+     "fault": "line"
     }
    ]
   },
@@ -1127,7 +1204,9 @@
        "name": "Sent on",
        "type": "date"
       }
-     ]
+     ],
+     "fault": "step",
+     "progress": true
     }
    ],
    "rules": [
@@ -1136,7 +1215,8 @@
      "kind": "at_least",
      "q": "ask.messages",
      "say": "At least one person has been asked.",
-     "n": 1
+     "n": 1,
+     "fault": "step"
     },
     {
      "id": "ask.r2",
@@ -1147,7 +1227,8 @@
      "values": [
       "sent",
       "answered"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "ask.r3",
@@ -1161,14 +1242,16 @@
       "reply_by",
       "open_told",
       "sent_on"
-     ]
+     ],
+     "fault": "line"
     },
     {
      "id": "ask.r4",
      "kind": "once",
      "q": "ask.messages",
      "say": "One message per person.",
-     "column": "who"
+     "column": "who",
+     "fault": "line"
     },
     {
      "id": "ask.r5",
@@ -1179,7 +1262,8 @@
      "to": {
       "q": "investors.list",
       "column": "id"
-     }
+     },
+     "fault": "line"
     },
     {
      "id": "ask.r6",
@@ -1187,7 +1271,8 @@
      "q": "ask.messages",
      "say": "Messages sent on one day quote the same open amount.",
      "column": "open_told",
-     "by": "sent_on"
+     "by": "sent_on",
+     "fault": "line"
     },
     {
      "id": "ask.r7",
@@ -1203,7 +1288,8 @@
        "yes"
       ]
      },
-     "holds": true
+     "holds": true,
+     "fault": "step"
     }
    ]
   },
@@ -1247,7 +1333,9 @@
      "needs": [],
      "paste": "The marked link in the chain.",
      "good": "Shareholder consent, Robin Vale, due 22 January",
-     "weak": "Investors"
+     "weak": "Investors",
+     "fault": "line",
+     "progress": true
     },
     {
      "id": "scoreboard.day7",
@@ -1266,7 +1354,8 @@
      "needs": [],
      "paste": "Your own plan: close the minimum, extend, add names or stop.",
      "good": "Close the signed money if it is over the minimum and keep the rest open to 12 February",
-     "weak": "Keep going"
+     "weak": "Keep going",
+     "fault": "line"
     }
    ],
    "rules": [
@@ -1284,13 +1373,15 @@
       "open": [
        "yes"
       ]
-     }
+     },
+     "fault": "line"
     },
     {
      "id": "scoreboard.r6",
      "kind": "present",
      "q": "scoreboard.day7",
-     "say": "What happens 7 days after your first ask is decided."
+     "say": "What happens 7 days after your first ask is decided.",
+     "fault": "line"
     },
     {
      "id": "scoreboard.r7",
@@ -1307,7 +1398,8 @@
       "stage": [
        "received"
       ]
-     }
+     },
+     "fault": "step"
     }
    ]
   }

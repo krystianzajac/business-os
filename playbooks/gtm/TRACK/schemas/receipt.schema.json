@@ -6,7 +6,9 @@
   "format": {
    "type": "integer",
    "enum": [
-    3, 4
+    3,
+    4,
+    5
    ]
   },
   "run": {
@@ -61,8 +63,7 @@
     }
    },
    "required": [
-    "who",
-    "model"
+    "who"
    ],
    "additionalProperties": false
   },
@@ -192,21 +193,45 @@
   "effects": {
    "type": "array"
   },
-  "unsettled": {"type": "boolean"},
-  "may_act": {"type": "boolean"},
+  "unsettled": {
+   "type": "boolean"
+  },
+  "may_act": {
+   "type": "boolean"
+  },
   "settled": {
    "type": "object",
    "properties": {
-    "by": {"type": "string"},
-    "day": {"type": "string"},
-    "effects": {"type": "array"},
-    "checks": {"type": "array"}
+    "by": {
+     "type": "string"
+    },
+    "day": {
+     "type": "string"
+    },
+    "effects": {
+     "type": "array"
+    },
+    "checks": {
+     "type": "array"
+    }
    },
-   "required": ["by", "day", "effects", "checks"],
+   "required": [
+    "by",
+    "day",
+    "effects",
+    "checks"
+   ],
    "additionalProperties": false
   },
-  "day": {"type": "string"},
-  "withdrawn": {"type": "array", "items": {"type": "string"}},
+  "day": {
+   "type": "string"
+  },
+  "withdrawn": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
   "verdict": {
    "type": "string",
    "enum": [
@@ -216,6 +241,51 @@
     "failed",
     "not_proven"
    ]
+  },
+  "versions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "by": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     },
+     "why": {
+      "type": "string"
+     },
+     "value": {
+      "type": "array"
+     },
+     "checks": {
+      "type": "array"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "why",
+     "value"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "start_day": {
+   "type": "string"
+  },
+  "no_result": {
+   "type": "string"
+  },
+  "pack_sha256": {
+   "type": "string"
+  },
+  "question_meanwhile": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
   }
  },
  "required": [

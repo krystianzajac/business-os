@@ -121,5 +121,257 @@
     "open": "yes"
    }
   }
- ]
+ ],
+ "erased": {
+  "how": "after is before with the person of e1 forgotten in every version. counted and by_stage are the same for both; e3 is withdrawn and counts nowhere. as_read is what after reads as.",
+  "before": [
+   {
+    "id": "e1",
+    "who": "Invented Person",
+    "amount": 700,
+    "currency": "GBP",
+    "stage": "paid",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring Invented Person",
+    "next_step_by": "2027-01-05",
+    "proof": {
+     "seen_in": "bank",
+     "reference": "line 1",
+     "day": "2027-01-02"
+    },
+    "versions": [
+     {
+      "by": "Sam Okafor",
+      "at": "2027-01-02T09:00:00Z",
+      "why": "first",
+      "value": {
+       "id": "e1",
+       "who": "Invented Person",
+       "amount": 700,
+       "currency": "GBP",
+       "stage": "paid",
+       "since": "2027-01-02",
+       "next_move": "us",
+       "next_step": "ring Invented Person",
+       "next_step_by": "2027-01-05",
+       "proof": {
+        "seen_in": "bank",
+        "reference": "line 1",
+        "day": "2027-01-02"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "e2",
+    "who": "Another Person",
+    "amount": 300,
+    "currency": "GBP",
+    "stage": "asked",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring Another Person",
+    "next_step_by": "2027-01-05",
+    "versions": [
+     {
+      "by": "Sam Okafor",
+      "at": "2027-01-02T09:00:00Z",
+      "why": "first",
+      "value": {
+       "id": "e2",
+       "who": "Another Person",
+       "amount": 300,
+       "currency": "GBP",
+       "stage": "asked",
+       "since": "2027-01-02",
+       "next_move": "us",
+       "next_step": "ring Another Person",
+       "next_step_by": "2027-01-05"
+      }
+     }
+    ]
+   },
+   {
+    "id": "e3",
+    "who": "Written By Mistake",
+    "amount": 900,
+    "currency": "GBP",
+    "stage": "paid",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring Written By Mistake",
+    "next_step_by": "2027-01-05",
+    "withdrawn": true,
+    "versions": [
+     {
+      "by": "Sam Okafor",
+      "at": "2027-01-02T09:00:00Z",
+      "why": "first",
+      "value": {
+       "id": "e3",
+       "who": "Written By Mistake",
+       "amount": 900,
+       "currency": "GBP",
+       "stage": "paid",
+       "since": "2027-01-02",
+       "next_move": "us",
+       "next_step": "ring Written By Mistake",
+       "next_step_by": "2027-01-05",
+       "withdrawn": true
+      }
+     }
+    ]
+   }
+  ],
+  "after": [
+   {
+    "id": "e1",
+    "amount": 700,
+    "currency": "GBP",
+    "stage": "paid",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step_by": "2027-01-05",
+    "proof": {
+     "day": "2027-01-02"
+    },
+    "erased": {
+     "by": "Sam Okafor",
+     "at": "2027-01-03T09:00:00Z"
+    },
+    "versions": [
+     {
+      "by": "Sam Okafor",
+      "at": "2027-01-02T09:00:00Z",
+      "value": {
+       "id": "e1",
+       "amount": 700,
+       "currency": "GBP",
+       "stage": "paid",
+       "since": "2027-01-02",
+       "next_move": "us",
+       "next_step_by": "2027-01-05",
+       "proof": {
+        "day": "2027-01-02"
+       }
+      },
+      "erased": {
+       "by": "Sam Okafor",
+       "at": "2027-01-03T09:00:00Z"
+      }
+     }
+    ]
+   },
+   {
+    "id": "e2",
+    "who": "Another Person",
+    "amount": 300,
+    "currency": "GBP",
+    "stage": "asked",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring Another Person",
+    "next_step_by": "2027-01-05",
+    "versions": [
+     {
+      "by": "Sam Okafor",
+      "at": "2027-01-02T09:00:00Z",
+      "why": "first",
+      "value": {
+       "id": "e2",
+       "who": "Another Person",
+       "amount": 300,
+       "currency": "GBP",
+       "stage": "asked",
+       "since": "2027-01-02",
+       "next_move": "us",
+       "next_step": "ring Another Person",
+       "next_step_by": "2027-01-05"
+      }
+     }
+    ]
+   },
+   {
+    "id": "e3",
+    "who": "Written By Mistake",
+    "amount": 900,
+    "currency": "GBP",
+    "stage": "paid",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring Written By Mistake",
+    "next_step_by": "2027-01-05",
+    "withdrawn": true,
+    "versions": [
+     {
+      "by": "Sam Okafor",
+      "at": "2027-01-02T09:00:00Z",
+      "why": "first",
+      "value": {
+       "id": "e3",
+       "who": "Written By Mistake",
+       "amount": 900,
+       "currency": "GBP",
+       "stage": "paid",
+       "since": "2027-01-02",
+       "next_move": "us",
+       "next_step": "ring Written By Mistake",
+       "next_step_by": "2027-01-05",
+       "withdrawn": true
+      }
+     }
+    ]
+   }
+  ],
+  "counted": {
+   "GBP": 700
+  },
+  "by_stage": {
+   "asked": {
+    "GBP": 300
+   },
+   "talking": {},
+   "offered": {},
+   "friendly_yes": {},
+   "paid": {
+    "GBP": 700
+   },
+   "no": {}
+  },
+  "as_read": [
+   {
+    "id": "e1",
+    "who": "erased",
+    "amount": 700,
+    "currency": "GBP",
+    "stage": "paid",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "erased",
+    "next_step_by": "2027-01-05",
+    "proof": {
+     "seen_in": "erased",
+     "reference": "erased",
+     "day": "2027-01-02"
+    },
+    "erased": {
+     "by": "Sam Okafor",
+     "at": "2027-01-03T09:00:00Z"
+    }
+   },
+   {
+    "id": "e2",
+    "who": "Another Person",
+    "amount": 300,
+    "currency": "GBP",
+    "stage": "asked",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring Another Person",
+    "next_step_by": "2027-01-05"
+   }
+  ]
+ }
 }

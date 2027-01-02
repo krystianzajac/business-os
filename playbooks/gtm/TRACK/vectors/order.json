@@ -1,0 +1,103 @@
+{
+ "how": "Where a line goes in a list whose order means something. column and values are the list's in_order rule (no values: by the text of the column, so dates oldest first). held is the list after the write, as it was before sorting: the lines in the order in force, a new line last. want is the order kept. The sort is stable: within a group, and for the same date, lines stay as they were. A line with no value, or one not in values, goes last. Sorting makes no proposal, ends no confirmation and moves no date.",
+ "cases": [
+  {
+   "name": "a warm investor added after the new ones goes after the last warm one",
+   "q": "investors.list",
+   "column": "kind",
+   "values": [
+    "inside",
+    "warm",
+    "new"
+   ],
+   "held": [
+    [
+     "a",
+     "inside"
+    ],
+    [
+     "b",
+     "warm"
+    ],
+    [
+     "c",
+     "new"
+    ],
+    [
+     "d",
+     "warm"
+    ]
+   ],
+   "want": [
+    "a",
+    "b",
+    "d",
+    "c"
+   ]
+  },
+  {
+   "name": "the owner's order within a group stays, across groups the rule decides",
+   "q": "investors.list",
+   "column": "kind",
+   "values": [
+    "inside",
+    "warm",
+    "new"
+   ],
+   "held": [
+    [
+     "c",
+     "new"
+    ],
+    [
+     "d",
+     "warm"
+    ],
+    [
+     "a",
+     "inside"
+    ],
+    [
+     "b",
+     "warm"
+    ]
+   ],
+   "want": [
+    "a",
+    "d",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "name": "an older question goes above a newer one, the same day stays as it was",
+   "q": "waiting.questions",
+   "column": "asked_on",
+   "values": null,
+   "held": [
+    [
+     "q1",
+     "2027-01-03"
+    ],
+    [
+     "q2",
+     "2027-01-04"
+    ],
+    [
+     "q3",
+     "2027-01-03"
+    ],
+    [
+     "q4",
+     "2027-01-02"
+    ]
+   ],
+   "want": [
+    "q4",
+    "q1",
+    "q3",
+    "q2"
+   ]
+  }
+ ]
+}

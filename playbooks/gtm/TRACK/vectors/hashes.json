@@ -122,35 +122,35 @@
  "files": [
   {
    "path": "playbooks/gtm/TRACK/track.json",
-   "sha256": "eb96ad2dbe71cb100560f07da350b578f4d599c2b3759876f76761ba742ea528"
+   "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
   },
   {
    "path": "playbooks/gtm/TRACK/tracks/raise.json",
-   "sha256": "4aff1f1bbea3c49befa98bb5f8b4699fd0a372bd592c3b74974e734e3bdc8707"
+   "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/answers.schema.json",
-   "sha256": "7c459c4f3e8068dcc5622fe322a6629eb212eba1e5ae4641aa892d2dbe492933"
+   "sha256": "ade7987fbee042925d78f29182b5bd19a83e2c23838edab630727ad2c34b56b9"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/receipt.schema.json",
-   "sha256": "79e9c474146c75da0f0e4bb4fe633f1cae15c57a7a06924e7a599c17dd74e4ff"
+   "sha256": "b238c808a9c84834a51376a50e489e3d03e013e55afb82014815a32d0896a509"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/record.schema.json",
-   "sha256": "2fc0fd59635c03767a5bfc04b6b926b4eeda6701e4a4300fea9692238d7fc276"
+   "sha256": "c105f51406af340345b7f2c67495f8fd1cb6e8d6948fdae4466ff40b2ad429ea"
   },
   {
    "path": "playbooks/gtm/TRACK/schemas/track.schema.json",
-   "sha256": "ef4c0e60616d185d0012076ee2f52199cef19c3a625e27200734c0c922eda711"
+   "sha256": "9b9ee50379afa6b996bf8b54d8ff798f20df3ec8311d44263ab1fe8cf9c488dc"
   },
   {
    "path": "playbooks/gtm/TRACK/skills/raise.json",
-   "sha256": "f98c6cf837dc233bf968dfc2b46f5e37797341c55452bdde5db5d0f72cac5a7e"
+   "sha256": "b4e133e0def903e2b93fe711cb2de88ed1355c2e08317b525a9117215c5e8718"
   },
   {
    "path": "playbooks/gtm/TRACK/skills/sales.json",
-   "sha256": "df76cd76cc8cd8272343a14877fc0b57dde51cd296824c4d4c58a44e01770e76"
+   "sha256": "ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1"
   },
   {
    "path": "playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",
@@ -225,72 +225,72 @@
   {
    "track": "gtm-growth",
    "step": "buyer",
-   "sha256": "78f89bcfab84c619911b9afe6f0c8d6de85ad40988f6e63d69a70e0eda11a9d3"
+   "sha256": "1d2299b6ac9ab5bd3e4f213f6d160a69347ca693b7ddf65c71fee5be4415ec10"
   },
   {
    "track": "gtm-growth",
    "step": "journey",
-   "sha256": "8d0d4f6b5ecb4cf02cec876927e6cdfcb752e4bf1d7a980de1c2573c85da1d8b"
+   "sha256": "fcfc3438d8f68803b0602940dd8b324f16dce61d0209f6187d12fecf12e0ba1d"
   },
   {
    "track": "gtm-growth",
    "step": "offer",
-   "sha256": "def82571340b51c30655617c050e7abc1f68e65b1886a11ffbabdc518e6493bd"
+   "sha256": "9fe0de4db6f2fb023a5f70a4fdccea32741f506c77877bf660703ddd85fb4032"
   },
   {
    "track": "gtm-growth",
    "step": "price",
-   "sha256": "cf49bbd8b2d5864bcfe4074ce6a25103b22ae7c8c6b3d145512dc0b0ae01eed8"
+   "sha256": "3d43f6dcc41faa063a357dc73a4323264b51c3d434ae75142bca84ec636db429"
   },
   {
    "track": "gtm-growth",
    "step": "strategy",
-   "sha256": "aa94a174268e2804ef6a02f86750a5dd01882ae45701b0847220705d0061173a"
+   "sha256": "dd7dc08503cc98a5caf4e96054e048ea5912b3827af7c41839ec6fbd95795206"
   },
   {
    "track": "gtm-growth",
    "step": "tactics",
-   "sha256": "842f2e7034213397f6af80c0abf16067e53964026bf51be20441427959189de6"
+   "sha256": "83777004121c1006fdc5ac27498470ab42582d18ac63b6398100e9fb45b32a0d"
   },
   {
    "track": "gtm-growth",
    "step": "scoreboard",
-   "sha256": "87c492cf079cab349b9c0a8c0c2e7dc6742a15199b2d06e339645fbe5cf9c34f"
+   "sha256": "4eac93c1165c370e8f9483ded8a34560180bb10871e1a30c1a814f181404113d"
   },
   {
    "track": "raise",
    "step": "round",
-   "sha256": "949cae74f3ee6a7d2ef338df6f9bfbc6f0af7c7858a9a2a54557041bf172e522"
+   "sha256": "132e61461371a4dc2ca873e1eaf09f5dc28944d9f6e202ce49310734c4770afa"
   },
   {
    "track": "raise",
    "step": "story",
-   "sha256": "44c24e063246ba6f46dd56daec0bf3f1da81a9a0fc7e513d3318acaf6411db44"
+   "sha256": "db9be424ec45a87c7166cc9efa233128fd6a5e2d273cce1f15103aa7b2664020"
   },
   {
    "track": "raise",
    "step": "investors",
-   "sha256": "48410d9c23a5fcbadbe881be9f39e4917a7fa209baf67dee2fd7a992666c7d4d"
+   "sha256": "eca4c98cc83c02abdf919edacc13322d626102a57d0455cd6bda3441cb2fd699"
   },
   {
    "track": "raise",
    "step": "chain",
-   "sha256": "e10f59331bcc8323c427619ad2bcb7bd0444a839ac857a80e32fc83c1ad53378"
+   "sha256": "9ca8dd5c037b21be13bff7a5f4ff3b75029ac6623be10cea3e047414abbe4dc1"
   },
   {
    "track": "raise",
    "step": "waiting",
-   "sha256": "5580b9f98f173534782b87c4b269d34d9c2ba7750eb03890868d73cd4d653337"
+   "sha256": "a9f41d324c5742435eeaecac10b3080ce4f586a8bd09e0fcd5fbb7a7a083b446"
   },
   {
    "track": "raise",
    "step": "ask",
-   "sha256": "bc24e7e49cb5ad9f850411cce238f3fe7c72010830ec93579d8f37c7bd839863"
+   "sha256": "81fc7189512d1cd8f9aa6cf97df7d0caf222f14db8c98dbf1bd62dabd1891467"
   },
   {
    "track": "raise",
    "step": "scoreboard",
-   "sha256": "d7b64dda5dcd141152009b9afb5a07948a768630255695170bab89c09efefb3d"
+   "sha256": "0ee1a748a389bab30d2f73aaf7d76324184816e420244d5b6b9252a662b396a3"
   }
  ],
  "refused_too_large": [

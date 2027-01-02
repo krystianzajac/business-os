@@ -24,7 +24,17 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 It is "release prepared" in `packages.json` and `releases.json` until its tag is published, and keeps the last published version in `last_published`. This version has no plugin. The way back is in `docs/release-notes/coding-v12.0.0.md`.
 
-## GTM 6.1.0 (prepared, not yet published)
+## GTM 6.2.0 (prepared, not yet published)
+
+**One missing detail no longer stops your day.** A line with a gap waits and everything else goes on, records and questions are written by command, and what you change yourself counts at once.
+
+| Package | Version | Tag | Follows |
+|---|---|---|---|
+| Universal GTM playbook | 6.2.0 | `gtm-v6.2.0` | 6.1.0 |
+
+Details in the playbook's CHANGELOG.md; the way back is in `docs/release-notes/gtm-v6.2.0.md`.
+
+## GTM 6.1.0 (released 2 January 2027)
 
 **Close a funding round with the same kind of steps.** A second track, Raise, and a growth track that runs from the release ZIP alone. An answers file of the 6.0.0 track is taken over with the `upgrade` command.
 

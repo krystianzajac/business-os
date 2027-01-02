@@ -9,7 +9,7 @@
   "format": {
    "type": "integer",
    "enum": [
-    4
+    5
    ]
   },
   "audience": {
@@ -48,6 +48,67 @@
      },
      "open": {
       "type": "boolean"
+     },
+     "needs_proof": {
+      "type": "boolean"
+     },
+     "event": {
+      "type": "string"
+     },
+     "next": {
+      "type": "object",
+      "properties": {
+       "do": {
+        "type": "string"
+       },
+       "days": {
+        "type": "integer"
+       },
+       "move": {
+        "type": "string",
+        "enum": [
+         "us",
+         "them"
+        ]
+       }
+      },
+      "required": [
+       "do",
+       "days",
+       "move"
+      ],
+      "additionalProperties": false
+     },
+     "sends": {
+      "type": "object",
+      "properties": {
+       "q": {
+        "type": "string"
+       },
+       "kinds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "for": {
+        "type": "string"
+       },
+       "quotes": {
+        "type": "string"
+       },
+       "new_line": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "q",
+       "quotes"
+      ],
+      "additionalProperties": false
      }
     },
     "required": [
@@ -372,6 +433,9 @@
            },
            "row_of": {
             "type": "string"
+           },
+           "progress": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -397,6 +461,22 @@
          },
          "required": [],
          "additionalProperties": false
+        },
+        "fault": {
+         "type": "string",
+         "enum": [
+          "line",
+          "step"
+         ]
+        },
+        "progress": {
+         "type": "boolean"
+        },
+        "approved_kind": {
+         "type": "string"
+        },
+        "tell": {
+         "type": "string"
         }
        },
        "required": [
@@ -457,6 +537,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -515,6 +608,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -580,6 +686,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -630,6 +749,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -686,6 +818,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -755,6 +900,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -869,6 +1027,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -931,6 +1102,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -987,6 +1171,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -1062,6 +1259,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -1137,6 +1347,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -1203,6 +1426,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -1262,6 +1498,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -1324,6 +1573,19 @@
           },
           "holds": {
            "type": "boolean"
+          },
+          "fault": {
+           "type": "string",
+           "enum": [
+            "line",
+            "step"
+           ]
+          },
+          "reads": {
+           "type": "string",
+           "enum": [
+            "all"
+           ]
           }
          },
          "required": [
@@ -1468,6 +1730,15 @@
     "holds"
    ],
    "additionalProperties": false
+  },
+  "end_date_question": {
+   "type": "string"
+  },
+  "one": {
+   "type": "string"
+  },
+  "many": {
+   "type": "string"
   }
  },
  "required": [

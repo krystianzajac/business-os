@@ -274,7 +274,7 @@ class VerifyZipControls(base.Fixture):
         self.assertEqual((set(ids), errs), (GTM_RECIPES, []))
         _, self.old = package_release.open_links(self.tmp, self.pkg, repo, COMMIT, package_release.recipe_files(self.tmp, ids))
         self.added = package_release.release_files(self.tmp, self.pkg, repo, COMMIT, None, ids, old=self.old)
-        self.expected = 98 + len(self.added)
+        self.expected = 153 + len(self.added)
 
     def rebuild(self, edit=None, extra=()):
         bad = self.out / "bad.zip"

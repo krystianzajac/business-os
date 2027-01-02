@@ -55,8 +55,8 @@
     {
       "id": "gtm",
       "type": "playbook",
-      "version": "5.0.0",
-      "status": "released",
+      "version": "6.0.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/gtm",
       "entry": "START_HERE.md",
@@ -85,7 +85,13 @@
         "work-with-other-agents",
         "one-task-list",
         "company-knowledge-pages",
-        "one-job-several-departments"
+        "one-job-several-departments",
+        "ideal-customer-profile",
+        "customer-journey-map",
+        "offer-and-landing-page",
+        "search-ads-that-bring-buyers",
+        "email-from-sign-up-to-sale",
+        "content-that-gets-found"
       ],
       "interfaces": [],
       "load": {
@@ -114,7 +120,7 @@
         },
         "on_demand": "START_HERE.md names the operations (OPERATIONS/), route (ROUTES/), security (SECURITY/) and template (TEMPLATES/) files; read only the route and standards the task needs."
       },
-      "manifest_sha256": "25fc9f176f6590d25e263ec06dc8c97cec1908c34e6a9689ec6784d9427fd238"
+      "manifest_sha256": "cbee452021b1f826f067d833db415bd9d1c2322d1f980f83045b60060f92ba44"
     },
     {
       "id": "design-kit",
@@ -652,6 +658,78 @@
       ]
     },
     {
+      "id": "ideal-customer-profile",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/ideal-customer-profile",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "customer-journey-map",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/customer-journey-map",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "offer-and-landing-page",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/offer-and-landing-page",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "search-ads-that-bring-buyers",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/search-ads-that-bring-buyers",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "email-from-sign-up-to-sale",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/email-from-sign-up-to-sale",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
+      "id": "content-that-gets-found",
+      "type": "recipe",
+      "version": "0.1.0-rc.1",
+      "status": "candidate",
+      "repo": "business-os",
+      "path": "recipes/content-that-gets-found",
+      "entry": "RECIPE.md",
+      "requires": [
+        "recipe-contract"
+      ]
+    },
+    {
       "id": "ask-for-public-reviews",
       "type": "recipe",
       "version": "0.1.0-rc.1",
@@ -762,13 +840,13 @@
     {
       "id": "customer-experience",
       "type": "playbook",
-      "version": "1.8.0",
-      "status": "released",
+      "version": "1.9.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/customer-experience",
       "entry": "START_HERE.md",
       "manifest": "MANIFEST.sha256",
-      "manifest_sha256": "c6d059a618b20f237220cb39b610132959ebb22061717f8949bee7a41fba4f5f",
+      "manifest_sha256": "d6576fc22b47d1e001ebedd14b44332533fc93eacd1d49fb1109714def72b3b8",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1031,13 +1109,13 @@
     {
       "id": "quality-management",
       "type": "playbook",
-      "version": "1.8.0",
-      "status": "released",
+      "version": "1.9.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/quality-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "e7fa2852fa83b3a3fdba4be854671c9a6655da206d2ef4e54eb8d25f33a45c05",
+      "manifest_sha256": "5f1dc3282cd6e2af8742e4fae9f7bf8967e4c7d2d35f0ed63ba3bd6481591643",
       "requires": [],
       "common_contract": {
         "id": "common-architecture-v0.2-candidate",
@@ -1062,13 +1140,13 @@
     {
       "id": "code-health",
       "type": "playbook",
-      "version": "1.1.0",
-      "status": "released",
+      "version": "1.2.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/code-health",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "ab8a72bfd7525d269eb745cde6134e4722a8e1785162b0f2daa4f58c11ab096d",
+      "manifest_sha256": "65adf22a8db151eb2bce5bc3e0d303bf2fd9a176fdf5b2b0a5156e2818f673ee",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -1090,13 +1168,13 @@
     {
       "id": "product-management",
       "type": "playbook",
-      "version": "1.1.0",
-      "status": "released",
+      "version": "1.2.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/product-management",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "6a9607747b66095bbedacfa429de27554892c3dc813a13688a97b5a692fb28d9",
+      "manifest_sha256": "615515db32e8fbb2641ecc79f9c62e320cc87480198157677839ca52072367f7",
       "requires": [],
       "recipes": [
         "brief-and-scope",
@@ -1116,13 +1194,13 @@
     {
       "id": "hardware-firmware",
       "type": "playbook",
-      "version": "0.2.0",
-      "status": "released",
+      "version": "0.3.0",
+      "status": "release prepared",
       "repo": "business-os",
       "path": "playbooks/hardware-firmware",
       "entry": "START_HERE.md",
       "manifest": "SHA256SUMS.txt",
-      "manifest_sha256": "7b2f6630eaa2b1cf864a5dfe819ed126a0e15d192bf1433e7c4fe6663c669aac",
+      "manifest_sha256": "f1542b8092eca9d3e714a1d36247a7f868de4d99b8feb97d571e064e959f8f22",
       "requires": [],
       "recipes": [
         "brief-and-scope",

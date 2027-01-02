@@ -1,0 +1,11 @@
+{
+ "unknown-field.json": "unknown field colour",
+ "old-track.json": "migrate them first",
+ "unknown-path.json": "no path 'Z'",
+ "agent-confirms.json": "only Sam Okafor confirms",
+ "no-evidence-no-guess.json": "or a guess",
+ "agent-answers-for-owner.json": "cannot answer this",
+ "fraction.json": "decimal as text",
+ "unknown-column.json": "unknown column",
+ "wrong-scope.json": "belongs to the business"
+}

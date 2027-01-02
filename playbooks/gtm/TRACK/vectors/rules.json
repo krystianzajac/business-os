@@ -1,0 +1,1434 @@
+[
+ {
+  "name": "present met",
+  "rule": {
+   "kind": "present",
+   "q": "x"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": "yes",
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "present not met",
+  "rule": {
+   "kind": "present",
+   "q": "x"
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "failed"
+ },
+ {
+  "name": "at_least met",
+  "rule": {
+   "kind": "at_least",
+   "q": "x",
+   "n": 2
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     "one",
+     "two"
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "at_least not met",
+  "rule": {
+   "kind": "at_least",
+   "q": "x",
+   "n": 2
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     "one"
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "at_least with nothing to read",
+  "rule": {
+   "kind": "at_least",
+   "q": "x",
+   "n": 2
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "at_least met",
+  "rule": {
+   "kind": "at_least",
+   "q": "x",
+   "n": 1,
+   "where": {
+    "leak": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "leak": "yes"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "at_least not met",
+  "rule": {
+   "kind": "at_least",
+   "q": "x",
+   "n": 1,
+   "where": {
+    "leak": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "leak": "no"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "at_least with nothing to read",
+  "rule": {
+   "kind": "at_least",
+   "q": "x",
+   "n": 1,
+   "where": {
+    "leak": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "one_of met",
+  "rule": {
+   "kind": "one_of",
+   "q": "x",
+   "column": "c",
+   "values": [
+    "a",
+    "b"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "c": "a"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "c": "b"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "one_of not met",
+  "rule": {
+   "kind": "one_of",
+   "q": "x",
+   "column": "c",
+   "values": [
+    "a",
+    "b"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "c": "z"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "one_of with nothing to read",
+  "rule": {
+   "kind": "one_of",
+   "q": "x",
+   "column": "c",
+   "values": [
+    "a",
+    "b"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "not_older met",
+  "rule": {
+   "kind": "not_older",
+   "q": "x",
+   "days": 10
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": "2026-12-31",
+    "date": "2026-12-31",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "not_older not met",
+  "rule": {
+   "kind": "not_older",
+   "q": "x",
+   "days": 10
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": "2026-12-30",
+    "date": "2026-12-30",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "not_older with nothing to read",
+  "rule": {
+   "kind": "not_older",
+   "q": "x",
+   "days": 10
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "evidence met",
+  "rule": {
+   "kind": "evidence",
+   "q": "x",
+   "n": 1,
+   "of": [
+    "payment_record"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": 1,
+    "date": "2027-01-02",
+    "evidence": [
+     {
+      "kind": "payment_record"
+     }
+    ]
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "evidence not met",
+  "rule": {
+   "kind": "evidence",
+   "q": "x",
+   "n": 1,
+   "of": [
+    "payment_record"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": 1,
+    "date": "2027-01-02",
+    "evidence": [
+     {
+      "kind": "owner_words"
+     }
+    ]
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "evidence with nothing to read",
+  "rule": {
+   "kind": "evidence",
+   "q": "x",
+   "n": 1,
+   "of": [
+    "payment_record"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_max met",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "column": "cap",
+   "max_q": "m"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 200,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "cap": {
+        "amount": 100,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "m": {
+    "value": {
+     "amount": 300,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "sum_max not met",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "column": "cap",
+   "max_q": "m"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 200,
+        "currency": "GBP"
+       }
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "cap": {
+        "amount": 101,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "m": {
+    "value": {
+     "amount": 300,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_max with nothing to read",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "column": "cap",
+   "max_q": "m"
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_max in two currencies",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "column": "cap",
+   "max_q": "m"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 1,
+        "currency": "EUR"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "m": {
+    "value": {
+     "amount": 300,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_max with no limit yet",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "column": "cap",
+   "max_q": "m"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "cap": {
+        "amount": 1,
+        "currency": "GBP"
+       }
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "filled met",
+  "rule": {
+   "kind": "filled",
+   "q": "x",
+   "columns": [
+    "p",
+    "q"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "p": "1",
+       "q": 0
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "filled not met",
+  "rule": {
+   "kind": "filled",
+   "q": "x",
+   "columns": [
+    "p",
+    "q"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "p": "1",
+       "q": ""
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "filled with nothing to read",
+  "rule": {
+   "kind": "filled",
+   "q": "x",
+   "columns": [
+    "p",
+    "q"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "filled only on matching rows",
+  "rule": {
+   "kind": "filled",
+   "q": "x",
+   "columns": [
+    "o"
+   ],
+   "where": {
+    "d": [
+     "repair"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "d": "reason"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "rows_are met",
+  "rule": {
+   "kind": "rows_are",
+   "q": "x",
+   "column": "s",
+   "values": [
+    "one",
+    "two"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "s": "one"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "s": "two"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "rows_are not met",
+  "rule": {
+   "kind": "rows_are",
+   "q": "x",
+   "column": "s",
+   "values": [
+    "one",
+    "two"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "s": "two"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "s": "one"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "rows_are with nothing to read",
+  "rule": {
+   "kind": "rows_are",
+   "q": "x",
+   "column": "s",
+   "values": [
+    "one",
+    "two"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "refers met",
+  "rule": {
+   "kind": "refers",
+   "q": "x",
+   "column": "c",
+   "to": {
+    "q": "y",
+    "column": "d"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "c": "k"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "d": "k"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "refers not met",
+  "rule": {
+   "kind": "refers",
+   "q": "x",
+   "column": "c",
+   "to": {
+    "q": "y",
+    "column": "d"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "c": "j"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "d": "k"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "refers with nothing to read",
+  "rule": {
+   "kind": "refers",
+   "q": "x",
+   "column": "c",
+   "to": {
+    "q": "y",
+    "column": "d"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "refers to a single answer",
+  "rule": {
+   "kind": "refers",
+   "q": "x",
+   "column": "c",
+   "to": {
+    "q": "y"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "c": "k"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": "k",
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "refers before the target exists",
+  "rule": {
+   "kind": "refers",
+   "q": "x",
+   "column": "c",
+   "to": {
+    "q": "y"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "c": "k"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "has_entry met",
+  "rule": {
+   "kind": "has_entry",
+   "q": "x",
+   "column": "s",
+   "where": {
+    "v": [
+     "weak",
+     "none"
+    ]
+   },
+   "to": {
+    "q": "y",
+    "column": "s"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "s": "Buys",
+       "v": "weak"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "s": "Uses",
+       "v": "satisfying"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "s": "Buys"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "has_entry not met",
+  "rule": {
+   "kind": "has_entry",
+   "q": "x",
+   "column": "s",
+   "where": {
+    "v": [
+     "weak",
+     "none"
+    ]
+   },
+   "to": {
+    "q": "y",
+    "column": "s"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "s": "Buys",
+       "v": "none"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   },
+   "y": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "s": "Uses"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "has_entry with nothing to read",
+  "rule": {
+   "kind": "has_entry",
+   "q": "x",
+   "column": "s",
+   "where": {
+    "v": [
+     "weak",
+     "none"
+    ]
+   },
+   "to": {
+    "q": "y",
+    "column": "s"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_min met",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "where": {
+    "counts": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "amount": {
+        "amount": 100,
+        "currency": "GBP"
+       },
+       "counts": "yes"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "sum_min not met",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "where": {
+    "counts": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r1",
+      "cells": {
+       "amount": {
+        "amount": 500,
+        "currency": "GBP"
+       },
+       "counts": "no"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "amount": {
+        "amount": 99,
+        "currency": "GBP"
+       },
+       "counts": "yes"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_min with nothing to read",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "column": "amount",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   },
+   "where": {
+    "counts": [
+     "yes"
+    ]
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {},
+  "expected": "not_run"
+ },
+ {
+  "name": "an unknown kind of rule",
+  "rule": {
+   "kind": "sounds_nice",
+   "q": "x"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": "yes",
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_min money met",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "sum_min money short",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 99,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_min another currency never meets it",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "min": {
+    "amount": 100,
+    "currency": "GBP"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 1000,
+     "currency": "EUR"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_min bare number against money",
+  "rule": {
+   "kind": "sum_min",
+   "q": "x",
+   "min": 0
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 5,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "sum_max money met",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "max": {
+    "amount": 100,
+    "currency": "GBP"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 100,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "sum_max money over",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "max": {
+    "amount": 100,
+    "currency": "GBP"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 101,
+     "currency": "GBP"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "sum_max another currency never meets it",
+  "rule": {
+   "kind": "sum_max",
+   "q": "x",
+   "max": {
+    "amount": 100,
+    "currency": "GBP"
+   }
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": {
+     "amount": 1,
+     "currency": "EUR"
+    },
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "not_run"
+ },
+ {
+  "name": "in_order by values met",
+  "rule": {
+   "kind": "in_order",
+   "q": "x",
+   "column": "c",
+   "values": [
+    "inside",
+    "new"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "c": "inside"
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "c": "inside"
+      }
+     },
+     {
+      "id": "r2",
+      "cells": {
+       "c": "new"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "in_order by values not met",
+  "rule": {
+   "kind": "in_order",
+   "q": "x",
+   "column": "c",
+   "values": [
+    "inside",
+    "new"
+   ]
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "c": "new"
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "c": "inside"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "in_order smallest first met",
+  "rule": {
+   "kind": "in_order",
+   "q": "x",
+   "column": "c"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "c": "2027-01-02"
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "c": "2027-01-03"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "in_order smallest first not met",
+  "rule": {
+   "kind": "in_order",
+   "q": "x",
+   "column": "c"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "c": "2027-01-03"
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "c": "2027-01-02"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ },
+ {
+  "name": "once met",
+  "rule": {
+   "kind": "once",
+   "q": "x",
+   "column": "c"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "c": "a"
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "c": "b"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "passed"
+ },
+ {
+  "name": "once twice",
+  "rule": {
+   "kind": "once",
+   "q": "x",
+   "column": "c"
+  },
+  "today": "2027-01-10",
+  "answers": {
+   "x": {
+    "value": [
+     {
+      "id": "r0",
+      "cells": {
+       "c": "a"
+      }
+     },
+     {
+      "id": "r1",
+      "cells": {
+       "c": "a"
+      }
+     }
+    ],
+    "date": "2027-01-02",
+    "evidence": []
+   }
+  },
+  "expected": "failed"
+ }
+]

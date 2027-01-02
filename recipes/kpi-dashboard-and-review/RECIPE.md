@@ -12,7 +12,7 @@
 | Capabilities | `source.read` for each KPI's source of truth; `dashboard.write`; `workspace.write` for the review record |
 | Policy pins | Common architecture v0.1 sections 2 and 5 (evidence labels; sources of truth); [recipe contract](../recipe-contract/CONTRACT.md) v0.1 |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 ## Outcome
 

@@ -1,0 +1,981 @@
+"""The growth track: its rules, its commands, its receipts, and a second track on the same engine.
+
+Run: python3 -I -m unittest discover -s tests -p test_growth_track.py
+"""
+import contextlib
+import copy
+import datetime
+import io
+import hashlib
+import json
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TRACK = ROOT / "playbooks/gtm/TRACK"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(TRACK))
+import rules  # noqa: E402
+import runs  # noqa: E402
+import track  # noqa: E402
+
+DAY = datetime.date(2027, 1, 2)
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = Path(temporary.name).resolve()
+        self.track = track.load_track()
+
+    def business(self, example="path-a"):
+        folder = self.tmp / example
+        shutil.copytree(TRACK / "examples" / example, folder)
+        return folder / "answers.json"
+
+    def run_cli(self, *args, today="2027-01-02"):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = track.main([str(a) for a in args] + ["--today", today])
+        return code, out.getvalue()
+
+    def ok(self, *args, **kw):
+        code, text = self.run_cli(*args, **kw)
+        self.assertEqual(code, 0, text)
+        return text
+
+    def refused(self, part, *args, **kw):
+        code, text = self.run_cli(*args, **kw)
+        self.assertEqual(code, 1, text)
+        self.assertIn(part, text)
+
+    def start(self, file, step="tactics"):
+        return json.loads(self.ok("start", step, file, "--agent", "helper", "--model", "m", "--json"))
+
+    def same_output(self, file, step="tactics"):
+        data = load(file)
+        buyer = next(iter(data["audiences"].values()))
+        qid = "tactics.pieces"
+        a = buyer["answers"][qid]
+        rows = [{"id": r["id"], "cells": r["cells"]} for r in a["value"]]
+        return {"answers": {qid: {"value": rows, "evidence": a["evidence"]}}}
+
+    def states(self, file, **kw):
+        buyers = json.loads(self.ok("status", file, "--json", **kw))["audiences"]
+        return {row["step"]: row["state"] for row in next(iter(buyers.values()))}
+
+    def json_file(self, value, name="in.json"):
+        path = self.tmp / name
+        path.write_text(json.dumps(value), encoding="utf-8")
+        return path
+
+
+def broken(rule, seen):
+    """The smallest change to a good set of answers that the rule exists to catch."""
+    answers = copy.deepcopy(seen["answers"])
+    kind, q = rule["kind"], rule["q"]
+    value = answers[q]["value"]
+    rows = [r for r in value if isinstance(r, dict) and all(r["cells"].get(c) in v for c, v in rule.get("where", {}).items())] if isinstance(value, list) else []
+    if kind == "present":
+        del answers[q]
+    elif kind == "at_least":
+        answers[q]["value"] = [r for r in value if r not in rows][: rule["n"] - 1] if "where" in rule else value[: rule["n"] - 1]
+    elif kind == "filled":
+        rows[0]["cells"].pop(rule["columns"][0])
+    elif kind == "rows_are":
+        value.reverse()
+    elif kind == "sum_max":
+        huge = {"amount": 10 ** 9, "currency": "GBP"}
+        if "column" in rule:
+            rows[0]["cells"][rule["column"]] = huge
+        else:
+            answers[q]["value"] = huge
+    elif kind == "refers":
+        rows[0]["cells"][rule["column"]] = "nowhere"
+    elif kind == "has_entry":
+        answers[rule["to"]["q"]]["value"] = []
+    elif kind == "not_older":
+        answers[q]["value"] = "2020-01-01"
+    elif kind == "evidence":
+        answers[q]["evidence"] = []
+    else:
+        raise AssertionError("no broken case for " + kind)
+    return answers
+
+
+class Rules(Case):
+    def test_every_rule_of_the_sales_track_passes_the_examples_and_catches_its_broken_case(self):
+        tried = set()
+        for example in ("path-a", "path-c"):
+            data = load(TRACK / "examples" / example / "answers.json")
+            seen = track.view(data, next(iter(data["audiences"])), self.track)
+            for step in self.track["steps"]:
+                for rule in step["rules"]:
+                    if not track.applies(rule, seen["path"]) or (rule["q"] == "@records" and example == "path-c"):
+                        continue
+                    with self.subTest(example=example, rule=rule["id"]):
+                        self.assertEqual(rules.decide(rule, seen["answers"], DAY)[0], "passed")
+                        self.assertEqual(rules.decide(rule, broken(rule, seen), DAY)[0], "failed")
+                        tried.add(rule["id"])
+        self.assertEqual(tried, {r["id"] for s in self.track["steps"] for r in s["rules"]})
+
+    def test_rule_vectors(self):
+        for vector in load(TRACK / "vectors/rules.json"):
+            with self.subTest(vector["name"]):
+                self.assertEqual(rules.decide(vector["rule"], vector["answers"], rules.as_date(vector["today"]))[0], vector["expected"])
+
+    def test_state_vectors(self):
+        file = load(TRACK / "vectors/states.json")
+        buyer = file["audience"]
+        for vector in file["vectors"]:
+            data, day = copy.deepcopy(file["before"][vector["before"]]), rules.as_date(vector["today"])
+            track.check_answers(self.track, data)
+            for a in vector["do"]:
+                if a["do"] == "answer":
+                    track.do_answer(self.track, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
+                elif a["do"] == "agent_answer":
+                    item = {"value": a["value"], "evidence": [{"kind": "record", "source": "inbox", "date": "2027-01-02", "quote": "", "checked_by": None}]}
+                    track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                elif a["do"] == "confirm":
+                    track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
+                elif a["do"] == "event":
+                    track.do_event(self.track, data, [buyer], a["name"], day)
+                elif a["do"] == "records":
+                    data["audiences"][buyer]["records"] = a["records"]
+                else:
+                    track.do_waive(self.track, data, buyer, a["rule"], a["by"], a["reason"], day)
+            with self.subTest(vector["name"]):
+                self.assertEqual({r["step"]: r["state"] for r in track.status(self.track, data, buyer, day)}, vector["after"])
+
+    def test_hash_and_record_vectors(self):
+        hashes = load(TRACK / "vectors/hashes.json")
+        for item in hashes["answers"]:
+            self.assertEqual(rules.answer_hash(item["answer"]), item["answer_sha256"])
+            self.assertEqual(rules.value_hash(item["answer"]), item["content_sha256"])
+        records = load(TRACK / "vectors/records.json")
+        track.check_records(self.track, records["records"])
+        self.assertEqual(track.counted(self.track, records["records"]), records["counted"])
+        self.assertEqual(track.record_rows(self.track, records["records"]), records["rows"])
+
+    def test_the_fingerprints_match_the_files(self):
+        hashes = load(TRACK / "vectors/hashes.json")
+        self.assertTrue(hashes["files"] and hashes["skill_bundles"])
+        for item in hashes["files"]:
+            with self.subTest(item["path"]):
+                self.assertEqual(hashlib.sha256((ROOT / item["path"]).read_bytes()).hexdigest(), item["sha256"])
+        steps = {step["id"]: step for step in self.track["steps"]}
+        self.assertEqual([item["step"] for item in hashes["skill_bundles"]], [step["id"] for step in self.track["steps"]])
+        for item in hashes["skill_bundles"]:
+            with self.subTest(item["step"]):
+                self.assertEqual(runs.skill_bundle(steps[item["step"]])["sha256"], item["sha256"])
+
+    def test_each_broken_example_is_refused_for_its_own_reason(self):
+        expected = load(TRACK / "examples/broken/expected.json")
+        self.assertEqual(len(set(expected.values())), len(expected))
+        for name, why in expected.items():
+            with self.subTest(name):
+                folder = self.tmp / name[:-5]
+                folder.mkdir()
+                shutil.copy(TRACK / "examples/broken" / name, folder / "answers.json")
+                self.refused(why, "status", folder / "answers.json")
+
+
+class Commands(Case):
+    def test_init_status_and_blocked_steps_wait_for_nobody(self):
+        file = self.tmp / "answers.json"
+        self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "C")
+        out = json.loads(self.ok("status", file, "--json"))
+        self.assertEqual(out["motto"], "Time kills deals!")
+        self.assertEqual([w["step"] for w in out["waiting"]], ["buyer"])
+        self.assertEqual({r["waiting_for"] for r in out["audiences"]["main"][1:]}, {None})
+        self.refused("needs buyer", "start", "journey", file, "--agent", "helper", "--model", "m")
+        self.refused("is not ready", "confirm", "journey", file, "--by", "Sam")
+
+    def test_the_walk_through_in_the_readme_runs(self):
+        text = (TRACK / "README.md").read_text(encoding="utf-8").split("\n## A run\n", 1)[1]
+        lines = text.split("\n```\n", 2)[1].splitlines()
+        self.assertTrue(lines[0].startswith("TRACK="))
+        run = None
+        for line in lines[1:]:
+            with self.subTest(line):
+                words = [word.replace("$TRACK", str(TRACK)) for word in shlex.split(line)]
+                if words[0] == "cp":
+                    shutil.copy(words[1], self.tmp / words[2])
+                elif words[0] == "echo":
+                    (self.tmp / words[3]).write_text(words[1], encoding="utf-8")
+                else:
+                    self.assertEqual(words[:2], ["python3", "-I"])
+                    words = [run if word == "RUN" else word for word in words[2:]]
+                    done = subprocess.run([sys.executable, "-I", "-B", *words, "--today", DAY.isoformat()],
+                                          cwd=self.tmp, capture_output=True, text=True)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    if "start" in words:
+                        run = done.stdout.split()[1]
+
+    def test_the_examples_are_confirmed_and_their_receipts_passed(self):
+        for example in ("path-a", "path-c"):
+            file = self.business(example)
+            self.assertEqual(set(self.states(file).values()), {"confirmed"})
+            receipts = [load(p) for p in (file.parent / "receipts").glob("*.json") if not p.name.endswith(".output.json")]
+            self.assertEqual(len(receipts), 7)
+            self.assertEqual({r["verdict"] for r in receipts}, {"passed"})
+
+    def test_an_agent_cannot_confirm_waive_or_approve(self):
+        file = self.business()
+        self.refused("only Sam Okafor confirms a step", "confirm", "buyer", file, "--by", "helper")
+        self.refused("only Sam Okafor", "confirm", "buyer.worth", file, "--by", "helper")
+        self.refused("only Sam Okafor", "waive", "buyer.r1", file, "--by", "helper", "--reason", "x")
+        self.refused("only Sam Okafor", "sheet", file, "--by", "helper", "--expires", "2027-04-02", "--skill", "copywriting")
+        self.refused("limit you set", "waive", "strategy.r5", file, "--by", "Sam Okafor", "--reason", "x")
+
+    def test_start_needs_a_sheet_that_names_the_skill_and_has_not_expired(self):
+        file = self.business()
+        self.refused("expired", "start", "tactics", file, "--agent", "helper", "--model", "m", today="2027-04-03")
+        self.ok("sheet", file, "--by", "Sam Okafor", "--expires", "2027-04-02", "--skill", "brief-and-scope")
+        self.refused("does not name", "start", "tactics", file, "--agent", "helper", "--model", "m")
+
+    def test_finish_passes_once_and_a_failure_stays_a_failure(self):
+        file = self.business()
+        run = self.start(file)["run"]
+        bad = self.same_output(file)
+        bad["answers"]["tactics.pieces"]["value"][0]["cells"]["claim"] = "nowhere"
+        before = file.read_bytes()
+        self.assertEqual(self.run_cli("finish", run, self.json_file(bad), file)[0], 1)
+        self.assertEqual(file.read_bytes(), before)
+        self.refused("is closed as failed", "finish", run, self.json_file(self.same_output(file)), file)
+
+    def test_effects_are_held_to_the_sheet_and_need_a_record(self):
+        file = self.business()
+        cases = [({"kind": "run_ads", "what": "ad", "record": "account"}, "failed"),
+                 ({"kind": "send", "what": "mail", "count": 21, "record": "log"}, "failed"),
+                 ({"kind": "publish", "what": "page", "record": "log", "amount": {"amount": 30001, "currency": "GBP"}}, "failed"),
+                 ({"kind": "publish", "what": "page", "record": "log", "amount": {"amount": 1, "currency": "EUR"}}, "not_proven"),
+                 ({"kind": "send", "what": "mail", "count": 1, "record": ""}, "failed")]
+        for effect, verdict in cases:
+            with self.subTest(effect=effect):
+                run = self.start(file)["run"]
+                output = self.same_output(file)
+                output["effects"] = [effect]
+                _, text = self.run_cli("finish", run, self.json_file(output), file, "--json")
+                self.assertEqual(json.loads(text)["verdict"], verdict)
+                shutil.rmtree(file.parent)
+                file = self.business()
+
+    def test_an_agent_cannot_answer_an_owner_question_and_the_owner_can_answer_any(self):
+        file = self.business()
+        run = self.start(file, "price")["run"]
+        output = {"answers": {"price.amount": {"value": {"amount": 1, "currency": "GBP"}, "guess": {"test": "ask", "by": "2027-01-09"}}}}
+        self.refused("an agent cannot answer it", "finish", run, self.json_file(output), file)
+        self.ok("answer", self.json_file({"buyer.segment": {"value": "Practice managers"}}), file, "--by", "Sam Okafor")
+
+    def test_verify_says_what_was_altered(self):
+        file = self.business()
+        (file.parent / "facts.txt").write_text("one", encoding="utf-8")
+        run = json.loads(self.ok("start", "tactics", file, "--agent", "helper", "--model", "m", "--use", "facts.txt", "--json"))["run"]
+        self.ok("verify", run, file)
+        (file.parent / "facts.txt").write_text("two", encoding="utf-8")
+        self.refused("business:facts.txt", "verify", run, file)
+
+    def test_a_link_out_of_the_business_folder_is_refused(self):
+        file = self.business()
+        (self.tmp / "secret.txt").write_text("x", encoding="utf-8")
+        (file.parent / "link").symlink_to(self.tmp / "secret.txt")
+        self.refused("leads out", "start", "tactics", file, "--agent", "helper", "--model", "m", "--use", "link")
+
+    def test_an_event_twice_is_once_and_a_waiting_buyer_comes_first(self):
+        file = self.business()
+        self.ok("event", "price_changed", file)
+        once = file.read_bytes()
+        self.ok("event", "price_changed", file, today="2027-01-03")
+        self.assertEqual(file.read_bytes(), once)
+        self.assertEqual(self.states(file)["price"], "out_of_date")
+        due = json.loads(self.ok("event", "buyer_waiting", file, "--json"))["due"]
+        self.assertEqual((due[0]["step"], file.read_bytes()), (None, once))
+
+    def test_a_changed_row_loses_only_its_own_confirmation(self):
+        file = self.business()
+        data = load(file)
+        value = next(iter(data["audiences"].values()))["answers"]["buyer.approach"]["value"]
+        value[0]["cells"]["why"] = "A second site"
+        self.ok("answer", self.json_file({"buyer.approach": {"value": value}}), file, "--by", "Sam Okafor")
+        rows = next(iter(load(file)["audiences"].values()))["answers"]["buyer.approach"]["value"]
+        self.assertEqual([r.get("status") for r in rows[:2]], [None, "confirmed"])
+        self.assertEqual(self.states(file)["buyer"], "ready_for_owner")
+        self.assertEqual(self.states(file)["journey"], "out_of_date")
+
+    def test_a_second_kind_of_buyer_has_its_own_steps_and_shares_the_business_answers(self):
+        file = self.business()
+        self.ok("audience", "landlords", file, "--path", "B")
+        self.refused("--audience", "check", "buyer", file)
+        out = json.loads(self.ok("status", file, "--audience", "landlords", "--json"))["audiences"]["landlords"]
+        self.assertEqual([r["state"] for r in out][:2], ["empty", "blocked"])
+
+    def test_a_second_writer_waits_for_the_first(self):
+        file = self.business()
+        given = self.json_file({"buyer.segment": {"value": "Practice managers"}})
+        with track.locked(file):
+            other = subprocess.Popen([sys.executable, "-I", "-B", str(TRACK / "track.py"), "answer", str(given), str(file), "--by", "Sam Okafor"],
+                                     stdout=subprocess.DEVNULL)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                other.wait(timeout=1)
+        self.assertEqual(other.wait(timeout=30), 0)
+
+    def test_too_large_is_refused(self):
+        file = self.business()
+        huge = {"tactics.pieces": {"value": [{"id": "m%d" % n, "cells": {"text": "a" * 1000}} for n in range(200)]}}
+        self.ok("answer", self.json_file(huge), file, "--by", "Sam Okafor")
+        self.refused("the limit is 65536", "pack", "tactics", file)
+        run_file = self.business("path-c")
+        run = self.start(run_file)["run"]
+        self.refused("the limit is 65536", "finish", run, self.json_file({"effects": [], "answers": {"x": {"value": "a" * 70000}}}), run_file)
+        answer = next(iter(load(file)["audiences"].values()))["answers"]["buyer.segment"]
+        answer["source"] = "a" * self.track["limits"]["answer"]
+        with self.assertRaisesRegex(rules.Refused, "1 MB"):
+            track.check_answer(self.track, load(file), track.questions(self.track)["buyer.segment"], answer)
+
+    def test_a_pack_is_small_and_has_no_link_to_open(self):
+        file = self.business()
+        for step in self.track["steps"]:
+            self.ok("check", step["id"], file)
+            pack = json.loads(self.ok("pack", step["id"], file, "--json"))
+            self.assertLess(len(json.dumps(pack["skill"])), 20000, step["id"])
+            self.assertNotIn("](", pack["skill"]["text"])
+        self.assertIn(runs.skill_bundle(self.track["steps"][0])["sha256"], self.ok("skill", "buyer", "--json"))
+        self.assertIn(self.track["track_version"], self.ok("version"))
+
+
+class Acting(Case):
+    MAIL = {"kind": "send", "what": "mail", "count": 1, "record": "log"}
+
+    def sheet(self, file, *may, per_day=20, cap=30000, expires="2027-04-02", skill="copywriting", today="2027-01-02"):
+        args = ["sheet", file, "--by", "Sam Okafor", "--expires", expires, "--skill", skill, "--money-cap", cap] + ([] if per_day is None else ["--per-day", per_day])
+        self.ok(*args, *[x for kind in may for x in ("--may", kind)], today=today)
+
+    def finish(self, file, run, effects, today="2027-01-02"):
+        output = dict(self.same_output(file), effects=effects)
+        _, text = self.run_cli("finish", run, self.json_file(output), file, "--json", today=today)
+        receipt = json.loads(text)
+        return receipt, {c["rule"] for c in receipt["checks"] if c["outcome"] != "passed"}
+
+    def one(self, effects, may=("send", "publish", "spend", "follow_up", "answer"), **sheet):
+        shutil.rmtree(self.tmp / "path-a", True)
+        file = self.business()
+        self.sheet(file, *may, **sheet)
+        return self.finish(file, self.start(file)["run"], effects)
+
+class Authority(Acting):
+    """What a run may do: the sheet in force when it finishes and the limits frozen when it started, both."""
+
+    def test_the_sheet_in_force_at_finish_holds_as_well_as_the_one_at_the_start(self):
+        spend = {"kind": "spend", "what": "ads", "amount": {"amount": 500, "currency": "GBP"}, "record": "account"}
+        for name, later, effect, rule in (
+                ("action", {"may": ("publish",)}, self.MAIL, "effect:allowed"),
+                ("daily maximum", {"may": ("send",), "per_day": 0}, self.MAIL, "effect:per_day"),
+                ("money cap", {"may": ("send", "spend"), "cap": 1}, spend, "effect:money_cap"),
+                ("end date", {"may": ("send",), "expires": "2027-01-01"}, self.MAIL, "effect:in_time"),
+                ("skill", {"may": ("send",), "skill": "brief-and-scope"}, self.MAIL, "effect:skill")):
+            with self.subTest(name):
+                shutil.rmtree(self.tmp / "path-a", True)
+                file = self.business()
+                self.sheet(file, "send", "publish", "spend")
+                run = self.start(file)["run"]
+                self.sheet(file, *later.pop("may"), **later)
+                receipt, bad = self.finish(file, run, [effect])
+                self.assertEqual(receipt["verdict"], "failed")
+                self.assertIn(rule, bad)
+                self.assertTrue(receipt["withdrawn"], "the receipt says that authority was withdrawn")
+
+    def test_a_sheet_made_wider_during_a_run_gives_that_run_nothing_more(self):
+        file = self.business()
+        self.sheet(file, "publish")
+        run = self.start(file)["run"]
+        self.sheet(file, "publish", "send")
+        receipt, bad = self.finish(file, run, [self.MAIL])
+        self.assertIn("effect:allowed", bad)
+        self.assertNotIn("withdrawn", receipt)
+
+    def test_a_spend_needs_money_and_a_send_a_whole_number(self):
+        spend = {"kind": "spend", "what": "ads", "record": "account"}
+        money = lambda amount, currency="GBP": dict(spend, amount={"amount": amount, "currency": currency})
+        send = lambda count: dict(self.MAIL, count=count)
+        cases = [spend, money(0), money(-1), money(1.5), money("1"), money(True), money(10 ** 30), money(1, "pounds"),
+                 send(0), send(-1), send(1.5), send("1"), send(True), send(10 ** 30),
+                 {k: v for k, v in self.MAIL.items() if k != "count"},
+                 {"kind": "follow_up", "what": "mail", "record": "log"}, dict(self.MAIL, kind="answer", count=-5)]
+        for effect in cases:
+            with self.subTest(effect=effect):
+                self.assertEqual(self.one([effect])[0]["verdict"], "failed")
+        self.assertEqual(self.one([money(1, "EUR")])[0]["verdict"], "not_proven")
+        self.assertEqual(self.one([dict(money(1), record=" ")])[0]["verdict"], "failed")
+        self.assertEqual(self.one([money(1), send(1)])[0]["verdict"], "passed")
+
+    def test_follow_ups_count_towards_the_daily_maximum(self):
+        _, bad = self.one([{"kind": "follow_up", "what": "mail", "count": 2, "record": "log"}, self.MAIL], per_day=2)
+        self.assertIn("effect:per_day", bad)
+
+    def test_the_same_effect_said_twice_is_not_proof(self):
+        receipt, bad = self.one([self.MAIL, self.MAIL])
+        self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:once"}))
+
+    def test_runs_of_one_day_add_up_on_the_business_day(self):
+        file = self.business()
+        self.sheet(file, "send", per_day=20)
+        first = self.start(file)["run"]
+        day = "2027-02-01"
+        self.assertEqual(self.finish(file, first, [dict(self.MAIL, count=15, what="a")], today=day)[0]["verdict"], "passed")
+        second = self.start(file)["run"]
+        _, bad = self.finish(file, second, [dict(self.MAIL, count=6, what="b")], today=day)
+        self.assertIn("effect:per_day", bad)
+
+    def test_a_sheet_cannot_set_a_limit_below_nothing(self):
+        file = self.business()
+        for option, value in (("--per-day", "-1"), ("--money-cap", "-1"), ("--currency", "pounds")):
+            with self.subTest(option):
+                self.refused(option, "sheet", file, "--by", "Sam Okafor", "--expires", "2027-04-02", "--skill", "copywriting",
+                             "--money-cap", "1", option, value)
+
+    def test_the_pack_says_what_this_run_may_do(self):
+        file = self.business()
+        self.sheet(file, "send", "publish", per_day=7)
+        said = self.start(file)["authority"]
+        for words in ("send, publish", "Everything else", "draft only", "7 a day", "search-ads-that-bring-buyers"):
+            self.assertIn(words, said)
+        may = said.split("draft only")[0]
+        self.assertNotIn("run_ads", may)
+        for step in self.track["steps"]:
+            pack = json.loads(self.ok("pack", step["id"], file, "--json"))
+            if not step["needs_sheet"]:
+                self.assertTrue(pack["authority"].startswith("Draft only"), step["id"])
+        for options in ({"skill": "brief-and-scope"}, {"expires": "2027-01-01"}):
+            self.sheet(file, "send", **options)
+            self.assertTrue(json.loads(self.ok("pack", "tactics", file, "--json"))["authority"].startswith("Draft only"), options)
+
+    def test_the_pack_ends_on_the_earlier_of_the_sheet_and_the_strategy(self):
+        file = self.business()
+        self.sheet(file, "send", expires="2099-01-01")
+        pack = json.loads(self.ok("pack", "tactics", file, "--json"))
+        self.assertIn("Until %s." % pack["limits"]["end_date"], pack["authority"])
+        late = json.loads(self.ok("pack", "tactics", file, "--json", today="2098-01-01"))
+        self.assertTrue(late["authority"].startswith("Draft only"))
+
+    def two_runs(self, first, second, days=("2027-01-02", "2027-01-02"), **sheet):
+        shutil.rmtree(self.tmp / "path-a", True)
+        file = self.business()
+        self.sheet(file, "send", "publish", "spend", "follow_up", **sheet)
+        before = self.finish(file, self.start(file)["run"], [first], today=days[0])[0]
+        return (before,) + self.finish(file, self.start(file)["run"], [second], today=days[1])
+
+    def test_one_record_of_money_is_paid_once_whatever_the_day_and_the_text(self):
+        pay = lambda what, record, kind="spend": {"kind": kind, "what": what, "amount": {"amount": 10, "currency": "GBP"}, "record": record}
+        days = ("2027-01-02", "2027-01-03")
+        for name, second in (("same", pay("ads", "INV-7")), ("other words", pay("search", " inv-7 ", "publish"))):
+            with self.subTest(name):
+                _, receipt, bad = self.two_runs(pay("ads", "INV-7"), second, days)
+                self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:once"}))
+        self.assertEqual(self.two_runs(pay("ads", "INV-7 payment 1"), pay("ads", "INV-7 payment 2"), days)[1]["verdict"], "passed")
+        self.assertEqual(self.two_runs(self.MAIL, self.MAIL, days)[1]["verdict"], "passed")
+        self.assertIn("their own reference", self.start(self.business_again())["how"])
+
+    def business_again(self):
+        shutil.rmtree(self.tmp / "path-a", True)
+        file = self.business()
+        self.sheet(file, "send")
+        return file
+
+    def test_a_blank_record_fails_whatever_the_kind(self):
+        for kind in ("publish", "send", "answer", "follow_up", "run_ads", "spend"):
+            with self.subTest(kind):
+                effect = {"kind": kind, "what": "x", "record": "  ", "count": 1}
+                if kind == "spend":
+                    effect["amount"] = {"amount": 1, "currency": "GBP"}
+                receipt, bad = self.one([effect], may=("publish", "send", "answer", "follow_up", "run_ads", "spend"))
+                self.assertEqual((receipt["verdict"], bad), ("failed", {"effect:valid"}))
+
+    def test_writing_and_sending_are_two_jobs_everywhere(self):
+        file = self.business()
+        self.sheet(file, "send")
+        self.assertIn("send what you write yourself", self.start(file)["authority"])
+        self.sheet(file, "publish")
+        self.assertIn("to the message owner", self.start(file)["authority"])
+        read = lambda path: (ROOT / path).read_text(encoding="utf-8")
+        recipe = read("recipes/copywriting/RECIPE.md")
+        for story in (recipe, read("playbooks/gtm/START_HERE.md")):
+            for words in ("Writing and sending are two jobs", "names `copywriting` and allows sending", "the message owner"):
+                self.assertIn(words, story)
+        for words in ("It never sends", "The agent does not send it", "It does not send"):
+            self.assertNotIn(words, recipe)
+        for name in ("gtm", "code-health", "customer-experience", "hardware-firmware", "product-management", "quality-management"):
+            row, = [l for l in read("playbooks/%s/COOKBOOK.md" % name).splitlines() if l.startswith("| [copywriting]")]
+            self.assertNotIn("never sends", row, name)
+            self.assertIn("Writing and sending are two jobs", row, name)
+            for story in (row, read("playbooks/%s/START_HERE.md" % name)):
+                self.assertIn("the verifier checks each message against it", story, name)
+                self.assertIn("the message owner approves and sends", story, name)
+        touch = recipe.split("\n## Human touchpoints\n")[1].split("\n## ")[0]
+        self.assertIn("the verifier checks each message against it", touch)
+        self.assertIn("the message owner approves and sends", touch)
+        for words in ("Approve the draft before anyone outside the team reads it", "Hands to: the person who owns the message",
+                      "the person who owns the message has seen it", "the person who owns the message approves it before"):
+            self.assertNotIn(words, recipe)
+
+
+class Settling(Acting):
+    """One rule says whether an effect is valid; an unclear one waits for the owner."""
+    MONEY = {"amount": 1, "currency": "GBP"}
+    GONE = object()
+
+    def fresh(self, **sheet):
+        shutil.rmtree(self.tmp / "path-a", True)
+        self.file, self.paid = self.business(), 0
+        self.sheet(self.file, "send", "publish", "spend", "follow_up", "answer", "run_ads", **sheet)
+        return self.file
+
+    def effect(self, kind="send"):
+        self.paid += 1
+        e = {"kind": kind, "what": "%s %d" % (kind, self.paid), "record": "ref %d" % self.paid}
+        if kind == "spend":
+            e["amount"] = dict(self.MONEY)
+        if kind in ("send", "follow_up"):
+            e["count"] = 1
+        return e
+
+    def report(self, *effects, **kw):
+        run = self.start(self.file)["run"]
+        return self.finish(self.file, run, list(effects), **kw)
+
+    def settle(self, run, effects, by="Sam Okafor"):
+        return self.run_cli("settle", run, self.json_file(effects, "effects.json"), self.file, "--by", by, "--json")
+
+    def settled(self, run, effects):
+        code, text = self.settle(run, effects)
+        self.assertEqual(code, 0, text)
+        return json.loads(text)
+
+    def clean_is(self, verdict, why):
+        for kind in ("send", "spend"):
+            self.assertEqual(self.report(self.effect(kind))[0]["verdict"], verdict, (why, kind))
+
+    def test_every_unclear_effect_stops_later_proof_until_the_owner_settles_it(self):
+        values = {"missing": self.GONE, "null": None, "zero": 0, "negative": -1, "fraction": 1.5, "true": True, "text": "text",
+                  "huge": 10 ** 30, "blank": " "}
+        unclear = 0
+        # one real receipt, in a business of its own, that the direct rows are written over
+        shutil.copytree(self.fresh().parent, self.tmp / "planted")
+        self.file = self.tmp / "planted" / self.file.name
+        receipt, _ = self.report({"kind": "send", "what": "mail", "record": "log"})
+        self.planted = (self.file, {k: v for k, v in receipt.items() if k != "settled"})
+        for kind in ("publish", "send", "answer", "follow_up", "run_ads", "spend"):
+            for field in ("amount", "currency", "count", "record"):
+                for name, value in values.items():
+                    self.fresh()
+                    e = self.effect(kind)
+                    target, key = e, field
+                    if field in ("amount", "currency"):
+                        e["amount"] = dict(self.MONEY)
+                        target, key = (e, "amount") if field == "amount" and value in (self.GONE, None) else (e["amount"], field)
+                    if value is self.GONE:
+                        target.pop(key, None)
+                    else:
+                        target[key] = value
+                    absent = value is self.GONE or value is None
+                    allowed = (field == "amount" and absent and kind != "spend"
+                               or field == "count" and absent and kind not in ("send", "follow_up")
+                               or field == "record" and value == "text")
+                    with self.subTest(kind=kind, field=field, value=name):
+                        kept = runs.reported({"effects": [e]})
+                        bad = any(map(runs.fault, kept))
+                        self.assertEqual(bad, not allowed)
+                        unclear += bad
+                        if not allowed and name != "negative":
+                            self.assertEqual(self.later(kept, bad), ["not_proven", "not_proven"])
+                            self.assertEqual(self.later(kept, bad, settled=True), ["passed", "passed"])
+                            continue
+                        self.fresh()
+                        receipt, _ = self.report(e)
+                        self.assertEqual(receipt.get("unsettled", False), not allowed)
+                        if allowed:
+                            continue
+                        self.assertEqual(receipt["verdict"], "failed")
+                        self.clean_is("not_proven", name)
+                        self.settled(receipt["run"], [])
+                        self.clean_is("passed", name)
+        self.assertGreater(unclear, 150)
+
+    def later(self, effects, bad, settled=False):
+        """The verdicts on a clean send and a clean spend after a run that reported these effects, without the commands."""
+        tr, data = track.load(self.planted[0])
+        step, file = track.step_of(tr, "tactics"), self.planted[0]
+        other = dict(self.planted[1], effects=effects, unsettled=bad)
+        if settled:
+            other["settled"] = {"by": "Sam Okafor", "day": "2027-01-02", "effects": [], "checks": []}
+        (file.parent / "receipts" / (other["run"] + ".json")).write_text(json.dumps(other), encoding="utf-8")
+        verdicts = []
+        for kind in ("send", "spend"):
+            current = dict(self.planted[1], run="current", unsettled=False, effects=[])
+            checks = runs.effect_checks(file, data, step, current, [self.effect(kind)], datetime.date(2027, 1, 2), tr["limits"]["file"])
+            outcomes = {c["outcome"] for c in checks}
+            verdicts.append("failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed")
+        return verdicts
+
+    def unsettled_one(self, effect, **sheet):
+        self.fresh(**sheet)
+        receipt, _ = self.report(effect)
+        self.assertEqual((receipt["verdict"], receipt["unsettled"]), ("failed", True))
+        self.assertEqual(receipt["effects"], [effect])
+        self.clean_is("not_proven", effect)
+
+    def test_a_publication_with_count_0(self):
+        self.unsettled_one({"kind": "publish", "what": "page", "count": 0, "record": "log"})
+
+    def test_a_negative_publication_cost(self):
+        self.unsettled_one({"kind": "publish", "what": "paid post", "amount": {"amount": -80, "currency": "GBP"}, "record": "inv"})
+
+    def test_an_unresolved_count_with_no_daily_maximum(self):
+        self.unsettled_one({"kind": "send", "what": "mail", "count": "80", "record": "log"}, per_day=None)
+
+    def test_four_sends_and_one_unclear_effect_settled_then_three_more_fail_under_five(self):
+        self.fresh(per_day=5)
+        sends = [self.effect() for _ in range(4)]
+        receipt, _ = self.report(*sends, {"kind": "publish", "what": "page", "count": 0, "record": "log"})
+        after = self.settled(receipt["run"], sends)
+        self.assertEqual((after["verdict"], after["effects"], after["settled"]["effects"]), ("failed", receipt["effects"], sends))
+        self.assertEqual((after["settled"]["by"], after["settled"]["day"]), ("Sam Okafor", "2027-01-02"))
+        three, bad = self.report(dict(self.effect(), count=3))
+        self.assertEqual((three["verdict"], bad), ("failed", {"effect:per_day"}))
+
+    def test_only_the_owner_settles_once_what_is_unsettled_with_valid_effects(self):
+        self.fresh()
+        good, _ = self.report(self.effect())
+        bad, _ = self.report({"kind": "send", "what": "mail", "record": "log"})
+        for run, effects, by, why in ((bad["run"], [], "helper", "only Sam Okafor"), (good["run"], [], "Sam Okafor", "nothing to settle"),
+                                      (bad["run"], [{"kind": "send", "what": "mail", "record": "log"}], "Sam Okafor", "effect 1"),
+                                      (bad["run"], {"effects": []}, "Sam Okafor", "a list")):
+            with self.subTest(why):
+                code, text = self.settle(run, effects, by)
+                self.assertEqual(code, 1)
+                self.assertIn(why, text)
+        after = self.settled(bad["run"], [dict(self.effect(), count=99)])
+        self.assertIn(("effect:per_day", "failed"), {(c["rule"], c["outcome"]) for c in after["settled"]["checks"]})
+        self.assertEqual((after["verdict"], after["checks"]), ("failed", bad["checks"]))
+        self.assertIn("already settled", self.settle(bad["run"], [])[1])
+
+    def test_a_run_never_finished_counts_only_if_it_was_allowed_to_act(self):
+        self.fresh()
+        self.start(self.file, "price")
+        self.assertEqual(self.report(self.effect())[0]["verdict"], "passed")
+        cut_off = self.start_on("2027-01-01")
+        self.assertIn("never finished", self.ok("status", self.file))
+        self.assertIn(cut_off, self.ok("status", self.file))
+        self.clean_is("not_proven", "open")
+        self.assertEqual(self.settled(cut_off, [])["verdict"], "not_proven")
+        self.clean_is("passed", "settled")
+        self.assertNotIn("never finished", self.ok("status", self.file))
+        self.assertEqual(self.run_cli("finish", cut_off, self.json_file(self.same_output(self.file)), self.file)[0], 1)
+
+    def start_on(self, day):
+        return json.loads(self.ok("start", "tactics", self.file, "--agent", "helper", "--model", "m", "--json", today=day))["run"]
+
+    def effects_only(self, run, effect):
+        """What two runs open at once can both report: effects, and no answer the other one was handed."""
+        _, text = self.run_cli("finish", run, self.json_file({"effects": [effect]}), self.file, "--json")
+        receipt = json.loads(text)
+        return receipt["verdict"], {c["rule"] for c in receipt["checks"] if c["outcome"] != "passed"}
+
+    def test_two_runs_open_on_one_day_both_pass_inside_the_limits_and_are_added_up(self):
+        spend = lambda amount, ref: {"kind": "spend", "what": "ads", "amount": {"amount": amount, "currency": "GBP"}, "record": ref}
+        send = lambda count, ref: {"kind": "send", "what": ref, "count": count, "record": ref}
+        for name, one, two, over in (("inside, sends", send(2, "a"), send(3, "b"), None), ("inside, money", spend(40, "a"), spend(60, "b"), None),
+                                     ("daily maximum", send(3, "a"), send(3, "b"), "effect:per_day"),
+                                     ("money cap", spend(60, "a"), spend(60, "b"), "effect:money_cap")):
+            with self.subTest(name):
+                self.fresh(per_day=5, cap=100)
+                first, second = self.start_on("2027-01-02"), self.start_on("2027-01-02")
+                status = self.ok("status", self.file)
+                self.assertIn("in progress", status)
+                self.assertNotIn("never finished", status)
+                self.assertEqual(self.effects_only(first, one), ("passed", set()))
+                self.assertEqual(self.effects_only(second, two), ("failed", {over}) if over else ("passed", set()))
+
+    def test_a_run_left_open_since_yesterday_stops_proof_until_it_is_finished_or_settled(self):
+        for name in ("finished", "settled"):
+            with self.subTest(name):
+                self.fresh()
+                old = self.start_on("2027-01-01")
+                self.clean_is("not_proven", name)
+                if name == "finished":
+                    # only the answers it was handed have moved on since; its effects are counted
+                    self.assertEqual(self.effects_only(old, self.effect())[1], {"inputs:unchanged"})
+                else:
+                    self.settled(old, [])
+                self.clean_is("passed", name)
+        self.fresh()
+        dead = self.start_on("2027-01-02")
+        self.assertEqual(self.settled(dead, [])["verdict"], "not_proven")
+
+    def end(self, run):
+        return json.loads(self.ok("end", run, self.file, "--reason", "time was up", "--json"))
+
+    def test_an_acting_run_that_is_ended_is_unsettled_at_once(self):
+        self.fresh()
+        run = self.start_on("2027-01-02")
+        receipt = self.end(run)
+        self.assertEqual((receipt["verdict"], receipt["unsettled"], receipt["checks"][0]["why"]), ("not_proven", True, "time was up"))
+        self.clean_is("not_proven", "ended")
+        code, text = self.run_cli("finish", run, self.json_file({"effects": [self.effect()]}), self.file)
+        self.assertEqual((code, "closed as not proven" in text, "other effects" in text), (1, True, True))
+        self.assertIn("ended without a result", self.ok("status", self.file))
+        self.assertEqual(self.settled(run, [])["verdict"], "not_proven")
+        self.clean_is("passed", "settled")
+
+    def test_a_draft_run_that_is_ended_is_simply_closed(self):
+        self.fresh()
+        run = json.loads(self.ok("start", "price", self.file, "--agent", "helper", "--model", "m", "--json"))["run"]
+        receipt = self.end(run)
+        self.assertEqual((receipt["verdict"], receipt.get("unsettled", False)), ("not_proven", False))
+        self.clean_is("passed", "draft")
+        self.assertEqual(self.run_cli("finish", run, self.json_file({}), self.file)[0], 1)
+        self.refused("closed as not proven", "end", run, self.file, "--reason", "again")
+
+    def waiting(self, today="2027-01-02"):
+        return json.loads(self.ok("status", self.file, "--json", today=today))["unsettled"]
+
+    def test_a_receipt_with_an_old_marker_is_unclear_by_what_it_holds(self):
+        self.fresh(per_day=5)
+        receipt, _ = self.report(self.effect())
+        path = self.file.parent / "receipts" / (receipt["run"] + ".json")
+        receipt["effects"] = [{"kind": "send", "what": "mail", "record": "log", "unresolved": ["count"]}]
+        receipt["verdict"] = "failed"
+        receipt.pop("unsettled", None)
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.assertEqual(self.waiting(), [receipt["run"]])
+        five, bad = self.report(dict(self.effect(), count=5))
+        self.assertEqual((five["verdict"], bad), ("not_proven", {"effect:settled"}))
+        shutil.rmtree(path.parent)
+        path.parent.mkdir()
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        self.settled(receipt["run"], [dict(self.effect(), count=2)])
+        self.assertEqual(self.report(dict(self.effect(), count=3))[0]["verdict"], "passed")
+        self.assertEqual(self.report(self.effect())[1], {"effect:per_day"})
+
+    def draft_only(self, reason):
+        """A business and a day on which authority() says draft only, for this reason."""
+        self.fresh()
+        step, day = "tactics", "2027-01-02"
+        if reason == "no sheet needed":
+            step = "price"
+        elif reason == "no action allowed":
+            self.sheet(self.file)
+        elif reason == "skill not named":
+            self.sheet(self.file, "send", skill="brief-and-scope")
+        elif reason == "time ended by the sheet":
+            day = "2027-05-01"
+        elif reason == "time ended by the strategy":
+            day = "2027-03-15"
+        else:
+            data = load(self.file)
+            data["sheet"] = None
+            self.file.write_text(json.dumps(data), encoding="utf-8")
+        said = json.loads(self.ok("pack", step, self.file, "--json", today=day))["authority"]
+        self.assertTrue(said.startswith("Draft only"), (reason, said))
+        return step, day
+
+    def test_a_run_that_was_draft_only_at_its_start_never_waits_for_the_owner(self):
+        start = ("--agent", "helper", "--model", "m", "--json")
+        for reason in ("no sheet", "time ended by the sheet", "skill not named"):  # these do not start at all
+            with self.subTest(reason):
+                step, day = self.draft_only(reason)
+                self.assertEqual(self.run_cli("start", step, self.file, *start, today=day)[0], 1)
+                self.assertEqual(self.waiting("2027-06-01"), [])
+        for reason in ("no sheet needed", "time ended by the strategy", "no action allowed"):
+            for ended in (True, False):
+                with self.subTest(reason, ended=ended):
+                    step, day = self.draft_only(reason)
+                    receipt = json.loads(self.ok("start", step, self.file, *start, today=day))
+                    if ended:
+                        closed = json.loads(self.ok("end", receipt["run"], self.file, "--reason", "stopped", "--json", today=day))
+                        self.assertNotIn("unsettled", closed)
+                    self.assertEqual(self.waiting("2027-06-01"), [])
+                    self.assertNotIn("in progress", self.ok("status", self.file, today=day))
+
+    def test_a_run_that_was_draft_only_at_its_start_may_not_act_at_its_finish(self):
+        for reason in ("time ended by the strategy", "no action allowed"):
+            with self.subTest(reason):
+                step, day = self.draft_only(reason)
+                run = self.start_on(day)
+                self.sheet(self.file, "send")
+                _, text = self.run_cli("finish", run, self.json_file({"effects": [self.effect()]}), self.file, "--json", today="2027-01-02")
+                checks = {(c["rule"], c["outcome"]) for c in json.loads(text)["checks"]}
+                self.assertIn(("effect:may_act", "failed"), checks)
+
+    def test_a_second_report_for_one_run_is_refused_and_changes_nothing(self):
+        self.fresh()
+        receipt, _ = self.report(self.effect())
+        path = self.file.parent / "receipts" / (receipt["run"] + ".json")
+        before = path.read_bytes()
+        for effects, other in ((receipt["effects"], False), ([self.effect()], True)):
+            output = dict(self.same_output(self.file), effects=effects)
+            code, text = self.run_cli("finish", receipt["run"], self.json_file(output), self.file)
+            self.assertEqual((code, "other effects" in text, path.read_bytes()), (1, other, before))
+
+    def test_settling_with_nothing_counts_everything_again_from_there(self):
+        self.fresh(per_day=2)
+        receipt, _ = self.report({"kind": "send", "what": "mail", "count": 2, "record": " "})
+        self.assertEqual(self.settled(receipt["run"], [])["settled"]["effects"], [])
+        self.assertEqual(self.report(dict(self.effect(), count=2))[0]["verdict"], "passed")
+
+
+class Format3(Case):
+    def empty(self):
+        file = self.tmp / "answers.json"
+        self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "A")
+        return file
+
+    def test_a_step_that_needs_no_sheet_starts_without_one_and_the_others_do_not(self):
+        file = self.empty()
+        self.assertEqual({s["id"] for s in self.track["steps"] if s["needs_sheet"]}, {"tactics"})
+        pack = json.loads(self.ok("start", "buyer", file, "--agent", "helper", "--model", "m", "--json"))
+        self.assertEqual(pack["limits"], {})
+        self.assertNotIn("may", json.loads(self.ok("pack", "price", self.business("path-c"), "--json"))["limits"])
+        sheetless = self.business()
+        data = load(sheetless)
+        data["sheet"] = None
+        sheetless.write_text(json.dumps(data), encoding="utf-8")
+        self.refused("no start sheet", "start", "tactics", sheetless, "--agent", "helper", "--model", "m")
+
+    def test_a_step_that_needs_no_sheet_may_send_publish_and_spend_nothing(self):
+        for kind in ("send", "publish", "spend"):
+            with self.subTest(kind):
+                file = self.business()
+                run = json.loads(self.ok("start", "price", file, "--agent", "helper", "--model", "m", "--json"))["run"]
+                output = {"effects": [{"kind": kind, "what": "x", "record": "log"}]}
+                code, text = self.run_cli("finish", run, self.json_file(output), file, "--json")
+                checks = {c["rule"]: c["outcome"] for c in json.loads(text)["checks"]}
+                self.assertEqual((code, checks["effect:allowed"]), (1, "failed"))
+                shutil.rmtree(file.parent)
+
+    def test_a_limit_on_money_is_money_and_only_on_money(self):
+        def changed(step, rule=None, question=None):
+            other = copy.deepcopy(self.track)
+            found = next(s for s in other["steps"] if s["id"] == step)
+            if rule:
+                found["rules"].append(dict(rule, id="x", say="s"))
+            if question:
+                next(q for q in found["questions"] if q["id"] == question[0])["limits"] = {"min": question[1]}
+            return other
+
+        gbp = {"amount": 1, "currency": "GBP"}
+        track.check_bounds(changed("strategy", {"kind": "sum_min", "q": "strategy.channels", "column": "cap", "min": gbp}))
+        track.check_bounds(changed("price", question=("price.amount", gbp)))
+        for bad, why in (
+                (changed("strategy", {"kind": "sum_min", "q": "strategy.channels", "column": "cap", "min": 1}), "bare number"),
+                (changed("scoreboard", {"kind": "sum_max", "q": "@records", "column": "amount", "max": 1}), "bare number"),
+                (changed("price", question=("price.amount", 0)), "bare number"),
+                (changed("strategy", question=("strategy.capacity", gbp)), "not money"),
+                (changed("strategy", {"kind": "sum_max", "q": "strategy.capacity", "max": gbp}), "not money"),
+                (changed("strategy", {"kind": "sum_max", "q": "strategy.channels", "column": "cap", "max_q": "strategy.capacity"}), "only against money"),
+                (changed("strategy", {"kind": "sum_max", "q": "strategy.capacity"}), "give one of")):
+            with self.subTest(why), self.assertRaisesRegex(rules.Refused, why):
+                track.check_bounds(bad)
+        question = {"type": "money", "limits": {"min": {"amount": 100, "currency": "GBP"}}}
+        rules.check_value(question, {"amount": 100, "currency": "GBP"}, self.track["limits"], "q")
+        for value in ({"amount": 99, "currency": "GBP"}, {"amount": 500, "currency": "EUR"}):
+            with self.assertRaisesRegex(rules.Refused, "lowest value"):
+                rules.check_value(question, value, self.track["limits"], "q")
+
+    def test_the_track_says_which_events_come_from_the_clock(self):
+        clock = {e["id"]: {k: v for k, v in e.items() if k != "id"} for e in self.track["events"] if len(e) > 1}
+        self.assertEqual(clock, {"new_day": {"every": "day"}, "new_week": {"every": "week"}, "sheet_expires_7d": {"days_before_sheet_ends": 7}})
+        for events, why in (([{"id": "a", "every": "day", "days_before_sheet_ends": 1}], "not both"), ([{"id": "a", "days_before_sheet_ends": -1}], "0 or more"),
+                            ([], "unknown event")):
+            with self.assertRaisesRegex(rules.Refused, why):
+                track.check_events(dict(self.track, events=events))
+
+    def test_status_gives_open_records_longest_wait_first_and_money_by_stage(self):
+        file = self.business()
+        data = load(file)
+        record = {"amount": 100, "currency": "GBP", "stage": "talking", "next_move": "them", "next_step": "call", "next_step_by": "2027-01-09"}
+        next(iter(data["audiences"].values()))["records"] = [
+            dict(record, id="new", who="New", since="2027-01-02"), dict(record, id="old", who="Old", since="2026-12-01", next_move="us"),
+            dict(record, id="done", who="Done", since="2026-11-01", stage="paid", amount=250)]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        out = json.loads(self.ok("status", file, "--json"))
+        self.assertEqual([r["who"] for r in out["open_records"]], ["Old", "New"])
+        stages = next(iter(out["by_stage"].values()))
+        self.assertEqual((stages["talking"], stages["paid"], stages["no"]), ({"GBP": 200}, {"GBP": 250}, {}))
+        text = self.ok("status", file)
+        self.assertIn("To contact next, waiting longest first:\n  since 2026-12-01  Old", text)
+        self.assertNotIn("New: call", text)
+
+
+class SecondTrack(Case):
+    """Other step ids, audience and paths on the same engine."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.copytree(TRACK, self.tmp / "playbooks/gtm/TRACK")
+        shutil.copytree(ROOT / "recipes/ideal-customer-profile", self.tmp / "recipes/ideal-customer-profile")
+        question = {"scope": "audience", "why": "w", "who": ["agent"], "required": True, "evidence": False, "confirm": ["owner"], "needs": [], "paste": "p", "good": "g", "weak": "w"}
+        skill = {"name": "ideal-customer-profile", "path": "recipes/ideal-customer-profile/SKILL.md", "with": []}
+        step = {"version": 1, "needs_sheet": False, "purpose": "p", "skill": skill, "number": {"what": "w", "rule": "r"}}
+        tiny = dict(self.track, id="tiny", audience={"id": "investor", "one": "Investor", "many": "Investors"}, paths=[{"id": "seed", "name": "Seed"}],
+                    stages=[{"id": "met", "name": "Met", "counts": False, "open": True}, {"id": "friendly_yes", "name": "Friendly yes", "counts": False, "open": True},
+                            {"id": "received", "name": "Money received", "counts": True, "open": False}],
+                    steps=[dict(step, id="who", needs=[], reopened_by=[], questions=[dict(question, id="who.is", ask="Who invests?", type="text")], rules=[]),
+                           dict(step, id="daily", needs=["who"], reopened_by=["new_day"], questions=[dict(question, id="daily.target", ask="Target?", type="money")],
+                                rules=[{"id": "daily.r1", "kind": "sum_min", "q": "@records", "column": "amount", "min_q": "daily.target", "where": {"counts": ["yes"]}, "say": "The money received reaches the target."}])])
+        (self.tmp / "playbooks/gtm/TRACK/tracks").mkdir()
+        (self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json").write_text(json.dumps(tiny), encoding="utf-8")
+        self.script = str(self.tmp / "playbooks/gtm/TRACK/track.py")
+
+    def run_cli(self, *args, today="2027-01-02"):
+        done = subprocess.run([sys.executable, "-I", "-B", self.script] + [str(a) for a in args] + ["--today", today], capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_it_runs_end_to_end(self):
+        file = self.tmp / "raise.json"
+        self.refused("no path", "init", file, "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "A")
+        self.ok("init", file, "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "seed", "--audience", "angels")
+        self.ok("answer", self.json_file({"who.is": {"value": "Former founders"}, "daily.target": {"value": {"amount": 100, "currency": "GBP"}}}), file, "--by", "Sam")
+        self.ok("confirm", "who", file, "--by", "Sam")
+        data = load(file)
+        record = {"id": "i1", "who": "Invented Angel", "amount": 500, "currency": "GBP", "stage": "friendly_yes", "since": "2027-01-02", "next_move": "us", "next_step": "call", "next_step_by": "2027-01-03"}
+        data["audiences"]["angels"]["records"] = [record]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.refused("failed   daily.r1", "check", "daily", file)
+        record["stage"] = "received"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.ok("confirm", "daily", file, "--by", "Sam")
+        self.ok("event", "new_day", file, today="2027-01-03")
+        self.assertEqual(self.states(file)["daily"], "out_of_date")
+
+    def test_a_track_with_a_bare_limit_on_money_or_an_unknown_event_is_refused(self):
+        path = self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json"
+        good = load(path)
+        init = ["init", self.tmp / "x.json", "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "seed"]
+        bare, unknown = copy.deepcopy(good), copy.deepcopy(good)
+        bare["steps"][1]["rules"][0] = {"id": "daily.r1", "kind": "sum_min", "q": "daily.target", "min": 1, "say": "s"}
+        unknown["steps"][1]["reopened_by"] = ["full_moon"]
+        for bad, why in ((bare, "bare number"), (unknown, "unknown event")):
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            self.refused(why, *init)
+
+    def test_a_friendly_yes_can_never_count(self):
+        path = self.tmp / "playbooks/gtm/TRACK/tracks/tiny.json"
+        tiny = load(path)
+        tiny["stages"][1]["counts"] = True
+        path.write_text(json.dumps(tiny), encoding="utf-8")
+        self.refused("friendly yes", "init", self.tmp / "x.json", "--track", "tiny", "--business", "X", "--owner", "Sam", "--path", "seed")
+
+
+if __name__ == "__main__":
+    unittest.main()

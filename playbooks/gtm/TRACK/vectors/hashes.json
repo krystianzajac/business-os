@@ -1,0 +1,176 @@
+{
+ "answers": [
+  {
+   "name": "buyer.segment",
+   "answer": {
+    "version": 1,
+    "value": "Office managers in firms of 10 to 50 who have no IT person",
+    "status": "confirmed",
+    "evidence": [
+     {
+      "kind": "record",
+      "source": "invented job log and inbox",
+      "date": "2027-01-02",
+      "quote": "",
+      "checked_by": null
+     }
+    ],
+    "guess": null,
+    "source": "said by example agent",
+    "date": "2027-01-02",
+    "given_by": {
+     "role": "agent",
+     "name": "example agent"
+    },
+    "confirmed_by": {
+     "name": "Sam Okafor",
+     "date": "2027-01-02"
+    }
+   },
+   "answer_sha256": "72b4e6960f53b2f5d4eb0dcb1ab989dfbbcd16517bb05c785aac6c5918f5702d",
+   "content_sha256": "a064aedcdeb63951a657b24813dbbd1381dcda814e801d0414fc063975b9ee95"
+  },
+  {
+   "name": "buyer.worth",
+   "answer": {
+    "version": 1,
+    "value": {
+     "amount": 140000,
+     "currency": "GBP"
+    },
+    "status": "confirmed",
+    "evidence": [
+     {
+      "kind": "owner_words",
+      "source": "said by Sam Okafor",
+      "date": "2027-01-02",
+      "checked_by": null,
+      "quote": ""
+     }
+    ],
+    "guess": null,
+    "source": "said by Sam Okafor",
+    "date": "2027-01-02",
+    "given_by": {
+     "role": "owner",
+     "name": "Sam Okafor"
+    },
+    "confirmed_by": {
+     "name": "Sam Okafor",
+     "date": "2027-01-02"
+    }
+   },
+   "answer_sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae",
+   "content_sha256": "98c116925d67f7172713986fe236bf5e4bcb98526719e650812ec6d50e1a73bb"
+  },
+  {
+   "name": "buyer.deciders",
+   "answer": {
+    "version": 1,
+    "value": [
+     {
+      "id": "d1",
+      "cells": {
+       "who": "Office manager",
+       "needs": "A visit time they can rely on"
+      },
+      "status": "confirmed",
+      "confirmed_by": {
+       "name": "Sam Okafor",
+       "date": "2027-01-02"
+      }
+     },
+     {
+      "id": "d2",
+      "cells": {
+       "who": "Director",
+       "needs": "A fixed monthly price with no tie"
+      },
+      "status": "confirmed",
+      "confirmed_by": {
+       "name": "Sam Okafor",
+       "date": "2027-01-02"
+      }
+     }
+    ],
+    "status": "confirmed",
+    "evidence": [
+     {
+      "kind": "record",
+      "source": "invented job log and inbox",
+      "date": "2027-01-02",
+      "quote": "",
+      "checked_by": null
+     }
+    ],
+    "guess": null,
+    "source": "said by example agent",
+    "date": "2027-01-02",
+    "given_by": {
+     "role": "agent",
+     "name": "example agent"
+    },
+    "confirmed_by": {
+     "name": "Sam Okafor",
+     "date": "2027-01-02"
+    }
+   },
+   "answer_sha256": "2c1858c6e22ebd35ce31265b4c5653b21e4ebe4ae84a1ff68418dd08ac997ec8",
+   "content_sha256": "02b777802fb8c4424e8c02cbd5c81ea90f3e2fbb5134fe5c5be42b37384204bc"
+  }
+ ],
+ "files": [
+  {
+   "path": "playbooks/gtm/TRACK/track.json",
+   "sha256": "e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158"
+  },
+  {
+   "path": "playbooks/gtm/TRACK/schemas/answers.schema.json",
+   "sha256": "3ac975310aa95830b695df45dc2396cee5efa01de456dcde232fddf0a6d7d007"
+  }
+ ],
+ "skill_bundles": [
+  {
+   "step": "buyer",
+   "sha256": "88fa1aaa467c0137d61a91fb8d46acd96b1a03fe74a28822e1cdc5ccd11946f0"
+  },
+  {
+   "step": "journey",
+   "sha256": "e3755578b1496ba88d77ef72792438a724044cf848db8275ec331f2bf494789a"
+  },
+  {
+   "step": "offer",
+   "sha256": "a9615bb91414139549233a3d25bc8d4a6aa01b0e2304282bb9b1757205940154"
+  },
+  {
+   "step": "price",
+   "sha256": "043068f21a19384916927f080e76a6caf86a944d29aae05435158e8db4b33c4a"
+  },
+  {
+   "step": "strategy",
+   "sha256": "aa94a174268e2804ef6a02f86750a5dd01882ae45701b0847220705d0061173a"
+  },
+  {
+   "step": "tactics",
+   "sha256": "be2689fd3dd8478fc952105a18ec266ddcf5932293ed564e8d4307b0c93d5aac"
+  },
+  {
+   "step": "scoreboard",
+   "sha256": "451757c92bf76fe1cccebb2fd06d4132a06ed4149be544b392a926209685cf37"
+  }
+ ],
+ "refused_too_large": [
+  {
+   "what": "answer",
+   "limit": 1048576
+  },
+  {
+   "what": "pack",
+   "limit": 65536
+  },
+  {
+   "what": "result",
+   "limit": 65536
+  }
+ ]
+}

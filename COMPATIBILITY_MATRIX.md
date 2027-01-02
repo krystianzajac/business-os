@@ -326,3 +326,7 @@ Released 1 January 2027. They change no contract-facing rule.
 ## Not in scope of this matrix
 
 Live transport, authentication between playbooks, shared budget enforcement and any runtime are not implemented anywhere in this repository. Compatibility here means the texts agree, not that two running teams interoperate.
+
+## GTM v6.0.0, Customer experience and Quality management v1.9.0, Code health and maintenance and Product management v1.2.0 and Hardware and firmware v0.3.0
+
+Prepared, not yet published. They change no contract-facing rule of the common architecture. The shared recipe contract now reads an owner's approved start sheet that names a recipe as the person's check, for a recipe whose first step names the sheet.

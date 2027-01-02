@@ -4,6 +4,10 @@ Template: CHANGELOG v1
 
 ## Changes
 
+Version v1.9.0, 2 January 2027. It builds on 1.8.0. When an owner's approved start sheet names the copywriting or brief and scope recipe, the agent may use it for what the sheet allows.
+
+What you do: nothing. How to go back: replace the folder with 1.8.0. Scripts and example files that changed (high risk, because a script runs): `PROFILE.template.json`, SHA-256 `a13e46dd9b208f414439a5f7b51d8d0e7cb73db462d1e0a6313db5e12bc8b485` (an example file; only its version number changed). The ZIP also carries the shared recipes, which are copied unchanged from `recipes/`; `SOURCE.txt` lists every file.
+
 Version v1.8.0, 1 January 2027. It builds on 1.7.1. New rule and text changes in the shared recipes, nothing removed, so a minor version. What is new:
 
 - `company-knowledge-pages`: before giving a view, the agent reads the earlier exchanges it may read and the reader may know about. A second check marks each cited claim against the cited passages alone.

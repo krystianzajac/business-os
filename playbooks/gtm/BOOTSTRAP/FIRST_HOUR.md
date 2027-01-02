@@ -7,16 +7,17 @@ Template: BOOTSTRAP/FIRST_HOUR v1
 | # | Question | Safe default if unanswered |
 |---|---|---|
 | 1 | Who is each person in "People and routes" in AGENTS/README.md, the independent person included? | Nothing goes live until every row has a name |
-| 2 | Who is the accountable owner, the budget owner, the risk and privacy owner and the incident contact, and who is each deputy? (A person may hold several roles.) | Nothing goes live; drafts and research continue |
+| 2 | Who is the accountable owner, the budget owner, the risk and privacy owner and the incident contact, and who is each deputy? (A person may hold several roles.) | Nothing beyond an approved start sheet goes live; drafts and research continue |
 | 3 | Which business model fits (online shop, services, self-serve software, B2B, mixed), and which routes will you use first? | The Lead drafts the plan for the model it infers from existing records, and holds every route in SHADOW |
 | 4 | What is the highest cost you will accept for one result, and after how many days of missing figures must advertising stop (the cost ceiling and the freeze limit)? | No paid launch and no increase in spending |
 | 5 | What are your sending limits for outbound email (new prospects a day, messages in a batch, touches, days between them, and the stop points for bounces, spam reports and complaints)? | No outbound send; drafts only |
 | 6 | Which countries, channels and audiences may you contact, and what did people agree to when they signed up? | Marketing contact is held. A service message goes on only with a verified purpose, an approval and a reviewed service exception ([SECURITY/DATA_AND_CHANNELS.md](../SECURITY/DATA_AND_CHANNELS.md)), and a route in SHADOW sends nothing |
 | 7 | Who approves a claim, an offer or a price, and where is the claims register? | No new claim, offer or price is used; only approved wording |
-| 8 | Within how many minutes must an urgent warning be acknowledged, and by whom? (The names are in the private profile.) | No route goes live until this is stated |
+| 8 | Within how many minutes must an urgent warning be acknowledged, and by whom? (The names are in the private profile.) | No route beyond an approved start sheet goes live until this is stated |
 
 ## First-hour checklist
 
+- [ ] An approved [start sheet](../FORMS/START_SHEET.md) is worked first: it needs the owner and the sheet, and waits for nothing on this page, question 1 included
 - [ ] The business profile (from [CONFIG/BUSINESS_PROFILE.template.json](../CONFIG/BUSINESS_PROFILE.template.json)) is copied into a private workspace and the unknown fields are listed; capabilities that depend on them stay disabled
 - [ ] Every real tool and permission is listed read-only and mapped to a role, the actual actor and its data class, with one named decision owner for each tool or service: when people's instructions about it conflict, that owner decides (see [OPERATIONS/BOOTSTRAP_AND_RUNTIME.md](../OPERATIONS/BOOTSTRAP_AND_RUNTIME.md))
 - [ ] The existing CRM, commerce, finance and analytics records are read to find the funnel, the live campaigns, open commitments and deadlines before any new work is generated

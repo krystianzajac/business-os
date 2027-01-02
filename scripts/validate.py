@@ -201,6 +201,11 @@ HEADER = ("Classification", "Classified by", "Checked by", "Record", "Status")
 TRIGGERS = {"write", "external", "money", "sensitive", "irreversible", "control", "reliance", "unattended", "repeat", "sources", "waiting", "trial"}
 PERSON_CHECKS = {"money", "sensitive", "irreversible", "control", "reliance"}
 FIRST_STEP = "**First step: if Status says draft-only, prepare and show, and stop before any effect.**"
+# A recipe may carry this wording instead: the owner's start sheet is then the person's check (CONTRACT.md, S1).
+SHEET_FIRST_STEP = (
+    "**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; "
+    "otherwise prepare and show, and stop before any effect.**"
+)
 # These three are about agents talking and keeping lists among themselves. Read literally, "before any effect" stopped
 # the asking itself. They have their own first step, word for word, and no other recipe may use it.
 TEAMWORK = {"work-with-other-agents", "one-task-list", "one-list-of-decisions"}
@@ -239,7 +244,8 @@ STATUS_CELL = re.compile(r"(?:^|[|>])CELL[|<]|[|>]CELL$".replace("CELL", r"\W*?(
 def check_recipe(text: str, merging: bool = False, teamwork: bool = False) -> list[str]:
     """recipes/recipe-contract/CONTRACT.md section 1. Proves that the fields are there, not that they are true."""
     head, _, body = text.partition("\n## ")
-    m = re.fullmatch(HEAD + re.escape(TEAM_FIRST_STEP if teamwork else FIRST_STEP) + r"\n" + (r"\n" + re.escape(MERGE_RULE) + r"\n" if merging else ""), head)
+    first = [TEAM_FIRST_STEP] if teamwork else [FIRST_STEP] if merging else [FIRST_STEP, SHEET_FIRST_STEP]
+    m = re.fullmatch(HEAD + "(?:" + "|".join(map(re.escape, first)) + r")\n" + (r"\n" + re.escape(MERGE_RULE) + r"\n" if merging else ""), head)
     revision = m and re.fullmatch(r"`([a-z0-9-]+)`, (v\d+\.\d+\.\d+-rc\.\d+), candidate\b(?!.*, v\d).*", m.group(1))
     if not revision:
         return ["the header is not exactly: title, the nine rows in order, the first step" + (", the merge rule" if merging else "")]
@@ -282,6 +288,25 @@ def check_recipes(root: Path) -> list[str]:
     folders = sorted(p for p in (root / "recipes").iterdir() if p.is_dir() and p.name != "recipe-contract")
     errs = [f"recipes/{p.name} is a loose file; a recipe is a folder" for p in sorted((root / "recipes").iterdir()) if not p.is_dir() and p.name != "README.md"]
     return errs + [f"recipe {p.name}: {e}" for p in folders for e in (check_recipe((p / "RECIPE.md").read_text(encoding="utf-8"), p.name in MERGING, p.name in TEAMWORK) if (p / "RECIPE.md").is_file() else ["RECIPE.md is missing"])]
+
+
+def check_sheet_recipes(root: Path) -> list[str]:
+    """A recipe that an example start sheet names has the first step that lets the sheet decide (CONTRACT.md, S1)."""
+    named = []
+    for p in sorted(root.glob("playbooks/*/FORMS/START_SHEET.md")):
+        rows = re.findall(r"(?m)^\| Skills it may run \|(.*)\|$", p.read_text(encoding="utf-8"))
+        named += [(p, n) for row in rows for n in re.findall(r"[a-z0-9-]+", row)]
+    for p in sorted(root.glob("playbooks/*/TRACK/examples/*/answers.json")):
+        sheet = json.loads(p.read_text(encoding="utf-8")).get("sheet") or {}
+        named += [(p, n) for n in sheet.get("skills", [])]
+    for p in sorted(root.glob("playbooks/*/TRACK/README.md")):
+        named += [(p, n) for n in re.findall(r"--skill ([a-z0-9-]+)", p.read_text(encoding="utf-8"))]
+    errs = []
+    for path, name in named:
+        recipe = root / "recipes" / name / "RECIPE.md"
+        if recipe.is_file() and SHEET_FIRST_STEP not in recipe.read_text(encoding="utf-8").split("\n## ")[0]:
+            errs.append(f"recipe {name} is named on a start sheet in {path.relative_to(root).as_posix()}, and its first step does not let the sheet decide")
+    return sorted(set(errs))
 
 
 def check_merge_rule(root: Path) -> list[str]:
@@ -534,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
     if not core_errs:
         print(f"PASS core v{inventory['core']['version']}: canonical hash, {len(inventory['core']['copies'])} bundled copies and {len(inventory['core'].get('modules', []))} module(s) match")
     if (root / "recipes").is_dir():
-        recipe_errs = check_recipes(root) + check_merge_rule(root) + check_versions(root)
+        recipe_errs = check_recipes(root) + check_sheet_recipes(root) + check_merge_rule(root) + check_versions(root)
         errors += recipe_errs
         if not recipe_errs:
             print("PASS recipes: every header is complete, and draft-only unless checked (fields present, not proof that they are true)")

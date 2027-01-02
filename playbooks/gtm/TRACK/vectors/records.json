@@ -1,0 +1,125 @@
+{
+ "stages": [
+  {
+   "id": "asked",
+   "name": "Asked",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "talking",
+   "name": "Talking",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "offered",
+   "name": "Offer sent",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "friendly_yes",
+   "name": "Friendly yes",
+   "counts": false,
+   "open": true
+  },
+  {
+   "id": "paid",
+   "name": "Money received",
+   "counts": true,
+   "open": false
+  },
+  {
+   "id": "no",
+   "name": "No",
+   "counts": false,
+   "open": false
+  }
+ ],
+ "records": [
+  {
+   "id": "d1",
+   "who": "Invented 1",
+   "amount": 500,
+   "currency": "GBP",
+   "stage": "friendly_yes",
+   "since": "2027-01-02",
+   "next_move": "us",
+   "next_step": "ring",
+   "next_step_by": "2027-01-04"
+  },
+  {
+   "id": "d2",
+   "who": "Invented 2",
+   "amount": 180,
+   "currency": "GBP",
+   "stage": "paid",
+   "since": "2027-01-02",
+   "next_move": "us",
+   "next_step": "",
+   "next_step_by": null
+  },
+  {
+   "id": "d3",
+   "who": "Invented 3",
+   "amount": null,
+   "currency": null,
+   "stage": "asked",
+   "since": "2027-01-02",
+   "next_move": "us",
+   "next_step": "",
+   "next_step_by": null
+  }
+ ],
+ "counted": {
+  "GBP": 180
+ },
+ "rows": [
+  {
+   "id": "d1",
+   "cells": {
+    "who": "Invented 1",
+    "stage": "friendly_yes",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "ring",
+    "next_step_by": "2027-01-04",
+    "amount": {
+     "amount": 500,
+     "currency": "GBP"
+    },
+    "counts": "no",
+    "open": "yes"
+   }
+  },
+  {
+   "id": "d2",
+   "cells": {
+    "who": "Invented 2",
+    "stage": "paid",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "",
+    "amount": {
+     "amount": 180,
+     "currency": "GBP"
+    },
+    "counts": "yes",
+    "open": "no"
+   }
+  },
+  {
+   "id": "d3",
+   "cells": {
+    "who": "Invented 3",
+    "stage": "asked",
+    "since": "2027-01-02",
+    "next_move": "us",
+    "next_step": "",
+    "counts": "no",
+    "open": "yes"
+   }
+  }
+ ]
+}

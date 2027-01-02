@@ -50,6 +50,7 @@ GTM_RECIPES = {
     "verify-contact-and-pipeline-history", "versioning", "stay-current", "copywriting", "weekly-retro",
     "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "one-list-of-decisions", "work-with-other-agents", "one-job-several-departments", "keep-every-promise", "recipe-contract",
     "one-task-list", "company-knowledge-pages", "agent-teams", "agent-runtime-upgrade", "research-notebook", "trade-secret-capture",
+    "ideal-customer-profile", "customer-journey-map", "offer-and-landing-page", "search-ads-that-bring-buyers", "email-from-sign-up-to-sale", "content-that-gets-found", "monthly-search-visibility-report",
 }
 # Coding declares twelve; the ZIP also holds the three that they link to, and the contract.
 CODING_RECIPES = {
@@ -390,6 +391,22 @@ class RecipeControls(unittest.TestCase):
         for c in validate.PERSON_CHECKS:
             self.assertTrue(any("person" in e for e in validate.check_recipe(self.text(Classification=f"{c}, repeat"))), c)
 
+    def test_the_first_step_has_two_wordings_and_no_third(self):
+        sheet = self.text().replace(validate.FIRST_STEP, validate.SHEET_FIRST_STEP)
+        self.assertEqual(validate.check_recipe(sheet), [])
+        for third in (validate.SHEET_FIRST_STEP.replace("names this recipe", "omits this recipe"),
+                      validate.FIRST_STEP.replace("stop before any effect", "go on"),
+                      validate.FIRST_STEP + " " + validate.SHEET_FIRST_STEP):
+            self.assertNotEqual(validate.check_recipe(self.text().replace(validate.FIRST_STEP, third)), [], third)
+        for kind in ({"merging": True}, {"teamwork": True}):
+            self.assertNotEqual(validate.check_recipe(sheet, **kind), [], kind)
+
+    def test_a_recipe_that_always_needs_a_person_refuses_the_start_sheet_wording(self):
+        for name in sorted(validate.MERGING):
+            text = (ROOT / "recipes" / name / "RECIPE.md").read_text(encoding="utf-8")
+            self.assertEqual(validate.check_recipe(text, merging=True), [], name)
+            self.assertNotEqual(validate.check_recipe(text.replace(validate.FIRST_STEP, validate.SHEET_FIRST_STEP), merging=True), [], name)
+
     def test_rows_status_and_first_step_are_required_even_for_a_draft(self):
         for s in ("checked", "draft-only"):
             for row in self.GOOD:
@@ -542,12 +559,35 @@ class RecipeControls(unittest.TestCase):
         for link in ("https://example.com/x/recipes/r/RECIPE.md", "https://example.com/blob/main/recipes/r/RECIPE.md#x", "https://example.com/recipes/r/"):
             self.assertTrue(any("itself" in e for e in validate.check_recipe(self.text(Record=link))), link)
 
+    def test_a_recipe_named_on_a_start_sheet_says_in_its_first_step_that_the_sheet_decides(self):
+        self.assertEqual(validate.check_sheet_recipes(ROOT), [])
+        self.assertIn("owner-approved start sheet", validate.SHEET_FIRST_STEP)
+        self.assertIn("do only what", validate.SHEET_FIRST_STEP)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "recipes/r").mkdir(parents=True)
+            (root / "playbooks/p/FORMS").mkdir(parents=True)
+            (root / "playbooks/p/TRACK/examples/a").mkdir(parents=True)
+            (root / "recipes/r/RECIPE.md").write_text(self.text(), encoding="utf-8")
+            for name, text in (("FORMS/START_SHEET.md", "| Skills it may run | r, copy |\n"),
+                               ("TRACK/examples/a/answers.json", '{"sheet": {"skills": ["r"]}}'),
+                               ("TRACK/README.md", "sheet --skill r --may send\n")):
+                with self.subTest(name):
+                    path = root / "playbooks/p" / name
+                    path.write_text(text, encoding="utf-8")
+                    self.assertTrue(any("r is named on a start sheet" in e for e in validate.check_sheet_recipes(root)))
+                    path.unlink()
+            (root / "playbooks/p/TRACK/README.md").write_text("--skill r\n", encoding="utf-8")
+            (root / "recipes/r/RECIPE.md").write_text(self.text().replace(validate.FIRST_STEP, validate.SHEET_FIRST_STEP), encoding="utf-8")
+            self.assertEqual(validate.check_sheet_recipes(root), [])
+
     TWO = {"merge-verified-candidate", "independent-parallel-verification"}
 
     def test_the_merge_rule_stands_beside_the_first_step_in_two_recipes_only(self):
         for d in (p for p in (ROOT / "recipes").iterdir() if p.is_dir() and p.name != "recipe-contract"):
             head = (d / "RECIPE.md").read_text(encoding="utf-8").split("\n## ")[0]
-            after = head.split(validate.TEAM_FIRST_STEP if d.name in validate.TEAMWORK else validate.FIRST_STEP)[1].strip()
+            step = validate.TEAM_FIRST_STEP if d.name in validate.TEAMWORK else validate.FIRST_STEP if validate.FIRST_STEP in head else validate.SHEET_FIRST_STEP
+            after = head.split(step)[1].strip()
             self.assertEqual(after, validate.MERGE_RULE if d.name in self.TWO else "", d.name)
             self.assertNotIn("exception", head.lower(), d.name)
 
@@ -584,7 +624,7 @@ class RecipeControls(unittest.TestCase):
         self.assertEqual(set(rows), validate.TRIGGERS); self.assertEqual({k for k, v in rows.items() if "B" in v.split(", ")}, validate.PERSON_CHECKS)
         for h in validate.HEADER:
             self.assertIn(f"| {h} |", t)
-        self.assertLess(len(t.split()), 600)
+        self.assertLess(len(t.split()), 660)
 
     def test_adopters_receive_the_contract_and_links_resolve(self):
         import json

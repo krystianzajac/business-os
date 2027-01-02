@@ -12,7 +12,7 @@
 | Capabilities | `message.post` to the requester only, under the owner's recorded intake mandate (see Approval before the effect); `task.read`; `task.write` for the brief's own task record; `workspace.write` for the brief and spec |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1; common architecture v0.2 section 10 (capture first: an idea is captured and waits for its owner); Coding playbook v6.11 `PLAYBOOK.md` section 5 (specification depth follows uncertainty, not risk tier) |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 ## Outcome
 

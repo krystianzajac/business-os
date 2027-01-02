@@ -1,8 +1,8 @@
 # Notice
 
-Product management playbook v1.1.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
+Product management playbook v1.2.0, from AI Business OS, created by Krystian Zajac. https://github.com/krystianzajac/business-os. Licence: CC BY-SA 4.0 (software and scripts: Apache-2.0).
 
-Source: https://github.com/krystianzajac/business-os, folder `playbooks/product-management`. Release: tag product-management-v1.1.0; the exact commit is in SOURCE.txt in the release ZIP.
+Source: https://github.com/krystianzajac/business-os, folder `playbooks/product-management`. Release: tag product-management-v1.2.0; the exact commit is in SOURCE.txt in the release ZIP.
 
 Licences (`LICENSING.md` at the top of the repository explains the scope; the licence texts are authoritative):
 

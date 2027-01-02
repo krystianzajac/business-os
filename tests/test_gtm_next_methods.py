@@ -83,10 +83,10 @@ class Methods(unittest.TestCase):
             self.assertIn("Every section of the template is present", first, page.name)
             self.assertIn("The output ends with this checklist, filled in", first, page.name)
 
-    def test_outbound_has_no_copy_before_approval_even_when_the_owner_asks(self):
+    def test_outbound_may_be_drafted_at_any_time_and_nothing_is_sent_before_approval(self):
         text = (FOLDER.parent / "FORMS" / "OUTBOUND_SEQUENCES.md").read_text(encoding="utf-8")
-        self.assertIn("prepare the decision request with options and no message copy", text)
-        self.assertIn("An owner's request for sample copy does not replace that approval.", text)
+        self.assertIn("Draft at any time; without them, nothing is sent.", text)
+        self.assertIn("- [ ] Nothing is sent without the T3 approval reference and channel matrix from section 1.", text)
         self.assertNotIn("reply 'no'", text)
 
     def test_the_weekly_retro_follows_the_recipe_and_is_no_second_review(self):

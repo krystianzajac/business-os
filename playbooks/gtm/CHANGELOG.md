@@ -4,6 +4,26 @@ Template: CHANGELOG v1
 
 ## Changes
 
+#### v6.0.0 | 2 January 2027
+##### If you are on 5.0.0
+Nothing changes for a team that is live. With little or no revenue from marketing and sales, start at [FIRST_CUSTOMERS.md](FIRST_CUSTOMERS.md).
+
+##### What is different
+- "Time kills deals!" is the first principle. Four clocks run on every path, the scoreboard shows the longest wait, and a waiting buyer comes directly after incidents.
+- `FIRST_CUSTOMERS.md`, the front door: three paths (a business that sells through its owner, a new offer to businesses, consumers), one approval, first offers the same day, money received as the measure.
+- Every path starts with who buys and how they buy. The customer profile and the journey map open with a one-page version that needs no customers. The journey starts where the buyer first hears of the business and records questions, answers, proof and loss at each stage.
+- `FORMS/START_SHEET.md`, the one approval, and `FORMS/WEEKLY_SCOREBOARD.md`, five numbers a week.
+- Drafting outbound copy needs no approval; sending does. A first price needs no Finance model. Without a Finance function the owner supplies the costs. With few customers, new acquisition ranks above follow-up work that is not promised.
+- Six sales and marketing skills as shared recipes, linked from the front door: ideal customer profile, customer journey map, offer and landing page, search ads, email from sign-up to sale, and content that gets found. A start sheet that names one lets it run inside what the sheet covers.
+- `TRACK/`, the growth track (format 3), first version, usable from the command line: seven steps as data with their questions and rules, a checker, a receipt for each agent run, and a list of open deals. See [TRACK/README.md](TRACK/README.md).
+- `PRESERVATION.md`, the map from 3.0.0, is removed; it stays in earlier releases.
+
+##### What is looser
+An approved start sheet starts the work it names without shadow promotion, the people table, the first-week setup or the full control plane: the tools hold the limits. One sheet answers the wording, publishing and sending or spending gates, each on its own line, and agents send, publish and run capped ads inside it. The verifier, not a person, checks each contact's type and source, and its read-back switches an ad on. Everything outside a sheet is as before.
+
+##### Scripts and example files that changed
+`TRACK/` is new: the scripts `track.py`, `rules.py` and `runs.py`, and the track, schema, vector and example files beside them.
+
 #### v5.0.0 | 1 January 2027
 ##### If you are on 4.7.0
 Stop writing a draft label or status on pages, ads, emails and pitches. Record it in the claims table and the handover note. Nothing unapproved is published, as before. To keep a label on copy, say so in your private profile.
@@ -190,7 +210,7 @@ The release status wording in START_HERE.md, and the version number in the files
 
 #### v4.0.0 | 15 December 2026
 ##### If you are on 3.0.0
-This version moves the playbook onto the shared playbook templates (version 4 of the templates). No rule of 3.0.0 was removed or loosened: [PRESERVATION.md](PRESERVATION.md) maps every rule, safeguard and check of 3.0.0 to its place here. Some duties for adopters are new, so this is a major version under `core/VERSIONING.md`. You may stay on 3.0.0 until you are ready. When you move, take the whole version, not single pages.
+This version moves the playbook onto the shared playbook templates (version 4 of the templates). No rule of 3.0.0 was removed or loosened: the PRESERVATION.md of that release maps every rule, safeguard and check of 3.0.0 to its place here. Some duties for adopters are new, so this is a major version under `core/VERSIONING.md`. You may stay on 3.0.0 until you are ready. When you move, take the whole version, not single pages.
 
 **What every team must now do**
 

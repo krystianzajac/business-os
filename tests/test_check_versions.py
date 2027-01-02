@@ -26,6 +26,7 @@ class Versions(unittest.TestCase):
         for p in json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))["packages"]:
             if (ROOT / p["path"]).is_dir() and not (self.tmp / p["path"]).exists():
                 shutil.copytree(ROOT / p["path"], self.tmp / p["path"], ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "docs/release-notes", self.tmp / "docs/release-notes")
         if not as_released:
             as_candidate.as_candidate(self.tmp)
 
@@ -259,6 +260,14 @@ class Versions(unittest.TestCase):
         self.assertIn("differs from the one coding-v98.1.0-rc.1.md gives", found)
         note.write_text("Go back by downloading the earlier ZIP.\n", encoding="utf-8")
         self.assertIn("gives no SHA-256 for %s" % name, "".join(errors()))
+        # a longer name that ends the same way is another file
+        note.write_text("Go back: download `backup-%s`, check it against SHA-256 `%s`.\n" % (name, zipped), encoding="utf-8")
+        self.assertIn("gives no SHA-256 for %s" % name, "".join(errors()))
+        # a release without its notes says nowhere how to go back; a candidate may be without
+        note.unlink()
+        self.assertEqual(errors(), [])
+        candidate.update(version="98.1.0", tag="coding-v98.1.0")
+        self.assertIn("coding-v98.1.0.md is missing", "".join(errors()))
 
     def test_a_candidate_handed_out_later_is_not_the_last_published_version(self):
         git = lambda *args: subprocess.run(["git", "-C", str(self.tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid",

@@ -271,8 +271,11 @@ def last_published_value_errors(root: Path, pid: str, entry: dict) -> list[str]:
     for version in (rec.get("version"), entry.get("version")):
         note = root / "docs" / "release-notes" / f"{pid}-v{version}.md"
         if not note.is_file():
+            if version == entry.get("version") and "-rc." not in str(version):
+                errs.append(f"{where}: {note.name} is missing, so nothing says how to go back to {expected}")
             continue
-        stated = re.findall(re.escape(expected) + r"`[^\n]*?SHA-256 `([0-9a-f]{64})`", note.read_text(encoding="utf-8"))
+        # the whole name in its code span: a longer name that ends the same way is another file
+        stated = re.findall("`" + re.escape(expected) + r"`[^\n]*?SHA-256 `([0-9a-f]{64})`", note.read_text(encoding="utf-8"))
         if any(value != asset.get("sha256") for value in stated):
             errs.append(f"{where} asset sha256 differs from the one {note.name} gives for {expected}")
         # the notes of the version being released say how to go back, so they must give this ZIP's SHA-256

@@ -39,10 +39,10 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/examples/path-a/answers.json` | `3be5f07f9d65c67aeacbb169167268fd46dd110cad973eec9b440a3f917a3c9e` |
 | `TRACK/examples/path-c/answers.json` | `9d89baac02222ea213606f13db83c0bf85be99fd74dd00e1d5ae0ae7d25aa25d` |
 | `TRACK/examples/raise/answers.json` | `a34d1c80d59bed71f6a33ddd868c9f4aa933b6f7b97d290ef08fc47e43896a32` |
-| `TRACK/records.py` | `7efdb4f914152460965e0c36ad936e2674bffed9b890c971a621876efbb12a60` |
+| `TRACK/records.py` | `43e4a34e22dc43ed2b1a35f3ebefd46aba055111362d0eaa13ba0f224e08d3ec` |
 | `TRACK/rules.py` | `36e47cb891ed342a9e2aaa45b7ce705272e1cc8989ebb48aa237a143d07d2f4e` |
-| `TRACK/runs.py` | `868859516be3a9e81b6e83cd438880a6d42d531f9f6d63cfcd30fe7cf868f756` |
-| `TRACK/schemas/answers.schema.json` | `000d49153ad633c32cb2c9a207b430fbd2e9baa832c82dd222422967c7af8fac` |
+| `TRACK/runs.py` | `d650b78100863e49517d62244776bbcb3a3c5873016bc8410b9fed9e3ad8cd8a` |
+| `TRACK/schemas/answers.schema.json` | `c179db262994fc784dc4a820cb70c31390cfe7d42fa7cc3e8794e86f0d48a090` |
 | `TRACK/schemas/receipt.schema.json` | `b238c808a9c84834a51376a50e489e3d03e013e55afb82014815a32d0896a509` |
 | `TRACK/schemas/record.schema.json` | `c105f51406af340345b7f2c67495f8fd1cb6e8d6948fdae4466ff40b2ad429ea` |
 | `TRACK/schemas/track.schema.json` | `9b9ee50379afa6b996bf8b54d8ff798f20df3ec8311d44263ab1fe8cf9c488dc` |
@@ -50,10 +50,10 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/skills/sales.json` | `ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1` |
 | `TRACK/track` | `a206c3100f7182e7a39c1474cefa01b72cb0f5c93256fc6c216903795e94658f` |
 | `TRACK/track.json` | `1012247c3ebdf0fa7979dbf5317cc22436c283581d59471f94fb383006055789` |
-| `TRACK/track.py` | `5c60fbcc259e234a05a16dc052d00240a9973e10c11b1583e94711bdb5c0bfc3` |
+| `TRACK/track.py` | `a13a8bcb70a5f27f717450e082529cb37ec6704f0ca7bf1c53d2b29beb80f58a` |
 | `TRACK/tracks/raise.json` | `890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e` |
 | `TRACK/vectors/effects.json` | `554d749a0b382b5cf72cc7867875388950621719d84640b4f653681af1304050` |
-| `TRACK/vectors/hashes.json` | `dc54b87db8e43146bc48a4d4db466ee925ea4200fc61e3f87795979a4f384bf4` |
+| `TRACK/vectors/hashes.json` | `2291d3945c35aaf33aaab34841f12e188e077ce40276792419fb95ac00b7b01b` |
 | `TRACK/vectors/lines.json` | `fd35a77d4402af027c9c45fcb8f2097cef6086ba94d73557bad17fb016a9c5e4` |
 | `TRACK/vectors/records.json` | `fd8ca65e25f1b2fc3d20a1631e1b692a9d2b86d5f328b2486385f0b97b70a7a5` |
 | `TRACK/vectors/states.json` | `f9d303a9c5b5c2e8bc94694b907381c96a65606d86f32ae1467a88cf5e753bab` |

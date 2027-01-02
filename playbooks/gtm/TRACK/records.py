@@ -11,7 +11,7 @@ import shlex
 from pathlib import Path
 
 import track as t
-from rules import BIG, Refused, as_date
+from rules import BIG, Refused, as_date, value_hash
 
 SEEN = ("bank", "payment_provider", "accounts")
 DOCUMENT = ("document",)  # what shows a signature: the signed document, never a payment
@@ -572,7 +572,7 @@ def standing_on(track, data):
                 out[name, "step", step["id"]] = t.used_by(track, seen, step)
                 out.update({(name, "stale", step["id"], key): t.line_hash(track, seen, key) for key in record.get("stale", {})})
         for rule, waiver in seen["waived"].items():
-            out[name, "waiver", rule] = t.hashes(seen, waiver["covered"])
+            out[name, "waiver", rule] = {q: (h, value_hash(seen["answers"][q]) if q in seen["answers"] else "") for q, h in t.hashes(seen, waiver["covered"]).items()}
     return out
 
 
@@ -592,7 +592,7 @@ def carry_over(track, data, before):
                     mark["was"] = after[key][was.index(mark["was"])]
             else:
                 covered = seen["waived"][key[2]]["covered"]
-                covered.update({k: after[key][k] for k in list(covered) if covered[k] == was.get(k)})
+                covered.update({k: after[key][k][was[k].index(covered[k])] for k in list(covered) if covered[k] in was.get(k, ())})
 
 
 def cmd_erase(args):

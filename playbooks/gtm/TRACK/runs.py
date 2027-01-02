@@ -116,7 +116,7 @@ def held_back(data, audience, step, today):
     for rule in step["rules"]:
         if rule.get("holds") and decide(rule, seen["answers"], today)[0] == "failed":
             waiver = seen["waived"].get(rule["id"])
-            if not (waiver and waiver["covered"] == t.hashes(seen, waiver["covered"])):
+            if not (waiver and t.still_covered(seen, waiver)):
                 return rule
 
 

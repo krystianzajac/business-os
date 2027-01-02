@@ -703,7 +703,20 @@ def covered(rule):
 
 
 def hashes(seen, ids):
-    return {q: value_hash(seen["answers"][q]) if q in seen["answers"] else "" for q in ids}
+    """What a waiver covers: each answer as it is, a table's lines told apart by id whatever order they are in."""
+    def whole(a):
+        value = a["value"]
+        if isinstance(value, list) and all(isinstance(r, dict) and "id" in r for r in value):
+            a = dict(a, value=sorted(value, key=lambda r: r["id"]))
+        return value_hash(a)
+
+    return {q: whole(seen["answers"][q]) if q in seen["answers"] else "" for q in ids}
+
+
+def still_covered(seen, waiver):
+    """A waiver lasts as long as what it covered stays as it was. One written by 6.2.0 holds the lines in their order."""
+    now = hashes(seen, waiver["covered"])
+    return all(h in (now[q], value_hash(seen["answers"][q]) if q in seen["answers"] else "") for q, h in waiver["covered"].items())
 
 
 FINE = ("passed", "waived", "notice")
@@ -786,7 +799,7 @@ def sort_out(track, seen, today):
             if rule.get("fault") != "line" or rule["q"] not in answers or rule["q"] not in known or not applies(rule, seen["path"]):
                 continue
             waiver = seen["waived"].get(rule["id"])
-            if waiver and waiver["covered"] == hashes(seen, waiver["covered"]):
+            if waiver and still_covered(seen, waiver):
                 continue
             bad = faulty(rule, dict(answers, **{rule["to"]["q"]: seen["answers"][rule["to"]["q"]]}) if rule.get("reads") == "all" and rule["to"]["q"] in answers else answers)
             if bad:
@@ -879,7 +892,7 @@ def check_step(track, seen, name, today):
     for check in checks:
         waiver = seen["waived"].get(check["rule"])
         # a waiver lasts as long as what it covered stays as it was
-        if waiver and check["outcome"] != "passed" and waiver["covered"] == hashes(seen, waiver["covered"]):
+        if waiver and check["outcome"] != "passed" and still_covered(seen, waiver):
             check.update(outcome="waived", why="waived by the owner, %s on %s: %s" % (waiver["by"], waiver["date"], waiver["reason"]))
     return checks
 

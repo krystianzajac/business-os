@@ -764,6 +764,35 @@ class OneFault(Case):
         out = self.ok("confirm", "p%d" % self.numbers(file)[0], file, "--by", OWNER)
         self.assertIn("Close smaller. (from another; the other one was taken)", out)
 
+    def test_a_yes_to_more_than_one_proposal_says_what_is_out_of_date_and_does_not_count_it(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.facts")
+        changed = lambda words: [dict(rows[0], cells=dict(rows[0]["cells"], value=words))] + rows[1:]
+        self.agent(file, "story.facts", changed("a bigger figure"))
+        self.answer(file, "story.facts", changed("my own figure"))
+        number = self.numbers(file)[0]
+        self.assertNotIn("as shown", self.ok("status", file))
+        before = file.read_text(encoding="utf-8")
+        for what in ("story", "story.facts", "story.facts#" + rows[0]["id"]):
+            with self.subTest(what):
+                file.write_text(before, encoding="utf-8")
+                out = self.ok("confirm", what, file, "--by", OWNER)
+                self.assertIn("p%d is out of date: you've written something else since. confirm p%d takes it, reject p%d clears it." % ((number,) * 3), out)
+                self.assertNotIn("a bigger figure", out)
+                self.assertNotIn("added since you looked", out)
+                self.assertEqual(self.numbers(file), [number])
+
+    def test_a_save_says_which_proposals_it_left_with_nothing_to_be_about(self):
+        file = self.business("raise")
+        rows = self.table(file, "story.hard")
+        more = rows + [{"id": "q9", "cells": {"question": "How long does delivery take?"}}]
+        self.answer(file, "story.hard", more)
+        self.agent(file, "story.hard", rows + [{"id": "q9", "cells": dict(more[-1]["cells"], answer="About two weeks.")}])
+        number = self.numbers(file)[0]
+        out = self.answer(file, "story.hard", rows)
+        self.assertIn("Dropped, as what they were about has changed or gone: p%d." % number, out)
+        self.assertEqual(self.numbers(file), [])
+
     def test_an_agent_touches_nothing_that_belongs_to_a_confirmed_answer(self):
         file = self.business("raise")
         before = self.held(file, "story.facts")

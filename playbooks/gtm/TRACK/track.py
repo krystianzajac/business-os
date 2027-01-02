@@ -498,8 +498,9 @@ def waiting_lines(track, data, items, file):
         what, old, new = change_in_words(track, data, p)
         out.append("  p%d %s: %s -> %s (%s, %s%s). Yes: %s  No: %s" % (p["id"], what, old, new, p["by"], p["when"], ", out of date" if p.get("out_of_date") else "",
                    typed(data, p["audience"], file, "confirm p%d" % p["id"]), typed(data, p["audience"], file, "reject p%d" % p["id"])))
-        key = questions(track)[p["q"]]["step"], p["audience"]
-        steps[key] = max(p["id"], steps.get(key, 0))
+        if not p.get("out_of_date"):
+            key = questions(track)[p["q"]]["step"], p["audience"]
+            steps[key] = max(p["id"], steps.get(key, 0))
     out += ["  All of %s as shown: %s" % (step, typed(data, audience, file, "confirm %s --seen %d" % (step, last))) for (step, audience), last in steps.items()]
     return out
 
@@ -1098,7 +1099,7 @@ def say_who(data, q):
 def put(track, data, audience, qid, item, role, name, today, written=False):
     """One answer in. The owner's goes straight into the answers. Anybody else's decision is a proposal that waits for the
     owner; only what is progress goes straight in. With written, it is a record being written down, not a hand-back:
-    what already waits for the owner goes on waiting."""
+    what already waits for the owner goes on waiting. Returns the numbers of proposals dropped with nothing left to be about."""
     known = questions(track)
     if qid not in known:
         raise Refused("unknown question %s" % qid)
@@ -1154,25 +1155,28 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         was = {i: r["cells"] for i, r in before.items()}
 
         def judged(p):
-            """Whether the owner's words already hold what is proposed, and whether what it was proposed on changed."""
+            """Whether the owner's words already hold what is proposed, whether what it was proposed on changed, and
+            whether there is nothing left for it to be about."""
             line, field = p["line"], p["field"]
             if line is None:
-                return p["value"] == value, not old or content(q, old["value"]) != content(q, value)
+                return p["value"] == value, not old or content(q, old["value"]) != content(q, value), False
             if field == EVIDENCE:
-                return False, was.get(line) != now.get(line)
+                return False, was.get(line) != now.get(line), was.get(line) != now.get(line)
             if field is None:
-                return now.get(line) == p["value"], was.get(line) != now.get(line)
+                return now.get(line) == p["value"], was.get(line) != now.get(line), False
             # a change to a cell of a line that has since gone has nothing left to change
             gone = line in was and line not in now
-            return gone or now.get(line, {}).get(field) == p["value"], was.get(line, {}).get(field) != now.get(line, {}).get(field)
+            return now.get(line, {}).get(field) == p["value"] and not gone, was.get(line, {}).get(field) != now.get(line, {}).get(field), gone
 
+        dropped = []
         for p in [p for p in waiting if same_place(p)]:
-            done, changed = judged(p)
-            if done or changed and p["field"] == EVIDENCE:
+            done, changed, moot = judged(p)
+            if done or moot:
                 waiting.remove(p)
+                dropped += [p["id"]] if moot else []
             elif changed:
                 p["out_of_date"] = True
-        return
+        return dropped
     if q.get("progress") and not kind:
         keep(q, box, old, new, today)
         drop_outdated(data, q, where, old, box["answers"].get(qid))
@@ -1384,18 +1388,20 @@ def approved_part(q, row):
 def do_answer(track, data, audience, given, name, role, today):
     """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish.
     What the owner changes in their own name counts at once where the rules pass; returns what changed and what it affects."""
-    before = snapshot(data, audience)
+    before, dropped = snapshot(data, audience), []
     for qid, item in given.items():
         item = dict(item)
         item["evidence"] = item.get("evidence") or [{"kind": role + "_words", "source": item.get("source") or "said by " + name,
                                                      "date": today.isoformat(), "checked_by": None,
                                                      "quote": item["value"] if isinstance(item["value"], str) else ""}]
-        put(track, data, audience, qid, item, role, name, today)
+        dropped += put(track, data, audience, qid, item, role, name, today) or []
     said = ripple(track, data, audience, before, name, today) if role == "owner" else []
     if role == "owner" and not said:
         after, known = view(data, audience)["answers"], questions(track)
         new = [words for qid in given if qid in before for words in filled(known[qid], before[qid]["value"], after[qid]["value"])]
         said = ["Added: %s." % "; ".join(new)] if new else []
+    if dropped:
+        said = said + ["Dropped, as what they were about has changed or gone: %s." % ", ".join("p%d" % n for n in sorted(dropped))]
     return said
 
 
@@ -2123,11 +2129,15 @@ def cmd_answer(args):
 
 def read_first(track, data, audience, args, verb):
     """A step, question or line is taken or turned down only as far as it was shown: --seen is the last number read."""
-    items = named(track, data, audience, args.what)
+    def offered(items):
+        # what has been written over is taken only by its number, so a yes to more than that does not count it
+        return [p for p in items if verb != "confirm" or re.fullmatch(r"p\d+", args.what) or not p.get("out_of_date")]
+
+    items = offered(named(track, data, audience, args.what))
     if items and is_owner(data, args.by) and not re.fullmatch(r"p\d+", args.what) and args.seen is None:
         raise Refused("this waits; read it first:\n%s\nThen: %s" % ("\n".join(waiting_lines(track, data, items, args.file)),
                       typed(data, audience, args.file, "%s %s --seen %d" % (verb, args.what, max(p["id"] for p in items)))))
-    return named(track, data, audience, args.what, args.seen)
+    return offered(named(track, data, audience, args.what, args.seen))
 
 
 def cmd_confirm(args):
@@ -2137,10 +2147,13 @@ def cmd_confirm(args):
         taken = ["  %s: %s -> %s (%s)" % (change_in_words(track, data, p) + (p["by"],)) for p in items]
         held = list(data.get("declined", []))
         do_confirm(track, data, audience, args.what, args.by, day(args, data), args.seen)
-        later = named(track, data, audience, args.what) if not re.fullmatch(r"p\d+", args.what) else []
+        left = named(track, data, audience, args.what) if not re.fullmatch(r"p\d+", args.what) else []
+        later = [p for p in left if not p.get("out_of_date")]
         lines = ["%s confirmed %s." % (args.by, args.what)] + taken + turned_down(track, data, held)
         if later:
             lines += ["Still waiting, added since you looked:"] + waiting_lines(track, data, later, args.file)
+        lines += ["p%d is out of date: you've written something else since. confirm p%d takes it, reject p%d clears it." % ((p["id"],) * 3)
+                  for p in left if p.get("out_of_date")]
     return {"confirmed": [args.what], "by": args.by}, "\n".join(lines)
 
 

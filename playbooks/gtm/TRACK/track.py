@@ -12,13 +12,14 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import BIG, Refused, answer_hash, as_date, canonical, cells, check_value, decide, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import BIG, Refused, answer_hash, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -179,8 +180,8 @@ def new_audience(path):
 
 
 def new_business(track, business, owner, zone, audience, path, today):
-    return {"created": today.isoformat(), "format": 4, "track": {"id": track["id"], "version": track["track_version"]}, "business": business, "owner": owner,
-            "zone": zone, "sheet": None, "answers": {}, "confirmations": {}, "confirmed_once": {}, "reopened": {}, "waived": {},
+    return {"created": today.isoformat(), "format": 5, "track": {"id": track["id"], "version": track["track_version"]}, "business": business, "owner": owner,
+            "zone": zone, "sheet": None, "proposals": [], "answers": {}, "confirmations": {}, "confirmed_once": {}, "reopened": {}, "waived": {},
             "audiences": {audience_id(audience): new_audience(path)}}
 
 
@@ -198,10 +199,31 @@ def pick(data, name):
     return name
 
 
+def value_of(record):
+    """What a version of a record holds."""
+    return {k: v for k, v in record.items() if k not in ("versions", "erased")}
+
+
+def in_force(records):
+    """The records as they count, and the only way they are read. A withdrawn one is left out. One whose person has been
+    forgotten keeps its stage, amount and dates, and reads "erased" where a name or free text stood."""
+    out = []
+    for r in records:
+        if r.get("withdrawn"):
+            continue
+        shown = {k: v for k, v in r.items() if k != "versions"}
+        if "erased" in r:
+            shown.update(who="erased", next_step="erased")
+            if "proof" in r:
+                shown["proof"] = dict(r["proof"], seen_in="erased", reference="erased")
+        out.append(shown)
+    return out
+
+
 def record_rows(track, records):
     """The moving list as rows a rule can read; counts and open come from the track's stages."""
     stages, rows = {s["id"]: s for s in track["stages"]}, []
-    for r in records:
+    for r in in_force(records):
         cells = {k: r[k] for k in ("who", "stage", "since", "next_move", "next_step", "next_step_by", "row") if r.get(k) is not None}
         cells.update({"proof_" + k: v for k, v in r.get("proof", {}).items()})
         if r["amount"] is not None:
@@ -229,11 +251,19 @@ def check_records(track, records):
         if r["stage"] not in [s["id"] for s in track["stages"]]:
             raise Refused("record %s: unknown stage %s" % (r["id"], r["stage"]))
         as_date(r["since"], r["id"])
+        if "versions" in r:
+            newest = r["versions"][-1]
+            if newest["value"] != value_of(r) or newest.get("erased") != r.get("erased"):
+                raise Refused("record %s differs from its newest version: change it with  track.py record change %s" % (r["id"], r["id"]))
+            if any(("erased" in v) != ("erased" in r) for v in r["versions"]):
+                raise Refused("record %s: a person is forgotten in every version or in none" % r["id"])
         if r["next_step_by"] is not None:
             as_date(r["next_step_by"], r["id"])
         if "proof" in r:
             as_date(r["proof"]["day"], r["id"] + " proof")
-            if not r["proof"]["reference"].strip():
+            if r["proof"].get("seen_in") == "document" and next(s for s in track["stages"] if s["id"] == r["stage"]).get("needs_proof"):
+                raise Refused("record %s: a signed document is not proof of a payment" % r["id"])
+            if "erased" not in r and not r["proof"]["reference"].strip():
                 raise Refused("record %s: proof names its reference" % r["id"])
         if r["amount"] is not None and not r["currency"]:
             raise Refused("record %s: an amount has a currency" % r["id"])
@@ -241,22 +271,228 @@ def check_records(track, records):
 
 def business_records(data):
     """Every audience's records: what a round, or a business's own step, is about."""
-    return [r for name in sorted(data["audiences"]) for r in data["audiences"][name]["records"]]
+    return in_force([r for name in sorted(data["audiences"]) for r in data["audiences"][name]["records"]])
 
 
-def view(data, audience, track=None):
-    """One audience's picture: the business's answers and the audience's own. The answers are the same objects, not copies."""
+def waiting_for_owner(data, audience):
+    """The proposals that concern one audience: the business's and its own."""
+    return [p for p in data.get("proposals", []) if p["audience"] in (None, audience)]
+
+
+def apply(data, items):
+    """Proposals put into the answers, in the order given. Only the owner's confirmation does this to the real file."""
+    for p in items:
+        box = data if p["audience"] is None else data["audiences"][p["audience"]]
+        a = box["answers"].get(p["q"])
+        value = p["value"]
+        if p["line"] is not None:
+            rows = [dict(r, cells=dict(r["cells"])) for r in a["value"]] if a else []
+            row = next((r for r in rows if r["id"] == p["line"]), None)
+            if p["field"] is not None:
+                if row:
+                    row["cells"].pop(p["field"], None)
+                    if value is not None:
+                        row["cells"][p["field"]] = value
+                    row.pop("status", None)
+                    row.pop("confirmed_by", None)
+            elif value is None:
+                rows = [r for r in rows if r["id"] != p["line"]]
+            else:
+                new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": p["row_evidence"]} if p.get("row_evidence") else {}))
+                rows = [new if r is row else r for r in rows] if row else rows + [new]
+            value = rows
+        box["answers"][p["q"]] = {"version": a["version"] + 1 if a else 1, "value": value, "status": "proposed",
+                                  "evidence": p["evidence"] or (a["evidence"] if a else []), "guess": p["guess"], "source": p["source"],
+                                  "date": p["when"], "given_by": {"role": p["role"], "name": p["by"]}, "confirmed_by": None}
+
+
+def place_of(p):
+    return p["audience"], p["q"], p["line"], p["field"]
+
+
+def content(q, value):
+    """A value without what is written about it."""
+    return [(r["id"], r["cells"]) for r in value] if q["type"] == "table" and isinstance(value, list) else value
+
+
+def named(track, data, audience, what, seen=None):
+    """The proposals a name stands for: one by its number (p3), a step's, a question's or a line's. With seen, only those
+    up to that number: what came later was not read."""
+    known, waiting = questions(track), waiting_for_owner(data, audience)
+    if re.fullmatch(r"p\d+", what):
+        items = [p for p in waiting if p["id"] == int(what[1:])]
+        if not items:
+            raise Refused("nothing waits as %s" % what)
+        return items
+    qid, _, line = what.partition("#")
+    if qid in known:
+        items = [p for p in waiting if p["q"] == qid and (not line or p["line"] == line)]
+    else:
+        step_of(track, what)
+        items = [p for p in waiting if known[p["q"]]["step"] == what]
+    return [p for p in items if seen is None or p["id"] <= seen]
+
+
+def decline(data, p, by, reason, today):
+    entry = {"audience": p["audience"], "q": p["q"], "line": p["line"], "field": p["field"], "value": p["value"], "from": p["by"],
+             "by": by, "reason": reason, "when": today.isoformat()}
+    data["declined"] = [d for d in data.get("declined", []) if place_of(d) != place_of(entry) or d["value"] != entry["value"]] + [entry]
+
+
+def do_reject(track, data, audience, what, name, today, reason=None, seen=None):
+    if name != data["owner"]:
+        raise Refused("only %s says no to a proposal" % data["owner"])
+    items = named(track, data, audience, what, seen)
+    if not items:
+        raise Refused("nothing waits for %s" % what)
+    for p in items:
+        decline(data, p, name, reason or "", today)
+    data["proposals"] = [p for p in data["proposals"] if not any(p is gone for gone in items)]
+
+
+def in_words(value):
+    """The whole of a value on one line: nobody confirms what is cut off."""
+    if value is None:
+        return "nothing"
+    if is_money(value):
+        return money_text(value)
+    if isinstance(value, dict):
+        return "; ".join(in_words(v) for v in value.values())
+    if isinstance(value, list):
+        return " | ".join(in_words(v["cells"] if isinstance(v, dict) and "cells" in v else v) for v in value) or "an empty list"
+    return " ".join(value.split()) if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def change_in_words(track, data, p):
+    """(what, old value, new value) of one proposal, against what is in force."""
+    q = questions(track)[p["q"]]
+    box = data if p["audience"] is None else data["audiences"][p["audience"]]
+    a = box["answers"].get(p["q"])
+    what, old, new = q["ask"].rstrip("?"), a["value"] if a else None, p["value"]
+    if p["line"] is not None:
+        row = next((r for r in old or [] if r["id"] == p["line"]), None)
+        cells = row["cells"] if row else (new or {}) if p["field"] is None else {}
+        what = "%s, %s" % (what, next((in_words(cells[c["id"]]) for c in q["columns"] if c["type"] == "text" and c["id"] in cells), "line " + p["line"]))
+        if p["field"] is None:
+            old = row["cells"] if row else None
+        else:
+            what += ", " + next(c["name"] for c in q["columns"] if c["id"] == p["field"]).lower()
+            old = row["cells"].get(p["field"]) if row else None
+    return what, in_words(old), "removed" if p["line"] is not None and p["field"] is None and new is None else in_words(new)
+
+
+def typed(data, audience, file, words):
+    """A command the owner can paste, with their name still to be written."""
+    import records
+    tail = "" if os.path.basename(str(file)) == "answers.json" else " --file " + shlex.quote(str(file))
+    if audience is not None and len(data["audiences"]) > 1:
+        tail += " --audience " + shlex.quote(audience)
+    return '%s %s --by "your name"%s' % (records.how(), words, tail)
+
+
+def waiting_lines(track, data, items, file):
+    """One line for each proposal, with its yes and its no, and one for each step to take all that is shown."""
+    out, steps = [], {}
+    for p in items:
+        what, old, new = change_in_words(track, data, p)
+        out.append("  p%d %s: %s -> %s (%s, %s). Yes: %s  No: %s" % (p["id"], what, old, new, p["by"], p["when"],
+                   typed(data, p["audience"], file, "confirm p%d" % p["id"]), typed(data, p["audience"], file, "reject p%d" % p["id"])))
+        key = questions(track)[p["q"]]["step"], p["audience"]
+        steps[key] = max(p["id"], steps.get(key, 0))
+    out += ["  All of %s as shown: %s" % (step, typed(data, audience, file, "confirm %s --seen %d" % (step, last))) for (step, audience), last in steps.items()]
+    return out
+
+
+def declined_lines(track, data, today, days=7):
+    """What the owner said no to lately, so that it is not proposed again."""
+    out = []
+    for d in data.get("declined", []):
+        if (today - as_date(d["when"], d["q"])).days <= days:
+            what, old, new = change_in_words(track, data, d)
+            if old != new:
+                out.append("  %s: %s (from %s; no by %s%s)" % (what, new, d["from"], d["by"], ": " + d["reason"] if d["reason"] else ""))
+    return ["Said no, do not propose again:"] + out if out else []
+
+
+def preview(data):
+    """A copy with every proposal taken: what the owner would confirm. Nothing counts, quotes, limits or is handed out from it."""
+    held = json.loads(json.dumps(data))
+    apply(held, held.get("proposals", []))
+    return held
+
+
+def view(data, audience, track=None, proposed=False):
+    """One audience's picture: the business's answers and the audience's own, as they are in force. The answers are the
+    same objects, not copies. With proposed, a copy that shows what waits for the owner as if taken."""
+    pending = sorted({p["q"] for p in waiting_for_owner(data, audience)})
+    if proposed and pending:
+        data = preview(data)
     own = data["audiences"][audience]
     merged = {k: dict(data.get(k, {}), **own.get(k, {})) for k in ("answers", "confirmations", "confirmed_once", "reopened", "waived")}
     merged["answers"]["@audience"] = {"value": audience}
     if track:
         merged["answers"]["@records"] = {"value": record_rows(track, own["records"]), "evidence": []}
         merged["answers"]["@business_records"] = {"value": record_rows(track, business_records(data)), "evidence": []}
-    return dict(merged, path=own["path"], owner=data["owner"], created=data["created"], audience=audience)
+    return dict(merged, pending=pending, path=own["path"], owner=data["owner"], created=data["created"], audience=audience)
+
+
+def standing(data, audience, track, step):
+    """What a step is judged on: what is in force once the owner has confirmed it, and before that what is proposed."""
+    seen = view(data, audience, track)
+    return seen if step in seen["confirmations"] else view(data, audience, track, proposed=True)
 
 
 def keeper(data, audience, business):
     return data if business else data["audiences"][audience]
+
+
+NOT_NAMED = "not named"
+
+
+def local_file():
+    """Who types on this computer. It is this computer's alone: no part of the business's records or the release."""
+    return Path(os.environ.get("TRACK_LOCAL") or Path.home() / ".config" / "business-os-track" / "typing.json")
+
+
+def typists():
+    try:
+        held = json.loads(local_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return held if isinstance(held, dict) else {}
+
+
+def at_terminal():
+    """A person is typing: what is read and what is written are both a real terminal. An agent's command has none."""
+    try:
+        return sys.stdin.isatty() and sys.stdout.isatty()
+    except (AttributeError, ValueError, OSError):
+        return False
+
+
+def typing(file):
+    """The name given once with  track.py me , for the folder of this answers file, when a person is typing:
+    (name, None), or (None, why a saved name was not taken), or (None, None) where no name is saved."""
+    saved = typists().get(os.path.realpath(Path(file).parent))
+    if not saved:
+        return None, None
+    marker = next((k for k in sorted(os.environ) if k == "CLAUDECODE" or k.startswith("CODEX_")), None)
+    if marker:
+        return None, "The saved name %s was not taken: %s is set, so an agent is at work here. Add --by with your own name." % (saved, marker)
+    if not at_terminal():
+        return None, "The saved name %s was not taken: nobody is typing at a terminal. Add --by with your own name." % saved
+    return saved, None
+
+
+def cmd_me(args):
+    name = args.name.strip()
+    if not name or name == NOT_NAMED:
+        raise Refused('say your name: python3 -I TRACK/track.py me "Name"')
+    held = typists()
+    held[os.path.realpath(Path(args.file).parent)] = name
+    local_file().parent.mkdir(parents=True, exist_ok=True)
+    local_file().write_text(json.dumps(held, indent=1) + "\n", encoding="utf-8")
+    return {"typing": name}, "%s types on this computer, for the business in this folder. An agent still gives its own name with --by." % name
 
 
 def check_answer(track, data, q, a):
@@ -278,8 +514,9 @@ def check_answer(track, data, q, a):
     if a["guess"]:
         as_date(a["guess"]["by"], qid)
     role, name = a["given_by"]["role"], a["given_by"]["name"]
-    # `who` says who is expected to propose it; the owner may give or change any answer
-    if role != "owner" and role not in q["who"]:
+    # `who` says who is expected to propose it; the owner may give or change any answer. Somebody not named may only
+    # propose: nothing of theirs stands until the owner confirms it
+    if role != "owner" and role not in q["who"] and not (role == "agent" and name == NOT_NAMED):
         raise Refused("%s: %s cannot answer this; it is for %s" % (qid, role, " or ".join(q["who"])))
     if role == "owner" and name != data["owner"]:
         raise Refused("%s: the owner is %s, not %s" % (qid, data["owner"], name))
@@ -306,6 +543,13 @@ def check_answers(track, data):
             if (known[qid]["scope"] == "business") != (audience is None):
                 raise Refused("%s belongs to the %s" % (qid, known[qid]["scope"]))
             check_answer(track, data, known[qid], a)
+    if data.get("proposals"):
+        for p in data["proposals"]:
+            if p["q"] not in known or p["audience"] is not None and p["audience"] not in data["audiences"]:
+                raise Refused("a proposal names an unknown question or audience")
+        for audience, box in containers(preview(data)):
+            for qid, a in box["answers"].items():
+                check_answer(track, data, known[qid], a)
 
 
 def zone_of(name):
@@ -331,22 +575,75 @@ def hashes(seen, ids):
 FINE = ("passed", "waived", "notice")
 
 
+def sort_out(track, seen, today):
+    """A fault holds only the thing it is in. The answers with every line at fault left out, and what was left out.
+    A rule or question says which it is with "fault": a "line" rule holds nothing but the lines it names, a "step"
+    rule holds its step. This is the one place where lines are left out."""
+    answers, aside = dict(seen["answers"]), []
+
+    def leave(q, bad, step, rule, say):
+        a = answers[q["id"]]
+        for row in a["value"]:
+            if row["id"] in bad:
+                named = next((str(row["cells"][c["id"]]) for c in q["columns"] if c["type"] in ("text", "choice") and row["cells"].get(c["id"])), row["id"])
+                aside.append({"step": step["id"], "rule": rule, "q": q["id"], "line": row["id"], "name": named, "say": say,
+                              "needs": [c["name"] for c in q["columns"] if c["id"] in bad[row["id"]]]})
+        answers[q["id"]] = dict(a, value=[row for row in a["value"] if row["id"] not in bad])
+
+    known = questions(track)
+    for step in track["steps"]:
+        marks = seen["confirmations"].get(step["id"], {}).get("stale", {})
+        for key, mark in sorted(marks.items()):
+            qid, _, line = key.partition("#")
+            row = next((r for r in answers.get(qid, {}).get("value", []) if r["id"] == line), None)
+            if row and sha(canonical(row["cells"])) == mark["was"]:
+                leave(known[qid], {line: []}, step, "stale:" + qid, mark["why"])
+        # somebody an agent added is contacted only inside the kinds of people the owner has confirmed
+        for q in step["questions"]:
+            column, a = q.get("approved_kind"), answers.get(q["id"])
+            if column and a:
+                bad = {r["id"]: [column] for r in a["value"] if r.get("status") != "confirmed" and r.get("added", {}).get("approved") is False}
+                if bad:
+                    leave(q, bad, step, "kind:" + q["id"], "Nobody of this kind has been approved yet: confirm %s to write to them." % step["id"])
+        for rule in step["rules"]:
+            if rule.get("fault") != "line" or rule["q"] not in answers or rule["q"] not in known or not applies(rule, seen["path"]):
+                continue
+            waiver = seen["waived"].get(rule["id"])
+            if waiver and waiver["covered"] == hashes(seen, waiver["covered"]):
+                continue
+            bad = faulty(rule, dict(answers, **{rule["to"]["q"]: seen["answers"][rule["to"]["q"]]}) if rule.get("reads") == "all" and rule["to"]["q"] in answers else answers)
+            if bad:
+                leave(known[rule["q"]], bad, step, rule["id"], rule["say"])
+    return answers, aside
+
+
 def notices(track, data, names, today):
-    """What a confirmed step no longer meets and does not stop for."""
+    """What is left out or short and holds nothing else up: each line by name, and each rule that names no line."""
     out = []
     for name in names:
-        seen = view(data, name, track)
         for step in track["steps"]:
+            seen = standing(data, name, track, step["id"])
+            aside = sort_out(track, seen, today)[1]
             told = {c["rule"] for c in check_step(track, seen, step["id"], today) if c["outcome"] == "notice"}
+            lines = [x for x in aside if x["step"] == step["id"]]
+            found = list(lines)
             for rule in step["rules"]:
-                if rule["id"] not in told:
+                held = seen["answers"].get(in_range(rule)["q"])
+                if rule["id"] not in told or not held or not held["value"] or any(x["rule"] == rule["id"] for x in lines):
                     continue
-                gap = short_by(rule, seen["answers"])
-                say = rule["notice"] + (" " + (money_text(gap) if isinstance(gap, dict) else str(gap)) if gap is not None else ": it cannot be added up")
-                item = {"step": step["id"], "rule": rule["id"], "say": say, "short_by": gap}
-                if item not in out:
-                    out.append(item)
+                item = {"step": step["id"], "rule": rule["id"], "say": rule["say"]}
+                if "notice" in rule:
+                    gap = short_by(rule, sort_out(track, seen, today)[0])
+                    item.update(short_by=gap, say=rule["notice"] + (" " + (money_text(gap) if isinstance(gap, dict) else str(gap)) if gap is not None else ": it cannot be added up"))
+                found.append(item)
+            out += [item for item in found if item not in out]
     return out
+
+
+def notice_text(item):
+    if "line" not in item:
+        return "  %s: %s" % (item["step"], item["say"].rstrip("."))
+    return "  %s: %s is left out. %s%s" % (item["step"], item["name"], item["say"], " (needs: %s)" % ", ".join(item["needs"]) if item["needs"] else "")
 
 
 def check_step(track, seen, name, today):
@@ -360,12 +657,22 @@ def check_step(track, seen, name, today):
         outcome, why = ("passed", "answered") if a else ("failed", "not answered: " + q["ask"])
         if a and q["evidence"] and not a["evidence"]:
             outcome, why = "failed", "needs evidence, a guess will not do: " + q["ask"]
+        if outcome == "failed" and q.get("fault") == "line":
+            outcome = "notice"
         checks.append({"rule": "answered:" + q["id"], "outcome": outcome, "why": why})
+    usable = sort_out(track, seen, today)[0]
     for rule in step["rules"]:
         if applies(rule, path):
-            outcome, reason = decide(rule, answers, today)
-            # once the owner has confirmed the step, a rule with a notice stops nothing: it is told instead
-            if outcome != "passed" and "notice" in rule and (name in seen["confirmations"] or name in seen["confirmed_once"]):
+            # a line that is left out counts for nothing and cannot be used; it can still forbid
+            read = answers
+            if rule["kind"] in ("at_least", "sum_min", "sum_max") and rule.get("reads") != "all":
+                read = usable
+            elif rule["kind"] == "refers" and rule.get("reads") != "all" and rule["to"]["q"] in usable:
+                read = dict(answers, **{rule["to"]["q"]: usable[rule["to"]["q"]]})
+            outcome, reason = decide(rule, read, today)
+            if outcome == "not_run" and rule.get("holds"):
+                outcome, reason = "passed", None
+            if outcome != "passed" and rule.get("fault") == "line":
                 outcome = "notice"
             checks.append({"rule": rule["id"], "outcome": outcome, "why": rule["say"] + (" (%s)" % reason if reason else "")})
     for check in checks:
@@ -377,14 +684,42 @@ def check_step(track, seen, name, today):
 
 
 def used_by(track, seen, step):
-    """The content a confirmation of this step stands on."""
+    """What a confirmation of this step stands on: what the owner decides on in each answer, and for a table in each
+    line that is not at fault, keyed question#line."""
     known, steps = questions(track), chain(track, step["id"])
-    return hashes(seen, sorted(q for q in seen["answers"]
-                               if q in known and known[q]["step"] in steps and (not of_business(step) or known[q]["scope"] == "business")))
+    usable, out = sort_out(track, seen, None)[0], {}
+    for q in sorted(usable):
+        if q in known and known[q]["step"] in steps and not known[q].get("progress") and (not of_business(step) or known[q]["scope"] == "business"):
+            out.update(decision_hashes(known[q], usable[q]["value"]))
+    return out
 
 
-def step_state(track, seen, step, today, done):
-    path, answers, name = seen["path"], seen["answers"], step["id"]
+def decision_hashes(q, value):
+    held = decided(q, value)
+    if q["type"] == "table" and isinstance(held, list):
+        return {"%s#%s" % (q["id"], row["id"]): sha(canonical(row["cells"])) for row in held}
+    return {q["id"]: value_hash({"value": held})}
+
+
+def moved(track, seen, step, record):
+    """The questions whose decisions are no longer what was confirmed. A line added to an earlier step changes nothing here:
+    the owner confirms it there."""
+    known, now, out = questions(track), used_by(track, seen, step), set()
+    for key, h in now.items():
+        q, line = key.partition("#")[0], "#" in key
+        if record.get(key) != h and not (line and key not in record and known[q]["step"] != step["id"]):
+            out.add(q)
+    out.update(key.partition("#")[0] for key in record if "#" in key and key not in now and key.partition("#")[0] in seen["answers"])
+    return sorted(out)
+
+
+def step_state(track, seen, step, today, done, draft=None):
+    name = step["id"]
+    record = seen["confirmations"].get(name)
+    # a step the owner has not confirmed yet is judged on what is proposed for it
+    if not record and draft:
+        seen = draft
+    path, answers = seen["path"], seen["answers"]
     mine = [q for q in step["questions"] if applies(q, path)]
     held = [answers[q["id"]] for q in mine if q["id"] in answers]
     checks = check_step(track, seen, name, today)
@@ -394,8 +729,8 @@ def step_state(track, seen, step, today, done):
     ready = [q for q in missing if all(n in answers or n not in [m["id"] for m in missing] for n in q["needs"])]
     question = (ready or missing or [None])[0]
     open_needs = [n for n in step["needs"] if n not in done]
-    record = seen["confirmations"].get(name)
-    changed = record and sorted(q for q, h in used_by(track, seen, step).items() if record["used"].get(q, "") != h)
+    changed = record and moved(track, seen, step, record["used"])
+    waits = [q["id"] for q in mine if q["id"] in seen["pending"]] if record else []
     if name in seen["reopened"]:
         state, why = "out_of_date", "reopened by " + ", ".join(sorted(seen["reopened"][name]))
     elif changed:
@@ -412,6 +747,8 @@ def step_state(track, seen, step, today, done):
         state, why = "in_work", wrong[0]["why"]
     else:
         state, why = "ready_for_owner", "every check passes; %s confirms" % seen["owner"]
+    if waits:
+        why += "; a change to %s waits for %s, and what was confirmed goes on" % (", ".join(waits), seen["owner"])
     if waived:
         why += "; waived by the owner: " + ", ".join(waived)
     if not question and wrong and state in ("out_of_date", "in_work"):
@@ -437,16 +774,16 @@ def step_state(track, seen, step, today, done):
     elif state in ("confirmed", "blocked"):
         since, waiting_for = None, None
     return {"step": name, "state": state, "why": why, "since": since, "waiting_for": waiting_for, "waived": waived, "next_question": ask,
-            "needs_open": open_needs}
+            "needs_open": open_needs, "waits_for_owner": waits}
 
 
-def walk(track, seen, today, stop=None, also=()):
+def walk(track, seen, today, stop=None, also=(), draft=None):
     done, out = [], []
     for step in track["steps"]:
         if step["id"] == stop:
             break
         # the business's own step opens once any one audience is far enough
-        row = step_state(track, seen, step, today, done + list(also) if of_business(step) else done)
+        row = step_state(track, seen, step, today, done + list(also) if of_business(step) else done, draft)
         if row["state"] == "confirmed":
             done.append(step["id"])
         out.append(row)
@@ -454,34 +791,43 @@ def walk(track, seen, today, stop=None, also=()):
 
 
 def status(track, data, audience, today):
+    def both(name):
+        seen = view(data, name, track)
+        return seen, view(data, name, track, proposed=True) if seen["pending"] else None
+
     also = []
     for step in track["steps"]:
         if of_business(step):
             for other in data["audiences"]:
                 if other != audience:
-                    also += [r["step"] for r in walk(track, view(data, other, track), today, step["id"]) if r["state"] == "confirmed"]
-    return walk(track, view(data, audience, track), today, also=also)
+                    seen, draft = both(other)
+                    also += [r["step"] for r in walk(track, seen, today, step["id"], draft=draft) if r["state"] == "confirmed"]
+    seen, draft = both(audience)
+    return walk(track, seen, today, also=also, draft=draft)
 
 
 # ---------------------------------------------------------------- what changes the answers
 
 def put(track, data, audience, qid, item, role, name, today):
-    """One answer in. Rows that did not change keep their confirmation; the step loses its own."""
+    """One answer in. The owner's goes straight into the answers. Anybody else's decision is a proposal that waits for the
+    owner; only what is progress goes straight in."""
     known = questions(track)
     if qid not in known:
         raise Refused("unknown question %s" % qid)
     q = known[qid]
-    box = keeper(data, audience, q["scope"] == "business")
+    business = q["scope"] == "business"
+    box, where = keeper(data, audience, business), None if business else audience
     old, value = box["answers"].get(qid), item["value"]
+    before = {r["id"]: r for r in old["value"]} if old and q["type"] == "table" else {}
+    kind = q.get("approved_kind")
     if q["type"] == "table" and isinstance(value, list):
-        before = {r["id"]: r for r in old["value"]} if old else {}
         rows = []
         for row in value:
             if not isinstance(row, dict) or not isinstance(row.get("id"), str):
                 raise Refused("%s: every row has an id and cells" % qid)
             kept = before.get(row["id"])
-            row = {k: v for k, v in row.items() if k in ("id", "cells", "evidence")} if set(row) <= {"id", "cells", "evidence", "status", "confirmed_by"} else row
-            if kept and kept.get("cells") == row.get("cells"):
+            row = {k: v for k, v in row.items() if k in ("id", "cells", "evidence")} if set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past"} else row
+            if kept and isinstance(row.get("cells"), dict) and approved_part(q, kept) == approved_part(q, row):
                 row.update({k: kept[k] for k in ("status", "confirmed_by") if k in kept})
             rows.append(row)
         value = rows
@@ -489,26 +835,371 @@ def put(track, data, audience, qid, item, role, name, today):
            "guess": item.get("guess"), "source": item.get("source") or "said by " + name, "date": today.isoformat(),
            "given_by": {"role": role, "name": name}, "confirmed_by": None}
     check_answer(track, data, q, new)
-    same = old and value_hash(old) == value_hash(new)
-    box["answers"][qid] = new
-    if not same:
-        keeper(data, audience, of_business(step_of(track, q["step"])))["confirmations"].pop(q["step"], None)
+    if kind:
+        added(new["value"], before, kind, role, name)
+        remember(q, new["value"], before, role, name, today)
+    waiting = data.setdefault("proposals", [])
+
+    def same_place(p):
+        return p["audience"] == where and p["q"] == qid
+
+    if role == "owner":
+        # the value in force, typed again while something else waits for it, is a no to what waits
+        again = old and content(q, old["value"]) == content(q, value)
+        keep(q, box, old, new, today)
+        if again:
+            for p in [p for p in waiting if same_place(p)]:
+                decline(data, p, name, "what is there was kept", today)
+                waiting.remove(p)
+            return
+        # what the owner changed, or what is now in force as proposed, waits no longer
+        now = {r["id"]: r["cells"] for r in value} if q["type"] == "table" else {}
+        was = {i: r["cells"] for i, r in before.items()}
+
+        def settled(p):
+            if p["line"] is None:
+                return not old or old["value"] != value or p["value"] == value
+            line, field = p["line"], p["field"]
+            if field is None:
+                return was.get(line) != now.get(line) or now.get(line) == p["value"]
+            return was.get(line, {}).get(field) != now.get(line, {}).get(field) or now.get(line, {}).get(field) == p["value"]
+
+        waiting[:] = [p for p in waiting if not (same_place(p) and settled(p))]
+        return
+    if q.get("progress") and not kind:
+        keep(q, box, old, new, today)
+        return
+
+    def propose(line, field, proposed, row=None):
+        # a newer hand-back replaces only what the same one proposed for the same place
+        mine = [p for p in waiting if place_of(p) == (where, qid, line, field) and p["by"] == name]
+        if mine and mine[0]["value"] == proposed:
+            return
+        for p in mine:
+            waiting.remove(p)
+        data["numbered"] = data.get("numbered", 0) + 1
+        entry = {"id": data["numbered"], "audience": where, "q": qid, "line": line, "field": field, "value": proposed, "by": name, "role": role,
+                 "when": today.isoformat(), "evidence": new["evidence"], "guess": new["guess"], "source": new["source"]}
+        if row and row.get("evidence"):
+            entry["row_evidence"] = row["evidence"]
+        waiting.append(entry)
+
+    # an empty list for a table nobody has filled is a decision too
+    if q["type"] != "table" or not old and not kind and value == []:
+        if not old or old["value"] != value:
+            propose(None, None, value)
+        return
+    moving = {c["id"] for c in q["columns"] if c.get("progress")}
+    decided_columns = {kind, "name"} if kind else {c["id"] for c in q["columns"]} - moving
+    direct = []
+    for row in value:
+        prior = before.get(row["id"])
+        if not prior:
+            # somebody added to a list of people is progress; a line added to a decision is not
+            if kind:
+                direct.append(row)
+            else:
+                propose(row["id"], None, row["cells"], row)
+            continue
+        cells = dict(prior["cells"])
+        for field in sorted(set(cells) | set(row["cells"])):
+            if prior["cells"].get(field) == row["cells"].get(field):
+                continue
+            if field in decided_columns:
+                propose(row["id"], field, row["cells"].get(field))
+            else:
+                cells.pop(field, None)
+                if field in row["cells"]:
+                    cells[field] = row["cells"][field]
+        direct.append(dict(prior, cells=cells, **({"past": row["past"]} if "past" in row else {})))
+    named = {r["id"] for r in value}
+    for line, prior in before.items():
+        if line not in named and (not kind or prior.get("status") == "confirmed"):
+            propose(line, None, None)
+            direct.append(prior)
+    if (old or kind) and (not old or direct != old["value"]):
+        keep(q, box, old, dict(new, value=direct), today)
+
+
+def remember(q, rows, before, role, name, today):
+    """What an amount or a choice on a line was before it was changed, by whom and when."""
+    watched = [c["id"] for c in q["columns"] if c["type"] in ("money", "choice") and c["id"] != q["approved_kind"]]
+    for row in rows:
+        prior = before.get(row["id"])
+        if not prior:
+            continue
+        past = prior.get("past", []) + [{"field": c, "from": prior["cells"].get(c), "to": row["cells"].get(c), "by": name, "role": role, "when": today.isoformat()}
+                                       for c in watched if prior["cells"].get(c) != row["cells"].get(c)]
+        if past:
+            row["past"] = past
+
+
+def added(rows, before, kind, role, name):
+    """Who put each line of a list of people there, and whether that kind of person was approved at that moment."""
+    # a kind is approved by confirming the list, never by adding one person of it
+    approved = {r["cells"].get(kind) for r in before.values() if r.get("status") == "confirmed"}
+    for row in rows:
+        prior = before.get(row["id"])
+        if role == "owner" and (not prior or prior["cells"] != row["cells"]):
+            row["added"] = {"by": name, "role": role, "approved": True}
+        elif prior:
+            if "added" in prior:
+                row["added"] = prior["added"]
+        else:
+            row["added"] = {"by": name, "role": role, "approved": not approved or row["cells"].get(kind) in approved}
+
+
+def keep(q, box, old, new, today):
+    """The answer written into what is in force. Where what was decided is unchanged, who gave and confirmed it stays."""
+    if "tell" in q and old:
+        before = {r["id"]: r["cells"] for r in old["value"]}
+        text = next(c["id"] for c in q["columns"] if c["type"] == "text")
+        new["moved"] = [str(r["cells"].get(text, r["id"])) for r in new["value"] if before.get(r["id"]) != r["cells"]]
+    if old and value_hash(old) == value_hash(new):
+        new.update(status=old["status"], confirmed_by=old["confirmed_by"], given_by=old["given_by"])
+        if "moved" in old:
+            new.update(moved=old["moved"], date=old["date"])
+    elif old and not q.get("progress") and decided(q, old["value"]) == decided(q, new["value"]):
+        new.update(status=old["status"], confirmed_by=old["confirmed_by"], given_by=old["given_by"])
+    box["answers"][q["id"]] = new
+
+
+def approved_part(q, row):
+    """What of a line the owner's confirmation stands on."""
+    if "approved_kind" in q:
+        return row["cells"].get(q["approved_kind"])
+    moving = {c["id"] for c in q["columns"] if c.get("progress")}
+    return {k: v for k, v in row["cells"].items() if k not in moving}
 
 
 def do_answer(track, data, audience, given, name, role, today):
-    """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish."""
+    """A person's own answers: the owner, or one of the audience in their own words. Agents answer through start and finish.
+    What the owner changes in their own name counts at once where the rules pass; returns what changed and what it affects."""
+    before = snapshot(data, audience)
     for qid, item in given.items():
         item = dict(item)
         item["evidence"] = item.get("evidence") or [{"kind": role + "_words", "source": item.get("source") or "said by " + name,
                                                      "date": today.isoformat(), "checked_by": None,
                                                      "quote": item["value"] if isinstance(item["value"], str) else ""}]
         put(track, data, audience, qid, item, role, name, today)
+    return ripple(track, data, audience, before, name, today) if role == "owner" else []
 
 
-def do_confirm(track, data, audience, what, name, today):
+def snapshot(data, audience):
+    """The answers in force, to compare with after a change."""
+    return json.loads(json.dumps(view(data, audience)["answers"]))
+
+
+def confirm_step(track, data, audience, what, name, today):
+    """The owner's confirmation of a step: every answer and line in it as it stands now."""
+    known, step = questions(track), step_of(track, what)
+    box = keeper(data, audience, of_business(step))
+    seen = view(data, audience, track)
+    seen["confirmations"].get(what, {}).pop("stale", None)
+    held = {"name": name, "date": today.isoformat()}
+    ids = [q["id"] for q in step["questions"] if q["id"] in seen["answers"] and applies(q, seen["path"])]
+    for qid in ids:
+        a = box_of(data, audience, known[qid])["answers"][qid]
+        a.update(status="confirmed", confirmed_by=dict(held))
+        for row in a["value"] if known[qid]["type"] == "table" else []:
+            row.update(status="confirmed", confirmed_by=dict(held))
+    box["reopened"].pop(what, None)
+    box["confirmations"][what] = {"by": name, "date": today.isoformat(), "used": used_by(track, view(data, audience, track), step)}
+    box.setdefault("confirmed_once", {}).setdefault(what, today.isoformat())
+    return ids
+
+
+def takes(track, data, audience, record, step, qids):
+    """The confirmation now stands on these answers as they are; everything else in it is as it was."""
+    for key in list(record["used"]):
+        if key.partition("#")[0] in qids:
+            del record["used"][key]
+    used = used_by(track, view(data, audience, track), step)
+    record["used"].update({key: h for key, h in used.items() if key.partition("#")[0] in qids})
+
+
+def box_of(data, audience, q):
+    return keeper(data, audience, q["scope"] == "business")
+
+
+def line_hash(seen, key):
+    qid, _, line = key.partition("#")
+    row = next((r for r in seen["answers"].get(qid, {}).get("value", []) if r["id"] == line), None)
+    return sha(canonical(row["cells"])) if row else None
+
+
+def figures(value):
+    """How a figure is written in text, or nothing where it cannot be told."""
+    if is_money(value):
+        places = {"JPY": 0, "KRW": 0, "BHD": 3, "KWD": 3}.get(value["currency"], 2)
+        amount = decimal.Decimal(value["amount"]).scaleb(-places)
+        whole = amount == amount.to_integral_value()
+        forms = ["{:.{}f}".format(amount, places), "{:,.{}f}".format(amount, places)]
+        return forms + ([str(int(amount)), "{:,}".format(int(amount))] if whole else [])
+    return [str(value)] if type(value) is int and value >= 10 else []
+
+
+def says(text, value):
+    """Whether a text carries this figure or these words."""
+    forms = figures(value)
+    if forms:
+        if text == value:
+            return True
+        if is_money(value) and not value["amount"]:
+            return False
+        return isinstance(text, str) and any(re.search(r"(?<![0-9.,])%s(?![0-9]|[.,][0-9])" % re.escape(form), text) for form in forms)
+    return isinstance(text, str) and isinstance(value, str) and len(value) >= 8 and value.casefold() in text.casefold()
+
+
+def shown(value):
+    if is_money(value):
+        return money_text(value)
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= 60 else text[:57] + "..."
+
+
+def changes(known, qid, old, new):
+    """What of a decision was replaced, as (line id or None, old cells, the old values replaced, words for the owner)."""
+    q = known[qid]
+    if q["type"] != "table":
+        return [(None, {}, [old], "%s: %s -> %s" % (q["ask"].rstrip("?"), shown(old), shown(new)))]
+    held, now = {r["id"]: r["cells"] for r in decided(q, old)}, {r["id"]: r["cells"] for r in decided(q, new)}
+    names = {c["id"]: c["name"] for c in q["columns"]}
+    choices = {c["id"] for c in q["columns"] if c["type"] == "choice"}
+    out = []
+    for line, cells_before in held.items():
+        after = now.get(line, {})
+        if cells_before != after:
+            said = ", ".join("%s %s -> %s" % (names[c], shown(v), shown(after.get(c, "removed"))) for c, v in cells_before.items() if after.get(c) != v)
+            values = [v for c, v in cells_before.items() if after.get(c) != v and c not in choices]
+            out.append((line, cells_before, values, said or "a line of %s changed" % qid))
+    return out
+
+
+def carriers(track, step, seen, qid, line, old, values):
+    """The lines and answers of a step that contain what was replaced, and whether that can be told at all."""
+    links = [r for r in step["rules"] if r["kind"] == "refers" and r["to"]["q"] == qid]
+    found, alone = [], []
+    for q in step["questions"]:
+        a = seen["answers"].get(q["id"])
+        if not a:
+            continue
+        if q["type"] != "table":
+            if any(says(a["value"], v) for v in values):
+                alone.append(q["id"])
+            continue
+        for row in a["value"]:
+            linked = line is not None and any(row["cells"].get(r["column"]) == (line if r["to"].get("column") == "id" else old.get(r["to"].get("column"))) for r in links if r["q"] == q["id"])
+            if linked or any(says(cell, v) for cell in row["cells"].values() for v in values):
+                found.append((q, row))
+    can_tell = bool(found) or bool(links and line is not None) or any(figures(v) for v in values)
+    return found, can_tell and not alone
+
+
+def narrow(track, data, audience, step, record, moved_to, before, today):
+    """A later step after an earlier decision was replaced: only what contains the old value waits. Where that cannot be
+    told the step asks again. Returns words for the owner."""
     known, seen = questions(track), view(data, audience, track)
+    own = [q for q in step["questions"] if q["id"] in seen["answers"] and not q.get("progress")]
+    marks, carried, asks = {}, [], False
+    for qid in moved_to:
+        for line, old, values, _ in changes(known, qid, before[qid]["value"], seen["answers"][qid]["value"]):
+            found, can_tell = carriers(track, step, seen, qid, line, old, values)
+            was = ", ".join(shown(v) for v in values) or "a line"
+            for q, row in found:
+                name = next((str(row["cells"][c["id"]]) for c in q["columns"] if c["type"] in ("text", "choice") and row["cells"].get(c["id"])), row["id"])
+                carried.append((name, bool(q.get("progress"))))
+                if not q.get("progress"):
+                    marks["%s#%s" % (q["id"], row["id"])] = {"was": sha(canonical(row["cells"])),
+                                                             "why": "It still carries what was replaced (%s)." % was}
+            asks = asks or bool(own) and not can_tell
+    if not asks:
+        takes(track, data, audience, record, step, moved_to)
+        for key in marks:
+            record["used"].pop(key, None)
+        if marks:
+            record.setdefault("stale", {}).update(marks)
+    waiting = ["%s waits for new words" % name for name, sent in carried if not sent]
+    sent = [name for name, was_sent in carried if was_sent]
+    return (([] if not waiting or asks else waiting) + (["%s asks to be confirmed again" % step["id"]] if asks else [])
+            + (["already sent with the old value: %s" % ", ".join(sent)] if sent else []))
+
+
+def ripple(track, data, audience, before, name, today):
+    """After the owner's own decision: confirm the step it is in, where its rules pass, and go through the steps after it.
+    Returns two lines, what changed and what it affects, or a line for what is still missing."""
+    known, seen = questions(track), view(data, audience, track)
+    replaced = [q for q in before if q in known and q in seen["answers"] and not known[q].get("progress")
+                and decided(known[q], before[q]["value"]) != decided(known[q], seen["answers"][q]["value"])]
+    added = [q for q in seen["answers"] if q in known and q not in before]
+    changed, affected, missing = [], [], []
+    for step in track["steps"]:
+        box = keeper(data, audience, of_business(step))
+        record = box["confirmations"].get(step["id"])
+        if not record:
+            continue
+        seen = view(data, audience, track)
+        own = [q for q in replaced + added if known[q]["step"] == step["id"]]
+        if own:
+            failed = [c for c in check_step(track, seen, step["id"], today) if c["outcome"] not in FINE]
+            if failed:
+                missing.append("%s waits: %s" % (step["id"], failed[0]["why"]))
+            else:
+                takes(track, data, audience, record, step, own)
+                for qid in own:
+                    a = box_of(data, audience, known[qid])["answers"][qid]
+                    held = {r["id"]: r.get("cells") for r in before[qid]["value"]} if qid in before and known[qid]["type"] == "table" else {}
+                    a.update(status="confirmed", confirmed_by={"name": name, "date": today.isoformat()})
+                    for row in a["value"] if known[qid]["type"] == "table" else []:
+                        if held.get(row["id"]) != row["cells"]:
+                            row.update(status="confirmed", confirmed_by={"name": name, "date": today.isoformat()})
+            changed += [words for q in own if q in replaced for _, _, _, words in changes(known, q, before[q]["value"], seen["answers"][q]["value"])]
+            continue
+        # a step for the whole business stands on the business's answers only
+        earlier = [q for q in replaced if known[q]["step"] in chain(track, step["id"]) and (not of_business(step) or known[q]["scope"] == "business")]
+        if earlier:
+            affected += narrow(track, data, audience, step, record, earlier, before, today)
+    if not changed and not missing:
+        return []
+    said = (["Changed, and it counts from now: %s." % "; ".join(dict.fromkeys(changed))] if changed and not missing else
+            ["Changed: %s." % "; ".join(dict.fromkeys(changed))] if changed else []) + missing + ["Affects: %s." % ("; ".join(dict.fromkeys(affected)) or "nothing else")]
+    if affected or replaced:
+        # what is affected was found by the old value as written
+        said.append("Other wordings of %s aren't found." % ("the price" if "price.amount" in replaced else "the old value"))
+    return said
+
+
+def do_confirm(track, data, audience, what, name, today, seen=None):
+    """A confirmation takes exactly the proposals it names: a step's, a question's or one line's."""
+    known = questions(track)
     stamp = {"name": name, "date": today.isoformat()}
-    qid, _, row_id = what.partition("#")
+    one = bool(re.fullmatch(r"p\d+", what))
+    if not one and what.partition("#")[0] not in known:
+        step_of(track, what)
+        if name != data["owner"]:
+            raise Refused("only %s confirms a step" % data["owner"])
+    items = named(track, data, audience, what, seen)
+    if one:
+        qid, row_id = items[0]["q"], items[0]["line"] or ""
+    else:
+        qid, _, row_id = what.partition("#")
+        places = {}
+        for p in items:
+            places.setdefault(place_of(p), []).append("p%d" % p["id"])
+        twice = next((held for held in places.values() if len(held) > 1), None)
+        if twice:
+            raise Refused("two things are proposed for one place: confirm the one you mean, %s" % " or ".join(twice))
+    for p in items:
+        if name != data["owner"] and ("agent" not in known[p["q"]]["confirm"] or name == p["by"]):
+            raise Refused("%s: only %s confirms this" % (p["q"], data["owner"]))
+    before = snapshot(data, audience)
+    apply(data, items)
+    data["proposals"] = [p for p in data.get("proposals", []) if not any(p is taken for taken in items)]
+    if one:
+        for p in [p for p in data["proposals"] if place_of(p) == place_of(items[0])]:
+            decline(data, p, name, "the other one was taken", today)
+            data["proposals"].remove(p)
+    seen = view(data, audience, track)
     if qid in known:
         if qid not in seen["answers"]:
             raise Refused("%s has no answer to confirm" % qid)
@@ -516,10 +1207,12 @@ def do_confirm(track, data, audience, what, name, today):
         if name != data["owner"] and ("agent" not in known[qid]["confirm"] or name == a["given_by"]["name"]):
             raise Refused("%s: only %s confirms this" % (qid, data["owner"]))
         targets = [r for r in a["value"] if isinstance(r, dict) and r["id"] == row_id] if row_id else [a]
-        if not targets:
+        if not targets and not items:
             raise Refused("%s has no row %s" % (qid, row_id))
         for target in targets:
             target.update(status="confirmed", confirmed_by=stamp)
+        if name == data["owner"]:
+            ripple(track, data, audience, before, name, today)
         return [what]
     step = step_of(track, what)
     if name != data["owner"]:
@@ -530,16 +1223,9 @@ def do_confirm(track, data, audience, what, name, today):
     open_needs = next(r["needs_open"] for r in status(track, data, audience, today) if r["step"] == what)
     if open_needs:
         raise Refused("confirm %s first" % open_needs[0])
-    ids = [q["id"] for q in step["questions"] if q["id"] in seen["answers"] and applies(q, seen["path"])]
-    for qid in ids:
-        a = seen["answers"][qid]
-        a.update(status="confirmed", confirmed_by=stamp)
-        for row in a["value"] if known[qid]["type"] == "table" else []:
-            row.update(status="confirmed", confirmed_by=stamp)
-    box = keeper(data, audience, of_business(step))
-    box["reopened"].pop(what, None)
-    box["confirmations"][what] = {"by": name, "date": today.isoformat(), "used": used_by(track, seen, step)}
-    box.setdefault("confirmed_once", {}).setdefault(what, today.isoformat())
+    ids = confirm_step(track, data, audience, what, name, today)
+    # a change somebody proposed and the owner has now taken replaces what later steps were built on
+    ripple(track, data, audience, before, name, today)
     return ids
 
 
@@ -559,7 +1245,7 @@ def do_waive(track, data, audience, rule, name, reason, today):
         raise Refused("%s holds a limit you set: change it on the start sheet or in the answer" % rule)
     ids = [found[0]["id"]] if rule.startswith("answered:") else covered(found[0])
     keeper(data, audience, of_business(step))["waived"][rule] = {"by": name, "date": today.isoformat(), "reason": reason,
-                                                              "covered": hashes(view(data, audience, track), ids)}
+                                                              "covered": hashes(standing(data, audience, track, step["id"]), ids)}
 
 
 def do_event(track, data, audiences, event, today):
@@ -610,8 +1296,8 @@ def load(file):
     if not real.is_file():
         raise Refused("%s does not exist; run init first" % file)
     data = read_json(real, load_track()["limits"]["file"] + 1, "the answers file")
-    if data.get("format") == 3 and data.get("track", {}).get("id") == "gtm-growth":
-        raise Refused("%s was made by the 6.0.0 growth track: run  python3 -I track.py upgrade %s NEW-FILE" % (file.name, file.name))
+    if (data.get("format"), data.get("track")) in OLD_TRACKS:
+        raise Refused("%s was made by an earlier growth track: run  python3 -I track.py upgrade %s NEW-FILE" % (file.name, file.name))
     track = load_track(data.get("track", {}).get("id"))
     check_answers(track, data)
     return track, data
@@ -691,14 +1377,14 @@ def cmd_audience(args):
 def open_records(track, data, names):
     """Records still open, the longest waiting first."""
     still = {s["id"] for s in track["stages"] if s["open"]}
-    rows = [dict(r, audience=name) for name in names for r in data["audiences"][name]["records"] if r["stage"] in still]
+    rows = [dict(r, audience=name) for name in names for r in in_force(data["audiences"][name]["records"]) if r["stage"] in still]
     return sorted(rows, key=lambda r: r["since"])
 
 
 def longest_wait(still, today):
     """The open record that has waited longest for us, or None: then nobody is waiting."""
     for r in still:
-        if r["next_move"] == "us":
+        if r["next_move"] == "us" and "erased" not in r:
             return dict({k: r[k] for k in ("audience", "id", "who", "since", "next_step", "next_step_by")}, days=(today - as_date(r["since"])).days)
 
 
@@ -713,9 +1399,53 @@ def questions_to_us(track, data):
                     "holds": bool(matching([r], {"where": block["holds"]}))} for r in found), key=lambda a: a["since"] or "")
 
 
+def changed_by_agents(track, data, names, today, days=7):
+    """An amount on a list of people that somebody other than the owner moved by more than a tenth in the last days,
+    measured from what it was before they began."""
+    out = []
+    for name in names:
+        for qid, q in questions(track).items():
+            a = (data if q["scope"] == "business" else data["audiences"][name])["answers"].get(qid)
+            if not q.get("approved_kind") or not a:
+                continue
+            money = [c["id"] for c in q["columns"] if c["type"] == "money"]
+            for row in a["value"]:
+                for column in money:
+                    moves = []
+                    for change in row.get("past", []):
+                        if change["field"] == column:
+                            moves = [] if change["role"] == "owner" else moves + [change]
+                    moves = [m for m in moves if (today - as_date(m["when"], qid)).days <= days]
+                    if not moves:
+                        continue
+                    was, now = moves[0]["from"], row["cells"].get(column)
+                    if was and now and abs(now["amount"] - was["amount"]) * 10 > was["amount"]:
+                        line = "%s: expected amount %s -> %s, changed by %s." % (row["cells"].get("name", row["id"]), money_text(was), money_text(now), moves[-1]["by"])
+                        if line not in out:
+                            out.append(line)
+    return out
+
+
+def since_last(track, data, names, today, days=7):
+    """What happened that holds nothing and the owner should know, one line each."""
+    lately = lambda day_: 0 <= (today - as_date(day_)).days <= days
+    out = []
+    gone = {s["id"] for s in track["stages"] if s.get("event") == "investor_out"}
+    for name in names:
+        out += ["%s said no on %s." % (r["who"], r["since"]) for r in in_force(data["audiences"][name]["records"]) if r["stage"] in gone and lately(r["since"])]
+    for qid, q in questions(track).items():
+        answer = data["answers"].get(qid)
+        if "tell" in q and answer and answer.get("moved") and lately(answer["date"]):
+            out.append("%s on %s: %s." % (q["tell"], answer["date"], ", ".join(answer["moved"])))
+    sheet = data["sheet"]
+    if sheet and 0 <= (as_date(sheet["expires"]) - today).days <= days:
+        out.append("The start sheet runs out on %s: approve a new one with  track.py sheet" % sheet["expires"])
+    return out
+
+
 def counted_lately(track, records, today, days=7):
     """Money that counts and reached its stage in the last days, today included, by currency."""
-    return counted(track, [r for r in records if 0 <= (today - as_date(r["since"])).days < days])
+    return counted(track, [r for r in records if 0 <= (today - as_date(r["since"])).days < days])  # counted reads what is in force
 
 
 def money_text(value):
@@ -734,7 +1464,7 @@ def round_text(line):
 def by_stage(track, records):
     """Money at each stage, by currency."""
     total = {s["id"]: {} for s in track["stages"]}
-    for r in records:
+    for r in in_force(records):
         if r["amount"] is not None:
             total[r["stage"]][r["currency"]] = total[r["stage"]].get(r["currency"], 0) + r["amount"]
     return total
@@ -760,7 +1490,7 @@ def cmd_status(args):
     today = day(args, data)
     # a round is the business's: whom to contact is not a matter of which audience was picked
     still = open_records(track, data, sorted(data["audiences"]) if "round" in track else names)
-    contact = [r for r in still if r["next_move"] == "us"]
+    contact = [r for r in still if r["next_move"] == "us" and "erased" not in r]
     line = None
     if "round" in track:
         # the target is the business's, so every audience's records count towards it
@@ -768,21 +1498,33 @@ def cmd_status(args):
         if line:
             lines.append(round_text(line))
     told = notices(track, data, names, today)
-    lines += ["Notice: %s." % n["say"] for n in told]
+    top = since_last(track, data, names, today)
+    import records
+    top += [records.claimed(track, r["who"], r["says"]) + "." for name in names for r in in_force(data["audiences"][name]["records"]) if "says" in r and "erased" not in r]
+    top += changed_by_agents(track, data, names, today)
+    if told:
+        top += ["Left out or short until fixed (everything else goes on):"] + [notice_text(n) for n in told]
+    pending = [p for p in data.get("proposals", []) if p["audience"] is None or p["audience"] in names]
+    if pending:
+        top += ["Waits for your yes or no (nothing here counts until then):"] + waiting_lines(track, data, pending, args.file)
+    top += declined_lines(track, data, today)
+    lines[:0] = top
     if line and line["not_on_the_list"]:
         lines.append("Not on the list: %s." % ", ".join(r["who"] for r in line["not_on_the_list"]))
     wait = longest_wait(still, today)
-    if not wait and any(own["records"] for own in data["audiences"].values()):
+    if not wait and any(in_force(own["records"]) for own in data["audiences"].values()):
         lines.append("Nobody is waiting for us.")
     asked = questions_to_us(track, data)
     if asked:
         lines.append("Questions waiting for our answer, oldest first:")
         lines += ["  since %s  %s: %s (%s)" % (a["since"] or "no day written", a["who"], a["question"],
                                               "new approaches wait for this answer" if a["holds"] else "new approaches go on") for a in asked]
+    paste = records.next_line(track, data, args.file)
     if contact:
         lines.append("To contact next, waiting longest first:")
         lines += ["  since %s  %s: %s%s" % (r["since"], r["who"], r["next_step"] or "no next step written",
                                            ", by " + r["next_step_by"] if r["next_step_by"] else "") for r in contact]
+    lines.append("Next line to paste: " + paste)
     waits, today = [], day(args, data)
     for name, r in runs.receipts(args.file, track["limits"]["file"]):
         if runs.unsettled(r, today):
@@ -792,6 +1534,7 @@ def cmd_status(args):
         elif r["verdict"] == "open" and runs.may_act(r):
             lines.append("Run %s (%s) is in progress." % (name, r["step"]["id"]))
     return {"unsettled": waits, "motto": track["motto"], "open_records": still, "longest_wait": wait, "round": line, "notices": told,
+            "proposals": [dict(zip(("what", "old", "new"), change_in_words(track, data, p)), id=p["id"], audience=p["audience"], by=p["by"], when=p["when"]) for p in pending],
             "counted_7_days": {n: counted_lately(track, data["audiences"][n]["records"], today) for n in names}, "by_stage": {n: by_stage(track, data["audiences"][n]["records"]) for n in names}, "counted": {n: counted(track, data["audiences"][n]["records"]) for n in names}, "audiences": out, "waiting": [{k: r[k] for k in ("audience", "step", "since", "waiting_for")} for r in waiting]}, "\n".join([track["motto"]] + lines)
 
 
@@ -801,7 +1544,7 @@ def table(checks):
 
 def cmd_check(args):
     track, data = load(args.file)
-    seen = view(data, pick(data, args.audience), track)
+    seen = standing(data, pick(data, args.audience), track, args.step)
     checks = check_step(track, seen, args.step, day(args, data))
     ok = all(c["outcome"] in FINE for c in checks)
     extra = {}
@@ -815,14 +1558,49 @@ def cmd_answer(args):
         given = read_json(args.input, track["limits"]["file"], "the input")
         portable(given, "input")
         shape(given, part("given"), "input")
-        do_answer(track, data, pick(data, args.audience), given, args.by, args.role, day(args, data))
-    return {"answered": sorted(given)}, "Recorded %d answer(s) from %s." % (len(given), args.by)
+        name, why = (args.by, None) if args.by else typing(args.file)
+        by, role, today = name, args.role, day(args, data)
+        if not by:
+            # nobody is named: what would change a decision is a proposal, and the owner takes it or not
+            by, role = NOT_NAMED, "agent"
+            for item in given.values():
+                item["evidence"] = item.get("evidence") or [{"kind": "record", "source": "typed by somebody not named", "date": today.isoformat(), "quote": "", "checked_by": None}]
+        said = do_answer(track, data, pick(data, args.audience), given, by, role, today)
+        if by == NOT_NAMED:
+            said = [why] if why else ['Say who you are once: python3 -I TRACK/track.py me "Name"']
+            said.append("Nobody is named, so a change to a decision waits for the owner.")
+    return {"answered": sorted(given), "affects": said}, "\n".join(["Recorded %d answer(s) from %s." % (len(given), by)] + said)
+
+
+def read_first(track, data, audience, args, verb):
+    """A step, question or line is taken or turned down only as far as it was shown: --seen is the last number read."""
+    items = named(track, data, audience, args.what)
+    if items and args.by == data["owner"] and not re.fullmatch(r"p\d+", args.what) and args.seen is None:
+        raise Refused("this waits; read it first:\n%s\nThen: %s" % ("\n".join(waiting_lines(track, data, items, args.file)),
+                      typed(data, None, args.file, "%s %s --seen %d" % (verb, args.what, max(p["id"] for p in items)))))
+    return named(track, data, audience, args.what, args.seen)
 
 
 def cmd_confirm(args):
     with changing(args.file) as (track, data):
-        ids = do_confirm(track, data, pick(data, args.audience), args.what, args.by, day(args, data))
-    return {"confirmed": ids, "by": args.by}, "%s confirmed %s." % (args.by, args.what)
+        audience = pick(data, args.audience)
+        items = read_first(track, data, audience, args, "confirm")
+        taken = ["  %s: %s -> %s (%s)" % (change_in_words(track, data, p) + (p["by"],)) for p in items]
+        do_confirm(track, data, audience, args.what, args.by, day(args, data), args.seen)
+        later = named(track, data, audience, args.what) if not re.fullmatch(r"p\d+", args.what) else []
+        lines = ["%s confirmed %s." % (args.by, args.what)] + taken
+        if later:
+            lines += ["Still waiting, added since you looked:"] + waiting_lines(track, data, later, args.file)
+    return {"confirmed": [args.what], "by": args.by}, "\n".join(lines)
+
+
+def cmd_reject(args):
+    with changing(args.file) as (track, data):
+        audience = pick(data, args.audience)
+        items = read_first(track, data, audience, args, "reject")
+        gone = ["  %s: %s -> %s (%s)" % (change_in_words(track, data, p) + (p["by"],)) for p in items]
+        do_reject(track, data, audience, args.what, args.by, day(args, data), args.reason, args.seen)
+    return {"rejected": [args.what], "by": args.by}, "\n".join(["%s said no to %s." % (args.by, args.what)] + gone)
 
 
 def cmd_waive(args):
@@ -854,23 +1632,61 @@ def cmd_sheet(args):
     return data["sheet"], "%s approved the start sheet until %s." % (args.by, args.expires)
 
 
-OLD_TRACK = {"id": "gtm-growth", "version": "3.0.0"}  # the growth track of GTM 6.0.0
-DROPPED = ("scoreboard.longest_wait", "scoreboard.money_received")  # status works both out from the records
+# the answers files taken over: format 3 is GTM 6.0.0, format 4 is GTM 6.1.0
+OLD_TRACKS = ((3, {"id": "gtm-growth", "version": "3.0.0"}), (4, {"id": "gtm-growth", "version": "4.0.0"}), (4, {"id": "raise", "version": "2.0.0"}),
+              (4, {"id": "gtm-growth", "version": "4.1.0"}), (4, {"id": "raise", "version": "2.1.0"}))
+DROPPED = ("scoreboard.longest_wait", "scoreboard.money_received")  # gone since 6.0.0: status works both out
 
 
 def take_over(track, data):
-    """A 6.0.0 answers file made into today's, in place. Returns what had to go."""
-    current = {r["id"] for s in track["steps"] for r in s["rules"]} | {"answered:" + q for q in questions(track)}
-    data.update(format=4, track={"id": track["id"], "version": track["track_version"]})
+    """An earlier answers file made into today's, in place. Each record starts with one version. Returns what had to go."""
     gone = set()
-    for box in [data] + list(data["audiences"].values()):
-        gone |= {q for q in DROPPED if box["answers"].pop(q, None) is not None}
-        for held in box["confirmations"].values():
-            for q in DROPPED:
-                held["used"].pop(q, None)
-        box["waived"] = {rule: w for rule, w in box["waived"].items() if rule in current}
-        box["confirmed_once"] = {step: held["date"] for step, held in box["confirmations"].items()}
+    if data["format"] == 3:
+        current = {r["id"] for s in track["steps"] for r in s["rules"]} | {"answered:" + q for q in questions(track)}
+        for box in [data] + list(data["audiences"].values()):
+            gone |= {q for q in DROPPED if box["answers"].pop(q, None) is not None}
+            for held in box["confirmations"].values():
+                for q in DROPPED:
+                    held["used"].pop(q, None)
+            box["waived"] = {rule: w for rule, w in box["waived"].items() if rule in current}
+            box["confirmed_once"] = {step: held["date"] for step, held in box["confirmations"].items()}
+    for audience in data["audiences"]:
+        for box in (data, data["audiences"][audience]):
+            for held in box["confirmations"].values():
+                held["used"] = compared_today(track, view(data, audience), held["used"])
+    data.setdefault("proposals", [])
+    for qid, q in questions(track).items():
+        kind = q.get("approved_kind")
+        for box in [data] + list(data["audiences"].values()):
+            a = box["answers"].get(qid)
+            if kind and a and a["given_by"]["role"] == "agent":
+                approved = {r["cells"].get(kind) for r in a["value"] if r.get("status") == "confirmed"}
+                for row in a["value"]:
+                    if approved and row.get("status") != "confirmed" and row["cells"].get(kind) not in approved:
+                        row["added"] = {"by": a["given_by"]["name"], "role": "agent", "approved": False}
+    for own in data["audiences"].values():
+        for r in own["records"]:
+            r["versions"] = [{"by": data["owner"], "at": moment(), "why": "taken over from an earlier track", "value": value_of(r)}]
+    data.update(format=5, track={"id": track["id"], "version": track["track_version"]})
     return sorted(gone)
+
+
+def compared_today(track, seen, used):
+    """A confirmation of an earlier track, held by whole answers, said the way decisions are compared now. What had
+    already changed stays changed."""
+    known, out = questions(track), {}
+    usable = sort_out(track, seen, None)[0]
+    for q, h in used.items():
+        answer = seen["answers"].get(q)
+        if q not in known or not answer or value_hash(answer) != h:
+            out[q] = h
+        elif not known[q].get("progress"):
+            out.update(decision_hashes(known[q], usable[q]["value"]))
+    return out
+
+
+def moment():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def cmd_upgrade(args):
@@ -882,9 +1698,10 @@ def cmd_upgrade(args):
     if os.path.realpath(new.parent) != os.path.realpath(old.parent):
         raise Refused("write the new file in the same folder as the old one: the receipts stay there")
     data = read_json(old, track["limits"]["file"] + 1, "the answers file")
-    if not isinstance(data, dict) or data.get("format") != 3 or data.get("track") != OLD_TRACK:
-        raise Refused("%s is not an answers file of the 6.0.0 growth track" % old)
+    if not isinstance(data, dict) or (data.get("format"), data.get("track")) not in OLD_TRACKS:
+        raise Refused("%s is not an answers file of the 6.0.0 or 6.1.0 growth track" % old)
     try:
+        track = load_track(data["track"]["id"])
         gone = take_over(track, data)
         check_answers(track, data)
     except (Refused, ValueError, KeyError, TypeError, AttributeError) as error:
@@ -895,12 +1712,13 @@ def cmd_upgrade(args):
     left, unproven = [], []
     for name in sorted(data["audiences"]):
         left += [dict(row, audience=name) for row in status(track, data, name, day(args, data)) if row["state"] != "confirmed"]
-        unproven += [r["id"] for r in data["audiences"][name]["records"] if r["stage"] == "paid" and "proof" not in r]
+        proved = {s["id"] for s in track["stages"] if s.get("needs_proof")}
+        unproven += [r["id"] for r in in_force(data["audiences"][name]["records"]) if r["stage"] in proved and "proof" not in r]
     lines = ["Written %s. %s is unchanged." % (new.name, old.name)]
     if gone:
         lines.append("Not carried over, status works them out from the records: %s." % ", ".join(gone))
     if unproven:
-        lines.append("Money received with no proof yet: %s. Add proof to each record: seen_in, reference and day." % ", ".join(unproven))
+        lines.append("Money received with no proof yet: %s. Add it with  track.py record change %s %s --proof bank \"statement line\" YYYY-MM-DD --why \"proof\"" % (", ".join(unproven), unproven[0], new.name))
     for row in left:
         lines.append("%-11s %-16s %s" % (row["step"], row["state"].replace("_", " "), row["why"]))
         if row["next_question"]:
@@ -942,13 +1760,20 @@ def parser():
     p.add_argument("--track", help="the id of the track; default: the sales track")
     command("audience", cmd_audience, "add another kind of audience", "id", audience=False).add_argument("--path", help="a path of the track, where it has more than one")
     command("skill-files", runs.cmd_skill_files, "write skills/*.json from the recipes", file=False, audience=False).add_argument("--check", action="store_true", help="only say whether they are up to date")
-    command("upgrade", cmd_upgrade, "a new answers file from one made by the 6.0.0 track; the old one is not changed", "old", "new", file=False, audience=False)
+    command("upgrade", cmd_upgrade, "a new answers file from one made by an earlier track; the old one is not changed", "old", "new", file=False, audience=False)
+    command("me", cmd_me, "say once who types on this computer", "name", audience=False)
     command("status", cmd_status, "where each step stands and the next question")
     command("check", cmd_check, "the rules of one step", "step")
     p = command("answer", cmd_answer, 'record a person\'s own answers, as {"question id": {"value": ...}}', "input")
-    p.add_argument("--by", required=True)
+    p.add_argument("--by", help="who is answering; default: whoever  track.py me  named")
     p.add_argument("--role", default="owner", choices=["owner", "audience"])
-    command("confirm", cmd_confirm, "a person's confirmation of a step, a question or question#row", "what").add_argument("--by", required=True)
+    for name, run, help_text in (("confirm", cmd_confirm, "a person's yes to a step, a question, question#row or one proposal (p3)"),
+                                 ("reject", cmd_reject, "the owner's no to what waits")):
+        p = command(name, run, help_text, "what")
+        p.add_argument("--by", required=True)
+        p.add_argument("--seen", type=int, help="the last proposal number you read")
+        if name == "reject":
+            p.add_argument("--reason")
     p = command("waive", cmd_waive, "the owner lets a rule go", "rule")
     p.add_argument("--by", required=True)
     p.add_argument("--reason", required=True)
@@ -972,7 +1797,49 @@ def parser():
     command("settle", runs.cmd_settle, "the owner says what an unsettled run really did", "run_id", "effects").add_argument("--by", required=True)
     command("verify", runs.cmd_verify, "what changed since a run", "run_id")
     command("version", cmd_version, "the track's version and hash", file=False)
+    import records
+    records.add_commands(sub)
     return top
+
+
+# after these, the last line names who to contact next
+THEN_CONTACT = ("init", "audience", "upgrade", "status", "check", "answer", "confirm", "reject", "waive", "event", "sheet")
+
+
+def short(argv, folder=Path(".")):
+    """The short command: `track talking "Name"` and the like, turned into the long one. Anything else passes through."""
+    argv = list(argv) or ["status"]
+    file = next((argv[n + 1] for n, a in enumerate(argv[:-1]) if a == "--file"), None) or next((a for a in argv if a.endswith(".json")), None)
+    if not file:
+        file = "answers.json"
+        if not (folder / file).is_file():
+            held = []
+            for p in sorted(folder.glob("*.json")):
+                try:
+                    if "audiences" in json.loads(p.read_text(encoding="utf-8")):
+                        held.append(p.name)
+                except (OSError, ValueError, TypeError):
+                    pass
+            if len(held) == 1:
+                file = held[0]
+                argv += ["--file", file]
+    verb, rest = argv[0], argv[1:]
+    try:
+        made = load_track(json.loads((folder / file).read_text(encoding="utf-8"))["track"]["id"])
+        stages = {s["id"] for s in made.get("stages", [])}
+    except (Refused, OSError, ValueError, KeyError, TypeError):
+        stages = set()
+    if verb == "new" and rest:
+        return ["record", "add", "--who", rest[0]] + rest[1:]
+    if verb == "fix" and rest:
+        return ["record", "change"] + rest
+    if verb in stages and rest:
+        return ["record", "change", rest[0], "--stage", verb] + rest[1:]
+    if verb == "question" and len(rest) >= 3 and rest[0] not in ("add", "answer"):
+        return ["question", "add", "--who", rest[0], "--asks", rest[1], "--changes", rest[2]] + rest[3:]
+    if verb == "answered" and len(rest) >= 2:
+        return ["question", "answer", "--who", rest[0], "--answer", rest[1]] + rest[2:]
+    return argv
 
 
 def main(argv=None):
@@ -986,6 +1853,11 @@ def main(argv=None):
         return 1
     data, text = result[0], result[1]
     print(json.dumps(data, indent=1, ensure_ascii=False) if args.json else text)
+    if not args.json and args.command in THEN_CONTACT:
+        import records
+        file = args.new if args.command == "upgrade" else args.file
+        track, held = load(file)
+        print(records.contact_next(track, held, day(args, held), file))
     return result[2] if len(result) > 2 else 0
 
 

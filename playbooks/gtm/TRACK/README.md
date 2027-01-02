@@ -16,14 +16,15 @@ python3 -I "$TRACK/track.py" sheet answers.json --by "Sam Okafor" --expires 2027
 echo '{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}, "buyer.turn_away": {"value": "One-off call-outs from homes"}}' > owner.json
 python3 -I "$TRACK/track.py" answer owner.json answers.json --by "Sam Okafor"
 python3 -I "$TRACK/track.py" start buyer answers.json --agent helper --model NAME
-cp "$TRACK/examples/path-a/receipts/20270102T055139Z-1bef9e97.output.json" output.json
+cp "$TRACK/examples/path-a/receipts/20270102T065703Z-2aa375c6.output.json" output.json
 python3 -I "$TRACK/track.py" finish RUN output.json answers.json
-python3 -I "$TRACK/track.py" confirm buyer answers.json --by "Sam Okafor"
+python3 -I "$TRACK/track.py" status answers.json
+python3 -I "$TRACK/track.py" confirm buyer answers.json --by "Sam Okafor" --seen N
 python3 -I "$TRACK/track.py" verify RUN answers.json
 python3 -I "$TRACK/track.py" event refusal answers.json
 ```
 
-`RUN` is the id that `start` prints. `owner.json` holds the owner's own answers; money is in the smallest unit. The sheet names `copywriting`, the skill of the one step that needs a sheet, tactics. A step marked `needs_sheet: false` sends, publishes and spends nothing: it starts without the sheet, and any such effect fails its run. The other steps need an approved sheet. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record. A send or follow-up says how many it reached, 1 or more, and they count together towards the daily maximum; a spend says its amount and currency.
+`RUN` is the id that `start` prints, and `N` the number in the line `status` prints for what waits. `owner.json` holds the owner's own answers; money is in the smallest unit. The sheet names `copywriting`, the skill of the one step that needs a sheet, tactics. A step marked `needs_sheet: false` sends, publishes and spends nothing: it starts without the sheet, and any such effect fails its run. The other steps need an approved sheet. `start` prints the run id and everything the agent gets; `pack` prints the same without opening a run. The agent hands back answers, each with evidence or a dated guess, and what it sent, published or spent, each with its record. A send or follow-up says how many it reached, 1 or more, and they count together towards the daily maximum; a spend says its amount and currency.
 
 The pack says from the sheet what this run may do; everything else is draft only. At finish both the limits frozen at the start and the sheet then in force hold, and the receipt lists under `withdrawn` what the owner took back during the run. The same record of money reported twice is not proof, so each part payment has its own reference.
 
@@ -37,7 +38,7 @@ Whoever runs the track closes a run that is over without a result with `end RUN 
 
 Also: `check STEP`, `audience ID` for another kind of buyer, `waive RULE --reason` for the owner, `skill STEP`, `version`, and `--json` on any command. `examples/path-a` and `examples/path-c` are invented businesses taken through all seven steps; `examples/broken` holds files that are refused.
 
-Deals live in each audience's `records`, shaped by `schemas/record.schema.json`. The track's stages say which amounts count. A friendly yes never does. Money received carries `proof`: where it was seen (`bank`, `payment_provider` or `accounts`), the reference and the day. `status` lists who to contact next. With `--json` it gives every open record (`open_records`), the one that has waited longest for us (`longest_wait`, empty when nobody waits), the money at each stage (`by_stage`), what counted in the last seven days (`counted_7_days`) and, on a track with a round, the round's figures (`round`). Nobody types a sum the records already hold.
+Deals live in each audience's `records`, shaped by `schemas/record.schema.json`. The track's stages say which amounts count. A friendly yes never does. A signature can carry `proof` too, seen in `document`. Money received carries `proof`: where it was seen (`bank`, `payment_provider` or `accounts`), the reference and the day. `status` lists who to contact next. With `--json` it gives every open record (`open_records`), the one that has waited longest for us (`longest_wait`, empty when nobody waits), the money at each stage (`by_stage`), what counted in the last seven days (`counted_7_days`) and, on a track with a round, the round's figures (`round`). Nobody types a sum the records already hold.
 
 A step is not started or confirmed while a step it needs is not confirmed (`needs_open`), whether it is new or out of date.
 
@@ -46,6 +47,52 @@ A waiver lasts while what its rule reads stays the same, the list of records inc
 The track's events say which come from the clock: `every` (`day` or `week`) or `days_before_sheet_ends`. The program that runs the track fires them with `event`.
 
 A track names its own steps, audience, paths, stages and events. Another one goes in `tracks/NAME.json` and starts with `init --track ID`.
+
+## A normal day
+
+You type one line for each thing that happens. Nobody edits a file, and there is nothing to confirm. Say once who you are on this computer, then work from your business's folder with the short command `track`, which is beside `track.py` (Ferry Lodge and Lena Ash are invented; the lines below assume it is on your path; `status` prints the next line ready to paste, with the right path and name in it):
+
+```
+track me "Sam Okafor"                        # once
+track new "Ferry Lodge"                      # a new name
+track talking "Ferry Lodge"                  # they replied
+track offered "Ferry Lodge"                  # price sent
+track friendly_yes "Ferry Lodge"             # yes
+track paid "Ferry Lodge" --proof bank "statement line 7"   # money received
+track fix "Ferry Lodge" --amount "GBP 180"   # a typing mistake put right
+```
+
+A funding round is the same, with its own stages, and two lines for a question somebody asks you:
+
+```
+track question "Lena Ash" "Who owns the designs?" no
+track answered "Lena Ash" "The company does."
+```
+
+`no` means the answer does not change what others may be told; with `yes`, new approaches wait for it. Every answer ends by saying who to contact next and why.
+
+- **What was sent:** a price to a buyer, or asking an investor, records the message from your sheet and the price or open amount it quoted that day. When several messages fit, add `--sent ID`.
+- **The next step:** a new stage proposes the usual next step and day and shows them. `--next`, `--on` and `--move us|them` say otherwise.
+- **Who is typing:** `me` is kept on this computer only, and counts only when a person types at a terminal. A command without a terminal, or in an agent's session (`CLAUDECODE`, `CODEX_...`), doesn't take it and says why. Without a name and without `--by`, progress is kept as "not named", and a change to a decision waits for the owner. An agent always adds `--by` and its own name.
+- **Somebody new in a round:** asking a person who is not on the investor list adds them to it, and their message is recorded like anybody's.
+- **Proof:** the day is today unless you give it.
+- **What waits for you:** an agent's change to a decision is kept apart as a proposal, and nothing counts, quotes or hands it out until you confirm the step, the question or the one line. Your own change counts at once.
+- **Money that counts:** signed counts when the owner records it, or when the signed document is named: `track signed "Lena Ash" --proof document "subscription form" 2027-01-04`. Anybody else's word alone is kept and shown, and counts nowhere. Once money counts, only the owner lowers it or takes it back, and says why. An amount on the investor list that somebody else moves by more than a tenth is said in `status`, and the old figure is kept.
+- **One person, one line:** in a round a second record under the same name is refused, and the answer shows the command for the first one.
+
+A record is changed by its name or its id, which `record list` shows. `record withdraw NAME --why "..."` takes out one written by mistake: it counts nowhere and stays on the list with `--all`. The owner withdraws any record, anybody else only one they added. Each change is kept as a version with who, when and why, and the newest is the record. A move to a stage that means something, such as a no, reopens the steps it should.
+
+To forget a person: `track record erase "Lena Ash"` (the owner only). The sums stay, and the name goes from the answers, records, proposals and messages. Receipts and outputs that still name them are listed so that you can delete them; text that calls them something else, such as a first name alone, is not found.
+
+## What counts, and who says so
+
+The file trusts who types: `--by` is taken as written. A server that runs the track for several people must check who each one is and set `--by` itself.
+
+- **Yes and no:** `status` shows each proposal on one line with its number, the old and new value, who and when. `confirm p3` takes one, `reject p3 --reason "..."` turns it down, and `confirm STEP --seen 5` takes all of a step up to the last number you read. Typing the value that is there again is also a no, and `status` then says not to propose it again.
+- **In force and proposed:** `answers` holds only what is in force, and `proposals` what waits for the owner. Totals, quoted amounts, limits and packs read `answers` and the records. A step not yet confirmed is judged with its proposals.
+- **Writing:** what the owner changes goes straight into `answers`. Anybody else's decision is a proposal. Progress, such as a link done or a message sent, goes straight in. `confirm` moves exactly what it names.
+- **Who:** `confirm`, `waive`, `sheet`, `settle` and `record erase` are the owner's; a question may let another agent than the proposer verify it. `record` and `question` take `--by`, else the saved name, else "not named".
+- **Money:** only the owner, or a named document or payment, makes it count. Only the owner lowers it or takes it back.
 
 ## Raise: closing a funding round
 
@@ -70,9 +117,9 @@ python3 -I track.py status round.json
 
 Put money already signed into the investor records.
 
-There is no command that writes a record. To add one, add it to `records` under its audience in the answers file, with `id`, `who`, `amount` (in the smallest unit), `currency`, `stage` (one of the track's `stages`), `since`, `next_move` (`us` or `them`), `next_step`, `next_step_by` and, on Raise, `row`, then run `python3 -I track.py status round.json`, which refuses a record it cannot read. To change one, edit it there, with `since` set to the day its stage changed and `proof` added for money received, then run the same `status` command.
+Records are written with the `record` commands above, never by hand: a record that differs from its newest version is refused.
 
-`status` works out signed (received included), received, open, yes in words (not counted) and, past the target, by how much the round is oversubscribed and whether the maximum and the documents allow it. A signature changes these figures and asks for no new confirmation. Give each record the `row` of its line in the investor list; a record with none is counted and shown as not on the list. Once the investor list has been confirmed, a smaller signature or a no stops nothing: `status` says by how much the list is short. Only signed or received money counts. Each open question says yes or no to one thing: does its answer change what other investors may be told (terms, numbers, a fact in the story)? While one with yes is open, the `ask` step is due again and its runs are draft only (the owner can waive `ask.r7`). Every other open question is listed first by `status`, and new approaches go on. The round is the business's: its figures, its rules, the pack and whom to contact come from every record, whichever audience is picked. Each investor is a record with a stage and a next step, so `status` says who to contact next. Run `event investor_asked` when a question arrives. A change to the target, maximum, minimum, price or documents reopens the later steps. Every rule can be waived by the owner. `examples/raise` is an invented round taken through all seven steps.
+`status` works out signed (received included), received, open, yes in words (not counted) and, past the target, by how much the round is oversubscribed and whether the maximum and the documents allow it. A signature changes these figures and asks for no new confirmation. Give each record the `row` of its line in the investor list; a record with none is counted and shown as not on the list. A smaller signature or a no stops nothing: `status` says by how much the list is short. Only signed or received money counts. Each open question says yes or no to one thing: does its answer change what other investors may be told (terms, numbers, a fact in the story)? While one with yes is open, the `ask` step is due again and a new run may only follow up with people already approached, where the sheet allows follow-ups, and is draft only otherwise (the owner can waive `ask.r7`). Every other open question is listed first by `status`, and new approaches go on. The round is the business's: its figures, its rules, the pack and whom to contact come from every record, whichever audience is picked. Each investor is a record with a stage and a next step, so `status` says who to contact next. Run `event investor_asked` when a question arrives. A change you make to the target, maximum, minimum, price or documents counts at once, and the command says what it affects. Every rule can be waived by the owner. `examples/raise` is an invented round taken through all seven steps.
 
 ## The skill files
 
@@ -99,7 +146,7 @@ The new file goes in the same folder, where the receipts stay; the old one is no
 - Each track and step has a `name`. `path_ask` is the question whose choices are `paths`; a track with one path has neither, and `init` needs no `--path`.
 - `skills/*.json` and the `skill-files` command are new.
 - `vectors/effects.json` is new: what a run reported, held to the sheet and to earlier runs, with the expected checks and verdict, second reports on a closed run, and what `settle` and `end` leave in a receipt.
-- A rule may have `range`: `business` reads every audience's records, and without it the audience's own. `holds` makes a failing rule keep its step's runs draft only. A track may have `questions_to_us`, the table `status` lists first.
+- A rule may have `range`: `business` reads every audience's records, and without it the audience's own. `holds` makes a failing rule leave its step's runs follow-ups only. A track may have `questions_to_us`, the table `status` lists first.
 - `next_question` also names an answer that lacks the evidence it must have, with `missing`.
 - `settle` refuses an open run that was draft only: it can simply be ended.
 - A track file that differs from the one last released has a new `track_version`.
@@ -111,6 +158,14 @@ Which track, skill, files and answers were handed over, to which agent and model
 
 It cannot prove that a model read or obeyed a text. That is why the output is checked.
 
+## One fault holds one thing
+
+Every rule, and every required question, says `fault`. `line`: the lines at fault are left out of the work and named at the top of `status` with what they need; everything complete goes on, and a number that is short is told. `step`: the step waits, because nothing in it is usable or what is missing would make what we send wrong. A step's own pack shows every line, so it can be put right; later steps get only the sound ones (`set_aside` lists the rest).
+
+## When the owner confirms again
+
+Only for decisions. A question or column marked `progress` (a link done, a person added, a day or a next step moved) changes without it. A list with `approved_kind` is contacted only inside the kinds the owner has confirmed: somebody of another kind whom an agent adds is listed and left out until the owner confirms. A decision an agent changes waits: the confirmed version goes on working until the owner confirms the step. What the owner changes in their own name is the decision: it counts at once where the rules pass, and the command says what changed and what it affects. Later lines that carry the old value are left out until they are changed or the step is confirmed; where that cannot be told, the later step asks again. Where a rule fails, the step waits and the command says what is missing. A line added to an earlier step asks for nothing later on.
+
 ## What the runner must enforce
 
 There is no login here. `--by`, `--agent` and `--today` are taken as given, and the files can be edited by anyone who can write them. The program that runs the track must:
@@ -118,4 +173,5 @@ There is no login here. `--by`, `--agent` and `--today` are taken as given, and 
 - know who is the owner and who is an agent, and let only the owner confirm, waive, approve and settle;
 - supply today's date;
 - keep receipts where agents cannot change them;
-- hold caps, daily limits and end dates in the tools that send and spend, and report every effect.
+- hold caps, daily limits and end dates in the tools that send and spend, and report every effect;
+- where it sends by itself, look at the open questions before every message to somebody new.

@@ -1,11 +1,11 @@
 {
- "format": 4,
- "run": "20270102T055139Z-f58db843",
+ "format": 5,
+ "run": "20270102T065705Z-04baf0f7",
  "business": "Pawprint Liners (invented)",
  "audience": "dog-owners",
  "track": {
-  "version": "4.1.0",
-  "sha256": "eb96ad2dbe71cb100560f07da350b578f4d599c2b3759876f76761ba742ea528"
+  "version": "5.0.0",
+  "sha256": "1012247c3ebdf0fa7979dbf5317cc22436c283581d59471f94fb383006055789"
  },
  "step": {
   "id": "offer",
@@ -18,7 +18,7 @@
  "skill": {
   "name": "offer-and-landing-page",
   "version": "v0.1.0-rc.1",
-  "sha256": "def82571340b51c30655617c050e7abc1f68e65b1886a11ffbabdc518e6493bd"
+  "sha256": "9fe0de4db6f2fb023a5f70a4fdccea32741f506c77877bf660703ddd85fb4032"
  },
  "files": [
   {
@@ -30,37 +30,37 @@
   {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "a2769052a765dd3ac560173828564b7d84c53581ef74dcdb210fc194b7286af4"
+   "sha256": "ce3c0928fb172bb6258f83c5edd6bc318f4e0a40a2fcb5109ef361046c69b8bd"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "85ac6bfbdb7980d1c2033bbe4ba8f6b38ed555858b91e5ccfd8a7099d636cf27"
+   "sha256": "f357b9ec71a4130b4dce4527337c51f3fcf7423d715cbd3825485aa563abbb39"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "f63bb3331aac6583694980eeeb350c6b862cf709f5f6416181d89ccd4928a0c5"
+   "sha256": "37d0fc094373dd09758e80fe4314a8f42c5582dce91395ce76c7496cdbc84eae"
   },
   {
    "id": "buyer.places",
    "version": 1,
-   "sha256": "58a0692fef115880e3c7a539bf48ec2c230560b05d9be0acb0ff787e395fd654"
+   "sha256": "34f919bd5ca46f5bfd257831e28f36fd96b71040b876b76c937788f2b69763da"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "4f3ff154088efedf0990d63e22415fd364013348d63783132ed10e3148ae33f1"
+   "sha256": "445e84edfac8032b9056f90d2c352ab19395091a36e1264d2e98ec28c6a3f2cb"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "c2ed8974ecc4b1fed003c1a5e129739ff4cd3f352f736aa57c61d454db6eefb0"
+   "sha256": "2e5b95188e71cb0bdbd86ae2df682e1fe06ca4af96633729ad6367e42761cd91"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "9af5048bc42c5d5067ce13a14e229ff3932c99cc24f546e8cd576eccf606beeb"
+   "sha256": "c9e14e289934b77c962abf27441300c8a0d6cdbd87acb848dee4bf941180fa92"
   },
   {
    "id": "buyer.turn_away",
@@ -70,17 +70,17 @@
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "bc3148c2206dcb9690365c8a98365ac5300cbeb99d7da76bcf12df40a8973a88"
+   "sha256": "467383a658ca5047b63dc6bbe83e52ca50c2c47b8b6c5ccfbf33b45c3eac4314"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "a75150ab361ace0d7ecb1dd4fa3e6dfddaa3d5d9ea5e4b4ba133645867ba156e"
+   "sha256": "9a59122a16eb022cf5fd45aaa4bd15224319e796a46803c031a8f96ff4e02730"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "dd32413d374104128e30e53d153ba93c46104237a886121fd2c471971c37b7ba"
+   "sha256": "2139216fc06852dd97678d6d7249b8c87e19f481e0601d998cd8652c575fd82c"
   },
   {
    "id": "buyer.worth",
@@ -94,13 +94,13 @@
   },
   {
    "id": "journey.map",
-   "version": 1,
-   "sha256": "678ae607f92dd4736cc56c2fad8e5cf3393ba3463f0aa282218999bf6bc91c34"
+   "version": 8,
+   "sha256": "966ab9c11670f653361d8e3aba2e87d7709de61998df1db54bc00935878f6371"
   },
   {
    "id": "journey.repairs",
    "version": 1,
-   "sha256": "45092f96f4923c303f829ca268e50bceb4815918b50bd459061ea8eecc40856c"
+   "sha256": "2211b97c3058633e3669a4beb77c11db2e5d55e506cf5f0a82fc12b17ceef22c"
   },
   {
    "id": "offer.used_by",
@@ -118,10 +118,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T05:51:39Z",
- "end": "2027-01-02T05:51:39Z",
+ "start": "2027-01-02T06:57:05Z",
+ "end": "2027-01-02T06:57:05Z",
  "result": {
-  "path": "receipts/20270102T055139Z-f58db843.output.json",
+  "path": "receipts/20270102T065705Z-04baf0f7.output.json",
   "sha256": "cf58a9fb782a4d1d8147a2095a1760fb1e2eda0e31381308592a6a701d7aabbc"
  },
  "checks": [
@@ -204,6 +204,11 @@
    "rule": "offer.r2",
    "outcome": "passed",
    "why": "There is at least one claim to use on pages, ads and messages."
+  },
+  {
+   "rule": "offer.r3",
+   "outcome": "passed",
+   "why": "Each claim names its proof."
   }
  ],
  "effects": [],

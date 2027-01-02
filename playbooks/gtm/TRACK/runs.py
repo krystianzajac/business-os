@@ -44,6 +44,7 @@ def from_recipes(step):
         text += "===== Sending =====\n%s\n" % step["skill"]["sending"]
     if "no_web" in step["skill"]:
         text += "===== Without web access =====\n%s\n" % step["skill"]["no_web"]
+    text += "===== Your name =====\nWhen you write with the record or question commands, always add --by and your own name.\n"
     name = step["skill"]["name"]
     title = (t.REPO / "recipes" / name / "RECIPE.md").read_text(encoding="utf-8").split("\n", 1)[0]
     version = title.rsplit("(", 1)[-1].rstrip(")") if "(" in title else "unversioned"
@@ -73,7 +74,7 @@ def skill_file_texts():
         for step in track["steps"]:
             made = from_recipes(step)
             steps.append({"id": step["id"], "skill": made["name"], "version": made["version"], "sha256": made["sha256"], "text": made["text"]})
-        held = {"format": 4, "track": track["id"], "track_version": track["track_version"], "steps": steps}
+        held = {"format": 5, "track": track["id"], "track_version": track["track_version"], "steps": steps}
         out[skills_file(track)] = json.dumps(held, indent=1, ensure_ascii=False) + "\n"
     return out
 
@@ -119,17 +120,23 @@ def held_back(data, audience, step, today):
                 return rule
 
 
+def open_questions(track, data, audience, step, today):
+    """The questions that hold approaching somebody new in this step, as their names and words; empty where none do."""
+    if not held_back(data, audience, step, today):
+        return []
+    return ["%s (%s)" % (a["who"], a["question"]) for a in t.questions_to_us(track, data) if a["holds"]]
+
+
 def draft_only(data, audience, step, today):
     """Why a run of this step may not act on this day, or None where the start sheet lets it."""
     sheet, name, limits = data["sheet"], step["skill"]["name"], limits_of(data, audience, step)
     end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date, default=None)
-    held = held_back(data, audience, step, today)
     return ("this step needs no start sheet" if not step["needs_sheet"] else
-            "an open question holds it: %s" % held["say"].rstrip(".") if held else
            "there is no start sheet" if not sheet else
            "the time allowed ended on %s" % end if today > as_date(end) else
            "the start sheet does not name the skill %s" % name if name not in sheet["skills"] else
-           "the start sheet allows no action" if not sheet["may"] else None)
+           "the start sheet allows no action" if not sheet["may"] else
+           "an open question holds new approaches and the start sheet allows no follow-ups" if "follow_up" not in sheet["may"] and held_back(data, audience, step, today) else None)
 
 
 def authority(data, audience, step, today):
@@ -138,11 +145,14 @@ def authority(data, audience, step, today):
     if why:
         return "Draft only: %s. This run sends, publishes and spends nothing, whatever a skill below says. Keeping the business's own lists and records is always allowed." % why
     sheet, limits = data["sheet"], limits_of(data, audience, step)
+    held = held_back(data, audience, step, today)
+    if held:
+        limits["may"] = ["follow_up"]
     end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date)
-    said = ["This run may: %s." % ", ".join(sheet["may"]),
+    said = ["This run may: %s." % ", ".join(limits["may"]),
             "Everything else a skill below tells you to do, switching an ad on or spending included, is draft only.",
             "Draft only is about sending, publishing and spending. Keeping the business's own lists and records is always allowed.",
-            "Writing and sending are two jobs: %s." % ("send what you write yourself, inside these limits, once the verifier has checked it against the sheet" if "send" in sheet["may"]
+            "Writing and sending are two jobs: %s." % ("send what you write yourself, inside these limits, once the verifier has checked it against the sheet" if "send" in limits["may"] or held
                                                       else "hand each message to the message owner to send")]
     if sheet["per_day"] is not None:
         said.append("Messages sent and followed up: at most %d a day." % sheet["per_day"])
@@ -159,19 +169,29 @@ def authority(data, audience, step, today):
 def build_pack(track, data, audience, step, today):
     seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
     limits = limits_of(data, audience, step)
+    usable, aside = t.sort_out(track, t.view(data, audience, track), today)
+    held = open_questions(track, data, audience, step, today)
+    if held and "may" in limits:
+        limits["may"] = [kind for kind in limits["may"] if kind == "follow_up"]
 
     def plain(value):
         return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
 
-    pack = {"format": 4, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
+    pack = {"format": 5, "track": {"version": track["track_version"], "sha256": file_hash(t.track_path(track["id"]))},
             "business": data["business"], "audience": audience, "path": seen["path"], "today": today.isoformat(),
             "step": step["id"], "purpose": step["purpose"], "number": step["number"],
             "questions": [{k: v for k, v in q.items() if k not in ("why", "weak", "confirm", "scope", "waivable")}
                           for q in step["questions"] if t.applies(q, seen["path"])],
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
-            "records": t.business_records(data) if t.of_business(step) else data["audiences"][audience]["records"],
-            "answers": {q: plain(a["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
-            "limits": limits, "authority": authority(data, audience, step, today), "skill": skill_bundle(track, step),
+            "records": [{k: v for k, v in r.items() if k != "erased"} for r in (t.business_records(data) if t.of_business(step)
+                                                                  else t.in_force(data["audiences"][audience]["records"]))],
+            # the step's own lines are all here, to be put right; lines of earlier steps that are at fault are left out
+            "answers": {q: plain((a if known[q]["step"] == step["id"] else usable[q])["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
+            "set_aside": [x for x in aside if x["step"] in steps],
+            "limits": limits, "authority": authority(data, audience, step, today) + (
+                " Only follow-ups to people already approached, until the question from %s is answered." % " and ".join(held)
+                if held and not draft_only(data, audience, step, today) else ""),
+            "skill": skill_bundle(track, step),
             "hand_back": {"answers": {"<question id>": {"value": "...", "source": "...", "guess": None, "evidence": [
                               {"kind": "record", "source": "...", "date": "YYYY-MM-DD", "quote": "...", "checked_by": None}]}},
                           "effects": [{"kind": "send", "what": "...", "count": 1, "amount": None, "record": "where it is logged"}]},
@@ -179,6 +199,16 @@ def build_pack(track, data, audience, step, today):
                    "Each answer has evidence, or a guess with its test and date. A table row is {id, cells}. "
                    "A record of money names one payment: part payments on one invoice each need their own reference, such as INV-7 payment 2."
                    + ("" if draft_only(data, audience, step, today) else " Always give effects: an empty list if nothing was sent, published or spent.")}
+    refused = [{k: d[k] for k in ("q", "line", "field", "value", "reason")} for d in data.get("declined", [])
+               if d["audience"] in (None, audience) and known[d["q"]]["step"] == step["id"]]
+    if refused:
+        # the owner said no: not to be proposed again
+        pack["declined"] = refused
+    waiting = [{k: p[k] for k in ("id", "q", "line", "field", "value", "by", "when")} for p in t.waiting_for_owner(data, audience)
+               if known[p["q"]]["step"] == step["id"]]
+    if waiting:
+        # not in force: nothing counts or goes out on these
+        pack["waiting_for_owner"] = waiting
     size = len(json.dumps(pack, ensure_ascii=False).encode("utf-8"))
     if size >= track["limits"]["pack"]:
         raise Refused("the pack is %d bytes; the limit is %d" % (size, track["limits"]["pack"]))
@@ -263,7 +293,7 @@ def cmd_start(args):
             files.append({"path": "business:" + real.relative_to(folder).as_posix(), "sha256": file_hash(real)})
         seen = t.view(data, audience)
         run = now().replace(":", "").replace("-", "") + "-" + secrets.token_hex(4)
-        receipt = {"format": 4, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
+        receipt = {"format": 5, "run": run, "business": data["business"], "audience": audience, "track": pack["track"],
                    "step": {"id": step["id"], "version": step["version"]}, "agent": {"who": args.agent, "model": args.model},
                    "skill": {k: pack["skill"][k] for k in ("name", "version", "sha256")}, "files": files,
                    "answers": [{"id": q, "version": seen["answers"][q]["version"], "sha256": answer_hash(seen["answers"][q])} for q in pack["answers"]],
@@ -498,13 +528,20 @@ def cmd_finish(args):
                 and all(a["id"] in seen["answers"] and answer_hash(seen["answers"][a["id"]]) == a["sha256"] for a in receipt["answers"]))
         merged, effects, checks = try_output(track, data, receipt, step, output, today)
         checks.append({"rule": "inputs:unchanged", "outcome": "passed" if same else "not_run", "why": "what was handed over is still what is held"})
-        after, known = t.view(merged, audience, track), t.questions(track)
+        after, known = t.view(merged, audience, track, proposed=True), t.questions(track)
         rules = {r["id"]: r for r in step["rules"]}
         for check in t.check_step(track, after, step["id"], today):
             qid = check["rule"].partition(":")[2] or rules[check["rule"]]["q"]
             if check["outcome"] == "failed" and qid not in after["answers"] and "agent" not in known[qid]["who"]:
                 check = dict(check, outcome="not_run", why="waits for the %s: %s" % (known[qid]["who"][0], known[qid]["ask"]))
+            # a question that came up never fails the run: what was sent stays recorded and counts
+            if rules.get(check["rule"], {}).get("holds") and check["outcome"] == "failed":
+                check = dict(check, outcome="notice")
             checks.append(check)
+        # a run that started without the question keeps its limits; the receipt notes what came up
+        came = open_questions(track, data, audience, step, today) if "send" in receipt["limits"].get("may", []) else []
+        if came:
+            receipt["question_meanwhile"] = came
         checks += effect_checks(args.file, data, step, receipt, effects, today, track["limits"]["file"])
         gone = withdrawn_authority(receipt["limits"], limits_of(data, receipt["audience"], step), data["sheet"], step)
         if gone:

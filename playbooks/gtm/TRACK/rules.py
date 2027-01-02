@@ -147,7 +147,7 @@ def check_value(q, value, limits, where):
         columns = {c["id"]: dict(c, cell=True) for c in q["columns"]}
         seen = set()
         for row in value:
-            if not (isinstance(row, dict) and {"id", "cells"} <= set(row) <= {"id", "cells", "evidence", "status", "confirmed_by"}
+            if not (isinstance(row, dict) and {"id", "cells"} <= set(row) <= {"id", "cells", "evidence", "status", "confirmed_by", "added", "past"}
                     and isinstance(row["id"], str) and row["id"] and row["id"] not in seen):
                 bad('each row is {"id": its own id, "cells": {column id: value}}')
             seen.add(row["id"])
@@ -195,6 +195,48 @@ def in_range(rule):
     if "plus" in rule:
         rule["plus"] = dict(rule["plus"], q=named(rule["plus"]["q"]))
     return rule
+
+
+def faulty(rule, answers):
+    """The lines of a rule's table that are at fault, as {line id: the columns it is about}. Rules about a number,
+    an order or a whole list name no line."""
+    answer, kind = answers.get(rule["q"]), rule["kind"]
+    if not answer or not isinstance(answer["value"], list) or kind not in ("filled", "blank", "once", "one_of", "refers", "same_by"):
+        return {}
+    rows = matching([cells(r) for r in answer["value"] if isinstance(r, dict)], rule)
+    column, out, first = rule.get("column"), {}, {}
+    theirs = None
+    if kind == "refers":
+        other = answers.get(rule["to"]["q"])
+        key = rule["to"].get("column")
+        theirs = [] if not other else [cells(r).get(key) for r in other["value"]] if key else [other["value"]]
+    for row in rows:
+        if kind == "filled":
+            wrong = [c for c in rule["columns"] if not filled(row, c)]
+        elif kind == "blank":
+            wrong = [c for c in rule["columns"] if filled(row, c)]
+        elif kind == "once":
+            wrong = [column] if not filled(row, column) or row[column] in first else []
+            first.setdefault(row.get(column), row["id"])
+        elif kind == "one_of":
+            wrong = [column] if column and row.get(column) not in rule["values"] else []
+        elif kind == "refers":
+            wrong = [column] if row.get(column) in (None, "") or row.get(column) not in theirs else []
+        else:
+            wrong = [column] if filled(row, rule["by"]) and first.setdefault(row[rule["by"]], row.get(column)) != row.get(column) else []
+        if wrong:
+            out[row["id"]] = wrong
+    return out
+
+
+def decided(q, value):
+    """The part of an answer the owner decides on. The rest is progress: it changes without a new confirmation."""
+    if q.get("progress"):
+        return None
+    if q["type"] != "table" or not isinstance(value, list):
+        return value
+    moving = {c["id"] for c in q["columns"] if c.get("progress")}
+    return [{"id": r["id"], "cells": {k: v for k, v in r["cells"].items() if k not in moving}} for r in value]
 
 
 def decide(rule, answers, today):

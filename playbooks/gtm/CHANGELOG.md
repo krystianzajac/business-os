@@ -14,6 +14,7 @@ Nothing changes for a team that is live. With little or no revenue from marketin
 - Every path starts with who buys and how they buy. The customer profile and the journey map open with a one-page version that needs no customers. The journey starts where the buyer first hears of the business and records questions, answers, proof and loss at each stage.
 - `FORMS/START_SHEET.md`, the one approval, and `FORMS/WEEKLY_SCOREBOARD.md`, five numbers a week.
 - Drafting outbound copy needs no approval; sending does. A first price needs no Finance model. Without a Finance function the owner supplies the costs. With few customers, new acquisition ranks above follow-up work that is not promised.
+- Six sales and marketing skills as shared recipes, linked from the front door: ideal customer profile, customer journey map, offer and landing page, search ads, email from sign-up to sale, and content that gets found. A start sheet that names one lets it run inside what the sheet covers.
 - `TRACK/`, the growth track (format 3), first version, usable from the command line: seven steps as data with their questions and rules, a checker, a receipt for each agent run, and a list of open deals. See [TRACK/README.md](TRACK/README.md).
 - `PRESERVATION.md`, the map from 3.0.0, is removed; it stays in earlier releases.
 

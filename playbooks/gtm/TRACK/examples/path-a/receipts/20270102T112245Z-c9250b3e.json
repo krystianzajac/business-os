@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T110950Z-38854edf",
+ "run": "20270102T112245Z-c9250b3e",
  "business": "Redfern Print Care (invented)",
  "audience": "office-managers",
  "track": {
@@ -47,10 +47,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T11:09:50Z",
- "end": "2027-01-02T11:09:50Z",
+ "start": "2027-01-02T11:22:45Z",
+ "end": "2027-01-02T11:22:46Z",
  "result": {
-  "path": "receipts/20270102T110950Z-38854edf.output.json",
+  "path": "receipts/20270102T112245Z-c9250b3e.output.json",
   "sha256": "92a2fb0bf26e91492ae35337cb2b41724cc91a25f2520256ac7e39a5b625c9c4"
  },
  "checks": [

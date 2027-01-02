@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T110952Z-3c325e45",
+ "run": "20270102T112247Z-e20cdd40",
  "business": "Pawprint Liners (invented)",
  "audience": "dog-owners",
  "track": {
@@ -34,37 +34,37 @@
   {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "c3320ef458eb9966e46310eb8fd719714cc09227c6c0f0251a65e54799c9f19e"
+   "sha256": "d02d54578897f86e5913a7904e0fe2e0789bd13e495e099aa3ba54fbaad10a08"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "5d0918e9557909b99eda430daa9268e94adaf395cf2c72eeada53f1aa0a6d71c"
+   "sha256": "2ab2b518152d6e816dabc420505c0dc95b94a481e3f13ba33263902e586d1d47"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "e9a279eeaa39aad4a685b253a58338b2beb83dc6fbf12afb28caf5f8b21db443"
+   "sha256": "587c17bc41c720af1529d5c14b61e4f2f6396d1baf9217f231ab6d0ce8c9db8e"
   },
   {
    "id": "buyer.places",
    "version": 1,
-   "sha256": "bca061f37f60f86aef6c908ee4f831ddb8d80dff0f0ddb09e6c15a674672a99e"
+   "sha256": "e87ad0aa782a4d83b1c83e9895fcfce8c74dc13ad06526e8728c5664d91031f2"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "484ca022ddfeb595fe37b20a58b45d6d29a3e8537564da0b37001b48285a5c82"
+   "sha256": "c87b02e438372fd422121f64cd6799ab87a044d2de87f337bdcfa16df45c5f36"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "713cba7fd3a64d9a66bffbb74f768e17fccaf363404de6a8cd55776be3373a70"
+   "sha256": "bf5304c96f889907055c92b659c135df5ba7622f3016c0a2c47db9b5ec7243b6"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "b90492ac01b0518d38916c3c89fba7b4949c7a9152306c4d579ee3ce443e765e"
+   "sha256": "7605f36c0b050baa5f59aab15d0d521a0d1c584eb6d6213ab341f7f41aa469cc"
   },
   {
    "id": "buyer.turn_away",
@@ -74,17 +74,17 @@
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "b14479610149b122ea705b896dac7979d691627eba0d3649cfab8c7857b54701"
+   "sha256": "02a8c75aa7b3a0f57517c79873167cc2def6619564f870d152d652412766d8c3"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "0d213de30a27131c494f650b0b18b66d801e4d39f4fe56bfc541c5149866b767"
+   "sha256": "90ac59f8b5f58602f86ef544f1d8371dea3001b465cfad0c41453c11406f321b"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "7fd67498989ac4ab6d72017001307fcc0c84943b6638d29b4f82e4994e3440ba"
+   "sha256": "a8884ea004474cf3a65f189165387b58e4b92718ce7326ee0d251e708a92969e"
   },
   {
    "id": "buyer.worth",
@@ -99,37 +99,37 @@
   {
    "id": "journey.map",
    "version": 8,
-   "sha256": "069eb3c4fabca858b06c6534dd886b7133b79596d93aa32482b06086b0cf2490"
+   "sha256": "aaa1a4b522ccaef4a4951ed08c2d7ce4d753b7bf88004205e6899aad37fc444f"
   },
   {
    "id": "journey.repairs",
    "version": 1,
-   "sha256": "ebb524dcaf030a7168c143ba589557fcf718d2a35462361a1190145c3036c2c9"
+   "sha256": "aa1bcecee32c3c25dac1055b09c8b125adb25275c8faf6c10ea1f3f371715646"
   },
   {
    "id": "offer.claims",
    "version": 1,
-   "sha256": "6ec5fe6b19aacbca486c1bd6db8599d2418bef97d3beaff97d80b6c62c1f8e7d"
+   "sha256": "74f3811ca954e506244dea1d4fca5e23527aa076b8042382ac0486cbb59e3c9f"
   },
   {
    "id": "offer.message",
    "version": 1,
-   "sha256": "350a61970c0002331000db025e85f6d793df61db537d593ca6e0494872cd1c18"
+   "sha256": "dcedd0e2167e07039a82aef170b36d99b6b0884d34f7d153df01acc37b00a808"
   },
   {
    "id": "offer.next_step",
    "version": 1,
-   "sha256": "b6a84f7cd2d2c25e53dc4c8e0cae78639805fc8752b69fa0a5ff346f7a21fe6b"
+   "sha256": "7b5ef9591c7edc151e955a4856e72e05c57df831296bc2cdbcc40adb539c7416"
   },
   {
    "id": "offer.proof",
    "version": 1,
-   "sha256": "6dd9fa308913a953023b6bfcda8510ba22cdbd0ff9ed0e5ae82ac7d58a88a1f0"
+   "sha256": "2a86a06a215287b67f56a01b2ada9d9ff28b3f1c3f4cc7e93c095740e1fd5c88"
   },
   {
    "id": "offer.risk",
    "version": 1,
-   "sha256": "4295b6171d1449fb356dbb10d3ce5fedaffd19d559000d143e5d60c2206bc5ff"
+   "sha256": "e38dd5a35389e959a06bda11aa195ab2c8438ed6049088a6cd73440853a13f5b"
   },
   {
    "id": "offer.used_by",
@@ -167,10 +167,10 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T11:09:52Z",
- "end": "2027-01-02T11:09:52Z",
+ "start": "2027-01-02T11:22:47Z",
+ "end": "2027-01-02T11:22:47Z",
  "result": {
-  "path": "receipts/20270102T110952Z-3c325e45.output.json",
+  "path": "receipts/20270102T112247Z-e20cdd40.output.json",
   "sha256": "97acfa6423b74842b52601c9c42daed0010fae45ef68884da6610e37f633c499"
  },
  "checks": [

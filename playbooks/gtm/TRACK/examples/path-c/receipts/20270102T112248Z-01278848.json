@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T110953Z-fa3cd191",
+ "run": "20270102T112248Z-01278848",
  "business": "Pawprint Liners (invented)",
  "audience": "dog-owners",
  "track": {
@@ -8,7 +8,7 @@
   "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
  },
  "step": {
-  "id": "tactics",
+  "id": "strategy",
   "version": 1
  },
  "agent": {
@@ -16,63 +16,55 @@
   "model": "invented"
  },
  "skill": {
-  "name": "copywriting",
-  "version": "v0.1.0-rc.1",
-  "sha256": "6a6a81da8fb34f655216e4e3bf941b10434a2bf597a545d94bd07e09a9b9d558"
+  "name": "brief-and-scope",
+  "version": "v0.2.0-rc.1",
+  "sha256": "dd7dc08503cc98a5caf4e96054e048ea5912b3827af7c41839ec6fbd95795206"
  },
  "files": [
   {
-   "path": "repo:recipes/copywriting/RECIPE.md",
-   "sha256": "4a362ebc78521049be8988a76fa96b0c18546576999006b533cac3465a24e06b"
+   "path": "repo:recipes/brief-and-scope/RECIPE.md",
+   "sha256": "bd46d2170032ffc349e57dd069b4bca032e015cbbaf037483e9e11b6b5be2918"
   },
   {
-   "path": "repo:recipes/search-ads-that-bring-buyers/SKILL.md",
-   "sha256": "73eda13989c79146a26209b4c7ab19390b97f6d156d2e85c27929c87983a0182"
-  },
-  {
-   "path": "repo:recipes/email-from-sign-up-to-sale/SKILL.md",
-   "sha256": "7d1ce76152a5d1d9ed4807cf68f4c830f49d52d838fa1f2a91607c445df95076"
-  },
-  {
-   "path": "repo:recipes/content-that-gets-found/SKILL.md",
-   "sha256": "9089dbf1ba8f725e957baaa560904fcafe13998a19d7c33c525178499a7f1b9e"
+   "path": "repo:playbooks/gtm/FORMS/GTM_STRATEGY_QUESTIONS.md",
+   "sha256": "a9c39c3d37b233f899b2d739d594c1005d5cb2b24b37f283907507bc7f55c489"
   }
  ],
  "answers": [
   {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "c3320ef458eb9966e46310eb8fd719714cc09227c6c0f0251a65e54799c9f19e"
+   "sha256": "d02d54578897f86e5913a7904e0fe2e0789bd13e495e099aa3ba54fbaad10a08"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "5d0918e9557909b99eda430daa9268e94adaf395cf2c72eeada53f1aa0a6d71c"
+   "sha256": "2ab2b518152d6e816dabc420505c0dc95b94a481e3f13ba33263902e586d1d47"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "e9a279eeaa39aad4a685b253a58338b2beb83dc6fbf12afb28caf5f8b21db443"
+   "sha256": "587c17bc41c720af1529d5c14b61e4f2f6396d1baf9217f231ab6d0ce8c9db8e"
   },
   {
    "id": "buyer.places",
    "version": 1,
-   "sha256": "bca061f37f60f86aef6c908ee4f831ddb8d80dff0f0ddb09e6c15a674672a99e"
+   "sha256": "e87ad0aa782a4d83b1c83e9895fcfce8c74dc13ad06526e8728c5664d91031f2"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "484ca022ddfeb595fe37b20a58b45d6d29a3e8537564da0b37001b48285a5c82"
+   "sha256": "c87b02e438372fd422121f64cd6799ab87a044d2de87f337bdcfa16df45c5f36"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "713cba7fd3a64d9a66bffbb74f768e17fccaf363404de6a8cd55776be3373a70"
+   "sha256": "bf5304c96f889907055c92b659c135df5ba7622f3016c0a2c47db9b5ec7243b6"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "b90492ac01b0518d38916c3c89fba7b4949c7a9152306c4d579ee3ce443e765e"
+   "sha256": "7605f36c0b050baa5f59aab15d0d521a0d1c584eb6d6213ab341f7f41aa469cc"
   },
   {
    "id": "buyer.turn_away",
@@ -82,17 +74,17 @@
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "b14479610149b122ea705b896dac7979d691627eba0d3649cfab8c7857b54701"
+   "sha256": "02a8c75aa7b3a0f57517c79873167cc2def6619564f870d152d652412766d8c3"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "0d213de30a27131c494f650b0b18b66d801e4d39f4fe56bfc541c5149866b767"
+   "sha256": "90ac59f8b5f58602f86ef544f1d8371dea3001b465cfad0c41453c11406f321b"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "7fd67498989ac4ab6d72017001307fcc0c84943b6638d29b4f82e4994e3440ba"
+   "sha256": "a8884ea004474cf3a65f189165387b58e4b92718ce7326ee0d251e708a92969e"
   },
   {
    "id": "buyer.worth",
@@ -107,37 +99,37 @@
   {
    "id": "journey.map",
    "version": 8,
-   "sha256": "069eb3c4fabca858b06c6534dd886b7133b79596d93aa32482b06086b0cf2490"
+   "sha256": "aaa1a4b522ccaef4a4951ed08c2d7ce4d753b7bf88004205e6899aad37fc444f"
   },
   {
    "id": "journey.repairs",
    "version": 1,
-   "sha256": "ebb524dcaf030a7168c143ba589557fcf718d2a35462361a1190145c3036c2c9"
+   "sha256": "aa1bcecee32c3c25dac1055b09c8b125adb25275c8faf6c10ea1f3f371715646"
   },
   {
    "id": "offer.claims",
    "version": 1,
-   "sha256": "6ec5fe6b19aacbca486c1bd6db8599d2418bef97d3beaff97d80b6c62c1f8e7d"
+   "sha256": "74f3811ca954e506244dea1d4fca5e23527aa076b8042382ac0486cbb59e3c9f"
   },
   {
    "id": "offer.message",
    "version": 1,
-   "sha256": "350a61970c0002331000db025e85f6d793df61db537d593ca6e0494872cd1c18"
+   "sha256": "dcedd0e2167e07039a82aef170b36d99b6b0884d34f7d153df01acc37b00a808"
   },
   {
    "id": "offer.next_step",
    "version": 1,
-   "sha256": "b6a84f7cd2d2c25e53dc4c8e0cae78639805fc8752b69fa0a5ff346f7a21fe6b"
+   "sha256": "7b5ef9591c7edc151e955a4856e72e05c57df831296bc2cdbcc40adb539c7416"
   },
   {
    "id": "offer.proof",
    "version": 1,
-   "sha256": "6dd9fa308913a953023b6bfcda8510ba22cdbd0ff9ed0e5ae82ac7d58a88a1f0"
+   "sha256": "2a86a06a215287b67f56a01b2ada9d9ff28b3f1c3f4cc7e93c095740e1fd5c88"
   },
   {
    "id": "offer.risk",
    "version": 1,
-   "sha256": "4295b6171d1449fb356dbb10d3ce5fedaffd19d559000d143e5d60c2206bc5ff"
+   "sha256": "e38dd5a35389e959a06bda11aa195ab2c8438ed6049088a6cd73440853a13f5b"
   },
   {
    "id": "offer.used_by",
@@ -157,7 +149,7 @@
   {
    "id": "price.compare",
    "version": 1,
-   "sha256": "0751a38bbd9133979d454714153972e03495f00fbe2f34ae76f406bb8f17c306"
+   "sha256": "4687987cbe8e3a68dd8ee718a5af9ae4597678538c21ed9bd202f2a70cf841bc"
   },
   {
    "id": "price.cost",
@@ -195,11 +187,6 @@
    "sha256": "ecc3e5ebb789f40915dbb18ba2e54c9e7569f396c8f26340baab4180b822d10d"
   },
   {
-   "id": "strategy.max_per_order",
-   "version": 1,
-   "sha256": "00406aef2761cf784c7ef513c21c15f4e8a83f5a47203b5fd1c469cfe85cdce5"
-  },
-  {
    "id": "strategy.money_cap",
    "version": 1,
    "sha256": "4016f6eff36d047b249b78fe95f578bd1b68e403a4db5918246dd81fadf327e8"
@@ -211,25 +198,15 @@
   }
  ],
  "limits": {
-  "may": [
-   "send",
-   "publish"
-  ],
-  "money_cap": {
-   "amount": 30000,
-   "currency": "GBP"
-  },
-  "per_day": 20,
-  "expires": "2027-04-02",
   "end_date": "2027-02-28"
  },
- "may_act": true,
+ "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T11:09:53Z",
- "end": "2027-01-02T11:09:53Z",
+ "start": "2027-01-02T11:22:48Z",
+ "end": "2027-01-02T11:22:48Z",
  "result": {
-  "path": "receipts/20270102T110953Z-fa3cd191.output.json",
-  "sha256": "6bf201d141d0cadfcfa0697bd5fddb946bf063ad5f00dd8dcd0e5568f697b665"
+  "path": "receipts/20270102T112248Z-01278848.output.json",
+  "sha256": "40b657dc9bdf27a0f03b5a43d98e517d8a3bd1cdc09e19ee5b91c5dff9358a2a"
  },
  "checks": [
   {
@@ -238,7 +215,7 @@
    "why": "fits"
   },
   {
-   "rule": "output:tactics.pieces",
+   "rule": "output:strategy.max_per_order",
    "outcome": "passed",
    "why": "fits"
   },
@@ -248,39 +225,79 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:tactics.pieces",
+   "rule": "answered:strategy.money_cap",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "tactics.r1",
+   "rule": "answered:strategy.end_date",
    "outcome": "passed",
-   "why": "There is at least one ad, email, page or message."
+   "why": "answered"
   },
   {
-   "rule": "tactics.r2",
+   "rule": "answered:strategy.capacity",
    "outcome": "passed",
-   "why": "Every piece names its buyer, question and claim and has its text."
+   "why": "answered"
   },
   {
-   "rule": "tactics.r3",
+   "rule": "answered:strategy.never",
    "outcome": "passed",
-   "why": "Each piece is written to this buyer."
+   "why": "answered"
   },
   {
-   "rule": "tactics.r4",
+   "rule": "answered:strategy.clocks",
    "outcome": "passed",
-   "why": "Each piece answers a question on the journey map."
+   "why": "answered"
   },
   {
-   "rule": "tactics.r5",
+   "rule": "answered:strategy.max_per_order",
    "outcome": "passed",
-   "why": "Each piece uses a claim from the offer."
+   "why": "answered"
   },
   {
-   "rule": "tactics.r6",
+   "rule": "answered:strategy.channels",
    "outcome": "passed",
-   "why": "Each piece runs in a channel of the strategy."
+   "why": "answered"
+  },
+  {
+   "rule": "strategy.r1",
+   "outcome": "passed",
+   "why": "A total cap is present."
+  },
+  {
+   "rule": "strategy.r2",
+   "outcome": "passed",
+   "why": "An end date is present."
+  },
+  {
+   "rule": "strategy.r3",
+   "outcome": "passed",
+   "why": "At least one channel is chosen."
+  },
+  {
+   "rule": "strategy.r4",
+   "outcome": "passed",
+   "why": "Each channel has a cap, a number and a stop rule."
+  },
+  {
+   "rule": "strategy.r5",
+   "outcome": "passed",
+   "why": "The channel caps together are not over the total cap."
+  },
+  {
+   "rule": "strategy.r7",
+   "outcome": "passed",
+   "why": "Each clock is set: first answer, offer, way to pay, next step."
+  },
+  {
+   "rule": "strategy.r8",
+   "outcome": "passed",
+   "why": "Each clock says within what."
+  },
+  {
+   "rule": "strategy.r6",
+   "outcome": "passed",
+   "why": "The most paid to win one order is set."
   }
  ],
  "effects": [],

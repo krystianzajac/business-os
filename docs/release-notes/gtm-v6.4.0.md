@@ -14,9 +14,7 @@ The growth track is a small script that asks you plain questions, checks the ans
 - A forgotten person's line no longer holds a step or a run.
 - A yes for a step names the waiting lines it kept.
 - A value you put back is no longer held against a line.
-- Copy says each fact once, with refunds and terms away from the main button.
 - Prompts for generated pictures and video are compared with your reference pictures.
-- Answers to you start with what you asked, and time limits are told at once.
 
 **What you have to do:** nothing. An answers file of 6.3.0 opens as it is. Keep a copy of it before you first run this version.
 
@@ -30,7 +28,7 @@ Scripts and example files that changed: 8, listed below, each with its SHA-256; 
 | `TRACK/runs.py` | `c15a043e6dfb75ebd349ce6e50e0666157bf426bc29d69d0047163164d321a0c` |
 | `TRACK/skills/sales.json` | `920c2081880393df7eaff1b0300aeed8bbf0b00a71e4629b092140e08eba9fdf` |
 | `TRACK/track.py` | `0ba999d45cf36b6686ab64d327d34a586621b7c20b3dcdb51babf2ce4a3f7333` |
-| `TRACK/vectors/hashes.json` | `202c9a154127fd16fecb964d735690dc5253b8994547693f7521c30c9b1f0844` |
+| `TRACK/vectors/hashes.json` | `125106402ba94017f906767b6bba1010cd95743f03f499488f19e62366b197a1` |
 | `TRACK/vectors/records.json` | `3c5081f203e8792e0e19741db46070b2d119b608fd06a3383f3174a251dc6270` |
 | `TRACK/vectors/states.json` | `9f685420bbb3504f692046310b4ff0dea71a016c80871e772fff5f10433af3cd` |
 

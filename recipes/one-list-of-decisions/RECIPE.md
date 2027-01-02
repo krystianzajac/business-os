@@ -34,10 +34,6 @@ Whenever more than one agent works for a person. It holds decisions that touch t
 8. [agent] **If it cannot be done.** Say so once, in one line, to the person, and carry on with the rest. The entry stays as it is.
 9. [agent] **Put a new decision so that it can be taken.** Two things that can be answered differently are two questions, also when they arrive in one sentence. For each: the question in one line, the reason for it, what is known with its source, what is not known, your recommendation, and by when. If it was decided before, say so first, with the date and where it stands.
 
-## Worked example
-
-Fernlea Flowers. The owner says: "Take full payment when the order is placed." The agent adds it to the list and starts the same day. It has one concern and says it once, in one line: "A flower may be out of season; I recommend offering a swap or the money back." The work does not wait for a reply.
-
 ## Human touchpoints
 
 The person decides, in any way they choose. Nothing is asked again that is in force on the list. A question is right only when the subject is not on it, when its end date has passed, or when step 5 does not settle who has the say.

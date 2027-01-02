@@ -17,7 +17,7 @@ Approvals are unchanged. The paid campaign and creative video routes have new st
 - What 6.2.0 left waiting about a forgotten person is cleared when the file is read.
 - Two agents propose something different for the same place: you see both and choose, and the other one is not treated as your no.
 - A new person never gets the number, messages or deal of somebody removed earlier. A second audience keeps its own numbers.
-- Smaller repairs to the growth track, copywriting, video review, messages to the owner and the list of decisions.
+- Smaller repairs to the growth track and video review.
 
 ##### Scripts and example files that changed
 `TRACK/` changed: the scripts, vectors, examples and readme. The release note lists the scripts and vectors with their checksums.

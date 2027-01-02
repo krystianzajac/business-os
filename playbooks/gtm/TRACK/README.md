@@ -16,7 +16,7 @@ python3 -I "$TRACK/track.py" sheet answers.json --by "Sam Okafor" --expires 2027
 echo '{"buyer.worth": {"value": {"amount": 140000, "currency": "GBP"}}, "buyer.turn_away": {"value": "One-off call-outs from homes"}}' > owner.json
 python3 -I "$TRACK/track.py" answer owner.json answers.json --by "Sam Okafor"
 python3 -I "$TRACK/track.py" start buyer answers.json --agent helper --model NAME
-cp "$TRACK/examples/path-a/receipts/20270102T110950Z-38854edf.output.json" output.json
+cp "$TRACK/examples/path-a/receipts/20270102T112245Z-c9250b3e.output.json" output.json
 python3 -I "$TRACK/track.py" finish RUN output.json answers.json
 python3 -I "$TRACK/track.py" status answers.json
 python3 -I "$TRACK/track.py" confirm buyer answers.json --by "Sam Okafor" --seen N

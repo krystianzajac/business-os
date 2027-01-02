@@ -7,8 +7,9 @@ import secrets
 from pathlib import Path
 
 import track as t
-from rules import Refused, answer_hash, as_date, check_value, portable, sha, shape
+from rules import BIG, Refused, answer_hash, as_date, is_money, portable, sha, shape
 
+MESSAGES = ("send", "follow_up")  # what counts towards the daily maximum; an answer to a buyer who wrote does not
 LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
@@ -35,12 +36,44 @@ def skill_bundle(step):
     return {"name": name, "version": version, "sha256": sha(text.encode("utf-8")), "text": text}
 
 
-def build_pack(track, data, audience, step, today):
-    seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
+def limits_of(data, audience, step):
+    """What the sheet in force holds a step to; empty for a step that needs no sheet, or where there is no sheet."""
     sheet = data["sheet"] if step["needs_sheet"] else None
     limits = {k: sheet[k] for k in ("may", "money_cap", "per_day", "expires")} if sheet else {}
-    if "strategy.end_date" in seen["answers"]:
-        limits["end_date"] = seen["answers"]["strategy.end_date"]["value"]
+    end = t.view(data, audience)["answers"].get("strategy.end_date")
+    if end:
+        limits["end_date"] = end["value"]
+    return limits
+
+
+def authority(data, audience, step, today):
+    """In words, from the sheet: what this run may do. The attached skills are parts of longer texts, so this says it."""
+    sheet, name, limits = data["sheet"], step["skill"]["name"], limits_of(data, audience, step)
+    end = min((limits[key] for key in ("expires", "end_date") if key in limits), key=as_date, default=None)
+    why = ("this step needs no start sheet" if not step["needs_sheet"] else
+           "there is no start sheet" if not sheet else
+           "the time allowed ended on %s" % end if today > as_date(end) else
+           "the start sheet does not name the skill %s" % name if name not in sheet["skills"] else
+           "the start sheet allows no action" if not sheet["may"] else None)
+    if why:
+        return "Draft only: %s. This run sends, publishes and spends nothing, whatever a skill below says." % why
+    said = ["This run may: %s." % ", ".join(sheet["may"]),
+            "Everything else a skill below tells you to do, switching an ad on or spending included, is draft only."]
+    if sheet["per_day"] is not None:
+        said.append("Messages sent and followed up: at most %d a day." % sheet["per_day"])
+    cap = sheet["money_cap"]
+    said.append("Money: at most %d %s in the smallest unit, all runs together." % (cap["amount"], cap["currency"]) if cap else "No money may be spent.")
+    said.append("Until %s." % end)
+    others = [p.split("/")[1] for p in step["skill"]["with"] if p.startswith("recipes/")]
+    unnamed = [other for other in others if other not in sheet["skills"]]
+    if unnamed:
+        said.append("Not named on the sheet, so draft only: %s." % ", ".join(unnamed))
+    return " ".join(said)
+
+
+def build_pack(track, data, audience, step, today):
+    seen, known, steps = t.view(data, audience), t.questions(track), t.chain(track, step["id"])
+    limits = limits_of(data, audience, step)
 
     def plain(value):
         return [{"id": r["id"], "cells": r["cells"]} if isinstance(r, dict) else r for r in value] if isinstance(value, list) else value
@@ -53,7 +86,7 @@ def build_pack(track, data, audience, step, today):
             "rules": [x["say"] for x in step["rules"] if t.applies(x, seen["path"])],
             "records": data["audiences"][audience]["records"],
             "answers": {q: plain(a["value"]) for q, a in sorted(seen["answers"].items()) if q in known and known[q]["step"] in steps},
-            "limits": limits, "skill": skill_bundle(step),
+            "limits": limits, "authority": authority(data, audience, step, today), "skill": skill_bundle(step),
             "hand_back": {"answers": {"<question id>": {"value": "...", "source": "...", "guess": None, "evidence": [
                               {"kind": "record", "source": "...", "date": "YYYY-MM-DD", "quote": "...", "checked_by": None}]}},
                           "effects": [{"kind": "send", "what": "...", "count": 1, "amount": None, "record": "where it is logged"}]},
@@ -154,51 +187,9 @@ def cmd_start(args):
     return dict(pack, run=run), "RUN %s\n%s" % (run, json.dumps(pack, indent=1, ensure_ascii=False))
 
 
-def effect_checks(file, data, step, receipt, effects, today, limit):
-    """What was sent, published or spent, against the start sheet's limits."""
-    limits, checks = receipt["limits"], []
-
-    def add(rule, outcome, why):
-        checks.append({"rule": rule, "outcome": outcome, "why": why})
-
-    if not effects:
-        return checks
-    if not step["needs_sheet"]:
-        add("effect:allowed", "failed", "this step needs no start sheet, so it may send, publish and spend nothing")
-        return checks
-    sheet = data["sheet"]
-    ends = [x for x in (limits.get("expires"), limits.get("end_date"), sheet and sheet["expires"]) if x]
-    add("effect:in_time", "passed" if today <= min(map(as_date, ends)) else "failed", "nothing is done after the end date")
-    for e in effects:
-        add("effect:allowed", "passed" if e["kind"] in limits["may"] else "failed", "the start sheet allows %s" % e["kind"])
-        add("effect:recorded", "passed" if e["record"].strip() else "not_run", "%s has a record: %s" % (e["kind"], e["what"]))
-    earlier = []
-    for path in sorted(receipt_path(file, receipt["run"]).parent.glob("*.json")):
-        if path.stem != receipt["run"] and not path.name.endswith(".output.json"):
-            other = t.read_json(path, limit, "a receipt")
-            earlier += [(other["end"] or "", e) for e in other.get("effects", [])]
-    if any(e.get("amount") for e in effects):
-        cap = limits["money_cap"]
-        spent = [e["amount"] for _, e in earlier if e.get("amount")] + [e["amount"] for e in effects if e.get("amount")]
-        if not cap:
-            add("effect:money_cap", "failed", "the start sheet sets no money cap")
-        elif any(x["currency"] != cap["currency"] for x in spent):
-            add("effect:money_cap", "not_run", "money in two currencies cannot be added together")
-        else:
-            add("effect:money_cap", "passed" if sum(x["amount"] for x in spent) <= cap["amount"] else "failed", "all money spent stays within the cap")
-    sends = [e for e in effects if e["kind"] == "send"]
-    if sends and limits["per_day"] is not None:
-        if any("count" not in e for e in sends):
-            add("effect:per_day", "not_run", "each send says how many it reached")
-        else:
-            total = sum(e["count"] for e in sends) + sum(e.get("count", 0) for end, e in earlier if e["kind"] == "send" and end.startswith(today.isoformat()))
-            add("effect:per_day", "passed" if total <= limits["per_day"] else "failed", "no more than %d a day" % limits["per_day"])
-    return checks
-
-
 def try_output(track, data, receipt, step, output, today):
     """The agent's output laid over a copy of the answers: (the copy, effects, checks of the output itself)."""
-    checks, effects = [], []
+    checks = []
     merged = json.loads(json.dumps(data))
 
     def attempt(rule, work):
@@ -211,9 +202,13 @@ def try_output(track, data, receipt, step, output, today):
             return False
 
     def whole():
-        portable(output, "output")
-        shape(output, t.part("result"), "output")
+        rest = {k: v for k, v in output.items() if k != "effects"} if isinstance(output, dict) else output
+        portable(rest, "output")
+        shape(rest, t.part("result"), "output")
+        if isinstance(output, dict):
+            shape(output.get("effects", []), {"type": "array", "maxItems": 200}, "output.effects")
 
+    effects = reported(output, attempt)
     if not attempt("output:shape", whole):
         return merged, effects, checks
     mine = {q["id"]: q for q in step["questions"]}
@@ -232,13 +227,125 @@ def try_output(track, data, receipt, step, output, today):
             merged.clear()
             merged.update(trial)
         attempt("output:" + qid, one)
-    for n, e in enumerate(output.get("effects", [])):
-        def money():
-            if e.get("amount"):
-                check_value({"type": "money"}, e["amount"], track["limits"], "effect %d" % (n + 1))
-        if attempt("output:effect%d" % (n + 1), money):
-            effects.append(e)
     return merged, effects, checks
+
+
+def count_of(effect):
+    """How many a message reached, or None where that is not a whole number of 1 or more."""
+    value = effect.get("count")
+    return value if type(value) is int and 1 <= value <= BIG else None
+
+
+def money_of(effect):
+    """The money of an effect, or None where there is none that can be counted; a spend is more than nothing."""
+    value = effect.get("amount")
+    return value if is_money(value) and (value["amount"] > 0 or effect["kind"] != "spend") else None
+
+
+def withdrawn_authority(frozen, now, sheet, step):
+    """What the owner took back between the start of a run and its end."""
+    if not step["needs_sheet"]:
+        return []
+    if not sheet:
+        return ["the start sheet"]
+    gone = [] if step["skill"]["name"] in sheet["skills"] else ["the skill %s" % step["skill"]["name"]]
+    gone += ["the action %s" % kind for kind in frozen["may"] if kind not in now["may"]]
+    old, new = frozen["money_cap"], now["money_cap"]
+    if old and (not new or new["currency"] != old["currency"] or new["amount"] < old["amount"]):
+        gone.append("part of the money cap")
+    if now["per_day"] is not None and (frozen["per_day"] is None or now["per_day"] < frozen["per_day"]):
+        gone.append("part of the daily maximum")
+    gone += ["time, by an earlier %s" % key.replace("_", " ") for key in ("expires", "end_date")
+             if key in now and (key not in frozen or as_date(now[key]) < as_date(frozen[key]))]
+    return gone
+
+
+def effect_checks(file, data, step, receipt, effects, today, limit):
+    """What was sent, published or spent, held to the limits frozen at the start and to the sheet in force now."""
+    frozen, checks = receipt["limits"], []
+
+    def add(rule, outcome, why):
+        checks.append({"rule": rule, "outcome": outcome, "why": why})
+
+    if not effects:
+        return checks
+    if not step["needs_sheet"]:
+        add("effect:allowed", "failed", "this step needs no start sheet, so it may send, publish and spend nothing")
+        return checks
+    sheet, now = data["sheet"], limits_of(data, receipt["audience"], step)
+    both = (frozen, now)
+    add("effect:skill", "passed" if sheet and step["skill"]["name"] in sheet["skills"] else "failed", "the start sheet names the skill")
+    ends = [x[key] for x in both for key in ("expires", "end_date") if x.get(key)]
+    add("effect:in_time", "passed" if today <= min(map(as_date, ends)) else "failed", "nothing is done after the end date")
+    for e in effects:
+        add("effect:allowed", "passed" if all(e["kind"] in x.get("may", []) for x in both) else "failed", "the start sheet allows %s" % e["kind"])
+        add("effect:recorded", "passed" if e["record"].strip() else "not_run", "%s has a record: %s" % (e["kind"], e["what"]))
+        if (e["kind"] in MESSAGES or "count" in e) and count_of(e) is None:
+            add("effect:count", "failed", "%s says how many it reached, a whole number of 1 or more" % e["kind"])
+        if (e["kind"] == "spend" or e.get("amount") is not None) and money_of(e) is None:
+            add("effect:amount", "failed", "%s says its money: an amount in the smallest unit, more than 0 for a spend, and a currency" % e["kind"])
+    earlier = []
+    for path in sorted(receipt_path(file, receipt["run"]).parent.glob("*.json")):
+        if path.stem != receipt["run"] and not path.name.endswith(".output.json"):
+            other = t.read_json(path, limit, "a receipt")
+            day = other.get("day") or (other["end"] or "")[:10]
+            earlier += [(day, e) for e in other.get("effects", [])]
+    same_day = [e for day, e in earlier if day == today.isoformat()]
+    said = [json.dumps(e, sort_keys=True) for e in effects]
+    if len(set(said)) < len(said) or set(said) & {json.dumps(e, sort_keys=True) for e in same_day}:
+        add("effect:once", "not_run", "the same effect is reported twice; it counts twice until each is told apart")
+
+    def costs(e):
+        return e["kind"] == "spend" or e.get("amount") is not None
+
+    if any(map(costs, effects)):
+        caps = [x.get("money_cap") for x in both]
+        all_costs = [e for _, e in earlier if costs(e)] + [e for e in effects if costs(e)]
+        spent = [money_of(e) for e in all_costs if money_of(e)]
+        if not all(caps):
+            add("effect:money_cap", "failed", "the start sheet sets no money cap")
+        elif len({x["currency"] for x in spent + caps}) > 1:
+            add("effect:money_cap", "not_run", "money in two currencies cannot be added together")
+        elif sum(x["amount"] for x in spent) > min(c["amount"] for c in caps):
+            add("effect:money_cap", "failed", "all money spent stays within the cap")
+        elif len(spent) < len(all_costs):
+            add("effect:money_cap", "not_run", "a spend with no amount cannot be added up")
+        else:
+            add("effect:money_cap", "passed", "all money spent stays within the cap")
+    maximums = [x["per_day"] for x in both if x.get("per_day") is not None]
+    if any(e["kind"] in MESSAGES for e in effects) and maximums:
+        messages = [e for e in same_day + effects if e["kind"] in MESSAGES]
+        counts = [count_of(e) for e in messages]
+        if sum(c for c in counts if c) > min(maximums):
+            add("effect:per_day", "failed", "no more than %d a day" % min(maximums))
+        elif None in counts:
+            add("effect:per_day", "not_run", "a send that does not say how many cannot be added up")
+        else:
+            add("effect:per_day", "passed", "no more than %d a day" % min(maximums))
+    return checks
+
+
+def reported(output, attempt):
+    """Every effect the agent reports. One with a fault fails the run and is still kept, without the faulty part:
+    what was done is not forgotten by the runs that follow."""
+    items = output.get("effects", []) if isinstance(output, dict) else []
+    rule = t.part("result")["$defs"]["result"]["properties"]["effects"]
+    item_rule, kept = rule["items"], []
+    for n, e in enumerate(items if isinstance(items, list) else []):
+        def fits(value=e):
+            portable(value, "effect %d" % (n + 1))
+            shape(value, item_rule, "effect %d" % (n + 1))
+
+        if attempt("output:effect%d" % (n + 1), fits):
+            kept.append(e)
+        elif isinstance(e, dict) and e.get("kind") in item_rule["properties"]["kind"]["enum"]:
+            part = {k: e[k] if isinstance(e.get(k), str) else "" for k in ("kind", "what", "record")}
+            if count_of(e):
+                part["count"] = e["count"]
+            if is_money(e.get("amount")):
+                part["amount"] = e["amount"]
+            kept.append(part)
+    return kept
 
 
 def cmd_finish(args):
@@ -264,6 +371,10 @@ def cmd_finish(args):
                 check = dict(check, outcome="not_run", why="waits for the %s: %s" % (known[qid]["who"][0], known[qid]["ask"]))
             checks.append(check)
         checks += effect_checks(args.file, data, step, receipt, effects, today, track["limits"]["file"])
+        gone = withdrawn_authority(receipt["limits"], limits_of(data, receipt["audience"], step), data["sheet"], step)
+        if gone:
+            receipt["withdrawn"] = gone
+        receipt["day"] = today.isoformat()
         outcomes = {c["outcome"] for c in checks}
         verdict = "failed" if "failed" in outcomes else "not_proven" if "not_run" in outcomes else "passed_with_waivers" if "waived" in outcomes else "passed"
         copy = receipt_path(args.file, args.run_id, ".output.json")

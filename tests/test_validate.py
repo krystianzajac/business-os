@@ -50,6 +50,7 @@ GTM_RECIPES = {
     "verify-contact-and-pipeline-history", "versioning", "stay-current", "copywriting", "weekly-retro",
     "drafter-reviewer-owner-loop", "independent-parallel-verification", "label-financial-figures", "one-list-of-decisions", "work-with-other-agents", "one-job-several-departments", "keep-every-promise", "recipe-contract",
     "one-task-list", "company-knowledge-pages", "agent-teams", "agent-runtime-upgrade", "research-notebook", "trade-secret-capture",
+    "ideal-customer-profile", "customer-journey-map", "offer-and-landing-page", "search-ads-that-bring-buyers", "email-from-sign-up-to-sale", "content-that-gets-found", "monthly-search-visibility-report",
 }
 # Coding declares twelve; the ZIP also holds the three that they link to, and the contract.
 CODING_RECIPES = {
@@ -393,7 +394,7 @@ class RecipeControls(unittest.TestCase):
     def test_the_first_step_has_two_wordings_and_no_third(self):
         sheet = self.text().replace(validate.FIRST_STEP, validate.SHEET_FIRST_STEP)
         self.assertEqual(validate.check_recipe(sheet), [])
-        for third in (validate.SHEET_FIRST_STEP.replace("names this recipe", "forbids it"),
+        for third in (validate.SHEET_FIRST_STEP.replace("names this recipe", "omits this recipe"),
                       validate.FIRST_STEP.replace("stop before any effect", "go on"),
                       validate.FIRST_STEP + " " + validate.SHEET_FIRST_STEP):
             self.assertNotEqual(validate.check_recipe(self.text().replace(validate.FIRST_STEP, third)), [], third)
@@ -557,6 +558,28 @@ class RecipeControls(unittest.TestCase):
     def test_record_is_not_the_recipe_itself(self):
         for link in ("https://example.com/x/recipes/r/RECIPE.md", "https://example.com/blob/main/recipes/r/RECIPE.md#x", "https://example.com/recipes/r/"):
             self.assertTrue(any("itself" in e for e in validate.check_recipe(self.text(Record=link))), link)
+
+    def test_a_recipe_named_on_a_start_sheet_says_in_its_first_step_that_the_sheet_decides(self):
+        self.assertEqual(validate.check_sheet_recipes(ROOT), [])
+        self.assertIn("owner-approved start sheet", validate.SHEET_FIRST_STEP)
+        self.assertIn("do only what", validate.SHEET_FIRST_STEP)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "recipes/r").mkdir(parents=True)
+            (root / "playbooks/p/FORMS").mkdir(parents=True)
+            (root / "playbooks/p/TRACK/examples/a").mkdir(parents=True)
+            (root / "recipes/r/RECIPE.md").write_text(self.text(), encoding="utf-8")
+            for name, text in (("FORMS/START_SHEET.md", "| Skills it may run | r, copy |\n"),
+                               ("TRACK/examples/a/answers.json", '{"sheet": {"skills": ["r"]}}'),
+                               ("TRACK/README.md", "sheet --skill r --may send\n")):
+                with self.subTest(name):
+                    path = root / "playbooks/p" / name
+                    path.write_text(text, encoding="utf-8")
+                    self.assertTrue(any("r is named on a start sheet" in e for e in validate.check_sheet_recipes(root)))
+                    path.unlink()
+            (root / "playbooks/p/TRACK/README.md").write_text("--skill r\n", encoding="utf-8")
+            (root / "recipes/r/RECIPE.md").write_text(self.text().replace(validate.FIRST_STEP, validate.SHEET_FIRST_STEP), encoding="utf-8")
+            self.assertEqual(validate.check_sheet_recipes(root), [])
 
     TWO = {"merge-verified-candidate", "independent-parallel-verification"}
 

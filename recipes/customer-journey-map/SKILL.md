@@ -7,7 +7,7 @@ description: Map the buyer's journey from life before us to recommendation, in t
 
 Time kills deals!
 
-**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 More of the people who hear of us buy, come back and recommend, starting with the step that loses the most money or trust.
 
@@ -24,7 +24,7 @@ From `ideal-customer-profile`: *Who*, *Problem in their words*, *Trigger*, *Ask 
 3. [agent] **Per touch:** who said what, trust, the next move (ask someone, read reviews, look up the owner, forget), the gap to a visit and what brings them back.
 4. [agent] **Lay out the stages:** life before us (their day, what they live with and believe), first hearing, looking around, first contact, decision, purchase, use, repeat, recommendation.
 5. [agent] **Write the inner talk,** first person: How do I feel? What am I asking? Do I have all the answers, and do they satisfy me? Who or what confirms I am right? What would I be embarrassed or afraid of? Mark each answer satisfying, weak or none, and where it is found. Weak or none is a leak, with or without a number.
-6. [agent] **Validate each stage** with [Robert Cialdini's principles](https://www.influenceatwork.com/7-principles-of-persuasion/): reciprocity (a useful thing first), commitment and consistency (a small step before a big one), social proof (others like me), authority (real expertise), liking (people like and similar to me), scarcity (a limit or end date), unity (one of us). Note which one is needed, the proof we have, what is missing and how to get it (`offer-and-landing-page`, Early proof).
+6. [agent] **Validate each stage** with [Robert Cialdini's principles](https://www.influenceatwork.com/7-principles-of-persuasion/): reciprocity (a useful thing first), commitment and consistency (a small step before a big one), social proof (others like me), authority (real expertise), liking (people like and similar to me), scarcity (a limit or end date), unity (one of us). Note which is needed, the proof we have, what is missing, how to get it (`offer-and-landing-page`, Early proof).
 7. [agent] **Walk it three times,** on a phone: told by a friend, caught by a post or advert, searching. Start there, read what others say about us, enquire, buy, time the replies. Then return, complain and cancel.
 8. [agent] **Count the loss** between stages in gross profit, and the wait at each: for us, and to the next stage. Our longest wait is always among the leaks examined.
 9. [agent] **Choose three repairs** from money lost and the strongest unanswered doubt, each with owner and number; ask only beyond the start sheet.

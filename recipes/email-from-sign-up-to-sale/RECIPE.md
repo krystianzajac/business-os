@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` for the list and sales records; the email tool within the approved plan; `workspace.write` for drafts and reports |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1 |
 
-**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 ## Outcome
 

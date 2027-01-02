@@ -4,7 +4,7 @@ Template: CHANGELOG v1
 
 ## Changes
 
-Version v0.3.0, 2 January 2027. It builds on 0.2.0. An owner's written start sheet that names a shared recipe now counts as the person's check for what the sheet covers, so that recipe may run inside it.
+Version v0.3.0, 2 January 2027. It builds on 0.2.0. When an owner's approved start sheet names the copywriting or brief and scope recipe, the agent may use it for what the sheet allows.
 
 What you do: nothing. How to go back: replace the folder with 0.2.0. Scripts and example files that changed: none. The ZIP also carries the shared recipes, which are copied unchanged from `recipes/`; `SOURCE.txt` lists every file.
 

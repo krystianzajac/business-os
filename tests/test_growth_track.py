@@ -59,6 +59,17 @@ class Case(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertIn(part, text)
 
+    def start(self, file, step="tactics"):
+        return json.loads(self.ok("start", step, file, "--agent", "helper", "--model", "m", "--json"))
+
+    def same_output(self, file, step="tactics"):
+        data = load(file)
+        buyer = next(iter(data["audiences"].values()))
+        qid = "tactics.pieces"
+        a = buyer["answers"][qid]
+        rows = [{"id": r["id"], "cells": r["cells"]} for r in a["value"]]
+        return {"answers": {qid: {"value": rows, "evidence": a["evidence"]}}}
+
     def states(self, file, **kw):
         buyers = json.loads(self.ok("status", file, "--json", **kw))["audiences"]
         return {row["step"]: row["state"] for row in next(iter(buyers.values()))}
@@ -180,17 +191,6 @@ class Rules(Case):
 
 
 class Commands(Case):
-    def start(self, file, step="tactics"):
-        return json.loads(self.ok("start", step, file, "--agent", "helper", "--model", "m", "--json"))
-
-    def same_output(self, file, step="tactics"):
-        data = load(file)
-        buyer = next(iter(data["audiences"].values()))
-        qid = "tactics.pieces"
-        a = buyer["answers"][qid]
-        rows = [{"id": r["id"], "cells": r["cells"]} for r in a["value"]]
-        return {"answers": {qid: {"value": rows, "evidence": a["evidence"]}}}
-
     def test_init_status_and_blocked_steps_wait_for_nobody(self):
         file = self.tmp / "answers.json"
         self.ok("init", file, "--business", "X", "--owner", "Sam", "--path", "C")
@@ -352,6 +352,135 @@ class Commands(Case):
             self.assertNotIn("](", pack["skill"]["text"])
         self.assertIn(runs.skill_bundle(self.track["steps"][0])["sha256"], self.ok("skill", "buyer", "--json"))
         self.assertIn(self.track["track_version"], self.ok("version"))
+
+
+class Authority(Case):
+    """What a run may do: the sheet in force when it finishes and the limits frozen when it started, both."""
+    MAIL = {"kind": "send", "what": "mail", "count": 1, "record": "log"}
+
+    def sheet(self, file, *may, per_day=20, cap=30000, expires="2027-04-02", skill="copywriting", today="2027-01-02"):
+        args = ["sheet", file, "--by", "Sam Okafor", "--expires", expires, "--skill", skill, "--per-day", per_day, "--money-cap", cap]
+        self.ok(*args, *[x for kind in may for x in ("--may", kind)], today=today)
+
+    def finish(self, file, run, effects, today="2027-01-02"):
+        output = dict(self.same_output(file), effects=effects)
+        _, text = self.run_cli("finish", run, self.json_file(output), file, "--json", today=today)
+        receipt = json.loads(text)
+        return receipt, {c["rule"] for c in receipt["checks"] if c["outcome"] != "passed"}
+
+    def one(self, effects, may=("send", "publish", "spend", "follow_up", "answer"), **sheet):
+        shutil.rmtree(self.tmp / "path-a", True)
+        file = self.business()
+        self.sheet(file, *may, **sheet)
+        return self.finish(file, self.start(file)["run"], effects)
+
+    def test_the_sheet_in_force_at_finish_holds_as_well_as_the_one_at_the_start(self):
+        spend = {"kind": "spend", "what": "ads", "amount": {"amount": 500, "currency": "GBP"}, "record": "account"}
+        for name, later, effect, rule in (
+                ("action", {"may": ("publish",)}, self.MAIL, "effect:allowed"),
+                ("daily maximum", {"may": ("send",), "per_day": 0}, self.MAIL, "effect:per_day"),
+                ("money cap", {"may": ("send", "spend"), "cap": 1}, spend, "effect:money_cap"),
+                ("end date", {"may": ("send",), "expires": "2027-01-01"}, self.MAIL, "effect:in_time"),
+                ("skill", {"may": ("send",), "skill": "brief-and-scope"}, self.MAIL, "effect:skill")):
+            with self.subTest(name):
+                shutil.rmtree(self.tmp / "path-a", True)
+                file = self.business()
+                self.sheet(file, "send", "publish", "spend")
+                run = self.start(file)["run"]
+                self.sheet(file, *later.pop("may"), **later)
+                receipt, bad = self.finish(file, run, [effect])
+                self.assertEqual(receipt["verdict"], "failed")
+                self.assertIn(rule, bad)
+                self.assertTrue(receipt["withdrawn"], "the receipt says that authority was withdrawn")
+
+    def test_a_sheet_made_wider_during_a_run_gives_that_run_nothing_more(self):
+        file = self.business()
+        self.sheet(file, "publish")
+        run = self.start(file)["run"]
+        self.sheet(file, "publish", "send")
+        receipt, bad = self.finish(file, run, [self.MAIL])
+        self.assertIn("effect:allowed", bad)
+        self.assertNotIn("withdrawn", receipt)
+
+    def test_a_spend_needs_money_and_a_send_a_whole_number(self):
+        spend = {"kind": "spend", "what": "ads", "record": "account"}
+        money = lambda amount, currency="GBP": dict(spend, amount={"amount": amount, "currency": currency})
+        send = lambda count: dict(self.MAIL, count=count)
+        cases = [spend, money(0), money(-1), money(1.5), money("1"), money(True), money(10 ** 30), money(1, "pounds"),
+                 send(0), send(-1), send(1.5), send("1"), send(True), send(10 ** 30),
+                 {k: v for k, v in self.MAIL.items() if k != "count"},
+                 {"kind": "follow_up", "what": "mail", "record": "log"}, dict(self.MAIL, kind="answer", count=-5)]
+        for effect in cases:
+            with self.subTest(effect=effect):
+                self.assertEqual(self.one([effect])[0]["verdict"], "failed")
+        self.assertEqual(self.one([money(1, "EUR")])[0]["verdict"], "not_proven")
+        self.assertEqual(self.one([dict(money(1), record=" ")])[0]["verdict"], "not_proven")
+        self.assertEqual(self.one([money(1), send(1)])[0]["verdict"], "passed")
+
+    def test_follow_ups_count_towards_the_daily_maximum(self):
+        _, bad = self.one([{"kind": "follow_up", "what": "mail", "count": 2, "record": "log"}, self.MAIL], per_day=2)
+        self.assertIn("effect:per_day", bad)
+
+    def test_the_same_effect_said_twice_is_not_proof(self):
+        receipt, bad = self.one([self.MAIL, self.MAIL])
+        self.assertEqual((receipt["verdict"], bad), ("not_proven", {"effect:once"}))
+
+    def test_runs_of_one_day_add_up_on_the_business_day(self):
+        file = self.business()
+        self.sheet(file, "send", per_day=20)
+        first, second = self.start(file)["run"], self.start(file)["run"]
+        day = "2027-02-01"
+        self.assertEqual(self.finish(file, first, [dict(self.MAIL, count=15, what="a")], today=day)[0]["verdict"], "passed")
+        _, bad = self.finish(file, second, [dict(self.MAIL, count=6, what="b")], today=day)
+        self.assertIn("effect:per_day", bad)
+
+    def test_what_a_bad_result_says_it_did_is_kept_and_not_forgotten(self):
+        file = self.business()
+        self.sheet(file, "send", "spend", per_day=20)
+        runs_ = [self.start(file)["run"] for _ in range(3)]
+        receipt, _ = self.finish(file, runs_[0], [dict(self.MAIL, count=19), dict(self.MAIL, count="lots")])
+        self.assertEqual([e.get("count") for e in receipt["effects"]], [19, None])
+        _, bad = self.finish(file, runs_[1], [dict(self.MAIL, count=2, what="more")])
+        self.assertIn("effect:per_day", bad)
+        shutil.rmtree(file.parent)
+        file = self.business()
+        self.sheet(file, "send", "spend")
+        first, second = self.start(file)["run"], self.start(file)["run"]
+        self.finish(file, first, [{"kind": "spend", "what": "ads", "record": "account"}])
+        spend = {"kind": "spend", "what": "more ads", "amount": {"amount": 1, "currency": "GBP"}, "record": "account"}
+        _, bad = self.finish(file, second, [spend])
+        self.assertIn("effect:money_cap", bad)
+
+    def test_a_sheet_cannot_set_a_limit_below_nothing(self):
+        file = self.business()
+        for option, value in (("--per-day", "-1"), ("--money-cap", "-1"), ("--currency", "pounds")):
+            with self.subTest(option):
+                self.refused(option, "sheet", file, "--by", "Sam Okafor", "--expires", "2027-04-02", "--skill", "copywriting",
+                             "--money-cap", "1", option, value)
+
+    def test_the_pack_says_what_this_run_may_do(self):
+        file = self.business()
+        self.sheet(file, "send", "publish", per_day=7)
+        said = self.start(file)["authority"]
+        for words in ("send, publish", "Everything else", "draft only", "7 a day", "search-ads-that-bring-buyers"):
+            self.assertIn(words, said)
+        may = said.split("draft only")[0]
+        self.assertNotIn("run_ads", may)
+        for step in self.track["steps"]:
+            pack = json.loads(self.ok("pack", step["id"], file, "--json"))
+            if not step["needs_sheet"]:
+                self.assertTrue(pack["authority"].startswith("Draft only"), step["id"])
+        for options in ({"skill": "brief-and-scope"}, {"expires": "2027-01-01"}):
+            self.sheet(file, "send", **options)
+            self.assertTrue(json.loads(self.ok("pack", "tactics", file, "--json"))["authority"].startswith("Draft only"), options)
+
+    def test_the_pack_ends_on_the_earlier_of_the_sheet_and_the_strategy(self):
+        file = self.business()
+        self.sheet(file, "send", expires="2099-01-01")
+        pack = json.loads(self.ok("pack", "tactics", file, "--json"))
+        self.assertIn("Until %s." % pack["limits"]["end_date"], pack["authority"])
+        late = json.loads(self.ok("pack", "tactics", file, "--json", today="2098-01-01"))
+        self.assertTrue(late["authority"].startswith("Draft only"))
 
 
 class Format3(Case):

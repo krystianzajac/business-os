@@ -4,7 +4,7 @@ Releases of the packages in this repository. The Coding and GTM playbooks keep t
 
 ## Customer experience and Quality management 1.9.0, Code health and maintenance and Product management 1.2.0 and Hardware and firmware 0.3.0 (prepared, not yet published)
 
-**A start sheet switches a recipe on.** An owner's written start sheet that names a shared recipe counts as the person's check for what the sheet covers. Nothing is removed.
+**A start sheet switches a recipe on.** When an owner's approved start sheet names the copywriting, brief and scope or KPI dashboard recipe, agents may use it for what the sheet allows. Nothing is removed.
 
 | Package | Version | Tag | Follows |
 |---|---|---|---|

@@ -18,12 +18,12 @@
  "skill": {
   "name": "offer-and-landing-page",
   "version": "v0.1.0-rc.1",
-  "sha256": "8b92ad400d5beed289d70f01beddf55be0c790abf5e6c739e74f2c4a5273b700"
+  "sha256": "043068f21a19384916927f080e76a6caf86a944d29aae05435158e8db4b33c4a"
  },
  "files": [
   {
    "path": "repo:recipes/offer-and-landing-page/SKILL.md",
-   "sha256": "4ba93106a55f898704405098f883c09d80f36e03ea238fee7f467645aaf2cee1"
+   "sha256": "93dc5deaea1d1b30ea9c0b8985bf1de76141dee3741d4712a5a03924d2cb1b41"
   },
   {
    "path": "repo:playbooks/gtm/FORMS/PRICING_AND_PACKAGING.md",

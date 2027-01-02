@@ -7,7 +7,7 @@ description: Find who buys, who pays most and stays and who to turn away, from r
 
 Time kills deals!
 
-**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 Money and effort go to the buyers who earn you most and stay, and you stop paying to win the rest.
 

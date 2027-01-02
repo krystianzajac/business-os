@@ -7,7 +7,7 @@ description: Turn positioning into one offer and one landing page that sells, wi
 
 Time kills deals!
 
-**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 More of the visitors you already have buy or enquire.
 
@@ -19,9 +19,9 @@ From `ideal-customer-profile`: *Who*, *Problem in their words*, *Why us*, *Why n
 
 ## Steps
 
-1. [agent] **Write the offer:** for whom, which problem, what beats their other options (doing nothing too), what they get, price, what removes the risk in *Why not*. Show answer, price and payment unasked; the next step works now, at night too.
+1. [agent] **Write the offer:** for whom, which problem, what beats their other options (doing nothing too), what they get, price, what removes the risk in *Why not*. Show answer, price and payment unasked; the next step works at night too.
 2. [agent] **One lead message** in their words, at most three reasons, each with proof.
-3. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md): headline (what, for whom) keeping the promise that brought them; why; button; problem; how; proof; price; open questions; button. Each section answers one question or feeling. A careful purchase gets full facts.
+3. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md): headline (what, for whom) keeping the promise that brought them; why; button; problem; how; proof; price; open questions; button. Each section answers one question. Careful purchases get full facts.
 4. [agent] **One action.** Mark the plan to take. Show a limit or end date beside the button. Check on a phone; run [AI ready website](../ai-ready-website/RECIPE.md).
 5. [agent] **Check the owner's start sheet** for offer, price, guarantee, claims and contact; ask only beyond it. Ask three buyers: what is this, for whom, what next?
 6. [agent] **Publish and test** one change, biggest first: offer, headline, proof, form, button. Under 100 sales a version is a lean; with few visitors, compare whole weeks.

@@ -2,7 +2,7 @@
 
 Reusable procedures for human and AI teams, under the [recipe contract](recipe-contract/CONTRACT.md). They describe how to execute and reference capability IDs and policy, not mandatory vendors. They grant no authority. All are candidates, not approved, and **draft-only**. New recipes start from the [template](recipe-contract/TEMPLATE.md).
 
-**When draft-only ends, for adopters:** when someone independent has checked the classification for your setting, and a person wherever the contract's row B applies. `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority. In a business whose owner's start sheet names the recipe, that sheet is the person's check there (contract, S1).
+**When draft-only ends, for adopters:** when someone independent has checked the classification for your setting, and a person wherever the contract's row B applies. `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority. Where a recipe's first step names the start sheet and an owner's approved sheet names that recipe, the sheet is the person's check there (contract, S1).
 
 "Reported, unchecked" is what a recipe's author says of it. Nobody independent has checked it against a dated, version-matched result.
 

@@ -7,7 +7,7 @@ description: Find what buyers search and ask, publish pages that answer buying q
 
 Time kills deals!
 
-**First step: if Status says draft-only and no owner's start sheet names this recipe, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 Buyers who did not know you find your answer in search or an AI answer, and some of them buy.
 

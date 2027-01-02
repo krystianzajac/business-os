@@ -12,7 +12,7 @@ SPECIFIED. No authority. [V]: `scripts/validate.py`; [R]: the checker.
 | Record | link to that review, or `missing` |
 | Status | `draft-only` or `checked` |
 
-First step, below: if draft-only, and no start sheet names the recipe (S1), prepare and show, and stop before any effect. (Three teamwork recipes have theirs.) `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority.
+First step, below: if draft-only, prepare and show, and stop before any effect, unless an approved start sheet names the recipe (S1). (Three teamwork recipes have theirs.) `merge-verified-candidate` and `independent-parallel-verification` always need a person's check, and merging also needs the repository owner's recorded written mandate, a frozen commit verified by someone who did not write it, and no open reserved owner decision: merging follows each owner's own recorded rules, and a recipe grants no authority.
 
 ## 2. Core fields [R]
 
@@ -39,7 +39,7 @@ Anything else: A, B. **A:** inputs and provenance; preflight; timeout and stop; 
 
 ## 4. The three safeguards
 
-**S1. Independent check [V, R].** A non-author checks. Missing, disputed or unlinked is draft-only. Alone, a person checks agents' work, never their own. Anyone may dispute; an outside checker settles. Checker or owner withdraws by writing `missing`. An adopting owner's written start sheet or mandate naming the recipe, what it may do, whom it may contact, a money cap and an end date is the person's check there, never for merging. Inside it the recipe runs, whatever Status says; beyond it, stop and ask.
+**S1. Independent check [V, R].** A non-author checks. Missing, disputed or unlinked is draft-only. Alone, a person checks agents' work, never their own. Anyone may dispute; an outside checker settles. Checker or owner withdraws by writing `missing`. An adopting owner's approved start sheet or written mandate naming recipe, actions, contacts, money cap and end date is the person's check, never for merging, nor past a first step naming no sheet. Inside it the recipe does what it allows, whatever Status says; beyond, stop and ask.
 
 **S2. The whole chain [R].** Adopters classify their own setting. A new connector, consumer, handoff, or changed tool, model, credential or step, sets Checked by to `missing`. Before use, the owner compares chain with reality; any difference needs a new independent check.
 

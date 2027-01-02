@@ -241,6 +241,8 @@
     "additionalProperties": false
    }
   },
+  "day": {"type": "string"},
+  "withdrawn": {"type": "array", "items": {"type": "string"}},
   "verdict": {
    "type": "string",
    "enum": [

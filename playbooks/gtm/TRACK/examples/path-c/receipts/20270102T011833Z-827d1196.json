@@ -18,12 +18,12 @@
  "skill": {
   "name": "customer-journey-map",
   "version": "v0.1.0-rc.1",
-  "sha256": "e95b8a2b112ffcb212fb2bc5236d09437bb2cbccf291e1b2a2ea227a416932ad"
+  "sha256": "e3755578b1496ba88d77ef72792438a724044cf848db8275ec331f2bf494789a"
  },
  "files": [
   {
    "path": "repo:recipes/customer-journey-map/SKILL.md",
-   "sha256": "1de9673e8fd755406cea315d0fb686e9d3fb6500981b3de3b2e1014b9c88abe4"
+   "sha256": "b1484eae086432100e54539cb023fd6b0dd4f5df74ff3311e76b3fb5fa0cdb9c"
   },
   {
    "path": "repo:playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md",

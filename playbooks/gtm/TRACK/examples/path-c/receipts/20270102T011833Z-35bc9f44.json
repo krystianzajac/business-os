@@ -18,24 +18,24 @@
  "skill": {
   "name": "copywriting",
   "version": "v0.1.0-rc.1",
-  "sha256": "907d1287cffcf819197737cb1dd1fffc1b66bb181bb9bed3ec3c9590abfd40a1"
+  "sha256": "b9c6e9d135d7dc8056270027f456d045599cf72024280a5fbd56e646a9ad7267"
  },
  "files": [
   {
    "path": "repo:recipes/copywriting/RECIPE.md",
-   "sha256": "55ecb9e056e6231fdf67ff16d6edbd34c15e7ca2e9b8eeabf362923df105691f"
+   "sha256": "604ad6a64d31436fdacff9ffe48ddd129628981ebc889994a2fd13daef41bb82"
   },
   {
    "path": "repo:recipes/search-ads-that-bring-buyers/SKILL.md",
-   "sha256": "23da32b6ffe4d85972c9c028eea4663fb8bb24de34549c7b185e944cbb18cfa0"
+   "sha256": "6611a19f4aa1994f08552377623c81efd3ab83b8cf83c587b88355443c0805db"
   },
   {
    "path": "repo:recipes/email-from-sign-up-to-sale/SKILL.md",
-   "sha256": "d744b03a724180487d4ec4d1994ee28d2008058b154a40d261fd7cad82ca3d2f"
+   "sha256": "8d344b16dd0b84ade946dd3c90ea4f877b37646861bc6d9c72612dddb0de37da"
   },
   {
    "path": "repo:recipes/content-that-gets-found/SKILL.md",
-   "sha256": "055e928b7a50629b8b9a7dfc99078a431db63227319897c9d2fbbdfa099905e2"
+   "sha256": "f7b2546a7f759ab2d727ae224523c1be7a5fde4601169423f584125a899ebc6f"
   }
  ],
  "answers": [

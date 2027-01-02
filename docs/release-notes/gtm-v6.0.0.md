@@ -6,7 +6,7 @@ One page, one approval, first offers the same day. It builds on 5.0.0.
 - **Time kills deals!** Answer a buyer within the hour, send the price the same day, and never leave a deal without a next step.
 - **Start from the front door:** one path if you sell yourself, one for a new offer to businesses, one for consumers.
 - **Say who buys and how they buy** on day one, on two pages, even with no customers yet.
-- **Approve once, on one start sheet:** your agents then send, publish, follow up and run capped ads inside it.
+- **Approve once, on one start sheet:** your agents then send, publish, follow up and run capped ads inside it, with the recipes it names. The rest stays a draft.
 - **Use six new sales and marketing skills:** buyer profile, journey map, offer page, search ads, sign-up email, content that gets found.
 - **Check five numbers a week:** offers seen, conversations or checkouts, paid orders, money in, money spent.
 - **Try the growth track (first version):** it needs the whole repository, so download "Source code (zip)" from the `gtm-v6.0.0` release page. Seven steps with checks and receipts, run from the command line; screens are to come.
@@ -32,14 +32,14 @@ One page, one approval, first offers the same day. It builds on 5.0.0.
 | `TRACK/examples/path-a/answers.json` | `202a40b99713f3ad9e22bb0d40af83ee52eea65b64cfe2155fb900d213625140` |
 | `TRACK/examples/path-c/answers.json` | `e524b95bb075e43843b5b7b6a570836a04522abf9a04196ca59c211a6caff595` |
 | `TRACK/rules.py` | `a2787c86f6a06ac6b2fa50bdd5b8e9b5d135261c623d1ab550a711f9b680764d` |
-| `TRACK/runs.py` | `87b05009334bb3128defcf0842c938a9716b3e7c59cf5b78afaa9bab181a0c03` |
+| `TRACK/runs.py` | `b831d2a26c33bb859ff41087ef64f4b576596efd4b8df2178ec23b69532bee27` |
 | `TRACK/schemas/answers.schema.json` | `3ac975310aa95830b695df45dc2396cee5efa01de456dcde232fddf0a6d7d007` |
-| `TRACK/schemas/receipt.schema.json` | `74879326e424b776f1d24758a6c85c437fc890dfd9c6f8d2917197622043321c` |
+| `TRACK/schemas/receipt.schema.json` | `c41c724b7a970a0829434fbabdeec685f0a723e48948aacb68fcd32522bf1dac` |
 | `TRACK/schemas/record.schema.json` | `f53e6cff6a48f2c439648e58dac3009fb213cfd020c9a483b0910a456ebc6e18` |
 | `TRACK/schemas/track.schema.json` | `ecbbb3fc711dcf6a6b73ae39de87624a4d09668c1fd61faf82dc235830441dfb` |
 | `TRACK/track.json` | `e2a1ea8908b5a8e13b4299898d8b409ed552701a942c549d554b1924530ab158` |
-| `TRACK/track.py` | `280cf78075fa422d70e6008f713f74afa0f6b331f73abdc7dcf6964948c9554f` |
-| `TRACK/vectors/hashes.json` | `6baec205f234f8dcf4a7188060617bcf8741f788bb0b4b99e0e42fd0fd424b51` |
+| `TRACK/track.py` | `e045f56d790ac78aa9bcf29fded8156160a7a84fc261cda90eef6bf03e2895b9` |
+| `TRACK/vectors/hashes.json` | `1e7db2a36b81b70ed0b2e79f993aad26a0f29d7721029ef08629aa9981e8b70c` |
 | `TRACK/vectors/records.json` | `379dda6ebae0bf0706a8763370a61aeff286a18a4d76eb352cf10514a28a89fd` |
 | `TRACK/vectors/rules.json` | `319c4df3a1fcde3dd187296d10b545433d9efdfc5af3b80221799d6733ac959e` |
 | `TRACK/vectors/states.json` | `6b31ef4266025fcf1673a219bf23c34d5b3581a26191b51ec62a3b76530eb22e` |

@@ -10,13 +10,14 @@ import datetime
 import fcntl
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import Refused, answer_hash, as_date, canonical, check_value, decide, is_money, portable, score_summary, sha, shape, value_hash  # noqa: E402
+from rules import BIG, Refused, answer_hash, as_date, canonical, check_value, decide, is_money, portable, score_summary, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -694,6 +695,11 @@ def cmd_sheet(args):
         if args.by != data["owner"]:
             raise Refused("only %s approves the start sheet" % data["owner"])
         as_date(args.expires)
+        for option, value in (("--money-cap", args.money_cap), ("--per-day", args.per_day)):
+            if value is not None and not 0 <= value <= BIG:
+                raise Refused("%s is a whole number from 0 up" % option)
+        if not re.fullmatch("[A-Z]{3}", args.currency):
+            raise Refused("--currency is three capital letters, such as GBP")
         cap = None if args.money_cap is None else {"amount": args.money_cap, "currency": args.currency}
         data["sheet"] = {"approved_by": args.by, "date": day(args, data).isoformat(), "expires": args.expires, "skills": args.skill,
                          "may": args.may, "money_cap": cap, "per_day": args.per_day}

@@ -3,7 +3,7 @@
 One rule changes in the shared recipes, nothing removed. It builds on 1.8.0.
 
 ## What is new
-- **A start sheet switches a recipe on.** An owner's written start sheet that names a shared recipe now counts as the person's check for what the sheet covers, so that recipe may run inside it. Beyond the sheet the agent stops and asks. It never covers merging.
+- **A start sheet switches a recipe on.** When an owner's approved start sheet names the copywriting or brief and scope recipe, your agents may use it for what the sheet allows. Beyond the sheet they stop and ask. It never covers merging.
 
 **What you do:** nothing. Without a start sheet that names a recipe, everything works as before.
 

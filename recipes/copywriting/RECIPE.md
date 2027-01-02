@@ -12,7 +12,7 @@
 | Capabilities | `workspace.read` for the facts you were given and the business's brand book; `workspace.write` for the draft only. It never sends |
 | Policy pins | [recipe contract](../recipe-contract/CONTRACT.md) v0.1.0-rc.1; the business's own brand book and writing rules, which win where they differ; [versioning](../versioning/RECIPE.md) for the numbers |
 
-**First step: if Status says draft-only, prepare and show, and stop before any effect.**
+**First step: if Status says draft-only, do only what an owner-approved start sheet that names this recipe allows; otherwise prepare and show, and stop before any effect.**
 
 ## Outcome
 

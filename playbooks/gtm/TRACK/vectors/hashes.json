@@ -132,19 +132,19 @@
  "skill_bundles": [
   {
    "step": "buyer",
-   "sha256": "18214ed49aca537972fd12b68708c7a93f014470788e3e8f5598d1335fe9475f"
+   "sha256": "88fa1aaa467c0137d61a91fb8d46acd96b1a03fe74a28822e1cdc5ccd11946f0"
   },
   {
    "step": "journey",
-   "sha256": "e95b8a2b112ffcb212fb2bc5236d09437bb2cbccf291e1b2a2ea227a416932ad"
+   "sha256": "e3755578b1496ba88d77ef72792438a724044cf848db8275ec331f2bf494789a"
   },
   {
    "step": "offer",
-   "sha256": "6f6daf12ca6dd6e5ad4f38aebae186c86925c5d0bca3e99e1b1c1a419395391d"
+   "sha256": "a9615bb91414139549233a3d25bc8d4a6aa01b0e2304282bb9b1757205940154"
   },
   {
    "step": "price",
-   "sha256": "8b92ad400d5beed289d70f01beddf55be0c790abf5e6c739e74f2c4a5273b700"
+   "sha256": "043068f21a19384916927f080e76a6caf86a944d29aae05435158e8db4b33c4a"
   },
   {
    "step": "strategy",
@@ -152,7 +152,7 @@
   },
   {
    "step": "tactics",
-   "sha256": "907d1287cffcf819197737cb1dd1fffc1b66bb181bb9bed3ec3c9590abfd40a1"
+   "sha256": "b9c6e9d135d7dc8056270027f456d045599cf72024280a5fbd56e646a9ad7267"
   },
   {
    "step": "scoreboard",

@@ -72,7 +72,7 @@ Read [CORE_RULES.md](CORE_RULES.md) and [COMMON/COMPATIBILITY.md](COMMON/COMPATI
 
 ## Recipes in this playbook
 
-A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All of them are drafts and nobody has checked them yet. Prepare and show, and stop before any effect, except where a recipe's own first step lets an approved [start sheet](FORMS/START_SHEET.md) that names it go further. Three recipes, `work-with-other-agents`, `one-task-list` and `one-list-of-decisions`, say in their own first step what this stops and what goes on, such as asking another agent; there, that first step counts. Being in this release approves none of them. A recipe grants no authority. Where it differs from this playbook, the stricter rule holds.
+A recipe is a step-by-step procedure that several playbooks share. The release ZIP holds an unchanged copy of each one below, in `RECIPES/` beside this file. All of them are drafts and nobody has checked them yet. The sheet decides: a recipe named on an approved [start sheet](FORMS/START_SHEET.md) may do what the sheet allows, and its first step says so. Otherwise prepare and show, and stop before any effect. Three recipes, `work-with-other-agents`, `one-task-list` and `one-list-of-decisions`, say in their own first step what this stops and what goes on, such as asking another agent; there, that first step counts. Being in this release approves none of them. A recipe grants no authority. Where it differs from this playbook, the stricter rule holds.
 
 | Recipe | Use it when | Version and status | In the ZIP | Draft? |
 |---|---|---|---|---|

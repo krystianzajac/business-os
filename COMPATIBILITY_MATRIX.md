@@ -329,4 +329,4 @@ Live transport, authentication between playbooks, shared budget enforcement and 
 
 ## GTM v6.0.0, Customer experience and Quality management v1.9.0, Code health and maintenance and Product management v1.2.0 and Hardware and firmware v0.3.0
 
-Prepared, not yet published. They change no contract-facing rule of the common architecture. The shared recipe contract now reads an owner's written start sheet that names a recipe as the person's check.
+Prepared, not yet published. They change no contract-facing rule of the common architecture. The shared recipe contract now reads an owner's approved start sheet that names a recipe as the person's check, for a recipe whose first step names the sheet.

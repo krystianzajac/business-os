@@ -84,10 +84,10 @@ Not made yet? Step 4 sells a dated, refundable pre-order.
 ## Every path
 
 - **Four clocks,** as starting points: a first answer within the hour in working time; the offer with its price the day of the conversation; the way to pay in the same message as the yes; every open deal has a next step with a name and a date, and one without is today's first job.
-- **Write the next message before it is needed.** A deal waiting for the owner is shown with how long it has waited and what it is worth, oldest money first.
+- **Write the next message before it is needed.** Deals waiting for the owner show their age and value, oldest money first.
 - **Ask for the sale, with the price and the way to pay.** "It is £450. Shall I send the invoice so we start Monday?"
 - **Take the money** by checkout, link, invoice or deposit. It counts when received.
-- **Follow up to a clear yes or no:** day 2, 7 and 14 with something new, then "Shall I close this?" Cold strangers get three messages.
+- **Follow up to a clear yes or no:** day 2, 7 and 14 with something new, then "Shall I close this?" Cold strangers get three messages. Any reply stops the automatic sequence and goes, fast, to whoever answers.
 - **Run channels side by side,** each with a small share of the cap.
 
 ## Each week

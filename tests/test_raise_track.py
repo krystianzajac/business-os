@@ -1042,6 +1042,16 @@ class OneFault(Case):
         self.ok("settle", run["run"], self.json_file([{"kind": "send", "what": "to Ines", "record": "Ines thread", "count": 1}], "effects.json"), file, "--by", OWNER)
         self.assertNotIn("Ines", path.read_text(encoding="utf-8"))
 
+    def test_a_forgotten_persons_question_is_marked_answered_without_words(self):
+        file = self.business("raise")
+        self.ok("question", "add", file, "--who", "Dana Quorn", "--asks", "Dana Quorn asks when", "--changes", "no", "--by", OWNER)
+        self.ok("record", "erase", "Dana Quorn", file, "--by", OWNER)
+        said = self.ok("question", "answer", file, "--who", "forgotten person 1", "--answer", "Told Dana on Friday", "--by", OWNER)
+        self.assertIn("is not kept", said)
+        self.assertNotIn("Dana", file.read_text(encoding="utf-8"))
+        cells = next(r["cells"] for r in load(file)["answers"]["waiting.questions"]["value"] if r["cells"]["who"].startswith("forgotten"))
+        self.assertEqual((cells["status"], "answer" in cells), ("answered", False))
+
     def test_evidence_for_a_change_the_owner_overtook_is_not_kept(self):
         file = self.with_draft()
         run = self.started(file, "ask")

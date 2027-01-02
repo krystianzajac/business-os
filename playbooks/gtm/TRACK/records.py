@@ -840,8 +840,11 @@ def questions_command(args):
                 raise Refused("no question from %s is waiting; status lists them: python3 -I TRACK/track.py status %s" % (args.who, shlex.quote(args.file)))
             if not (args.answer or "").strip():
                 raise Refused('say what we answered: %s--answer "our answer"' % again)
-            waiting[0]["cells"].update(status="answered", answer=args.answer, answered_on=today.isoformat())
-            lines = ["%s: answered %s" % (waiting[0]["cells"]["who"], waiting[0]["cells"]["question"])]
+            cells, theirs = waiting[0]["cells"], (qid, waiting[0]["id"]) in t.forgotten(track, data)[1]
+            # of a forgotten person's question it is noted that it was answered, and no words
+            cells.update(status="answered", answered_on=today.isoformat(), **({} if theirs else {"answer": args.answer}))
+            lines = ["%s: answered%s" % (cells["who"], ". No words are written about them, so your answer is not kept" if theirs
+                                         else " " + cells.get("question", waiting[0]["id"]))]
         lines += write_table(track, data, audience, qid, rows, by, today)
         if why:
             lines.append("Kept as not named. " + why)

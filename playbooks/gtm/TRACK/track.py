@@ -809,26 +809,36 @@ def drop_marks(track, data):
                 del record["stale"]
 
 
+def cells_taken(track, data, where, qid, old, cells, written):
+    """A yes, or the owner's writing, counts for the cells it touched. A mark stays while a cell that carries the old value
+    is untouched. Where the cells are not known (6.2.0) it stays; where none is known to carry it, only the owner's own
+    writing of the line releases it."""
+    known, key = questions(track), "%s#%s" % (qid, old["id"])
+    words = decision_hashes(known[qid], [old]).get(key)
+    for name in data["audiences"] if where is None else [where]:
+        seen = view(data, name, track)
+        for record in seen["confirmations"].values():
+            mark, now = record.get("stale", {}).get(key), mark_now(track, seen["answers"], key)
+            if not mark or not now or mark["was"] not in (sha(canonical(old["cells"])), words):
+                continue
+            carried = mark.get("carried_in")
+            left = sorted(set(carried or []) - cells)
+            if left or carried is None or not carried and not written:
+                mark["was"] = now[1]
+                if left:
+                    mark["carried_in"] = left
+
+
 def marks_follow(track, data, items, held):
-    """A yes to a change of one cell is not a yes to the rest of the line: a mark on it stays, unless the change touches a
-    cell that carries the old value. A 6.2.0 mark does not say which, so it stays."""
-    known, changed = questions(track), {}
+    """What a yes to changes of single cells means for the marks on their lines."""
+    changed = {}
     for p in items:
         if p["line"] is not None and p["field"] not in (None, EVIDENCE):
             changed.setdefault((p["audience"], p["q"], p["line"]), set()).add(p["field"])
     for (where, qid, line), fields in changed.items():
-        key = "%s#%s" % (qid, line)
         old = next((r for r in (held[where, qid] or {"value": []})["value"] if r["id"] == line), None)
-        words = old and decision_hashes(known[qid], [old]).get(key)
-        if not words:
-            continue
-        was = (sha(canonical(old["cells"])), words)
-        for name in data["audiences"] if where is None else [where]:
-            seen = view(data, name, track)
-            for record in seen["confirmations"].values():
-                mark, now = record.get("stale", {}).get(key), mark_now(track, seen["answers"], key)
-                if mark and now and mark["was"] in was and not fields & set(mark.get("carried_in", [])):
-                    mark["was"] = now[1]
+        if old:
+            cells_taken(track, data, where, qid, old, fields, False)
 
 
 def owner_keeps(track, data, audience, key, stamp):
@@ -1177,6 +1187,9 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         keep(q, box, old, new, today)
         now = {r["id"]: r["cells"] for r in value} if q["type"] == "table" else {}
         was = {i: r["cells"] for i, r in before.items()}
+        for line, cells in now.items():
+            if line in was and was[line] != cells:
+                cells_taken(track, data, where, qid, before[line], {c for c in set(cells) | set(was[line]) if cells.get(c) != was[line].get(c)}, True)
 
         def judged(p):
             """Whether the owner's words already hold what is proposed, whether what it was proposed on changed, and

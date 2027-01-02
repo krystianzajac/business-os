@@ -49,6 +49,8 @@ Who:
 Problem in their words:
 Trigger:
 Where to reach them:
+Ask and trust: whom they ask before buying
+First hear: where they first hear of firms like us
 Why us:
 Why not:
 Turn away:

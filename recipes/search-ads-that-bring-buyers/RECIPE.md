@@ -24,15 +24,15 @@ For things people already search for. With the GTM playbook, its [paid campaign 
 
 ## Inputs
 
-From `ideal-customer-profile`: *Worth*, *Problem in their words*, *Trigger*, *Turn away*. From `customer-journey-map`: *Asks*, *Leak*. Plus the budget, offer page, ad account and sales records.
+From `ideal-customer-profile`: *Worth*, *Problem in their words*, *Trigger*, *Turn away*. From `customer-journey-map`: *What they ask*, *Leak*. Plus the budget, offer page, ad account and sales records.
 
 ## Steps
 
 1. [agent] **Set the ceiling.** Most you pay for one customer = gross profit per new customer times the share the owner gives up to win one. Most you pay per click = that ceiling times the share of clicks that become customers (start with 2 in 100 until measured).
-2. [agent] **Collect words** from *Problem in their words*, *Trigger*, *Asks*, customer emails, call notes, reviews and the keyword planner. If a click costs more than your most, narrow the phrase. Sort by intent: ready to buy (product plus price, supplier, order, near me), comparing (best, against, alternative), learning. Test only the first two.
+2. [agent] **Collect words** from *Problem in their words*, *Trigger*, *What they ask*, emails, call notes, reviews and the keyword planner. If a click costs more than your most, narrow the phrase. Sort by intent: ready to buy (product plus price, supplier, order, near me), comparing (best, against, alternative), learning. Test only the first two.
 3. [agent] **Prove tracking.** Count one real action, a sale or a qualified enquiry, and test it end to end. Feed offline sales back to the account.
 4. [agent] **Build.** Search network only. One campaign per budget and area, one ad group per need, exact and phrase match. Add broad match only when sales are tracked. Exclude jobs, free, course, what *Turn away* names and what you do not sell, with each plural and variant: [excluded words do not match close variants](https://support.google.com/google-ads/answer/2453972).
-5. [agent] **Write ads** with [copywriting](../copywriting/RECIPE.md): the searched words, the offer, one proof, the action. Switch automatically written ad text off.
+5. [agent] **Write ads** with [copywriting](../copywriting/RECIPE.md): the searched words, the offer, one proof, the action. Pick up the question the searcher is on. Switch automatically written ad text off.
 6. [agent] **Match the page** to the ad: same words, same offer, one next step (`offer-and-landing-page`).
 7. [agent] **Size the test** at three to five times the ceiling, over at most four weeks. Daily budget = test sum divided by the days; [a single day can cost twice that](https://support.google.com/google-ads/answer/10486637).
 8. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Budget, claims and launch are covered by it; ask only if they aren't.

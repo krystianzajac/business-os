@@ -26,6 +26,11 @@ CONTRACT = ("## Outcome", "## When to use, and not", "## Human touchpoints", "##
             "## Private configuration", "## Acceptance evidence", "## Evidence level")
 APPROVAL = "A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way."
 LIMITS = {"RECIPE.md": 900, "SKILL.md": 700}
+JOURNEY = "customer-journey-map"
+# The journey starts before the website, runs in the buyer's own words and validates each stage truthfully.
+JOURNEY_MARKS = ("life before us", "Where did you first hear of us", "How do I feel?", "satisfying, weak or none",
+                 "Robert Cialdini", "reciprocity", "commitment and consistency", "social proof", "authority", "liking",
+                 "scarcity", "unity", "Never invented.", "told by a friend, caught by a post or advert, searching")
 
 
 def faults(root, rid):
@@ -37,7 +42,10 @@ def faults(root, rid):
             return [f"{name} is missing"]
         texts[name] = (folder / name).read_text(encoding="utf-8")
     recipe, skill = texts["RECIPE.md"], texts["SKILL.md"]
-    for name, most in LIMITS.items():
+    limits = dict(LIMITS, **{"RECIPE.md": 1100}) if rid == JOURNEY else LIMITS
+    if rid == JOURNEY:
+        errs += [f"{name} lacks {mark!r}" for name in ("RECIPE.md", "SKILL.md") for mark in JOURNEY_MARKS if mark not in texts[name]]
+    for name, most in limits.items():
         if len(texts[name].split()) > most:
             errs.append(f"{name} is over {most} words")
         if APPROVAL not in texts[name]:
@@ -90,6 +98,14 @@ class MarketingSkills(unittest.TestCase):
         for rid in IDS:
             with self.subTest(rid):
                 self.assertEqual(faults(ROOT, rid), [])
+
+    def test_each_journey_rule_is_needed(self):
+        for name in ("RECIPE.md", "SKILL.md"):
+            for mark in JOURNEY_MARKS:
+                with self.subTest(file=name, mark=mark):
+                    self.copy(JOURNEY)
+                    self.cut(f"recipes/{JOURNEY}/{name}", mark, "x")
+                    self.assertIn(f"{name} lacks {mark!r}", faults(self.tmp, JOURNEY))
 
     def test_each_part_is_needed(self):
         for rid in IDS:

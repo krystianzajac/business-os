@@ -13,18 +13,18 @@ A person approves money beyond the agreed budget, prices, claims without proof a
 
 ## Inputs
 
-From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Why us*, *Why not*. From `customer-journey-map`: *Asks*, *Leak*, *Who answers, how fast*. Plus offer, form, list with its sources, sending tool and sales records.
+From `ideal-customer-profile`: *Problem in their words*, *Trigger*, *Why us*, *Why not*. From `customer-journey-map`: *What they feel*, *What they ask*, *Answer*, *Leak*. Plus offer, form, list with its sources, sending tool and sales records.
 
 ## Steps
 
 1. [agent] **Make the mail arrive.** Set up SPF, DKIM and DMARC for the sending domain and one-click unsubscribe. Send a test to the large mail services and read the checks. Keep complaints under 0.3% ([Google's sender rules](https://support.google.com/a/answer/81126), which ask most of senders of over 5,000 a day); hold marketing at 0.1%.
 2. [agent] **Check the right to write** for each source of addresses, by country ([UK rules](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-direct-marketing-using-electronic-mail/)). A confirmation click is good proof of sign-up; the law may ask more.
 3. [agent] **Write the promise** on the form: what arrives, how often, what happens to the address. It covers the welcome messages too. Ask for the address and what the follow-up needs, no more. Never send past the promise.
-4. [agent] **Write the sequence** with [copywriting](../copywriting/RECIPE.md), one action each: at once, what was promised; day 2, help with *Problem in their words*; day 4, proof; day 7, the offer; day 10, the main *Why not* answered. Purchase or reply ends it.
+4. [agent] **Write the sequence,** starting where each person's questions stand, with [copywriting](../copywriting/RECIPE.md), one action each: at once, what was promised; day 2, help with *Problem in their words*; day 4, proof; day 7, the offer; day 10, the main *Why not* answered. Purchase or reply ends it.
 5. [agent] **Add follow-ups** triggered by behaviour: left basket, quote or price page without a purchase. Two at most.
 6. [agent] **Split by behaviour:** bought, showed intent, neither. Use a name or detail only from a checked field.
-7. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Messages, offer, price, claims, frequency and triggers are covered by it; ask only for what isn't.
-8. [agent] **Send and test** one change at a time, both versions at once. Judge on purchases or clicks, never opens: mail apps load images by themselves. Under 100 clicks a version, call the result a lean.
+7. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Messages, offer, price, claims, frequency and triggers are covered by it; ask only beyond it.
+8. [agent] **Send and test** one change, both versions at once. Judge on purchases or clicks, never opens: mail apps load images by themselves. Under 100 clicks a version, call the result a lean.
 9. [agent] **Quiet readers:** no click, order, reply or visit in 90 days: ask once whether they want it, then stop marketing to them.
 
 The agent does all of it.

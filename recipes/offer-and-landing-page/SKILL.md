@@ -13,14 +13,14 @@ A person approves money beyond the agreed budget, prices, claims without proof a
 
 ## Inputs
 
-From `ideal-customer-profile`: *Who*, *Problem in their words*, *Why us*, *Why not*. From `customer-journey-map`: *Asks*, *Feels and doubts*, *Leak*. Plus price, proof and the page's numbers.
+From `ideal-customer-profile`: *Who*, *Problem in their words*, *Why us*, *Why not*. From `customer-journey-map`: *What they feel*, *What they ask*, *Answer*, *What validates it*, *Leak*. Plus price, proof and the page's numbers.
 
 ## Steps
 
 1. [agent] **List what the buyer does instead,** doing nothing included, and what is better about yours for this buyer.
 2. [agent] **Write the offer:** for whom, which problem, what they get, the price, what removes the risk in *Why not*, the next step.
 3. [agent] **Choose one lead message** in the buyer's words and at most three reasons, each with proof. A claim without proof goes out of the page.
-4. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md), in this order: headline (what it is, for whom); why it matters; the button; the problem; how it works; proof beside each claim; price; the *Asks* and doubts answered; the same button. A big, careful purchase gets the facts in full; a small one stays short.
+4. [agent] **Draft the page** with [copywriting](../copywriting/RECIPE.md), in this order: headline (what it is, for whom); why it matters; the button; the problem; how it works; proof beside each claim; price; the open questions answered; the same button. Each section answers one question or feeling from the map, with its proof. A big, careful purchase gets the facts in full; a small one stays short.
 5. [agent] **Cut choices.** One action. Several plans: mark the one to take. Show a limit or deadline only if it is real.
 6. [agent] **Check** on a phone: fast, readable, shortest form that still sells, images described, button and payment work. Run [AI ready website](../ai-ready-website/RECIPE.md).
 7. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date)** for offer, price, guarantee and claims; ask only for what it doesn't cover. Show the page to three buyers: what is this, who is it for, what do you do next?

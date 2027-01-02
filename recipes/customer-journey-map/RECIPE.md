@@ -16,50 +16,46 @@
 
 ## Outcome
 
-More buyers get from first need to payment and come back, starting with the step that loses the most money.
+More of the people who hear of us buy, come back and recommend, starting with the step that loses the most money or trust.
 
 ## When to use, and not
 
-After `ideal-customer-profile`, and after any change to price, checkout or onboarding. One buyer and one situation per map. It fills the [journey map form](../../playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md).
+After `ideal-customer-profile`, and again after a change to price, checkout or onboarding. One buyer and one situation per map.
 
 ## Inputs
 
-From `ideal-customer-profile`: *Who*, *Problem in their words*, *Trigger*, *Where to reach them*, *Why not*. Plus analytics, support messages, sales records and the live site.
+From `ideal-customer-profile`: *Who*, *Problem in their words*, *Trigger*, *Ask and trust*, *First hear*. Plus buyers' answers, reviews, mentions, sales, support and analytics.
 
 ## Steps
 
-1. [agent] **Lay out seven stages:** trigger, first contact, decision, purchase, use, repeat, recommendation. Use the form's finer stages inside them.
-2. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Test purchase, enquiry and customer contact are covered by it; ask only if they aren't.
-3. [agent] **Walk it as the buyer** on a phone: search the problem, land, compare, enquire, buy, read every message, wait for the reply. Time each answer.
-4. [agent] **Walk the unhappy path:** a wrong item, a return, a cancellation, a complaint, finding a person. Count the steps.
-5. [agent] **Fill each stage** from records and the walk: evidence or guess. Keep only detail someone can act on.
-6. [agent] **Check the promise holds:** the ad, page, message, product and reply say the same thing.
-7. [agent] **Count the loss** from each stage to the next, and price it in gross profit. Note what works well and must be kept.
-8. [agent] **Show the map to a few customers,** where approved, and record what they change.
-9. [agent] **Choose three repairs** that should earn most for the effort, each with owner and number. Make those the start sheet covers; ask for the rest.
-
-The agent does all of it; the owner sees changes in the weekly scoreboard.
+1. [agent] **Check the owner's start sheet** for buyer contact and test purchases; ask only for what it doesn't cover.
+2. [agent] **Find the real first touches.** Ask every recent buyer "Where did you first hear of us, and what did they say?" Then read referrals, reviews, mentions and search words. Analytics last: it sees the last click. A friend, post, event, marketplace, AI assistant or van can come first, and some buyers never see the site.
+3. [agent] **Per touch:** who said what, how trusted, the next move (ask someone, read reviews, look up the owner, forget), the gap to a visit and what brings them back.
+4. [agent] **Lay out the stages:** life before us (their day, what they live with and believe), first hearing, looking around, first contact, decision, purchase, use, repeat, recommendation.
+5. [agent] **Write the inner talk,** first person: How do I feel? What am I asking? Do I have all the answers, and do they satisfy me? Who or what confirms I am right? What would I be embarrassed or afraid of? Mark each answer satisfying, weak or none, and where it is found. Weak or none is a leak, with or without a number.
+6. [agent] **Validate each stage** with [Robert Cialdini's principles](https://www.influenceatwork.com/7-principles-of-persuasion/): reciprocity (a useful thing first), commitment and consistency (a small step before a big one), social proof (others like me), authority (real expertise), liking (people like and similar to me), scarcity (a real limit or end date), unity (one of us). Note which one is needed, the true proof we have, what is missing and how to get it. Never invented.
+7. [agent] **Walk it three times,** on a phone: told by a friend, caught by a post or advert, searching. Start at that touch, read what others say about us, enquire, buy, time the replies. Then return, complain and cancel.
+8. [agent] **Count the loss** between stages in gross profit.
+9. [agent] **Choose three repairs** from money lost and the strongest unanswered doubt, each with owner and number; ask only beyond the start sheet.
 
 ## What you hand over
 
-The filled form, and:
+One page, and the [journey map form](../../playbooks/gtm/FORMS/CUSTOMER_JOURNEY_MAP.md) filled:
 
 ```
-Stage | Does | Asks | Feels and doubts | Where | We show or say | Who answers, how fast | Loss number | Leak
-Repair | Owner | Number now | Target | Gross profit at stake | Check on (date)
+Stage | Where they are, who they hear it from | What they do | What they feel | What they ask | Answer | What validates it | Loss number | Leak
+Repair | Owner | Number now | Target | Check on (date)
 ```
 
 ## The one number
 
-The share lost at the biggest leak.
-
-Repair that leak the same week and look at the number weekly. Decide once 100 buyers (B2B: 20) have reached the step: keep the change if the share lost falls without more refunds or complaints; otherwise undo it and take the next. Where nothing is counted yet, the first repair is counting.
+The share lost at the biggest leak. Repair it the same week and look weekly. Decide once 100 buyers (B2B: 20) have reached the step: keep the change if the share falls without more complaints or refunds; otherwise undo it.
 
 ## Worked example
 
-**B2B.** Oakhurst's walk: the quote form asks twelve questions and the reply takes two days. Asks at decision: "What will the report look like?" Nothing shows one. Repairs: sample report on the page; form cut to four fields; same-day reply, owned by the office.
+**B2B.** A managing agent hears of Oakhurst from a colleague. Feeling: "If the report is poor, it is my name on it." Asking "Will the board accept it?" gets a weak answer: a list of services. Principle: social proof. Repair: a sample report and a named agent, with leave.
 
-**D2C.** Marrow and Pine: checkout works, but the size guide is three taps away and a return needs an email. Of 100 buyers, 14 send sizes back. Repairs: size guide beside the button; printed return label; a second-pair note after 60 days.
+**D2C.** A friend's post shows Marrow and Pine slippers. Feeling: "I hate sending things back." "Will they fit?" is weakly answered by a chart three taps away. Principle: liking and social proof. Repair: the friend's kind of words, real buyers on sizing, beside the button.
 
 ## Human touchpoints
 
@@ -67,7 +63,7 @@ The start sheet. Ask only for what it does not cover.
 
 ## Authority and limits
 
-The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. Test under your own name with the owner's leave, and cancel or refund test orders.
+The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. Only true proof: invented scarcity, reviews or familiarity breaks the core rules and the law. Test under your own name with the owner's leave, and cancel or refund test orders.
 
 ## Chain
 
@@ -79,7 +75,7 @@ Records, test accounts, walk notes and margins.
 
 ## Acceptance evidence
 
-The walk is dated and covers the unhappy path, every cell is evidence or guess, and each of three repairs has an owner and a number.
+First touches come from buyers' own answers, three walks and the unhappy path are dated, every answer has a verdict and every repair an owner and a number.
 
 ## Evidence level
 

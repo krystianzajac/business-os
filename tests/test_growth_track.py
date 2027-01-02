@@ -1583,22 +1583,28 @@ class Upgrade(Case):
     def published(self, *command):
         return subprocess.run(["git", "-C", str(ROOT)] + list(command), check=True, capture_output=True).stdout
 
-    @unittest.skipUnless((ROOT / ".git").exists(), "the published tags are in a git checkout only")
-    def test_the_example_files_of_every_published_version_are_taken_over(self):
+    def example_files(self):
+        """(version, example, bytes) of every published answers file: from the release tags, so that a new release cannot be
+        forgotten, and where there is no git history from the copies kept in tests/fixtures."""
+        if not (ROOT / ".git").exists():
+            return [(p.parent.parent.name, p.parent.name, p.read_bytes()) for p in sorted((ROOT / "tests/fixtures").glob("track-6.*/*/answers.json"))]
         tags = [t for t in self.published("tag", "-l", "gtm-v6.*").decode().split() if re.fullmatch(r"gtm-v6\.[01]\.\d+", t)]
         self.assertTrue({"gtm-v6.0.0", "gtm-v6.1.0"} <= set(tags), tags)
-        for tag in tags:
-            names = self.published("ls-tree", "-r", "--name-only", tag, "playbooks/gtm/TRACK/examples").decode().split()
-            for name in names:
-                if not name.endswith("/answers.json"):
-                    continue
-                with self.subTest(tag=tag, example=name):
-                    folder = self.tmp / tag / Path(name).parent.name
-                    folder.mkdir(parents=True)
-                    (folder / "answers.json").write_bytes(self.published("show", "%s:%s" % (tag, name)))
-                    self.ok("upgrade", folder / "answers.json", folder / "new.json")
-                    self.ok("status", folder / "new.json")
-                    self.nothing_is_lost(load(folder / "answers.json"), load(folder / "new.json"))
+        return [(tag, Path(name).parent.name, self.published("show", "%s:%s" % (tag, name))) for tag in tags
+                for name in self.published("ls-tree", "-r", "--name-only", tag, "playbooks/gtm/TRACK/examples").decode().split()
+                if name.endswith("/answers.json")]
+
+    def test_the_example_files_of_every_published_version_are_taken_over(self):
+        held = self.example_files()
+        self.assertGreaterEqual(len(held), 5)
+        for version, example, raw in held:
+            with self.subTest(version=version, example=example):
+                folder = self.tmp / version / example
+                folder.mkdir(parents=True)
+                (folder / "answers.json").write_bytes(raw)
+                self.ok("upgrade", folder / "answers.json", folder / "new.json")
+                self.ok("status", folder / "new.json")
+                self.nothing_is_lost(load(folder / "answers.json"), load(folder / "new.json"))
 
     def nothing_is_lost(self, old, new):
         made = track.load_track(new["track"]["id"])

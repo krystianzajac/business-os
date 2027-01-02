@@ -1,11 +1,11 @@
 {
  "format": 5,
- "run": "20270102T065705Z-4c070e81",
- "business": "Pawprint Liners (invented)",
- "audience": "dog-owners",
+ "run": "20270102T070848Z-f067a472",
+ "business": "Redfern Print Care (invented)",
+ "audience": "office-managers",
  "track": {
   "version": "5.0.0",
-  "sha256": "1012247c3ebdf0fa7979dbf5317cc22436c283581d59471f94fb383006055789"
+  "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
  },
  "step": {
   "id": "journey",
@@ -32,69 +32,74 @@
  ],
  "answers": [
   {
+   "id": "buyer.approach",
+   "version": 1,
+   "sha256": "95a7497064c4f62e9cfc1ea3bb9335d50e7ca06eae26e89d3471326399dc5811"
+  },
+  {
    "id": "buyer.asks_first",
    "version": 1,
-   "sha256": "ce3c0928fb172bb6258f83c5edd6bc318f4e0a40a2fcb5109ef361046c69b8bd"
+   "sha256": "8d88d35417827056d445f35c6febc72132af901b8ed591327e9089dade7fe08c"
+  },
+  {
+   "id": "buyer.deciders",
+   "version": 1,
+   "sha256": "34607a0e9e9729afb792398b56d61d7b6acf1fe260af3fe5e0c392bc56b4dce7"
   },
   {
    "id": "buyer.first_hear",
    "version": 1,
-   "sha256": "f357b9ec71a4130b4dce4527337c51f3fcf7423d715cbd3825485aa563abbb39"
+   "sha256": "4928554bb3fd5d08d12b28b34c7de1afb3fe5a9791e3fbc0e5ee1de88aec2a0d"
   },
   {
    "id": "buyer.instead",
    "version": 1,
-   "sha256": "37d0fc094373dd09758e80fe4314a8f42c5582dce91395ce76c7496cdbc84eae"
-  },
-  {
-   "id": "buyer.places",
-   "version": 1,
-   "sha256": "34f919bd5ca46f5bfd257831e28f36fd96b71040b876b76c937788f2b69763da"
+   "sha256": "5c2e3365e4c2a2aa58db7a939a8e05f158b394f3c5e8734063e93cee0432b9ba"
   },
   {
    "id": "buyer.problem",
    "version": 1,
-   "sha256": "445e84edfac8032b9056f90d2c352ab19395091a36e1264d2e98ec28c6a3f2cb"
+   "sha256": "a0bb8affac83151d3cd90ac992be1c5408207e1749d059c1b90e75b8c54b7f3e"
   },
   {
    "id": "buyer.segment",
    "version": 1,
-   "sha256": "2e5b95188e71cb0bdbd86ae2df682e1fe06ca4af96633729ad6367e42761cd91"
+   "sha256": "96d0e0fe944573534d100b85f07d8a6e18df01cbd3aeadcb74355355bd00c5de"
   },
   {
    "id": "buyer.trigger",
    "version": 1,
-   "sha256": "c9e14e289934b77c962abf27441300c8a0d6cdbd87acb848dee4bf941180fa92"
+   "sha256": "4f1a7931711470017225cd7dbfd218c8b0aaba29153882c08390526dcdb63f2d"
   },
   {
    "id": "buyer.turn_away",
    "version": 1,
-   "sha256": "62da7e8157a58d1a7f083a0051a1e3147e6790e5f6fed28e2f793f06ce80dd7d"
+   "sha256": "7528f4b359a41f67363a11274d860804eb166b7cdfc2cd4f280086fd55d2f3bd"
   },
   {
    "id": "buyer.where",
    "version": 1,
-   "sha256": "467383a658ca5047b63dc6bbe83e52ca50c2c47b8b6c5ccfbf33b45c3eac4314"
+   "sha256": "9768f6d3d23e910a4e6669769013671943d04310dbe2c6b29082ffa90685cfe9"
   },
   {
    "id": "buyer.why_not",
    "version": 1,
-   "sha256": "9a59122a16eb022cf5fd45aaa4bd15224319e796a46803c031a8f96ff4e02730"
+   "sha256": "29c33d7362f4283bd59cc07f4f6e8e4be74d4509c18e1bf0359152453b7523d5"
   },
   {
    "id": "buyer.why_us",
    "version": 1,
-   "sha256": "2139216fc06852dd97678d6d7249b8c87e19f481e0601d998cd8652c575fd82c"
+   "sha256": "fc9f15ed0ac7d7074c67041be7dfc5331a3ab62562732bb6b9d808f2382e8daf"
   },
   {
    "id": "buyer.worth",
    "version": 1,
-   "sha256": "6b350ea6c6fb05ebf4c48715b3999a22a7ce826eea3325e21546ffa69250eb56"
+   "sha256": "62a368e4a269cfe6e0920636bffbefb3acc5623617feb6c5d0382e6ccbb5ddae"
   },
   {
    "id": "journey.first_heard",
    "version": 1,
-   "sha256": "1735c56728e7747f894298902622f287bb3c8b3ce7aa75936ec7179109b062c1"
+   "sha256": "d88154e1d2c5bfd0a9ae78120fa5dc60ba8c26820a5d1618286675221423fdc7"
   }
  ],
  "limits": {
@@ -102,11 +107,11 @@
  },
  "may_act": false,
  "day": "2027-01-02",
- "start": "2027-01-02T06:57:05Z",
- "end": "2027-01-02T06:57:05Z",
+ "start": "2027-01-02T07:08:48Z",
+ "end": "2027-01-02T07:08:48Z",
  "result": {
-  "path": "receipts/20270102T065705Z-4c070e81.output.json",
-  "sha256": "bbfb94369a44643754bbb954930fc859ab6d6bf014e3c1158dd5303eb35ea79e"
+  "path": "receipts/20270102T070848Z-f067a472.output.json",
+  "sha256": "f29f225ce0b8ef418783b2d4bef0c24d99fd0d040ed0770247378c95c7ca9daf"
  },
  "checks": [
   {
@@ -121,6 +126,11 @@
   },
   {
    "rule": "output:journey.repairs",
+   "outcome": "passed",
+   "why": "fits"
+  },
+  {
+   "rule": "output:journey.walks",
    "outcome": "passed",
    "why": "fits"
   },
@@ -141,6 +151,11 @@
   },
   {
    "rule": "answered:journey.repairs",
+   "outcome": "passed",
+   "why": "answered"
+  },
+  {
+   "rule": "answered:journey.walks",
    "outcome": "passed",
    "why": "answered"
   },

@@ -122,7 +122,7 @@
  "files": [
   {
    "path": "playbooks/gtm/TRACK/track.json",
-   "sha256": "1012247c3ebdf0fa7979dbf5317cc22436c283581d59471f94fb383006055789"
+   "sha256": "b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f"
   },
   {
    "path": "playbooks/gtm/TRACK/tracks/raise.json",

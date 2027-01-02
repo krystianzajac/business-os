@@ -96,7 +96,9 @@ def require(args, data):
         name, args.unnamed = t.typing(args.file)
         args.by = name or t.NOT_NAMED
     if args.verb == "withdraw" and args.by == t.NOT_NAMED:
-        raise Refused("%ssay who is doing this: %s" % (args.unnamed + " So " if args.unnamed else "", command(args, by="your name")))
+        unsaid = not (args.why or "").strip()
+        raise Refused("%s%s: %s" % (args.unnamed + " So " if args.unnamed else "", "say why, and who is doing this" if unsaid else "say who is doing this",
+                                    command(args, by="your name", **({"why": "what happened"} if unsaid else {}))))
     if args.verb == "withdraw" and not (args.why or "").strip():
         raise Refused("say why, in a few words: %s" % command(args, why="what happened"))
 

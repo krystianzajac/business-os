@@ -6,9 +6,9 @@ Template: START_HERE v2
 
 **Little or no revenue from marketing and sales? Read [FIRST_CUSTOMERS.md](FIRST_CUSTOMERS.md) and [CORE_RULES.md](CORE_RULES.md) now, and nothing else here.** One approval, first offers today.
 
-**Raising money?** The [growth track](TRACK/README.md) has a second track, Raise, for closing a funding round.
+**Raising money?** The [growth track](TRACK/README.md) also takes you through closing a funding round, with Raise.
 
-**Version 6.2.0, release tag `gtm-v6.2.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW until the owner approves it. It is a portable Markdown system with offline checks and a growth track that runs from the command line, not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
+**Version 6.2.0, release tag `gtm-v6.2.0`.** An autonomous commercial operating system for AI agents and their human principals, for B2B, B2C, B2B2C, self-serve software, services, e-commerce and mixed models. It grants no authority, and every route starts in SHADOW until the owner approves it. It is a portable Markdown system with offline checks and a [growth track](TRACK/README.md) that runs from the command line, not a deployed service. What was checked is in [VALIDATION.md](VALIDATION.md) and [REVIEW.md](REVIEW.md).
 
 **In use today.** Krystian, who created this project, uses the Business OS playbooks on Krystian's own projects, in Krystian's own business and in businesses of friends. The Coding playbook is at the core of all of that work and has been tested on numerous projects.
 

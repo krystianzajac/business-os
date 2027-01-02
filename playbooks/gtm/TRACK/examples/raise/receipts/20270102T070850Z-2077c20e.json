@@ -1,6 +1,6 @@
 {
  "format": 5,
- "run": "20270102T065706Z-feb7d264",
+ "run": "20270102T070850Z-2077c20e",
  "business": "Hartwell Bicycle Lockers (invented)",
  "audience": "main",
  "track": {
@@ -8,7 +8,7 @@
   "sha256": "890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e"
  },
  "step": {
-  "id": "story",
+  "id": "chain",
   "version": 1
  },
  "agent": {
@@ -16,17 +16,37 @@
   "model": "invented"
  },
  "skill": {
-  "name": "label-financial-figures",
+  "name": "keep-every-promise",
   "version": "v0.1.0-rc.1",
-  "sha256": "db9be424ec45a87c7166cc9efa233128fd6a5e2d273cce1f15103aa7b2664020"
+  "sha256": "9ca8dd5c037b21be13bff7a5f4ff3b75029ac6623be10cea3e047414abbe4dc1"
  },
  "files": [
   {
-   "path": "repo:recipes/label-financial-figures/RECIPE.md",
-   "sha256": "3d1272b36e74d43383c107f4cf11f7c57dffa528d452e708a9b6560209f744bc"
+   "path": "repo:recipes/keep-every-promise/RECIPE.md",
+   "sha256": "f65de24d6c80490b76dc7a187e1a8eced8211d5e5184518330da6c0fa831c563"
   }
  ],
  "answers": [
+  {
+   "id": "chain.date",
+   "version": 1,
+   "sha256": "dfc192c918cceaf5f329cce1ece25e79f0b501a8b9e6dee9d9e494bf1eb163fa"
+  },
+  {
+   "id": "investors.if_no",
+   "version": 1,
+   "sha256": "9564904ef235bb74955ca13e40ef62fb7d57f036a625e2cf2e62cb7ad8080cd5"
+  },
+  {
+   "id": "investors.if_over",
+   "version": 1,
+   "sha256": "5c71e6aad5f7126137f71e6e3c008918783cd414a202c741b898e36789dc5989"
+  },
+  {
+   "id": "investors.list",
+   "version": 1,
+   "sha256": "29534fe6bc407e7fcbe11ccae3555219d9fbf982cd52d5872940c6dc4090740a"
+  },
   {
    "id": "round.documents",
    "version": 1,
@@ -56,16 +76,26 @@
    "id": "story.as_of",
    "version": 1,
    "sha256": "337269521c3bf9c8985db68c562e33bb4c9ce3347310fd181a47fe3f4b97b0ed"
+  },
+  {
+   "id": "story.facts",
+   "version": 4,
+   "sha256": "44286b7139072eed959dbb722c92d7bf809f9c16f850784d0cab1885f42d5630"
+  },
+  {
+   "id": "story.hard",
+   "version": 1,
+   "sha256": "863d6a74d55a304a9cd4daf458b396cfc21b59aa8cb44ea3625bef67a1b4660f"
   }
  ],
  "limits": {},
  "may_act": false,
  "day": "2027-01-04",
- "start": "2027-01-02T06:57:06Z",
- "end": "2027-01-02T06:57:06Z",
+ "start": "2027-01-02T07:08:50Z",
+ "end": "2027-01-02T07:08:50Z",
  "result": {
-  "path": "receipts/20270102T065706Z-feb7d264.output.json",
-  "sha256": "69a658af806547c865fa6b39e070a25f85d19be0ed4d0c539b890272e8fa7d91"
+  "path": "receipts/20270102T070850Z-2077c20e.output.json",
+  "sha256": "10dd1c53cc3af19b4e654070189222bdb67d7d73f58a663b8383a67dc0a6a9a4"
  },
  "checks": [
   {
@@ -74,12 +104,7 @@
    "why": "fits"
   },
   {
-   "rule": "output:story.facts",
-   "outcome": "passed",
-   "why": "fits"
-  },
-  {
-   "rule": "output:story.hard",
+   "rule": "output:chain.links",
    "outcome": "passed",
    "why": "fits"
   },
@@ -89,44 +114,34 @@
    "why": "what was handed over is still what is held"
   },
   {
-   "rule": "answered:story.as_of",
+   "rule": "answered:chain.date",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:story.facts",
+   "rule": "answered:chain.links",
    "outcome": "passed",
    "why": "answered"
   },
   {
-   "rule": "answered:story.hard",
+   "rule": "chain.r1",
    "outcome": "passed",
-   "why": "answered"
+   "why": "The first closing has a day."
   },
   {
-   "rule": "story.r1",
+   "rule": "chain.r2",
    "outcome": "passed",
-   "why": "The figures were checked in the last 30 days."
+   "why": "At least one link is named."
   },
   {
-   "rule": "story.r2",
+   "rule": "chain.r3",
    "outcome": "passed",
-   "why": "The sheet has at least one figure."
+   "why": "Each link has a holder, a day and where it stands."
   },
   {
-   "rule": "story.r3",
+   "rule": "chain.r4",
    "outcome": "passed",
-   "why": "Each figure says what sort it is, where it comes from and its date."
-  },
-  {
-   "rule": "story.r4",
-   "outcome": "passed",
-   "why": "The hard question is written down."
-  },
-  {
-   "rule": "story.r5",
-   "outcome": "passed",
-   "why": "Each hard question has its answer."
+   "why": "The link the closing really waits for is marked."
   }
  ],
  "effects": [],

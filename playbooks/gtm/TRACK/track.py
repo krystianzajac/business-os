@@ -302,7 +302,7 @@ def apply(data, items):
                 rows = [new if r is row else r for r in rows] if row else rows + [new]
             value = rows
         box["answers"][p["q"]] = {"version": a["version"] + 1 if a else 1, "value": value, "status": "proposed",
-                                  "evidence": p["evidence"] or (a["evidence"] if a else []), "guess": p["guess"], "source": p["source"],
+                                  "evidence": p["evidence"], "guess": p["guess"], "source": p["source"],
                                   "date": p["when"], "given_by": {"role": p["role"], "name": p["by"]}, "confirmed_by": None}
 
 
@@ -917,11 +917,15 @@ def put(track, data, audience, qid, item, role, name, today):
             propose(None, None, value)
         else:
             withdraw(None, None)
+            if new["evidence"]:
+                keep(q, box, old, new, today)
         return
     moving = {c["id"] for c in q["columns"] if c.get("progress")}
     decided_columns = {kind, "name"} if kind else {c["id"] for c in q["columns"]} - moving
     direct = []
     if old and content(q, old["value"]) == content(q, value):
+        if new["evidence"]:
+            keep(q, box, old, dict(new, value=old["value"]), today)
         waiting[:] = [p for p in waiting if not same_place(p) or p["by"] != name]
     for row in value:
         prior = before.get(row["id"])
@@ -1103,10 +1107,12 @@ def changes(known, qid, old, new):
     out = []
     for line, cells_before in held.items():
         after = now.get(line, {})
-        if cells_before != after:
-            said = ", ".join("%s %s -> %s" % (names[c], shown(v), shown(after.get(c, "removed"))) for c, v in cells_before.items() if after.get(c) != v)
-            values = [v for c, v in cells_before.items() if after.get(c) != v and c not in choices]
-            out.append((line, cells_before, values, said or "a line of %s changed" % qid))
+        # filling what was empty replaces nothing: what was built on the line still stands
+        gone = {c: v for c, v in cells_before.items() if after.get(c) != v and v not in ("", None)}
+        if gone:
+            said = ", ".join("%s %s -> %s" % (names[c], shown(v), shown(after.get(c, "removed"))) for c, v in gone.items())
+            values = [v for c, v in gone.items() if c not in choices]
+            out.append((line, cells_before, values, said))
     return out
 
 

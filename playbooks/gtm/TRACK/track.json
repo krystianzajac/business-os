@@ -190,8 +190,7 @@
    "name": "Money received",
    "counts": true,
    "open": false,
-   "needs_proof": true,
-   "event": "sale"
+   "needs_proof": true
   },
   {
    "id": "no",

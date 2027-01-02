@@ -461,7 +461,7 @@ class OneFault(Case):
         self.assertEqual(load(file)["answers"]["story.facts"]["value"][0]["cells"]["value"], "a bigger figure")
         self.assertEqual(self.states(file)["investors"], "out_of_date")
 
-    figures = Raise.figures
+    figures, records = Raise.figures, Raise.records
 
     def rows_of(self, file):
         return load(file)["audiences"]["main"]["records"]
@@ -542,9 +542,9 @@ class OneFault(Case):
 
     def test_sent_rewrites_no_message_to_somebody_else_and_an_older_one_keeps_what_it_quoted(self):
         file = self.business("raise")
-        self.refused("is to somebody else", "record", "change", "d3", file, "--sent", "m1", "--by", OWNER)
+        self.refused("is to somebody else", "record", "change", "d4", file, "--sent", "m1", "--by", OWNER)
         self.answer(file, "round.target", self.gbp(450000))
-        self.ok("record", "change", "d2", file, "--sent", "m1", "--by", OWNER)
+        self.ok("record", "change", "d2", file, "--stage", "asked", "--sent", "m1", "--by", OWNER)
         sent = next(r for r in self.rows_of(file) if r["id"] == "d2")["sent"]
         self.assertEqual((sent["quoted"], sent["day"]), (self.gbp(360000), "2027-01-04"))
 

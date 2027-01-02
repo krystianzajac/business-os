@@ -575,6 +575,18 @@ class OneFault(Case):
         self.assertNotIn("says", next(r for r in self.rows_of(file) if r["id"] == "d3"))
         self.assertNotIn("no document yet", self.ok("status", file))
 
+    def test_the_vectors_for_signing_and_lowering(self):
+        file = self.business("raise")
+        for case in load(TRACK / "vectors/records.json")["moves"]["cases"]:
+            with self.subTest(case["name"]):
+                args = ["record", "change", case["record"], file] + [OWNER if x == "OWNER" else x for x in case["args"]]
+                if "refused" in case:
+                    self.refused(case["refused"], *args)
+                else:
+                    self.ok(*args)
+                record = next(r for r in self.rows_of(file) if r["id"] == case["record"])
+                self.assertEqual((record["stage"], record.get("says", {}).get("stage")), (case["stage"], case["says"]))
+
     def test_a_named_document_counts_and_is_not_proof_of_payment(self):
         file = self.business("raise")
         before = self.figures(file)["signed"]

@@ -373,5 +373,90 @@
     "next_step_by": "2027-01-05"
    }
   ]
+ },
+ "moves": {
+  "how": "Commands on the Raise example, one after another. OWNER is the owner's name. stage and says are the record afterwards; refused is a word of the refusal.",
+  "cases": [
+   {
+    "name": "an agent's word that somebody signed moves nothing and is kept as said",
+    "record": "d3",
+    "args": [
+     "--stage",
+     "signed",
+     "--by",
+     "helper"
+    ],
+    "stage": "talking",
+    "says": "signed"
+   },
+   {
+    "name": "the owner's word signs",
+    "record": "d3",
+    "args": [
+     "--stage",
+     "signed",
+     "--by",
+     "OWNER"
+    ],
+    "stage": "signed",
+    "says": null
+   },
+   {
+    "name": "an agent does not take a signature back",
+    "record": "d3",
+    "args": [
+     "--stage",
+     "talking",
+     "--why",
+     "x",
+     "--by",
+     "helper"
+    ],
+    "refused": "ask",
+    "stage": "signed",
+    "says": null
+   },
+   {
+    "name": "an agent does not lower signed money",
+    "record": "d3",
+    "args": [
+     "--amount",
+     "GBP 1",
+     "--by",
+     "helper"
+    ],
+    "refused": "ask",
+    "stage": "signed",
+    "says": null
+   },
+   {
+    "name": "the owner takes a signature back",
+    "record": "d3",
+    "args": [
+     "--stage",
+     "talking",
+     "--why",
+     "not signed after all",
+     "--by",
+     "OWNER"
+    ],
+    "stage": "talking",
+    "says": null
+   },
+   {
+    "name": "a signed document named by anybody signs",
+    "record": "d3",
+    "args": [
+     "--proof",
+     "document",
+     "subscription form 3",
+     "2027-01-04",
+     "--by",
+     "helper"
+    ],
+    "stage": "signed",
+    "says": null
+   }
+  ]
  }
 }

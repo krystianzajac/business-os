@@ -205,8 +205,13 @@ class Rules(Case):
                 elif a["do"] == "agent_guess":
                     item = {"value": a["value"], "guess": a["guess"]}
                     track.put(self.track, data, buyer, a["question"], item, "agent", "example agent", day)
+                elif a["do"] == "agent_hand":
+                    track.put(self.track, data, buyer, a["question"], copy.deepcopy(a["item"]), "agent", a.get("by", "example agent"), day)
+                elif a["do"] == "confirm" and "refused" in a:
+                    with self.assertRaisesRegex(track.Refused, a["refused"]):
+                        track.do_confirm(self.track, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "confirm":
-                    track.do_confirm(self.track, data, buyer, a["what"], a["by"], day)
+                    track.do_confirm(self.track, data, buyer, a["what"], a["by"], day, a.get("seen"))
                 elif a["do"] == "event":
                     track.do_event(self.track, data, [buyer], a["name"], day)
                 elif a["do"] == "copy_audience":
@@ -235,6 +240,17 @@ class Rules(Case):
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
                 for qid, ids in vector.get("order", {}).items():
                     self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                answered = dict(data["answers"], **data["audiences"][buyer]["answers"])
+                for qid, value in vector.get("values", {}).items():
+                    self.assertEqual(answered[qid]["value"], value)
+                for qid, sources in vector.get("evidence", {}).items():
+                    self.assertEqual([e["source"] for e in answered[qid]["evidence"]], sources)
+                for qid, date in vector.get("stamps", {}).items():
+                    self.assertEqual(answered[qid]["confirmed_by"]["date"], date)
+                for step, date in vector.get("confirmed_on", {}).items():
+                    self.assertEqual(dict(data["confirmations"], **data["audiences"][buyer]["confirmations"])[step]["date"], date)
+                if "declined" in vector:
+                    self.assertEqual(len(data.get("declined", [])), vector["declined"])
                 for key, sources in vector.get("row_evidence", {}).items():
                     qid, _, line = key.partition("#")
                     answers = dict(data["answers"], **data["audiences"][buyer]["answers"])

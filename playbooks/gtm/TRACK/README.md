@@ -2,7 +2,7 @@
 
 Time kills deals!
 
-Seven steps: buyer, journey, offer, price, strategy, tactics, scoreboard. `track.json` holds their questions and rules, `schemas/` the shapes, `track.py` decides. Python 3.9 or later on macOS or Linux, nothing to install. `vectors/` shows what each rule, state and hash comes to, so another implementation can show it agrees. This is format 3; files of an earlier format are not read.
+Seven steps: buyer, journey, offer, price, strategy, tactics, scoreboard. `track.json` holds their questions and rules, `schemas/` the shapes, `track.py` decides. Python 3.9 or later on macOS or Linux, nothing to install, in a copy of the whole repository: it reads the skills from `recipes/`. `vectors/` shows what each rule, state and hash comes to, so another implementation can show it agrees. This is format 3; files of an earlier format are not read.
 
 ## A run
 

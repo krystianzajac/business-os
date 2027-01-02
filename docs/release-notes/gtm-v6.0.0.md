@@ -9,7 +9,7 @@ One page, one approval, first offers the same day. It builds on 5.0.0.
 - **Approve once, on one start sheet:** your agents then send, publish, follow up and run capped ads inside it.
 - **Use six new sales and marketing skills:** buyer profile, journey map, offer page, search ads, sign-up email, content that gets found.
 - **Check five numbers a week:** offers seen, conversations or checkouts, paid orders, money in, money spent.
-- **Try the growth track (first version):** seven steps with checks and receipts. It runs from the command line; screens are to come.
+- **Try the growth track (first version):** seven steps with checks and receipts. It runs from the command line in a copy of the repository; screens are to come.
 - **Start sooner:** drafts need no approval, and a first price needs no Finance model.
 
 **What you have to do:** nothing, if your team is live. To use the front door, fill the start sheet. An approved sheet lets agents act without the earlier shadow promotion; the tools must hold the limits it names.

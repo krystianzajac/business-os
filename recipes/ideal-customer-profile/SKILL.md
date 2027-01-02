@@ -21,7 +21,7 @@ Sales, billing, refund and support records; won and lost deals; leave to talk to
 2. [agent] **Read their words:** emails, tickets, public reviews of the alternatives, the searches that reach you.
 3. [agent] **Check the owner's start sheet (what may be done, whom to contact, money cap, end date).** Contact is covered by it; ask only if it isn't.
 4. [agent] **Ask and watch:** recent buyers and lost ones. "What happened that day? What did you try? What nearly stopped you?" Watch some buy or use the product where they agree. What they do outranks what they say.
-5. [agent] **Group by job and situation:** what set them looking, what they wanted done, when and where they use it. Never average different jobs into one buyer. B2B: company, trigger event, each person in the decision and what that person needs to say yes. D2C: behaviour and situation, never invented age or lifestyle.
+5. [agent] **Group by job and situation:** what set them looking, what they wanted done, when and where they use it. Keep each job as its own buyer. B2B: company, trigger event, each person in the decision and what that person needs to say yes. D2C: behaviour and situation.
 6. [agent] **Write why not:** will not buy, dislikes us, or does not need it; and the risk they fear: money, time, failure, looking foolish, safety.
 7. [agent] **No customers yet:** write a dated guess, the evidence that would confirm it and what would kill it ("fewer than 3 of 10 approached ask for a price"). Test it on real people within days.
 8. [agent] **Fill the form**, every line marked evidence or guess, and the page below. With no named buyers to approach, it is not finished.

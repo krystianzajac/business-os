@@ -71,7 +71,7 @@ The start sheet. Ask only for more money, a new claim or price.
 
 ## Authority and limits
 
-The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. 
+The recipe grants no authority. A person approves money beyond the agreed budget, prices, claims without proof and contacting people in a new way. One approval of a plan covers the work inside it. The business owner decides which proof to use and how to present it.
 
 ## Chain
 
@@ -83,8 +83,8 @@ Margins, budgets, ceilings, account access and the excluded word list.
 
 ## Acceptance evidence
 
-Every ad group has a page and tracking was tested; weekly spend matches the account and customers match sales.
+Each ad group has a page, tracking is tested, and spend and customers match the records.
 
 ## Evidence level
 
-SPECIFIED. The repository's test checks that the parts are present and the two texts agree. Results are proven only by your own numbers.
+SPECIFIED. The repository's test checks that the parts are present and the two texts agree.

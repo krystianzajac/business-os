@@ -1071,7 +1071,9 @@ class OneFault(Case):
         self.assertEqual(now["i1"], was["i1"])
         for line in ("i2", "w"):
             self.assertNotIn("confirmed_by", now[line])
-            self.assertEqual(now[line]["wrote"], {"by": "helper", "role": "agent", "date": DAY.isoformat()})
+            self.assertNotIn("status", now[line])
+            # i2 had the owner's yes before the agent wrote in it, and says so; w never had one
+            self.assertEqual(now[line]["wrote"], dict({"by": "helper", "role": "agent", "date": DAY.isoformat()}, **({"over_yes": True} if line == "i2" else {})))
         shown = self.ok("status", file, today=DAY.isoformat())
         self.assertIn("2 lines by helper, %s." % DAY.isoformat(), shown)
         self.assertEqual(self.states(file, today=DAY.isoformat())["investors"], "confirmed", shown)

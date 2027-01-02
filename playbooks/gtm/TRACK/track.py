@@ -337,6 +337,9 @@ def apply(data, items, track=None):
         box["answers"][p["q"]] = {"version": a["version"] + 1 if a else 1, "value": value, "status": "proposed",
                                   "evidence": basis[0], "guess": basis[1], "source": basis[2],
                                   "date": p["when"], "given_by": {"role": p["role"], "name": p["by"]}, "confirmed_by": None}
+        kind = track and questions(track)[p["q"]].get("approved_kind")
+        if kind and approved_of(kind, a):
+            box["answers"][p["q"]]["approved_kinds"] = sorted(k for k in approved_of(kind, a) if k)
 
 
 def place_of(p):
@@ -1080,7 +1083,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
     if q["type"] == "table":
         value = new["value"] = arranged(track, qid, value)
     if kind:
-        added(new["value"], before, kind, role, name)
+        added(new["value"], before, approved_of(kind, old), kind, role, name)
         remember(q, new["value"], before, role, name, today)
     waiting = data.setdefault("proposals", [])
 
@@ -1186,7 +1189,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
         direct.append(dict(prior, cells=cells, **({"past": row["past"]} if "past" in row else {})))
     named = {r["id"] for r in value}
     for line, prior in before.items():
-        if line not in named and (not kind or prior.get("status") == "confirmed"):
+        if line not in named and (not kind or prior.get("status") == "confirmed" or prior.get("wrote", {}).get("over_yes")):
             propose(line, None, None)
             direct.append(prior)
     place = {i: n for n, i in enumerate(before)}
@@ -1246,10 +1249,15 @@ def handed_back(data, q, where, old, value, item, role, name, today):
         waiting.append(dict({"id": data["numbered"]}, **entry))
 
 
-def added(rows, before, kind, role, name):
+def approved_of(kind, answer):
+    """The kinds of people the owner has said yes to. Kept on the answer, so that no later write to a line takes it away."""
+    rows = answer["value"] if answer else []
+    return set((answer or {}).get("approved_kinds", [])) | {r["cells"].get(kind) for r in rows if r.get("status") == "confirmed"}
+
+
+def added(rows, before, approved, kind, role, name):
     """Who put each line of a list of people there, and whether that kind of person was approved at that moment."""
     # a kind is approved by confirming the list, never by adding one person of it
-    approved = {r["cells"].get(kind) for r in before.values() if r.get("status") == "confirmed"}
     for row in rows:
         prior = before.get(row["id"])
         if role == "owner" and (not prior or prior["cells"] != row["cells"]):
@@ -1272,11 +1280,23 @@ def keep(q, box, old, new, today):
             new.update(evidence=old["evidence"], guess=old["guess"], source=old["source"])
     if q["type"] == "table" and (old or writer["role"] != "owner"):
         # a line added or changed says who wrote it, and nobody has confirmed it as it now stands
-        held = {r["id"]: r["cells"] for r in old["value"]} if old else {}
+        held = {r["id"]: r for r in old["value"]} if old else {}
         for row in new["value"]:
-            if held.get(row["id"]) != row["cells"]:
+            prior = held.get(row["id"])
+            if not prior or prior["cells"] != row["cells"]:
+                over = prior and (prior.get("status") == "confirmed" or prior.get("wrote", {}).get("over_yes"))
+                row.pop("status", None)
                 row.pop("confirmed_by", None)
-                row["wrote"] = {"by": writer["name"], "role": writer["role"], "date": today.isoformat()}
+                row["wrote"] = dict({"by": writer["name"], "role": writer["role"], "date": today.isoformat()}, **({"over_yes": True} if over else {}))
+                if over and row.get("added", {}).get("approved") is False:
+                    row["added"] = dict(row["added"], approved=True)
+    if old and q.get("approved_kind"):
+        kinds = approved_of(q["approved_kind"], old)
+        if writer["role"] == "owner":
+            # the owner takes a kind away by taking its people off the list
+            kinds &= {r["cells"].get(q["approved_kind"]) for r in new["value"]}
+        if kinds:
+            new["approved_kinds"] = sorted(k for k in kinds if k)
     if "tell" in q and old:
         before = {r["id"]: r["cells"] for r in old["value"]}
         text = next(c["id"] for c in q["columns"] if c["type"] == "text")
@@ -1680,6 +1700,9 @@ def do_event(track, data, audiences, event, today):
         for box in [data] + [data["audiences"][n] for n in audiences]:
             for qid, a in box["answers"].items():
                 if known[qid]["step"] == step["id"]:
+                    kind = known[qid].get("approved_kind")
+                    if kind and approved_of(kind, a):
+                        a["approved_kinds"] = sorted(k for k in approved_of(kind, a) if k)
                     for item in [a] + [r for r in (a["value"] if known[qid]["type"] == "table" else [])]:
                         item.update(status="out_of_date", confirmed_by=None)
         due.append({"step": step["id"], "audiences": [] if of_business(step) else audiences, "skill": step["skill"]["name"], "do": step["number"]["rule"]})

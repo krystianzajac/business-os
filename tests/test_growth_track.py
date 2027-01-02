@@ -253,6 +253,14 @@ class Rules(Case):
                     self.assertEqual(dict(data["confirmations"], **data["audiences"][buyer]["confirmations"])[step]["date"], date)
                 if "declined" in vector:
                     self.assertEqual(len(data.get("declined", [])), vector["declined"])
+                for key, approved in vector.get("approved", {}).items():
+                    qid, _, line = key.partition("#")
+                    self.assertEqual(next(r for r in answered[qid]["value"] if r["id"] == line)["added"]["approved"], approved)
+                for qid, ids in vector.get("no_status", {}).items():
+                    for row in answered[qid]["value"]:
+                        if row["id"] in ids:
+                            self.assertNotIn("status", row)
+                            self.assertNotIn("confirmed_by", row)
                 for key, sources in vector.get("row_evidence", {}).items():
                     qid, _, line = key.partition("#")
                     answers = dict(data["answers"], **data["audiences"][buyer]["answers"])

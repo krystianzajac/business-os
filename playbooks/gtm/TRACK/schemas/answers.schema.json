@@ -201,6 +201,12 @@
       "items": {
        "type": "string"
       }
+     },
+     "approved_kinds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
@@ -447,6 +453,12 @@
          "additionalProperties": false
         },
         "moved": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "approved_kinds": {
          "type": "array",
          "items": {
           "type": "string"
@@ -1876,6 +1888,9 @@
       },
       "date": {
        "type": "string"
+      },
+      "over_yes": {
+       "type": "boolean"
       }
      },
      "required": [
@@ -2039,6 +2054,12 @@
      "additionalProperties": false
     },
     "moved": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "approved_kinds": {
      "type": "array",
      "items": {
       "type": "string"

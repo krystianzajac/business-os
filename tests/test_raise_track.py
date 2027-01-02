@@ -1029,8 +1029,27 @@ class OneFault(Case):
             self.answer(file, qid, list(reversed(lines)))
         self.assertEqual([p for p in self.waiting(file) if p[0] == "story.facts"], waiting)
         after = self.held(file, "investors.list")
-        self.assertEqual([r["id"] for r in after["value"]], ids[::-1])
+        # reversed by the owner: within a group that order stays, across groups the rule decides
+        self.assertEqual([r["id"] for r in after["value"]], ["i1", "i3", "i2", "i4"])
         self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
+
+    def test_where_a_line_goes_in_a_list_with_an_order(self):
+        for case in load(TRACK / "vectors/order.json")["cases"]:
+            with self.subTest(case["name"]):
+                rows = [{"id": i, "cells": {case["column"]: held}} for i, held in case["held"]]
+                self.assertEqual([r["id"] for r in track.arranged(self.track, case["q"], rows)], case["want"])
+                rule = next(r for s in self.track["steps"] for r in s["rules"] if r["kind"] == "in_order" and r["q"] == case["q"])
+                self.assertEqual((rule["column"], rule.get("values")), (case["column"], case["values"]))
+
+    def test_a_warm_investor_an_agent_adds_after_the_new_ones_goes_to_the_warm_ones(self):
+        file = self.business("raise")
+        before = self.held(file, "investors.list")
+        more = {"name": "Known Friend", "kind": "warm", "basis": "our_guess", "amount": self.gbp(1)}
+        self.agent(file, "investors.list", self.table(file, "investors.list") + [{"id": "w", "cells": more}])
+        after = self.held(file, "investors.list")
+        self.assertEqual([r["id"] for r in after["value"]], ["i1", "i2", "i3", "w", "i4"])
+        self.assertEqual((after["status"], after["confirmed_by"]), (before["status"], before["confirmed_by"]))
+        self.assertEqual(self.states(file)["investors"], "confirmed", self.ok("status", file))
 
     def test_every_rule_of_both_tracks_says_whether_it_holds_a_line_or_its_step(self):
         for made in (self.track, track.load_track()):

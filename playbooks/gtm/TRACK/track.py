@@ -279,7 +279,23 @@ def waiting_for_owner(data, audience):
     return [p for p in data.get("proposals", []) if p["audience"] in (None, audience)]
 
 
-def apply(data, items):
+def arranged(track, qid, rows):
+    """A list whose order means something, put in it: the groups, or the dates, as its in_order rule says. Within a group
+    the order is as it was. Sorting is no change to what is held."""
+    for rule in (r for s in track["steps"] for r in s["rules"] if r["kind"] == "in_order" and r["q"] == qid):
+        column, order = rule["column"], rule.get("values")
+
+        def place(row):
+            held = row["cells"].get(column)
+            if order:
+                return (order.index(held) if held in order else len(order)), ""
+            return (0, held) if isinstance(held, str) and held else (1, "")
+
+        rows = sorted(rows, key=place)
+    return rows
+
+
+def apply(data, items, track=None):
     """Proposals put into the answers, in the order given. Only the owner's confirmation does this to the real file."""
     for p in items:
         box = data if p["audience"] is None else data["audiences"][p["audience"]]
@@ -313,6 +329,8 @@ def apply(data, items):
                 new = dict({"id": p["line"], "cells": dict(value)}, **({"evidence": own} if own else {}))
                 rows = [new if r is row else r for r in rows] if row else rows + [new]
             value = rows
+        if track and isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
+            value = arranged(track, p["q"], value)
         box["answers"][p["q"]] = {"version": a["version"] + 1 if a else 1, "value": value, "status": "proposed",
                                   "evidence": basis[0], "guess": basis[1], "source": basis[2],
                                   "date": p["when"], "given_by": {"role": p["role"], "name": p["by"]}, "confirmed_by": None}
@@ -491,10 +509,10 @@ def declined_lines(track, data, today, days=7):
     return ["Said no, do not propose again:"] + out if out else []
 
 
-def preview(data):
+def preview(data, track=None):
     """A copy with every proposal taken: what the owner would confirm. Nothing counts, quotes, limits or is handed out from it."""
     held = json.loads(json.dumps(data))
-    apply(held, held.get("proposals", []))
+    apply(held, held.get("proposals", []), track)
     return held
 
 
@@ -503,7 +521,7 @@ def view(data, audience, track=None, proposed=False):
     same objects, not copies. With proposed, a copy that shows what waits for the owner as if taken."""
     pending = sorted({p["q"] for p in waiting_for_owner(data, audience)})
     if proposed and pending:
-        data = preview(data)
+        data = preview(data, track)
     own = data["audiences"][audience]
     merged = {k: dict(data.get(k, {}), **own.get(k, {})) for k in ("answers", "confirmations", "confirmed_once", "reopened", "waived")}
     merged["answers"]["@audience"] = {"value": audience}
@@ -887,7 +905,7 @@ def status(track, data, audience, today):
 
 def say_who(data, q):
     """Somebody not named may do what an agent may do, and no more."""
-    return '%s: only %s answers this. Say who you are: python3 -I TRACK/track.py me "Name", or add --by "your name"' % (q["id"], data["owner"])
+    return '%s: only %s answers this. Say who you are, once with  python3 -I TRACK/track.py me "Name"  or each time with --by "your name"' % (q["id"], data["owner"])
 
 
 def put(track, data, audience, qid, item, role, name, today, written=False):
@@ -927,6 +945,9 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
     if name == NOT_NAMED and role == "agent" and "agent" not in q["who"]:
         raise Refused(say_who(data, q))
     check_answer(track, data, q, new)
+    typed = value
+    if q["type"] == "table":
+        value = new["value"] = arranged(track, qid, value)
     if kind:
         added(new["value"], before, kind, role, name)
         remember(q, new["value"], before, role, name, today)
@@ -937,7 +958,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
 
     if role == "owner":
         # the value in force, typed again while something else waits for it, is a no to what waits. Another order is not that
-        again = old and value_hash(old) == value_hash(new)
+        again = old and value_hash(old) == value_hash(dict(new, value=typed))
         keep(q, box, old, new, today)
         if again:
             for p in [p for p in waiting if same_place(p)]:
@@ -1037,7 +1058,7 @@ def put(track, data, audience, qid, item, role, name, today, written=False):
             propose(line, None, None)
             direct.append(prior)
     place = {i: n for n, i in enumerate(before)}
-    direct.sort(key=lambda r: place.get(r["id"], len(place)))
+    direct = arranged(track, qid, sorted(direct, key=lambda r: place.get(r["id"], len(place))))
     if (old or kind) and (not old or direct != old["value"]):
         keep(q, box, old, dict(new, value=direct), today)
         drop_outdated(data, q, where, old, box["answers"].get(qid))
@@ -1379,7 +1400,7 @@ def do_confirm(track, data, audience, what, name, today, seen=None):
     touched = {(p["audience"], p["q"]) for p in items}
     held = {(where, q): json.loads(json.dumps((data if where is None else data["audiences"][where])["answers"].get(q))) for where, q in touched}
     # evidence for what is there goes in first: a change taken with it brings its own
-    apply(data, sorted(items, key=lambda p: p["field"] != EVIDENCE))
+    apply(data, sorted(items, key=lambda p: p["field"] != EVIDENCE), track)
     data["proposals"] = [p for p in data.get("proposals", []) if not any(p is taken for taken in items)]
     for (where, q), old in held.items():
         drop_outdated(data, known[q], where, old, (data if where is None else data["audiences"][where])["answers"].get(q))
@@ -1847,6 +1868,11 @@ def take_over(track, data):
         for box in (data, data["audiences"][audience]):
             for held in box["confirmations"].values():
                 held["used"] = compared_today(track, view(data, audience), held["used"])
+    # after the comparison above, which reads an old list in the order it had
+    for box in [data] + list(data["audiences"].values()):
+        for qid, a in box["answers"].items():
+            if questions(track)[qid]["type"] == "table":
+                a["value"] = arranged(track, qid, a["value"])
     data.setdefault("proposals", [])
     for qid, q in questions(track).items():
         kind = q.get("approved_kind")

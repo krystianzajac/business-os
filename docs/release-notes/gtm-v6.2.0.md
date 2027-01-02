@@ -23,7 +23,7 @@ The growth track is a small script that asks you plain questions, checks the ans
 - **If you are still on 6.0.0:** upgrade the same way, then add what you answer your buyers, as the 6.1.0 notes describe.
 
 ## What changed in scripts and example files
-Scripts and example files that changed: 30, listed below, each with its SHA-256; the receipts of the examples are in the package manifest.
+Scripts and example files that changed: 31, listed below, each with its SHA-256; the receipts of the examples are in the package manifest.
 
 | File | SHA-256 |
 |---|---|
@@ -50,11 +50,12 @@ Scripts and example files that changed: 30, listed below, each with its SHA-256;
 | `TRACK/skills/sales.json` | `ba47d978d88d84b9be3c126401d6f5b9ae3346c304e967d40da36c369da28bd1` |
 | `TRACK/track` | `a206c3100f7182e7a39c1474cefa01b72cb0f5c93256fc6c216903795e94658f` |
 | `TRACK/track.json` | `b713294c48b73463e48860ff8294cc53fefddef0b887b2725ef54d94fc04191f` |
-| `TRACK/track.py` | `046cc18b00de71fa2078a78a06fdcf33e07049e01b91260ada795bb94daaa28a` |
+| `TRACK/track.py` | `fcefaad1546d182cf40214a380e5cfeed883ebf86f54e5b5be69f74311e80d00` |
 | `TRACK/tracks/raise.json` | `890183f009fb07ff38d136a6cac329f0ecae4bdb8c7bf9e5724b8949d190150e` |
 | `TRACK/vectors/effects.json` | `554d749a0b382b5cf72cc7867875388950621719d84640b4f653681af1304050` |
 | `TRACK/vectors/hashes.json` | `cf9026540fc542710e6e9334e1d51ffdf9e513852306b0854dbc3f438d947ca5` |
 | `TRACK/vectors/lines.json` | `fd35a77d4402af027c9c45fcb8f2097cef6086ba94d73557bad17fb016a9c5e4` |
+| `TRACK/vectors/order.json` | `529cb8745bd3af1de3a7e01ded03223890f5d49fe3b4b2b0d9c912cc621dd037` |
 | `TRACK/vectors/records.json` | `fd8ca65e25f1b2fc3d20a1631e1b692a9d2b86d5f328b2486385f0b97b70a7a5` |
 | `TRACK/vectors/states.json` | `dce9ae1898330029cb71161d7532c56b396ff8d17f555f5b53c757a45d610479` |
 

@@ -24,12 +24,12 @@ Scripts and example files that changed: 8, listed below, each with its SHA-256; 
 |---|---|
 | `TRACK/records.py` | `f56fd2dbfecf07f9e83eee7141daa092d76ec5ffa60f4fae762a09f0ba414bde` |
 | `TRACK/rules.py` | `49f697b187190e2fd12272fb3f69f681bfdce9b48040cb0be41aba525f1abffe` |
-| `TRACK/runs.py` | `ef3f7b10792a56fea5a3f38268b7d83eb7ebb0b57c36e03a351f18aa3588cead` |
+| `TRACK/runs.py` | `c5f9496f44a37bdf2ddac8d3fc1dc0aa6170bb1a25d5f67292d9d2b8253d7170` |
 | `TRACK/schemas/answers.schema.json` | `854dc68b67b442dc58fbaf32df4e875f116e672664a564fe347748ec14ad3ee7` |
-| `TRACK/track.py` | `d7efd6dde6e4222d99218eff21f114a2d369e518dcbce1d0a769b0d6d9f93109` |
+| `TRACK/track.py` | `79feac7cf60935fee54c425a7a88037c599f4454b62806386ee694a68c18c633` |
 | `TRACK/vectors/hashes.json` | `2054a8f3a58b7bd73720087c98b96b4007a83a941a8fff5d6a296165f692e917` |
 | `TRACK/vectors/records.json` | `a6e78039dcd7f7130e94904c0d0c6b4525a8db2c71e1fae19c324391b335a07a` |
-| `TRACK/vectors/states.json` | `84025922e1e487136f6ae88e366f52ca91a90a5acbf784f36c3d97d2d8062288` |
+| `TRACK/vectors/states.json` | `59a79c3b7f6c64f611cb37733a86528d788a8d5c51a237999aec9d990ddab8b9` |
 
 ## How to go back
 Go back to 6.2.0: download `Universal-GTM-Playbook-v6.2.0.zip` from https://github.com/krystianzajac/business-os/releases/tag/gtm-v6.2.0, check it against SHA-256 `f3290a448767c901fc631ff9968340bf7a629caf52f5548db7d8845fde883667`, and replace the folder. 6.2.0 may not read an answers file this version has written: keep a copy of yours before you first run this version, and use that copy. Keep your own records and any pages you started, with their history; never remove them.

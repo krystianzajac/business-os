@@ -239,6 +239,10 @@ def decided(q, value):
     return [{"id": r["id"], "cells": {k: v for k, v in r["cells"].items() if k not in moving}} for r in sorted(value, key=lambda r: r["id"])]
 
 
+# every kind of rule there is; a step with any other kind is held, whatever the rule says about lines
+KINDS = ("present", "at_least", "one_of", "not_older", "evidence", "in_order", "once", "same_by", "filled", "blank", "rows_are", "sum_max", "sum_min", "refers", "has_entry")
+
+
 def decide(rule, answers, today):
     """One rule against {question id: answer}, on the day given. Returns (passed, failed or not_run; why or None)."""
     rule = in_range(rule)

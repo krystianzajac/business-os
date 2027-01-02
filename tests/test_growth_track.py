@@ -194,6 +194,8 @@ class Rules(Case):
                 if q["id"] == vector.get("evidence_required"):
                     q["evidence"] = True
             track.check_answers(self.track, data)
+            for extra in vector.get("add_rules", []):
+                next(s for s in made["steps"] if s["id"] == extra["step"])["rules"].append(extra["rule"])
             for a in vector["do"]:
                 if a["do"] == "answer":
                     track.do_answer(self.track, data, buyer, {a["question"]: {"value": a["value"]}}, a["by"], "owner", day)
@@ -233,6 +235,8 @@ class Rules(Case):
                         self.assertEqual({k: (row["next_question"] or {}).get(k) for k in wanted}, wanted)
                 for qid, ids in vector.get("order", {}).items():
                     self.assertEqual([r["id"] for r in data["audiences"][buyer]["answers"][qid]["value"]], ids)
+                for step, state in vector.get("states", {}).items():
+                    self.assertEqual({r["step"]: r["state"] for r in rows}[step], state)
                 if "notices" in vector:
                     said = [x["say"] for x in track.notices(made, data, [buyer], day)]
                     for words in vector["notices"]:

@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from rules import added_up, BIG, Refused, answer_hash, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
+from rules import added_up, BIG, KINDS, Refused, answer_hash, as_date, canonical, cells, check_value, decide, decided, faulty, in_range, is_money, matching, portable, round_line, score_summary, short_by, sha, shape, value_hash  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -868,9 +868,12 @@ def check_step(track, seen, name, today):
             elif rule["kind"] == "refers" and rule.get("reads") != "all" and rule["to"]["q"] in usable:
                 read = dict(answers, **{rule["to"]["q"]: usable[rule["to"]["q"]]})
             outcome, reason = decide(rule, read, today)
-            if outcome == "not_run" and rule.get("holds"):
+            known = rule["kind"] in KINDS
+            if not known:
+                outcome, reason = "not_run", "unknown kind of rule: %s" % rule["kind"]
+            if outcome == "not_run" and rule.get("holds") and known:
                 outcome, reason = "passed", None
-            if outcome != "passed" and rule.get("fault") == "line":
+            if outcome != "passed" and rule.get("fault") == "line" and known:
                 outcome = "notice"
             checks.append({"rule": rule["id"], "outcome": outcome, "why": rule["say"] + (" (%s)" % reason if reason else "")})
     for check in checks:

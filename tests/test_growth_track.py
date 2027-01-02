@@ -1572,8 +1572,13 @@ class Upgrade(Case):
                 self.assertEqual(sorted(map(list, track.covered_by_owner(case["data"]))), case["covered"])
 
     def test_an_old_file_with_unconfirmed_decisions_by_an_agent(self):
-        folder = self.tmp / "old"
-        shutil.copytree(ROOT / "tests/fixtures/track-6.1.0/path-a", folder)
+        for version in ("6.0.0", "6.1.0"):
+            with self.subTest(version):
+                self.unconfirmed_decisions_wait(version)
+
+    def unconfirmed_decisions_wait(self, version):
+        folder = self.tmp / version
+        shutil.copytree(ROOT / "tests/fixtures" / ("track-" + version) / "path-a", folder)
         old, new = folder / "answers.json", folder / "new.json"
         data = load(old)
         (name, box), = data["audiences"].items()

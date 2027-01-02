@@ -2062,7 +2062,8 @@ def cmd_upgrade(args):
     if not isinstance(data, dict) or (data.get("format"), data.get("track")) not in OLD_TRACKS:
         raise Refused("%s is not an answers file of the 6.0.0 or 6.1.0 growth track" % old)
     if reserved(data.get("owner")):
-        raise Refused('the owner in %s is written as "%s", which the program now writes for somebody unnamed: replace it everywhere in that file with the owner\'s name, then upgrade' % (old.name, data["owner"]))
+        raise Refused('the owner in %s is written as "%s", which now means somebody unnamed. Put the owner\'s name in these places only, then upgrade: owner; approved_by on the sheet; '
+                      'by on confirmations and waived; name in confirmed_by; name in given_by where its role is owner.' % (old.name, data["owner"]))
     try:
         track = load_track(data["track"]["id"])
         gone = take_over(track, data)
@@ -2083,7 +2084,7 @@ def cmd_upgrade(args):
     if unproven:
         lines.append("Money received with no proof yet: %s. Add it with  track.py record change %s %s --proof bank \"statement line\" YYYY-MM-DD --why \"proof\"" % (", ".join(unproven), unproven[0], new.name))
     if data["proposals"]:
-        lines.append("An agent's decisions that you had not confirmed now wait for your yes or no:")
+        lines.append("Decisions that you neither gave nor confirmed now wait for your yes or no:")
         lines += waiting_lines(track, data, data["proposals"], new)
     for row in left:
         lines.append("%-11s %-16s %s" % (row["step"], row["state"].replace("_", " "), row["why"]))
